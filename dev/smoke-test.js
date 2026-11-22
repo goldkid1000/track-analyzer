@@ -1,7 +1,7 @@
 /* Track Analyzer v2.3.3 smoke harness — stubbed DOM/navigator/Pose.
  * Run: node /tmp/track-smoke.js ; exit code 0 = all pass. */
 const fs = require('fs'), vm = require('vm');
-const ROOT = '/home/hatch/workspace/track-analyzer-private/';
+const ROOT = '/home/hatch/workspace/goals/track-and-field-analyzer/hidden_files/ta-staging-20261122/';
 const results = [];
 let failures = 0;
 function t(name, cond, extra){
@@ -3161,6 +3161,65 @@ const W = sandbox;
       aiTest.maybeCaptureBest(88, 'bench', null);
       aiTest.maybeCaptureBest(92, 'bench', null);
       return aiTest.getBestFrames().length === 1 && aiTest.getBestFrames()[0].activity === 'bench'; })());
+
+  /* ================= v3.35.0 ================= */
+  // PROBE (Nov 22 session): a 3-squat set, one continuous 'squat'
+  // bout, counted 1 in the deep check while the live counter counted
+  // 3 — the same live-vs-deep split v3.34.0 fixed for bench presses.
+  // The deep check now splits a squat bout at each completed dip with
+  // the SAME hip-cycle rule the live counter uses (squatRepTick on the
+  // stored hip heights), so it counts squats, not sets. Fixtures are
+  // 30 fps hipY traces: stand 0.50, dip to 0.64, back to 0.50.
+  function sqTrace335(squats, o){
+    o = o || {};
+    const dipTo = (typeof o.dipTo === 'number') ? o.dipTo : 0.64;
+    const ys = [];
+    function seg(a, b, n){ for(let i = 0; i < n; i++) ys.push(a + (b - a) * (i / n)); }
+    seg(0.50, 0.50, 30); // 1s stand: the held-top baseline settles
+    for(let s = 0; s < squats; s++){ seg(0.50, dipTo, 30); seg(dipTo, dipTo, 10); seg(dipTo, 0.50, 30); seg(0.50, 0.50, 10); }
+    return ys;
+  }
+  function sqSegFrames335(squats, o){
+    o = o || {};
+    const out = [];
+    sqTrace335(squats, o).forEach(function(y, i){
+      out.push({ t: i * 33, activity: 'squat', score: 80, tripped: null,
+        f: { lean: 20, kneeL: 90, kneeR: 90, elbow: 90, thighSep: 20, shinReach: 0.1, hipY: y } });
+    });
+    if(o.trailingHold){ // 2s standing at the top after the last squat, still labelled squat
+      const start = out.length;
+      for(let i = 0; i < 60; i++) out.push({ t: (start + i) * 33, activity: 'squat', score: 80, tripped: null,
+        f: { lean: 20, kneeL: 90, kneeR: 90, elbow: 90, thighSep: 20, shinReach: 0.1, hipY: 0.50 } });
+    }
+    return out;
+  }
+  function sqRepCount335(frames){
+    try{
+      const valid = aiTest.validateSegments(W.TrackAIDeep.segmentReps(frames));
+      return valid.filter(function(r){ return r.activity === 'squat'; }).length;
+    }catch(e){ return -1; }
+  }
+  t('v3.35.0 deep reps: a 3-squat set segments into 3 squat reps, not one rep per set',
+    sqRepCount335(sqSegFrames335(3)) === 3);
+  t('v3.35.0 deep reps: the stand at the top after the last squat is not a fourth rep',
+    sqRepCount335(sqSegFrames335(3, { trailingHold: true })) === 3);
+  t('v3.35.0 deep reps: a shallow set with no full dip still counts one squat rep (the old convention), never zero',
+    sqRepCount335(sqSegFrames335(3, { dipTo: 0.56 })) === 1);
+  t('v3.35.0 deep reps: two sets separated by rest count per set (2 + 1)',
+    (() => { const frames = sqSegFrames335(2);
+      const gap = frames.length;
+      for(let i = 0; i < 10; i++) frames.push({ t: (gap + i) * 33, activity: 'rest', score: 0, tripped: null, f: null });
+      const second = sqSegFrames335(1);
+      second.forEach(function(fr){ fr.t += (gap + 10) * 33; frames.push(fr); });
+      return sqRepCount335(frames) === 3; })());
+  t('v3.35.0 deep reps: a hinge bout is untouched — still one rep, no dip-splitting',
+    (() => { const frames = [];
+      for(let i = 0; i < 90; i++) frames.push({ t: i * 33, activity: 'hinge', score: 80, tripped: null,
+        f: { lean: 45, kneeL: 150, kneeR: 150, elbow: 90, thighSep: 20, shinReach: 0.1, hipY: 0.50 } });
+      try{
+        const valid = aiTest.validateSegments(W.TrackAIDeep.segmentReps(frames));
+        return valid.filter(function(r){ return r.activity === 'hinge'; }).length === 1;
+      }catch(e){ return false; } })());
 
   console.log('\n' + (results.length - failures) + '/' + results.length + ' PASS');
   process.exit(failures ? 1 : 0);

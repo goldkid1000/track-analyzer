@@ -1305,7 +1305,11 @@ function onFrame(f, angle, nowMs){
     f: { lean: f.lean, kneeL: f.kneeFront, kneeNear: f.kneeNear, kneeR: f.kneeRear, elbow: f.elbow, thighSep: f.thighSep, shinReach: f.shinReach,
     /* v3.34.0: bar height rides along so the deep segmenter can split
      * a bench set into presses with the same bar-cycle rule the live
-     * counter uses (see absorbFrame). */ barY: f.barY } });
+     * counter uses (see absorbFrame). */
+    /* v3.35.0: hip height rides along too, so the deep segmenter can
+     * split a squat set into squats with the same hip-cycle rule the
+     * live counter uses (squatRepTick, see absorbFrame). */
+    barY: f.barY, hipY: f.hipY } });
   if(AI.deep.frames1.length > 900) AI.deep.frames1.shift();
   // Live callout every ~5s while moving: praise + one fix.
   if((activity === 'sprint' || activity === 'block-start' || activity === 'squat' || activity === 'hinge' || activity === 'drill' || activity === 'bench' || activity === 'arm-swing') && now - AI.lastCallout > 5000){
@@ -2391,6 +2395,11 @@ function absorbFrame(state, fr){
    * on the next set. Covers every non-bench frame, including tracking
    * gaps ('none') and other rep activities. */
   if(fr.activity !== 'bench' && state.bench) state.bench = null;
+  /* v3.35.0: the same reset for the squat tick — an abandoned squat
+   * (bailed mid-descent) must not complete itself on the next set's
+   * first return to the top. Covers every non-squat frame, including
+   * tracking gaps ('none') and other rep activities. */
+  if(fr.activity !== 'squat' && state.squat) state.squat = null;
   if(REP_ACTIVITIES.indexOf(fr.activity) === -1){ state.cur = null; return; }
   var cur = state.cur;
   if(!cur || cur.activity !== fr.activity){
@@ -2424,9 +2433,27 @@ function absorbFrame(state, fr){
       state.cur = null;
     }
   }
+  /* v3.35.0: a squat segment is one continuous squat bout, but a
+   * squat rep is one dip — split the bout at each completed dip with
+   * the SAME hip-cycle rule the live counter uses (squatRepTick on
+   * the stored hip heights), so the deep report counts squats, not
+   * sets, and agrees with the live counter. A segment closed by a dip
+   * carries dips = 1; the tail after the last dip (standing at the
+   * top before the set ends) carries none, and validateSegments drops
+   * that tail. A bout with no completed dip (shallow squats, or
+   * frames stored before hipY rode along) never splits and still
+   * counts as one squat rep, the old convention. */
+  if(fr.activity === 'squat' && fr.f && typeof fr.f.hipY === 'number'){
+    if(!state.squat) state.squat = { phase: 'up', dip: 0, base: null, samples: [] };
+    if(squatRepTick(state.squat, fr.f.hipY)){
+      cur.dips = (cur.dips || 0) + 1;
+      state.cur = null;
+    }
+  }
 }
 function segmentReps(frames){
-  var state = { reps: [], cur: null, bench: { phase: 'up', dip: 0, base: null, samples: [] } };
+  var state = { reps: [], cur: null, bench: { phase: 'up', dip: 0, base: null, samples: [] },
+    squat: { phase: 'up', dip: 0, base: null, samples: [] } };
   frames.forEach(function(fr){ absorbFrame(state, fr); });
   return state.reps;
 }
@@ -2453,6 +2480,17 @@ function validateSegments(reps){
     if(r.activity === 'bench' && !r.presses && idx > 0){
       var prev = arr[idx - 1];
       if(prev && prev.activity === 'bench' && prev.presses) return false;
+    }
+    /* v3.35.0: a squat segment that ends without a completed dip is
+     * the stand at the top after the last squat of a set, not another
+     * squat — drop it when it directly follows a squat segment that
+     * DID complete a dip (the set's tail). A lone squat segment with
+     * no completed dip is kept: one rep, the old convention for a
+     * sustained squat bout (shallow squats, or frames stored before
+     * hipY rode along). */
+    if(r.activity === 'squat' && !r.dips && idx > 0){
+      var prevSq = arr[idx - 1];
+      if(prevSq && prevSq.activity === 'squat' && prevSq.dips) return false;
     }
     return true;
   }).map(function(r){

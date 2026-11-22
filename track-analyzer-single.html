@@ -5860,9 +5860,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '3.34.0';
+var VERSION = '3.35.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "3.35.0", date: "2026-11-22", notes: ["Your squat sets used to count as one rep in the deep check: a set of eight squats showed as a single squat rep, while the counter on screen ticked eight — the two counts disagreed. The deep check now counts squats the same way the live counter does, one rep per dip down and back up, so a set of eight shows eight squat reps, each with its own score.", "The stand at the top after your last squat isn't counted as an extra rep, and a shallow half-squat still counts as one rep, like before, never zero. A squat you bail out of halfway down can't finish itself on your next set either."] },
   { version: "3.34.0", date: "2026-11-21", notes: ["Your bench press used to read as arm swings: still hips and moving hands looked like arm practice to the camera, so a bench set never counted a bench rep and got arm-swing scores and drill videos instead. Lying down with the bar travelling up and down is now read as a bench press, and a rep is one press \u2014 the bar dipping from lockout and coming back up \u2014 so the counter ticks once per press while you lift.", "The deep check counts presses now, not sets: a set of eight presses shows eight bench reps, each with its own score, and the hold after your last press is not counted as an extra rep. A pause between sets with the bar still counts as nothing, a shallow half-press doesn't count, and a good press can now be a Best frame, like a squat."] },
   { version: "3.33.0", date: "2026-11-20", notes: ["The live camera used to show only the skeleton on a black screen: the live view drew the rig but never the video of you underneath it, trusting the phone to show the camera picture behind the lines — and on your phone that picture stayed black even while the skeleton tracked you. The live view now paints the camera picture under the skeleton, using the same alignment as the lines, so you see yourself with the rig on you — before the pose even locks on, so you can get into frame. When the camera isn't ready yet it still draws just the lines, like before.", "Block starts now get a Set position photo in the deep check: the last still frame of you in the blocks before the drive \u2014 the exact frame the first-movement time is measured from \u2014 with the rig drawn on it and the video frame underneath, labelled with how long after that frame you first moved. A start with no still set shows no photo, never a neighbour's.", "Best and worst photos are no longer blurry quarter-size copies: they are captured at the video's own resolution (up to 1080p), keep the clip's own shape with no black bars, and have the rig drawn on top. The live fallback when the rig engine is missing paints the video frame under the bones too, so the rig is never floating on black in any view."] },
   { version: "3.32.0", date: "2026-11-20", notes: ["A clean sprint frame could come back with a squat fault it never had: the knee-tracking trip fired on every activity, so a front-view sprint with your knee a normal step ahead of your ankle was called ‘Knee tracking’ and the report sent you a squat drill for a run that scored 100. Knee tracking is now only called on squats, like squat depth and hinge back already are — a real squat with knees caving still gets called out. Real sprint faults still trip exactly as before."] },
@@ -8113,7 +8114,11 @@ function onFrame(f, angle, nowMs){
     f: { lean: f.lean, kneeL: f.kneeFront, kneeNear: f.kneeNear, kneeR: f.kneeRear, elbow: f.elbow, thighSep: f.thighSep, shinReach: f.shinReach,
     /* v3.34.0: bar height rides along so the deep segmenter can split
      * a bench set into presses with the same bar-cycle rule the live
-     * counter uses (see absorbFrame). */ barY: f.barY } });
+     * counter uses (see absorbFrame). */
+    /* v3.35.0: hip height rides along too, so the deep segmenter can
+     * split a squat set into squats with the same hip-cycle rule the
+     * live counter uses (squatRepTick, see absorbFrame). */
+    barY: f.barY, hipY: f.hipY } });
   if(AI.deep.frames1.length > 900) AI.deep.frames1.shift();
   // Live callout every ~5s while moving: praise + one fix.
   if((activity === 'sprint' || activity === 'block-start' || activity === 'squat' || activity === 'hinge' || activity === 'drill' || activity === 'bench' || activity === 'arm-swing') && now - AI.lastCallout > 5000){
@@ -9199,6 +9204,11 @@ function absorbFrame(state, fr){
    * on the next set. Covers every non-bench frame, including tracking
    * gaps ('none') and other rep activities. */
   if(fr.activity !== 'bench' && state.bench) state.bench = null;
+  /* v3.35.0: the same reset for the squat tick — an abandoned squat
+   * (bailed mid-descent) must not complete itself on the next set's
+   * first return to the top. Covers every non-squat frame, including
+   * tracking gaps ('none') and other rep activities. */
+  if(fr.activity !== 'squat' && state.squat) state.squat = null;
   if(REP_ACTIVITIES.indexOf(fr.activity) === -1){ state.cur = null; return; }
   var cur = state.cur;
   if(!cur || cur.activity !== fr.activity){
@@ -9232,9 +9242,27 @@ function absorbFrame(state, fr){
       state.cur = null;
     }
   }
+  /* v3.35.0: a squat segment is one continuous squat bout, but a
+   * squat rep is one dip — split the bout at each completed dip with
+   * the SAME hip-cycle rule the live counter uses (squatRepTick on
+   * the stored hip heights), so the deep report counts squats, not
+   * sets, and agrees with the live counter. A segment closed by a dip
+   * carries dips = 1; the tail after the last dip (standing at the
+   * top before the set ends) carries none, and validateSegments drops
+   * that tail. A bout with no completed dip (shallow squats, or
+   * frames stored before hipY rode along) never splits and still
+   * counts as one squat rep, the old convention. */
+  if(fr.activity === 'squat' && fr.f && typeof fr.f.hipY === 'number'){
+    if(!state.squat) state.squat = { phase: 'up', dip: 0, base: null, samples: [] };
+    if(squatRepTick(state.squat, fr.f.hipY)){
+      cur.dips = (cur.dips || 0) + 1;
+      state.cur = null;
+    }
+  }
 }
 function segmentReps(frames){
-  var state = { reps: [], cur: null, bench: { phase: 'up', dip: 0, base: null, samples: [] } };
+  var state = { reps: [], cur: null, bench: { phase: 'up', dip: 0, base: null, samples: [] },
+    squat: { phase: 'up', dip: 0, base: null, samples: [] } };
   frames.forEach(function(fr){ absorbFrame(state, fr); });
   return state.reps;
 }
@@ -9261,6 +9289,17 @@ function validateSegments(reps){
     if(r.activity === 'bench' && !r.presses && idx > 0){
       var prev = arr[idx - 1];
       if(prev && prev.activity === 'bench' && prev.presses) return false;
+    }
+    /* v3.35.0: a squat segment that ends without a completed dip is
+     * the stand at the top after the last squat of a set, not another
+     * squat — drop it when it directly follows a squat segment that
+     * DID complete a dip (the set's tail). A lone squat segment with
+     * no completed dip is kept: one rep, the old convention for a
+     * sustained squat bout (shallow squats, or frames stored before
+     * hipY rode along). */
+    if(r.activity === 'squat' && !r.dips && idx > 0){
+      var prevSq = arr[idx - 1];
+      if(prevSq && prevSq.activity === 'squat' && prevSq.dips) return false;
     }
     return true;
   }).map(function(r){
