@@ -1,7 +1,10 @@
 /* Track Analyzer v2.3.3 smoke harness — stubbed DOM/navigator/Pose.
  * Run: node /tmp/track-smoke.js ; exit code 0 = all pass. */
 const fs = require('fs'), vm = require('vm');
-const ROOT = '/home/hatch/workspace/goals/track-and-field-analyzer/hidden_files/ta-staging-20261122/';
+/* v3.36.0: ROOT is the checkout this harness lives in, not a dated
+ * staging copy — the old hard-coded staging path made the suite test
+ * the PREVIOUS session's files while the new code sat untested. */
+const ROOT = __dirname + '/../';
 const results = [];
 let failures = 0;
 function t(name, cond, extra){
@@ -3220,6 +3223,152 @@ const W = sandbox;
         const valid = aiTest.validateSegments(W.TrackAIDeep.segmentReps(frames));
         return valid.filter(function(r){ return r.activity === 'hinge'; }).length === 1;
       }catch(e){ return false; } })());
+
+  /* ================= v3.36.0 ================= */
+  // PROBE (Nov 23 session): a sit-up (lying down, hands travelling
+  // with the torso, trunk sweeping flat -> upright -> flat) read as a
+  // bench press and got bench scores and bench reps — the app had no
+  // core-work activity. v3.36.0 adds 'sit-up': the trunk sweep over
+  // the 2s window (flat at some point + > 25 degrees of sweep) with
+  // travelling wrists and planted hips is a sit-up, not a bench; a
+  // bench keeps the trunk flat, so it still reads as bench. A sit-up
+  // rep is one curl — trunk up >= 20 degrees from a held flat and
+  // back down — counted live by situpRepTick (the squatRepTick
+  // pattern, on trunk angle) and split the same way in the deep
+  // segmenter, so the deep report counts curls, not sets. Fixtures
+  // are 30 fps lean traces: flat 85, curl to 35, back to 85.
+  function situpTrace336(curls, o){
+    o = o || {};
+    const flatTo = 85, upTo = (typeof o.curlTo === 'number') ? o.curlTo : 35;
+    const down = o.slow ? 60 : 20, up = o.slow ? 60 : 20;
+    const leans = [];
+    function seg(a, b, n){ for(let i = 0; i < n; i++) leans.push(a + (b - a) * (i / n)); }
+    seg(flatTo, flatTo, 15); // 0.5s lying flat: the held baseline settles
+    for(let c = 0; c < curls; c++){
+      seg(flatTo, upTo, down); seg(upTo, upTo, 5); seg(upTo, flatTo, up); seg(flatTo, flatTo, 10);
+    }
+    return leans;
+  }
+  function situpFrame336(lean){
+    // hands travel with the torso: wrist height follows the curl
+    const w = 0.30 + 0.25 * (85 - lean) / 50;
+    return { missing: [], hipX: 0.5, hipY: 0.60, kneeL: 100, kneeR: 100,
+      lean: lean, torso: 0.3, wristLY: w, wristRY: w };
+  }
+  function runSitup336(leans, stepMs){
+    aiTest.setState('none');
+    const hist = []; let act = 'rest'; const acts = [];
+    for(let i = 0; i < leans.length; i++){ act = aiTest.classify(situpFrame336(leans[i]), hist, i * (stepMs || 33)); acts.push(act); }
+    return { last: act, acts: acts };
+  }
+  t('v3.36.0 classify: a real sit-up (lying down, trunk sweeping flat -> upright -> flat, hands travelling) reads as sit-up, not bench',
+    (() => { const r = runSitup336(situpTrace336(2)); return r.last === 'sit-up'; })());
+  t('v3.36.0 classify: the top of a sit-up curl (trunk upright, lean ~35) still reads as sit-up — the window still holds the flat frames',
+    (() => { const r = runSitup336(situpTrace336(2));
+      return r.acts.slice(-30).every(function(a){ return a === 'sit-up'; }); })());
+  t('v3.36.0 classify: a steady bench press still reads as bench — the trunk never sweeps, so the sit-up check cannot fire',
+    runFrames334(benchTrace334(60), 33) === 'bench');
+  t('v3.36.0 classify: standing arm swings still read as arm-swing (the sit-up gate needs a lying-down trunk)',
+    (() => { const fr = [];
+      for(let i = 0; i < 60; i++) fr.push({ missing: [], hipX: 0.5, hipY: 0.60, kneeL: 170, kneeR: 170,
+        lean: 10, torso: 0.3,
+        wristLY: 0.45 + 0.15 * Math.sin(i * 2 * Math.PI / 30),
+        wristRY: 0.45 + 0.15 * Math.sin(i * 2 * Math.PI / 30) });
+      return runFrames334(fr, 33) === 'arm-swing'; })());
+  t('v3.36.0 classify: a hinge (lean to ~50, hips travelling back, wrists travelling) still reads as hinge — the trunk never lies flat',
+    (() => { const fr = [];
+      for(let i = 0; i < 60; i++) fr.push({ missing: [], hipX: 0.50 + 0.12 * i / 60, hipY: 0.60,
+        kneeL: 170, kneeR: 170, lean: 15 + 35 * i / 60, torso: 0.3,
+        wristLY: 0.45 + 0.15 * i / 60, wristRY: 0.45 + 0.15 * i / 60 });
+      return runFrames334(fr, 33) === 'hinge'; })());
+  t('v3.36.0 classify: squat traces still read as squat (no sit-up theft from a leaning squat)',
+    runTurn327(squatTrace327(60, -1), 33) === 'squat');
+  t('v3.36.0 classify: lying flat and still (no trunk sweep, wrists not travelling) is not a sit-up — no phantom curl from a rest between sets',
+    (() => { const fr = [];
+      for(let i = 0; i < 60; i++) fr.push(situpFrame336(85));
+      return runFrames334(fr, 33) === 'set'; })());
+  function freshSitup336(){ return { phase: 'flat', curl: 0, base: null, samples: [] }; }
+  function countSitupTicks336(leans){
+    try{
+      const st = freshSitup336(); let n = 0;
+      leans.forEach(function(l){ if(aiTest.situpRepTick(st, l)) n++; });
+      return n;
+    }catch(e){ return -1; }
+  }
+  t('v3.36.0 sit-up tick: three full curls count as three reps',
+    countSitupTicks336(situpTrace336(3)) === 3);
+  t('v3.36.0 sit-up tick: one curl counts once, and a slow curl (60-sample rise) still counts (held-flat baseline, like the squat fix)',
+    countSitupTicks336(situpTrace336(1)) === 1 &&
+    countSitupTicks336(situpTrace336(1, { slow: true })) === 1);
+  t('v3.36.0 sit-up tick: shallow curls (15 degrees) count nothing — no rep invented from a head-lift wobble',
+    countSitupTicks336(situpTrace336(3, { curlTo: 70 })) === 0);
+  t('v3.36.0 sit-up tick: one glitched lean frame above flat cannot move the held baseline or invent a rep',
+    (() => { const ls = situpTrace336(1);
+      ls.splice(5, 0, 95); // one pose misread past flat, mid-hold
+      return countSitupTicks336(ls) === 1; })());
+  t('v3.36.0 sit-up tick: a missing lean is skipped, never counted and never a crash',
+    (() => { try{
+      const st = freshSitup336();
+      return aiTest.situpRepTick(st, null) === false && aiTest.situpRepTick(st, NaN) === false &&
+        countSitupTicks336(situpTrace336(1)) === 1;
+    }catch(e){ return false; } })());
+  t('v3.36.0 score: a full-curl sit-up with bent knees and hands behind the head scores 100 on Trunk curl, Elbow angle and Knee bend',
+    (() => { try{
+      aiTest.setSitupCurl(50);
+      const sf = W.TrackAI._test.scoreFrame('sit-up', Object.assign({}, F290, { kneeL: 100, kneeR: 100, elbow: 90 }));
+      return sf.labels.join(',') === 'Trunk curl,Elbow angle,Knee bend' &&
+        sf.metrics[0] === 100 && sf.metrics[1] === 100 && sf.metrics[2] === 100 && sf.score === 100 && sf.tripped === null;
+    }catch(e){ return false; } })());
+  t('v3.36.0 score: a partial curl (20 degrees) scores low on Trunk curl, not on the other metrics — the score moves with the measured curl',
+    (() => { try{
+      aiTest.setSitupCurl(20);
+      const sf = W.TrackAI._test.scoreFrame('sit-up', Object.assign({}, F290, { kneeL: 100, kneeR: 100, elbow: 90 }));
+      return sf.metrics[0] < 100 && sf.metrics[1] === 100 && sf.metrics[2] === 100 && sf.score < 100;
+    }catch(e){ return false; } })());
+  t('v3.36.0 score: straight legs score 0 on Knee bend (bent knees are the measured sit-up setup)',
+    (() => { try{
+      aiTest.setSitupCurl(50);
+      const sf = W.TrackAI._test.scoreFrame('sit-up', Object.assign({}, F290, { kneeL: 170, kneeR: 170, elbow: 90 }));
+      return sf.metrics[2] === 0;
+    }catch(e){ return false; } })());
+  function situpSegFrames336(curls, o){
+    o = o || {};
+    const out = [];
+    situpTrace336(curls, o).forEach(function(l, i){
+      out.push({ t: i * 33, activity: 'sit-up', score: 80, tripped: null,
+        f: { lean: l, kneeL: 100, kneeR: 100, elbow: 90, thighSep: 20, shinReach: 0.1, hipY: 0.60 } });
+    });
+    if(o.trailingHold){ // 2s lying flat after the last curl, still labelled sit-up
+      const start = out.length;
+      for(let i = 0; i < 60; i++) out.push({ t: (start + i) * 33, activity: 'sit-up', score: 80, tripped: null,
+        f: { lean: 85, kneeL: 100, kneeR: 100, elbow: 90, thighSep: 20, shinReach: 0.1, hipY: 0.60 } });
+    }
+    return out;
+  }
+  function situpRepCount336(frames){
+    try{
+      const valid = aiTest.validateSegments(W.TrackAIDeep.segmentReps(frames));
+      return valid.filter(function(r){ return r.activity === 'sit-up'; }).length;
+    }catch(e){ return -1; }
+  }
+  t('v3.36.0 deep reps: a 3-curl sit-up set segments into 3 sit-up reps, not one rep per set',
+    situpRepCount336(situpSegFrames336(3)) === 3);
+  t('v3.36.0 deep reps: lying flat after the last curl is not a fourth rep',
+    situpRepCount336(situpSegFrames336(3, { trailingHold: true })) === 3);
+  t('v3.36.0 deep reps: a shallow set with no full curl still counts one sit-up rep (the old convention), never zero',
+    situpRepCount336(situpSegFrames336(3, { curlTo: 70 })) === 1);
+  t('v3.36.0 deep reps: two sets separated by rest count per set (2 + 1)',
+    (() => { const frames = situpSegFrames336(2);
+      const gap = frames.length;
+      for(let i = 0; i < 10; i++) frames.push({ t: (gap + i) * 33, activity: 'rest', score: 0, tripped: null, f: null });
+      const second = situpSegFrames336(1);
+      second.forEach(function(fr){ fr.t += (gap + 10) * 33; frames.push(fr); });
+      return situpRepCount336(frames) === 3; })());
+  t('v3.36.0 best capture: a held good sit-up curl is accepted by the Best-frame capture (a good curl can reach AI Photo)',
+    (() => { aiTest.resetBest();
+      aiTest.maybeCaptureBest(88, 'sit-up', null);
+      aiTest.maybeCaptureBest(92, 'sit-up', null);
+      return aiTest.getBestFrames().length === 1 && aiTest.getBestFrames()[0].activity === 'sit-up'; })());
 
   console.log('\n' + (results.length - failures) + '/' + results.length + ' PASS');
   process.exit(failures ? 1 : 0);

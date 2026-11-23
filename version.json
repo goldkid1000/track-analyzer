@@ -1,1 +1,9 @@
-{"notes": ["Your squat sets used to count as one rep in the deep check: a set of eight squats showed as a single squat rep, while the counter on screen ticked eight \u2014 the two counts disagreed. The deep check now counts squats the same way the live counter does, one rep per dip down and back up, so a set of eight shows eight squat reps, each with its own score.", "The stand at the top after your last squat isn't counted as an extra rep, and a shallow half-squat still counts as one rep, like before, never zero. A squat you bail out of halfway down can't finish itself on your next set either."], "notify": true, "updated": "2026-11-22", "version": "3.35.0"}
+{
+ "notes": [
+  "Your sit-ups used to read as bench presses: lying down with your hands travelling looked like a bench set to the camera, so a sit-up set got bench scores and bench reps instead of sit-up ones. Lying down with your trunk sweeping up and back down is now read as a sit-up, and a rep is one curl \u2014 up from flat and back down \u2014 so the counter ticks once per curl while you work.",
+  "The deep check counts curls now, not sets: a set of eight sit-ups shows eight sit-up reps, each with its own score, and lying flat after your last curl is not counted as an extra rep. A shallow head-lift doesn't count, and a good curl can now be a Best frame, like a squat. Sit-ups score on Trunk curl, Elbow angle and Knee bend, and get core drill videos instead of bench ones."
+ ],
+ "notify": true,
+ "updated": "2026-11-23",
+ "version": "3.36.0"
+}

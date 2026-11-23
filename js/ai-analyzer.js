@@ -124,6 +124,7 @@ var AI = {
   lastFixKey: '', lastSpeak: 0, cueIdx: 0,
   squat: { phase: 'up', dip: 0, base: null, samples: [] }, // v3.25.0: held standing baseline (was a sliding 2s-window base)
   bench: { phase: 'up', dip: 0, base: null, samples: [] }, // v3.34.0: held lockout baseline, same pattern, on bar height
+  situp: { phase: 'flat', curl: 0, base: null, samples: [] }, // v3.36.0: held lying-flat baseline, same pattern, on trunk angle
   movingSince: 0, setSince: 0,
   mode: 'idle', // idle | watching | coaching
   lastFrontal: false, lastLandmarks1: null, lastRawLm: null,
@@ -160,13 +161,13 @@ var ACTIVITY_LABEL = {
   'block-start': 'Block start', sprint: 'Sprint rep', drill: 'Drill (A-skip pattern)',
   squat: 'Squat', hinge: 'Hip hinge (clean / deadlift pattern)',
   bench: 'Bench-press pattern', moving: 'Moving',
-  'arm-swing': 'Arm swings'
+  'arm-swing': 'Arm swings', 'sit-up': 'Sit-up'
 };
 // Which knowledge-base entry to coach from for each detected activity.
 var ACTIVITY_KB = {
   'block-start': 'block-starts', sprint: 'sprint-100', drill: 'sprint-100',
   squat: 'squat', hinge: 'clean', bench: 'bench', set: 'block-starts', rest: 'warmup', moving: 'sprint-100',
-  'arm-swing': 'sprint-100'
+  'arm-swing': 'sprint-100', 'sit-up': 'core'
 };
 function getDual(){
   try{ return window.TrackDual ? window.TrackDual.getState() : null; }catch(e){ return null; }
@@ -920,15 +921,40 @@ function classify(f, hist, nowMs){
     });
     armExc = Math.max(sustainedRange(wL), sustainedRange(wR)) / last.torso;
   }
+  /* v3.36.0: a SIT-UP is lying down with the TRUNK sweeping — the
+   * trunk angle runs from flat (~85) to upright (~35) and back on
+   * every rep, while a bench press keeps the trunk flat the whole
+   * time. The old code had no core-work activity, so a sit-up (lying
+   * down, hands travelling with the torso) read as a bench press and
+   * got bench scores and bench reps. The evidence for a sit-up is
+   * window-level, not the last frame: the trunk was flat at some
+   * point in the window (max lean > 60) AND swept a lot (sustained
+   * lean range > 25) while the wrists travelled (armExc) and the
+   * hips stayed planted (hipRangeY < 0.10, the same line the squat
+   * check uses — a hinge or squat drops the hips far more than
+   * that, so neither can be stolen). Checked here, before the
+   * still-hip branch, because at the top of a curl the last frame's
+   * lean is ~35 and neither bench gate (lean > 60) would fire —
+   * without this the top of every sit-up read as an arm swing and
+   * the bout split in two. Limits, stated not hidden: lying down
+   * onto the bench (lean sweeping 10 -> 85 with moving hands) reads
+   * as one brief sit-up until the trunk settles flat, and a curl
+   * HELD upright for over ~2s loses the flat frames from the window
+   * and stops reading as a sit-up until the athlete lies back down. */
+  var leanVals = hist.map(function(h){ return h.f.lean; });
+  var leanRange = sustainedRange(leanVals);
+  var maxLean = leanVals.length ? Math.max.apply(null, leanVals) : 0;
+  if(maxLean > 60 && leanRange > 25 && armExc > 0.3 && hipRangeY < 0.10 &&
+     Math.abs(velX) < 0.15 && motion < 0.25) return 'sit-up';
   /* v3.34.0: a bench press has still hips and travelling wrists, so
    * it used to fall into the arm-swing escape below — a barbell bench
    * read as 'arm-swing' and bench reps never counted. Lying down
    * (lean > 60) with the wrists travelling the bar path is a bench,
    * not arm practice: arm swings are upright (lean ~10-25). Lying
    * still (wrists not travelling) is still rest/set, so a pause
-   * between sets never counts as a press. Known edge, stated not
-   * hidden: the app has no core-work activity, so a sit-up (lying
-   * down, hands travelling with the torso) can also read as bench. */
+   * between sets never counts as a press. (v3.36.0: a sit-up used to
+   * read as bench here too — the trunk-sweep check above now takes
+   * it first, so this branch only fires when the trunk stays flat.) */
   if(motion < 0.05){
     if(last.lean > 60 && armExc > 0.3) return 'bench';
     if(armExc > 0.3) return 'arm-swing';
@@ -990,6 +1016,19 @@ function scoreFrame(activity, f){
     metrics = [band(f.elbow, 70, 110, 40), ceilS(f.crossing, 0.2, 0.4),
       (typeof f.elbowL === 'number' && typeof f.elbowR === 'number') ? ceilS(Math.abs(f.elbowL - f.elbowR), 12, 40) : null];
     labels = ['Elbow angle', 'Bar control', 'Elbow symmetry'];
+  } else if(activity === 'sit-up'){
+    /* v3.36.0: sit-ups finally score as sit-ups. Trunk curl is the
+     * rep's deepest curl so far (AI.situp.curl, the same held-state
+     * pattern as squat Depth — a frame at the bottom of the rep
+     * scores on how far the rep curls, not on the flat trunk at that
+     * instant). Elbow angle is the hands-behind-head shape; knee
+     * bend is the setup — bent knees (feet flat) is the standard
+     * sit-up, straight legs score lower. No invented metric: a
+     * crossed-arms sit-up can trip the generic elbowShape fault
+     * below, the same way a bench can — known, not hidden. */
+    metrics = [floorS(AI.situp.curl, 40, 30), band(f.elbow, 60, 120, 40),
+      ceilS(Math.min(f.kneeL, f.kneeR), 120, 40)];
+    labels = ['Trunk curl', 'Elbow angle', 'Knee bend'];
   } else if(activity === 'arm-swing'){
     /* v2.2.0: arm practice. maxHand = how high the higher hand is,
      * in torso units above the shoulder (chin ≈ +0.25, hip ≈ −1).
@@ -1214,6 +1253,50 @@ function benchRepTick(st, barY){
   }
   return false;
 }
+/* v3.36.0: the sit-up rep counter — the squatRepTick pattern, on
+ * TRUNK ANGLE instead of hip height. A sit-up is one cycle: the
+ * trunk curls up from a HELD flat (lying down, lean ~85) by >= 20
+ * degrees and returns to within 5 degrees of that flat. The flat
+ * baseline is re-based ONLY while the trunk is demonstrably still
+ * (recent leans' sustained range under 6 degrees), so a slow curl
+ * cannot drag it up with the trunk, and the second-highest sample
+ * sets it, so one glitched lean frame can't drag it either. Once a
+ * curl starts the baseline freezes for the whole rep, and a rep
+ * counts only when the trunk comes back down to flat — a long hold
+ * at the top counts nothing, and a head-lift wobble (< 20 degrees)
+ * never starts a rep. st.curl is the deepest curl of the current
+ * rep (what the Trunk curl metric reads). Limit, stated not hidden:
+ * a curl slower than ~6 degrees over the stillness window still
+ * reads as lying flat, so it never starts a rep — no real sit-up
+ * curls that slowly; and a sit-up done entirely from a half-curled
+ * position (never lying flat) has no flat baseline to measure
+ * against, so it counts nothing. A lone glitched lean frame in the
+ * curl direction can start a rep the next flat frame then completes
+ * — the same single-frame exposure the squat and bench ticks carry;
+ * the base itself is glitch-proofed above. */
+function situpRepTick(st, lean){
+  if(typeof lean !== 'number' || !isFinite(lean)) return false;
+  if(st.phase !== 'curled'){
+    st.samples.push(lean);
+    if(st.samples.length > 20) st.samples.shift();
+    /* Lying flat: the recent trunk angles barely move. A curl —
+     * even a slow one — moves them more than this over the window,
+     * so the baseline stays frozen mid-rep. */
+    if(st.samples.length >= 5 && sustainedRange(st.samples) < 6){
+      var s = st.samples.slice().sort(function(a, b){ return a - b; });
+      st.base = s.length >= 3 ? s[s.length - 2] : s[s.length - 1];
+    }
+  }
+  var base = (st.base == null) ? lean : st.base;
+  var curl = base - lean;
+  if(curl > st.curl) st.curl = curl;
+  if(st.phase === 'flat' && curl > 20){ st.phase = 'curled'; }
+  else if(st.phase === 'curled' && curl < 5){
+    st.phase = 'flat'; st.curl = 0; st.samples = [];
+    return true;
+  }
+  return false;
+}
 function onFrame(f, angle, nowMs){
   if(angle !== 1) return; // state machine + reps run off angle 1 only
   /* v3.0.0 auto slow-mo: how far the fastest joint jumped since the
@@ -1239,6 +1322,11 @@ function onFrame(f, angle, nowMs){
   if(activity === 'bench' && f && !f.missing){
     if(benchRepTick(AI.bench, f.barY)) countRep('bench');
   }
+  /* v3.36.0: sit-ups count live, one per curl — the same held
+   * baseline pattern as squats, on trunk angle (see situpRepTick). */
+  if(activity === 'sit-up' && f && !f.missing){
+    if(situpRepTick(AI.situp, f.lean)) countRep('sit-up');
+  }
   if(activity === 'set') AI.lastSetT = now;
   if(activity !== prev){
     AI.state = activity; AI.stateSince = now;
@@ -1249,6 +1337,10 @@ function onFrame(f, angle, nowMs){
      * top-hold frame — the bench tick resets when bench ends, so the
      * next set starts from a fresh held top. */
     if(prev === 'bench' && activity !== 'bench') AI.bench = { phase: 'up', dip: 0, base: null, samples: [] };
+    /* v3.36.0: the same reset for the sit-up tick — an abandoned
+     * curl (sat up and stayed up, or rolled off the mat mid-curl)
+     * must not complete itself on the next set's first flat frame. */
+    if(prev === 'sit-up' && activity !== 'sit-up') AI.situp = { phase: 'flat', curl: 0, base: null, samples: [] };
     /* v3.1.0: a start that ends with the athlete leaving the frame
      * still counts — there is no 'rest' after an exit. The rep is
      * banked once the subject lock confirms the athlete is gone
@@ -1312,7 +1404,7 @@ function onFrame(f, angle, nowMs){
     barY: f.barY, hipY: f.hipY } });
   if(AI.deep.frames1.length > 900) AI.deep.frames1.shift();
   // Live callout every ~5s while moving: praise + one fix.
-  if((activity === 'sprint' || activity === 'block-start' || activity === 'squat' || activity === 'hinge' || activity === 'drill' || activity === 'bench' || activity === 'arm-swing') && now - AI.lastCallout > 5000){
+  if((activity === 'sprint' || activity === 'block-start' || activity === 'squat' || activity === 'hinge' || activity === 'drill' || activity === 'bench' || activity === 'arm-swing' || activity === 'sit-up') && now - AI.lastCallout > 5000){
     AI.lastCallout = now;
     var kb = kbFor(activity);
     var fix = null;
@@ -1352,10 +1444,11 @@ function onFrame(f, angle, nowMs){
   // v3.34.0: bench captures too — before this, a good press never
   // produced a Best frame either (the onFrame gate is the only place
   // that filters; maybeCaptureBest itself takes any activity).
-  if(scored.score >= 70 && (activity === 'sprint' || activity === 'block-start' || activity === 'squat' || activity === 'arm-swing' || activity === 'bench')){
+  // v3.36.0: sit-ups capture too — a good curl can be a Best frame.
+  if(scored.score >= 70 && (activity === 'sprint' || activity === 'block-start' || activity === 'squat' || activity === 'arm-swing' || activity === 'bench' || activity === 'sit-up')){
     maybeCaptureBest(scored.score, activity, AI.lastLandmarks1);
   }
-  if(activity === 'sprint' || activity === 'block-start' || activity === 'squat' || activity === 'drill' || activity === 'hinge' || activity === 'bench' || activity === 'arm-swing'){
+  if(activity === 'sprint' || activity === 'block-start' || activity === 'squat' || activity === 'drill' || activity === 'hinge' || activity === 'bench' || activity === 'arm-swing' || activity === 'sit-up'){
     maybeCaptureWorst(scored.score, activity, AI.lastLandmarks1, scored.tripped);
   }
   /* v3.33.0: set-position capture — every still set frame refreshes
@@ -2388,7 +2481,7 @@ function startCoachingFromWatch(){
 /* v3.2.0: 'moving' is locomotion, not a rep — it used to segment
  * into "Rep 1 (Moving)" junk in the deep check while the summary
  * counted 0, the self-contradiction in the owner's recording. */
-var REP_ACTIVITIES = ['block-start', 'sprint', 'drill', 'squat', 'hinge', 'bench', 'arm-swing'];
+var REP_ACTIVITIES = ['block-start', 'sprint', 'drill', 'squat', 'hinge', 'bench', 'arm-swing', 'sit-up'];
 function absorbFrame(state, fr){
   /* v3.34.0: the bench tick resets when the bench bout ends (see the
    * onFrame reset above) — an abandoned press never completes itself
@@ -2400,6 +2493,9 @@ function absorbFrame(state, fr){
    * first return to the top. Covers every non-squat frame, including
    * tracking gaps ('none') and other rep activities. */
   if(fr.activity !== 'squat' && state.squat) state.squat = null;
+  /* v3.36.0: the same reset for the sit-up tick — an abandoned curl
+   * must not complete itself on the next set's first flat frame. */
+  if(fr.activity !== 'sit-up' && state.situp) state.situp = null;
   if(REP_ACTIVITIES.indexOf(fr.activity) === -1){ state.cur = null; return; }
   var cur = state.cur;
   if(!cur || cur.activity !== fr.activity){
@@ -2450,10 +2546,28 @@ function absorbFrame(state, fr){
       state.cur = null;
     }
   }
+  /* v3.36.0: a sit-up segment is one continuous sit-up bout, but a
+   * sit-up rep is one curl — split the bout at each completed curl
+   * with the SAME trunk-cycle rule the live counter uses
+   * (situpRepTick on the stored trunk angles), so the deep report
+   * counts curls, not sets, and agrees with the live counter. A
+   * segment closed by a curl carries curls = 1; the tail after the
+   * last curl (lying flat before the set ends) carries none, and
+   * validateSegments drops that tail. A bout with no completed curl
+   * (shallow curls, or frames stored before lean rode along) never
+   * splits and still counts as one sit-up rep, the old convention. */
+  if(fr.activity === 'sit-up' && fr.f && typeof fr.f.lean === 'number'){
+    if(!state.situp) state.situp = { phase: 'flat', curl: 0, base: null, samples: [] };
+    if(situpRepTick(state.situp, fr.f.lean)){
+      cur.curls = (cur.curls || 0) + 1;
+      state.cur = null;
+    }
+  }
 }
 function segmentReps(frames){
   var state = { reps: [], cur: null, bench: { phase: 'up', dip: 0, base: null, samples: [] },
-    squat: { phase: 'up', dip: 0, base: null, samples: [] } };
+    squat: { phase: 'up', dip: 0, base: null, samples: [] },
+    situp: { phase: 'flat', curl: 0, base: null, samples: [] } };
   frames.forEach(function(fr){ absorbFrame(state, fr); });
   return state.reps;
 }
@@ -2491,6 +2605,17 @@ function validateSegments(reps){
     if(r.activity === 'squat' && !r.dips && idx > 0){
       var prevSq = arr[idx - 1];
       if(prevSq && prevSq.activity === 'squat' && prevSq.dips) return false;
+    }
+    /* v3.36.0: a sit-up segment that ends without a completed curl is
+     * the lie-flat after the last curl of a set, not another sit-up
+     * — drop it when it directly follows a sit-up segment that DID
+     * complete a curl (the set's tail). A lone sit-up segment with
+     * no completed curl is kept: one rep, the old convention for a
+     * sustained sit-up bout (shallow curls, or frames stored before
+     * lean rode along). */
+    if(r.activity === 'sit-up' && !r.curls && idx > 0){
+      var prevSu = arr[idx - 1];
+      if(prevSu && prevSu.activity === 'sit-up' && prevSu.curls) return false;
     }
     return true;
   }).map(function(r){
@@ -3576,6 +3701,7 @@ function startAI(reuseStream, opts){
   AI.quality = { sampled: 0, detected: 0, accepted: 0, rejected: 0, scored: 0 };
   AI.squat = { phase: 'up', dip: 0, base: null, samples: [] };
   AI.bench = { phase: 'up', dip: 0, base: null, samples: [] };
+  AI.situp = { phase: 'flat', curl: 0, base: null, samples: [] };
   AI.mode = 'coaching';
   setText('aiRepCount', '0');
   setText('aiGood', '—'); setText('aiFix', '—');
@@ -4037,11 +4163,13 @@ window.TrackAI = { setBlockStarts: setBlockStarts, getBlockStarts: function(){ r
     setStartLocked: function(v){ AI.startLocked = !!v; }, setState: function(v){ AI.state = v; },
     /* v3.25.0 */ squatRepTick: squatRepTick,
     /* v3.34.0 */ benchRepTick: benchRepTick,
+    /* v3.36.0 */ situpRepTick: situpRepTick,
     /* v3.19.0 */ sustainedRange: sustainedRange,
     /* v3.31.0 */ firstMovementMs: firstMovementMs, MOVE_DISP: MOVE_DISP, runDeepAnalysis: runDeepAnalysis,
     /* v3.33.0 */ snapshotVideo: snapshotVideo, maybeCaptureSet: maybeCaptureSet, freezeSetFrame: freezeSetFrame,
     attachSetFrames: attachSetFrames,
     /* v3.32.0 */ setSquatDip: function(v){ AI.squat.dip = v; },
+    /* v3.36.0 */ setSitupCurl: function(v){ AI.situp.curl = v; },
     getRecorder: function(){ return AI.recorder; }, isReplayClip: function(){ return AI.replayClip; },
     getRecordedUrl: function(){ return AI.recordedUrl; }, isReplayRigBound: function(){ return AI.replayRigBound; },
     prefersReducedMotion: prefersReducedMotion } };
