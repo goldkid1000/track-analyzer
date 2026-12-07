@@ -3370,6 +3370,1419 @@ const W = sandbox;
       aiTest.maybeCaptureBest(92, 'sit-up', null);
       return aiTest.getBestFrames().length === 1 && aiTest.getBestFrames()[0].activity === 'sit-up'; })());
 
+  /* ================= v3.37.0 ================= */
+  // PROBE (Nov 27 session): a lone glitched frame could still start
+  // or finish a rep — one bad hip/bar/lean reading in the rep
+  // direction, then straight back, counted a whole rep the athlete
+  // never did (and a lone flat frame mid-rep finished the rep early,
+  // so the rest of the same rep counted again as a second rep). The
+  // baseline was already glitch-proofed; the transitions were not.
+  // Every rep-cycle transition — down and up, curl and flat — now
+  // needs TWO frames in a row (confirmTwo, same guard for squat,
+  // bench and sit-up, live and deep). Real reps hold the condition
+  // for many frames, so they still count; a glitch holds it for one.
+  t('v3.37.0 squat tick: one glitched deep frame then straight back up counts nothing',
+    (() => { const r = sqDrive325([[0, 0.50], [0.5, 0.50], [0.6, 0.62], [0.7, 0.50], [1.5, 0.50]]);
+      return r.reps === 0; })());
+  t('v3.37.0 squat tick: two deep frames in a row still count the rep',
+    (() => { const r = sqDrive325([[0, 0.50], [0.5, 0.50], [0.7, 0.62], [0.9, 0.62], [1.0, 0.50], [1.5, 0.50]]);
+      return r.reps === 1; })());
+  t('v3.37.0 squat tick: one glitched flat frame mid-descent does not finish the rep early',
+    (() => { const st = { phase: 'up', dip: 0, base: null, samples: [] };
+      const tick = W.TrackAI._test.squatRepTick;
+      for(let i = 0; i < 5; i++) tick(st, 0.50);
+      let reps = 0;
+      [0.60, 0.62, 0.62, 0.50, 0.62, 0.62, 0.50, 0.50].forEach(function(y){ if(tick(st, y)) reps++; });
+      return reps === 1; })());
+  t('v3.37.0 bench tick: one glitched low bar frame then back to the top counts nothing',
+    (() => { const st = freshBench334(); let n = 0;
+      [1.00, 1.00, 1.00, 1.00, 1.00, 1.80, 1.00, 1.00, 1.00].forEach(function(y){ if(aiTest.benchRepTick(st, y)) n++; });
+      return n === 0; })());
+  t('v3.37.0 bench tick: two low bar frames in a row still count the press',
+    (() => { const st = freshBench334(); let n = 0;
+      [1.00, 1.00, 1.00, 1.00, 1.00, 1.80, 1.80, 1.00, 1.00].forEach(function(y){ if(aiTest.benchRepTick(st, y)) n++; });
+      return n === 1; })());
+  t('v3.37.0 bench tick: one glitched top frame at the bottom does not finish the press early',
+    (() => { const st = freshBench334(); let n = 0;
+      [1.00, 1.00, 1.00, 1.00, 1.00, 1.20, 1.40, 1.80, 1.80, 1.00, 1.80, 1.80, 1.00, 1.00].forEach(function(y){ if(aiTest.benchRepTick(st, y)) n++; });
+      return n === 1; })());
+  t('v3.37.0 sit-up tick: one glitched upright frame then straight back flat counts nothing',
+    (() => { const st = freshSitup336(); let n = 0;
+      [85, 85, 85, 85, 85, 35, 85, 85, 85].forEach(function(l){ if(aiTest.situpRepTick(st, l)) n++; });
+      return n === 0; })());
+  t('v3.37.0 sit-up tick: two upright frames in a row still count the curl',
+    (() => { const st = freshSitup336(); let n = 0;
+      [85, 85, 85, 85, 85, 35, 35, 85, 85].forEach(function(l){ if(aiTest.situpRepTick(st, l)) n++; });
+      return n === 1; })());
+  t('v3.37.0 sit-up tick: one glitched flat frame at the top does not finish the curl early',
+    (() => { const st = freshSitup336(); let n = 0;
+      [85, 85, 85, 85, 85, 50, 35, 35, 85, 35, 35, 85, 85].forEach(function(l){ if(aiTest.situpRepTick(st, l)) n++; });
+      return n === 1; })());
+  t('v3.37.0 deep reps: a completed squat rep records its deepest dip on the segment',
+    (() => { try{
+      const valid = aiTest.validateSegments(W.TrackAIDeep.segmentReps(sqSegFrames335(2)));
+      const sq = valid.filter(function(r){ return r.activity === 'squat'; });
+      return sq.length === 2 && sq.every(function(r){ return typeof r.depth === 'number' && r.depth > 0.13 && r.depth < 0.15; });
+    }catch(e){ return false; } })());
+  t('v3.37.0 deep report: the per-rep line names the deepest dip for a squat rep',
+    (() => { try{
+      const valid = aiTest.validateSegments(W.TrackAIDeep.segmentReps(sqSegFrames335(1)));
+      const rep = W.TrackAIDeep.buildDeepReport(valid, 0, {});
+      return rep.measurements.length === 1 && rep.measurements[0].indexOf('deepest dip ~100% of full depth') >= 0;
+    }catch(e){ return false; } })());
+  t('v3.37.0 deep report: the per-rep line names bar travel for a bench rep',
+    (() => { try{
+      const valid = aiTest.validateSegments(W.TrackAIDeep.segmentReps(benchSegFrames334(1)));
+      const rep = W.TrackAIDeep.buildDeepReport(valid, 0, {});
+      return rep.measurements.length === 1 && rep.measurements[0].indexOf('bar travel ~100% of a full press') >= 0;
+    }catch(e){ return false; } })());
+  t('v3.37.0 deep report: the per-rep line names the deepest curl for a sit-up rep',
+    (() => { try{
+      const valid = aiTest.validateSegments(W.TrackAIDeep.segmentReps(situpSegFrames336(1)));
+      const rep = W.TrackAIDeep.buildDeepReport(valid, 0, {});
+      return rep.measurements.length === 1 && rep.measurements[0].indexOf('deepest curl ~50°') >= 0;
+    }catch(e){ return false; } })());
+  t('v3.37.0 last session: more than 5 sessions are kept (up to 20)',
+    (() => { storage.delete('trackAnalyzer.lastSession.v1');
+      for(let i = 0; i < 8; i++) W.TrackAI._test.storeLastSessionRecord({ t: Date.now() - i * 86400000, reps: { squat: 3 }, total: 3, best: 80 + i, topFix: null });
+      const n = W.TrackAI._test.loadLastSessions().length;
+      storage.delete('trackAnalyzer.lastSession.v1');
+      return n === 8; })());
+  t('v3.37.0 last session: the card shows a best-frame trend strip when there is history',
+    (() => { storage.delete('trackAnalyzer.lastSession.v1');
+      W.TrackAI._test.storeLastSessionRecord({ t: Date.now() - 86400000, reps: { squat: 3 }, total: 3, best: 82, topFix: 'Squat depth' });
+      W.TrackAI._test.storeLastSessionRecord({ t: Date.now(), reps: { squat: 5 }, total: 5, best: 88, topFix: 'Squat depth' });
+      W.TrackAI._test.renderLastSession();
+      const html = $('aiLastSessionBody').innerHTML;
+      storage.delete('trackAnalyzer.lastSession.v1');
+      return html.indexOf('Best-frame trend') >= 0; })());
+
+  /* ================= v3.38.0 ================= */
+  // PROBE (Nov 28 session): a sit-up curl HELD upright lost the rep.
+  // The v3.36.0 sit-up gate is window-level: the trunk was flat at some
+  // point in the 2s window AND swept > 25 degrees. Hold the curl at the
+  // top for more than ~1.3s and the flat frames age out of the window,
+  // so classify stops returning 'sit-up' mid-hold; onFrame's abandoned-
+  // curl reset then wipes the sit-up tick, and lying back down starts a
+  // fresh tick that never sees the curl — the rep is lost live, and the
+  // deep check splits the bout in two partial segments that each count
+  // one rep by the old convention, so live (0) and deep (2) disagree.
+  // A slow, controlled sit-up with a hold at the top — exactly the rep
+  // a coach programs — counted 0. v3.38.0 remembers the bout: once the
+  // sweep gate fires, the sit-up label holds for 5s after the last trunk
+  // sweep while the athlete is still curled up (lean 25-65), hips
+  // planted, near-still — so a hold at the top of up to ~6s still
+  // counts, live and deep. No wrist-travel evidence is needed for the
+  // hold (the hands stop moving at the top), and the 5s cap is hard.
+  function situpTrace338(holdFrames){
+    const leans = [];
+    function seg(a, b, n){ for(let i = 0; i < n; i++) leans.push(a + (b - a) * (i / n)); }
+    seg(85, 85, 15); seg(85, 35, 20); seg(35, 35, holdFrames); seg(35, 85, 20); seg(85, 85, 10);
+    return leans;
+  }
+  function runSitup338(leans){
+    aiTest.resetSitupHold(); aiTest.setState('none');
+    const hist = []; let act = 'rest'; const acts = [];
+    for(let i = 0; i < leans.length; i++){ act = aiTest.classify(situpFrame336(leans[i]), hist, i * 33); acts.push(act); }
+    return { last: act, acts: acts };
+  }
+  t('v3.38.0 classify: a sit-up curl held upright for 3s still reads as sit-up through the whole hold',
+    (() => { const r = runSitup338(situpTrace338(90));
+      return r.acts.slice(35, 125).every(function(a){ return a === 'sit-up'; }); })());
+  t('v3.38.0 classify: a curl held upright for 6s still reads as sit-up — the bout memory covers a long hold',
+    (() => { const r = runSitup338(situpTrace338(180));
+      return r.acts.slice(35, 215).every(function(a){ return a === 'sit-up'; }); })());
+  t('v3.38.0 live rep: a sit-up with a 3s hold at the top still counts as exactly one rep',
+    (() => {
+      aiTest.resetSitupHold(); aiTest.setState('none');
+      const hist = []; const st = freshSitup336(); let n = 0; let act = 'rest'; let prev = 'rest';
+      situpTrace338(90).forEach(function(l, i){
+        act = aiTest.classify(situpFrame336(l), hist, i * 33);
+        // mirrors onFrame: count only while labelled sit-up; the flat
+        // baseline settles on flat frames under any label (v3.38.0)
+        if(act === 'sit-up'){ if(aiTest.situpRepTick(st, l)) n++; }
+        else if(l > 60){ aiTest.situpRepTick(st, l); }
+        // onFrame's abandoned-curl reset, in onFrame's order (tick first, then reset)
+        if(prev === 'sit-up' && act !== 'sit-up'){ st.phase = 'flat'; st.curl = 0; st.base = null; st.samples = []; }
+        prev = act;
+      });
+      return n === 1;
+    })());
+  t('v3.38.0 classify: standing arm swings right after a sit-up still read as arm-swing — the hold memory does not steal upright work',
+    (() => {
+      aiTest.resetSitupHold(); aiTest.setState('none');
+      const hist = []; let act = 'rest'; const acts = [];
+      const frames = [];
+      situpTrace338(5).forEach(function(l){ frames.push(situpFrame336(l)); });
+      for(let i = 0; i < 15; i++) frames.push({ missing: [], hipX: 0.5, hipY: 0.60 - 0.10 * i / 15, kneeL: 170, kneeR: 170, lean: 35 - 25 * i / 15, torso: 0.3, wristLY: 0.55, wristRY: 0.55 });
+      for(let i = 0; i < 90; i++) frames.push({ missing: [], hipX: 0.5, hipY: 0.50, kneeL: 170, kneeR: 170, lean: 10, torso: 0.3,
+        wristLY: 0.45 + 0.15 * Math.sin(i * 2 * Math.PI / 30), wristRY: 0.45 + 0.15 * Math.sin(i * 2 * Math.PI / 30) });
+      frames.forEach(function(f, i){ act = aiTest.classify(f, hist, i * 33); acts.push(act); });
+      const swingStart = situpTrace338(5).length + 15;
+      // the sit-up's flat frames stay in the 2s window for ~1.5s into the
+      // swings, so the window-level gate still fires there (pre-existing
+      // bleed, label-only — the tick cannot complete a rep from it, and
+      // the reset fires when the label leaves sit-up). Assert the settled
+      // tail, once the flat frames have aged out.
+      return act === 'arm-swing' && acts.slice(swingStart + 45).every(function(a){ return a === 'arm-swing'; });
+    })());
+  t('v3.38.0 deep reps: a sit-up set with a 3s hold at the top segments into exactly 1 rep, not two partials',
+    (() => { try{
+      aiTest.resetSitupHold(); aiTest.setState('none');
+      const hist = []; const frames = [];
+      situpTrace338(90).forEach(function(l, i){
+        const act = aiTest.classify(situpFrame336(l), hist, i * 33);
+        frames.push({ t: i * 33, activity: act, score: 80, tripped: null,
+          f: { lean: l, kneeL: 100, kneeR: 100, elbow: 90, thighSep: 20, shinReach: 0.1, hipY: 0.60 } });
+      });
+      const valid = aiTest.validateSegments(W.TrackAIDeep.segmentReps(frames));
+      return valid.filter(function(r){ return r.activity === 'sit-up'; }).length === 1;
+    }catch(e){ return false; } })());
+  t('v3.38.0 deep report: the per-rep line names the deepest curl for a held sit-up rep (a real measured curl, not the old convention)',
+    (() => { try{
+      aiTest.resetSitupHold(); aiTest.setState('none');
+      const hist = []; const frames = [];
+      situpTrace338(90).forEach(function(l, i){
+        const act = aiTest.classify(situpFrame336(l), hist, i * 33);
+        frames.push({ t: i * 33, activity: act, score: 80, tripped: null,
+          f: { lean: l, kneeL: 100, kneeR: 100, elbow: 90, thighSep: 20, shinReach: 0.1, hipY: 0.60 } });
+      });
+      const valid = aiTest.validateSegments(W.TrackAIDeep.segmentReps(frames));
+      const rep = W.TrackAIDeep.buildDeepReport(valid, 0, {});
+      return rep.measurements.length === 1 && rep.measurements[0].indexOf('deepest curl ~50°') >= 0;
+    }catch(e){ return false; } })());
+
+  /* ================= v3.39.0 ================= */
+  // PROBE (Nov 29 session): a crossed-arms sit-up — the standard
+  // fitness-test form, hands on opposite shoulders — got a false arm
+  // fault. Folded elbows (~45 deg) fall below the sit-up elbow band
+  // [60,120], so the Elbow angle metric scored near 0, and the wrists
+  // crossed past the opposite shoulders push crossing well past 0.3,
+  // so the generic chain tripped 'armCross' before 'elbowShape' ever
+  // fired. A clean set scored badly and the Fixes list sent sprint
+  // arm drills for a core rep that was fine. The arms are a deliberate
+  // hold here, not a fault to coach: when a sit-up frame has crossed
+  // wrists (crossing > 0.3) AND folded elbows (elbow < 70), the elbow
+  // metric is not measured (null — averaged out, per the v2.9.0 rule)
+  // and neither the armCross nor the elbowShape trip fires. Either
+  // signal alone is not enough: crossed wrists with open elbows is
+  // still a real crossing fault, folded elbows on their own sides are
+  // still a real elbow fault, and the fix is sit-up only — a sprint
+  // with crossed arms still trips armCross.
+  t('v3.39.0 score: a crossed-arms sit-up (wrists crossed, elbows folded) scores on curl + knees only — no elbow metric, no fault',
+    (() => { try{
+      aiTest.setSitupCurl(50);
+      const sf = W.TrackAI._test.scoreFrame('sit-up', Object.assign({}, F290, { kneeL: 100, kneeR: 100, elbow: 45, crossing: 0.8 }));
+      return sf.metrics[0] === 100 && sf.metrics[1] === null && sf.metrics[2] === 100 && sf.score === 100 && sf.tripped === null;
+    }catch(e){ return false; } })());
+  t('v3.39.0 score: crossed wrists with OPEN elbows still trip armCross — crossing alone is not a crossed-arms hold',
+    (() => { try{
+      aiTest.setSitupCurl(50);
+      const sf = W.TrackAI._test.scoreFrame('sit-up', Object.assign({}, F290, { kneeL: 100, kneeR: 100, elbow: 90, crossing: 0.8 }));
+      return sf.metrics[1] === 100 && sf.tripped === 'armCross';
+    }catch(e){ return false; } })());
+  t('v3.39.0 score: folded elbows on their own sides still trip elbowShape — folded elbows alone are not a crossed-arms hold',
+    (() => { try{
+      aiTest.setSitupCurl(50);
+      const sf = W.TrackAI._test.scoreFrame('sit-up', Object.assign({}, F290, { kneeL: 100, kneeR: 100, elbow: 45, crossing: 0 }));
+      return sf.metrics[1] < 100 && sf.tripped === 'elbowShape';
+    }catch(e){ return false; } })());
+  t('v3.39.0 score: a sprint with crossed arms still trips armCross — the crossed-arms hold is sit-up only',
+    (() => { try{
+      const sf = W.TrackAI._test.scoreFrame('sprint', Object.assign({}, F290, { kneeL: 100, kneeR: 100, elbow: 45, crossing: 0.8, lean: 15, shinReach: 0 }));
+      return sf.tripped === 'armCross';
+    }catch(e){ return false; } })());
+
+  /* ================= v3.40.0 ================= */
+  // PROBE (Nov 30 session): arm swings right after a sit-up set read
+  // as 'sit-up' for ~1.5s. The sweep gate fires on window evidence
+  // only — flat frames still in the 2s window + wrist travel from
+  // the swings + planted hips — with no check that the athlete is
+  // still in a sit-up posture NOW. Standing up (lean ~10, knees
+  // straight ~170) still trips it until the flat frames age out.
+  // The v3.38.0 guard test only asserted the settled tail, so the
+  // bleed survived as documented behaviour. v3.40.0 narrows the gate:
+  // the current frame must still look like a sit-up — bent knees
+  // (min knee < 150) OR a still-reclined trunk (lean > 40). A real
+  // sit-up keeps bent knees through the whole bout, so deep curls
+  // and held tops are unaffected; a straight-leg sit-up fires on the
+  // lean disjunct while curling and the v3.38.0 bout memory covers
+  // its top. Standing swings fail both disjuncts and fall through
+  // to arm-swing from the first swing frame.
+  function postSitupSwings340(){
+    aiTest.resetSitupHold(); aiTest.setState('none');
+    const hist = []; let act = 'rest'; const acts = [];
+    const frames = [];
+    situpTrace338(5).forEach(function(l){ frames.push(situpFrame336(l)); });
+    for(let i = 0; i < 15; i++) frames.push({ missing: [], hipX: 0.5, hipY: 0.60 - 0.10 * i / 15, kneeL: 170, kneeR: 170, lean: 35 - 25 * i / 15, torso: 0.3, wristLY: 0.55, wristRY: 0.55 });
+    for(let i = 0; i < 90; i++) frames.push({ missing: [], hipX: 0.5, hipY: 0.50, kneeL: 170, kneeR: 170, lean: 10, torso: 0.3,
+      wristLY: 0.45 + 0.15 * Math.sin(i * 2 * Math.PI / 30), wristRY: 0.45 + 0.15 * Math.sin(i * 2 * Math.PI / 30) });
+    frames.forEach(function(f, i){ act = aiTest.classify(f, hist, i * 33); acts.push(act); });
+    return { last: act, acts: acts, swingStart: situpTrace338(5).length + 15 };
+  }
+  t('v3.40.0 classify: standing arm swings right after a sit-up set read as arm-swing from the FIRST swing frame — the window bleed is gone',
+    (() => { const r = postSitupSwings340();
+      return r.acts.slice(r.swingStart).every(function(a){ return a === 'arm-swing'; }); })());
+  t('v3.40.0 classify: a straight-leg sit-up still reads as sit-up through the whole bout — the lean disjunct covers what the knee disjunct does not',
+    (() => {
+      aiTest.resetSitupHold(); aiTest.setState('none');
+      const hist = []; let act = 'rest'; const acts = [];
+      situpTrace338(5).forEach(function(l, i){
+        const f = situpFrame336(l); f.kneeL = 170; f.kneeR = 170;
+        act = aiTest.classify(f, hist, i * 33); acts.push(act);
+      });
+      // frames 0-14 are lying flat before the curl starts (rest/set);
+      // frames 25-26 are mid-curl before the sweep crosses 25 deg;
+      // from frame 27 on, every frame is a sit-up, including the top
+      return acts.slice(27).every(function(a){ return a === 'sit-up'; });
+    })());
+  t('v3.40.0 live rep: a straight-leg sit-up set still counts one rep per curl — narrowing the gate must not lose the rep',
+    (() => {
+      aiTest.resetSitupHold(); aiTest.setState('none');
+      const hist = []; const st = freshSitup336(); let n = 0; let act = 'rest'; let prev = 'rest';
+      situpTrace336(2).forEach(function(l, i){
+        const f = situpFrame336(l); f.kneeL = 170; f.kneeR = 170;
+        act = aiTest.classify(f, hist, i * 33);
+        if(act === 'sit-up'){ if(aiTest.situpRepTick(st, l)) n++; }
+        else if(l > 60){ aiTest.situpRepTick(st, l); }
+        if(prev === 'sit-up' && act !== 'sit-up'){ st.phase = 'flat'; st.curl = 0; st.base = null; st.samples = []; }
+        prev = act;
+      });
+      return n === 2;
+    })());
+
+  /* ================= v3.41.0 ================= */
+  // PROBE (Dec 1 session): a still bent-over hold (hinge) already held
+  // 2s+ within 5s of a sit-up set read as 'sit-up'. TWO paths stole it.
+  // (1) The v3.38.0 bout memory only guarded on the lean band (25-65)
+  // and planted, near-still hips — a hinge hold at lean ~50 with
+  // straight knees satisfies all of that. (2) The v3.36.0 sweep gate
+  // kept firing for ~2s after the set: flat frames still in the window
+  // + wrist travel left over from the curl + the lean disjunct (lean
+  // 50 > 40), which cannot tell a reclined mid-curl from a bent-forward
+  // hold — the angle is the same, only the motion differs. v3.41.0
+  // applies the v3.40.0 "still looks like a sit-up NOW" check to the
+  // hold (bent knees OR trunk still curled up, lean < 45) and requires
+  // the trunk to still be sweeping for the lean disjunct of the sweep
+  // gate (lean moved > 3 deg over the last ~0.33s). A hinge hold is
+  // bent FORWARD with straight knees and a still trunk, so it fails
+  // both; a real curl passes on knees (bent-knee) or on the sweep
+  // (straight-leg, trunk moving). The classifier needs ~0.33s of
+  // stillness to see a hold as still, so the hold is asserted from
+  // frame 15, not frame 0 — and the first ~2s after the set still
+  // carry the curl's wrist travel in the window, so the settled hold
+  // passes through a brief 'arm-swing' before reaching 'rest' (the
+  // same label the no-sit-up control reaches once its window is
+  // clean). That transient is pre-existing window evidence, not a
+  // sit-up steal: it counts no reps and starts no sit-up segment.
+  // v3.42.0 TRACE FIX: the trace used to teleport from lying flat
+  // (85) straight to the hinge hold (50) in one frame — no real
+  // athlete can do that; standing up passes through upright (lean
+  // < 25), which is exactly the evidence the arrived-from-flat
+  // disjunct reads. The trace now models the stand-up (sit up, then
+  // bend to the hinge); the assertions are unchanged.
+  function hingeHold341(lean, knee){
+    return { missing: [], hipX: 0.5, hipY: 0.60, kneeL: knee, kneeR: knee,
+      lean: lean, torso: 0.3, wristLY: 0.30, wristRY: 0.30 };
+  }
+  function postSitupHingeFrames341(holdLean, holdKnee, holdFrames){
+    const frames = [];
+    situpTrace338(5).forEach(function(l){ frames.push(situpFrame336(l)); });
+    // stand up: sit up from flat (lean 85 -> 10, hips rising), then
+    // bend forward into the hinge (lean 10 -> holdLean).
+    for(let i = 0; i < 15; i++) frames.push({ missing: [], hipX: 0.5, hipY: 0.60 - 0.10 * i / 15, kneeL: 170, kneeR: 170, lean: 85 - 75 * i / 15, torso: 0.3, wristLY: 0.55, wristRY: 0.55 });
+    for(let i = 0; i < 15; i++) frames.push({ missing: [], hipX: 0.5, hipY: 0.50, kneeL: 170, kneeR: 170, lean: 10 + (holdLean - 10) * i / 15, torso: 0.3, wristLY: 0.30, wristRY: 0.30 });
+    for(let i = 0; i < holdFrames; i++) frames.push(hingeHold341(holdLean, holdKnee));
+    return frames;
+  }
+  function postSitupHinge341(holdLean, holdKnee, holdFrames){
+    aiTest.resetSitupHold(); aiTest.setState('none');
+    const hist = []; let act = 'rest'; const acts = [];
+    const frames = postSitupHingeFrames341(holdLean, holdKnee, holdFrames);
+    frames.forEach(function(f, i){ act = aiTest.classify(f, hist, i * 33); acts.push(act); });
+    return { last: act, acts: acts, holdStart: situpTrace338(5).length + 30 };
+  }
+  function hingeHoldOnly341(holdLean, holdKnee, holdFrames){
+    // control: the same hold with NO sit-up before it — the bout memory
+    // must not change the label.
+    aiTest.resetSitupHold(); aiTest.setState('none');
+    const hist = []; let act = 'rest'; const acts = [];
+    const frames = [];
+    for(let i = 0; i < 15; i++) frames.push(situpFrame336(85));
+    for(let i = 0; i < holdFrames; i++) frames.push(hingeHold341(holdLean, holdKnee));
+    frames.forEach(function(f, i){ act = aiTest.classify(f, hist, i * 33); acts.push(act); });
+    return { last: act, acts: acts, holdStart: 15 };
+  }
+  t('v3.41.0 classify: a still hinge hold within 5s of a sit-up set stops reading as sit-up once it has settled — the bout memory does not steal the hold',
+    (() => { const r = postSitupHinge341(50, 170, 90); const c = hingeHoldOnly341(50, 170, 90);
+      const settled = r.acts.slice(r.holdStart + 15);
+      const cTail = c.acts.slice(c.holdStart + 60);
+      const rTail = r.acts.slice(r.holdStart + 60);
+      // the settled hold never reads as sit-up again; and once the
+      // 2s window has cleared the curl's wrist travel, the label is
+      // the same as the no-sit-up control ('rest'). Between the two,
+      // the leftover wrist travel reads as a brief 'arm-swing' —
+      // pre-existing window evidence (see the run log), not a
+      // sit-up steal: it counts no reps and starts no sit-up segment.
+      return settled.every(function(a){ return a !== 'sit-up'; }) &&
+        rTail.join(',') === cTail.join(',');
+    })());
+  t('v3.41.0 classify: a bent-knee curl held halfway up (lean 50) still reads as sit-up — the knee disjunct covers a partial hold',
+    (() => { const r = postSitupHinge341(50, 100, 90);
+      return r.acts.slice(r.holdStart + 15).every(function(a){ return a === 'sit-up'; }); })());
+  t('v3.41.0 classify: a straight-leg sit-up held at the top for 3s still reads as sit-up — the lean disjunct covers the hold',
+    (() => {
+      aiTest.resetSitupHold(); aiTest.setState('none');
+      const hist = []; let act = 'rest'; const acts = [];
+      situpTrace338(90).forEach(function(l, i){
+        const f = situpFrame336(l); f.kneeL = 170; f.kneeR = 170;
+        act = aiTest.classify(f, hist, i * 33); acts.push(act);
+      });
+      return acts.slice(35, 125).every(function(a){ return a === 'sit-up'; });
+    })());
+  t('v3.41.0 live rep: a sit-up set followed by a still hinge hold still counts exactly one rep — the label flip neither wipes nor adds a rep',
+    (() => {
+      aiTest.resetSitupHold(); aiTest.setState('none');
+      const hist = []; const st = freshSitup336(); let n = 0; let act = 'rest'; let prev = 'rest';
+      // v3.42.0: the realistic trace (stand up, then bend) — the old
+      // teleport from flat to hinge never actually flipped the label
+      // under the arrived-from-flat rule, so this test would have
+      // passed vacuously; the stand-up makes the flip real.
+      const frames = postSitupHingeFrames341(50, 170, 90);
+      frames.forEach(function(f, i){
+        act = aiTest.classify(f, hist, i * 33);
+        const l = f.lean;
+        if(act === 'sit-up'){ if(aiTest.situpRepTick(st, l)) n++; }
+        else if(l > 60){ aiTest.situpRepTick(st, l); }
+        if(prev === 'sit-up' && act !== 'sit-up'){ st.phase = 'flat'; st.curl = 0; st.base = null; st.samples = []; }
+        prev = act;
+      });
+      return n === 1;
+    })());
+
+  /* ================= v3.42.0 ================= */
+  // PROBE (Dec 2 session): a straight-leg sit-up with a PAUSE mid-curl
+  // (or mid-return) at lean ~50 loses the 'sit-up' label once the 2s
+  // window clears: the sweep gate needs window lean range, the hold
+  // branch needs bent knees or lean < 45, and a straight-leg pause at
+  // 45-65 satisfies neither — so the label drops to arm-swing/rest
+  // and onFrame's abandoned-curl reset wipes the in-progress rep; the
+  // rep is lost even when the athlete finishes the curl and lies back
+  // down. v3.42.0 remembers WHERE the trunk came from: the hold also
+  // reads as sit-up when the trunk was flat more recently than it was
+  // upright (arrived from flat, never passed through upright since) —
+  // a mid-curl/mid-return pause qualifies, a hinge hold after a set
+  // does not (the athlete stood up first, so upright is fresher than
+  // flat). A hold with no flat phase before it never qualifies.
+  function situpPauseTrace342(kind){
+    const leans = [];
+    function seg(a, b, n){ for(let i = 0; i < n; i++) leans.push(a + (b - a) * (i / n)); }
+    seg(85, 85, 15);
+    if(kind === 'mid-curl'){
+      seg(85, 50, 20); seg(50, 50, 90); seg(50, 35, 10); seg(35, 35, 5); seg(35, 85, 20);
+    } else { // mid-return
+      seg(85, 35, 20); seg(35, 35, 5); seg(35, 50, 10); seg(50, 50, 90); seg(50, 85, 10);
+    }
+    seg(85, 85, 10);
+    return leans;
+  }
+  function runSitupStraight342(leans){
+    aiTest.resetSitupHold(); aiTest.setState('none');
+    const hist = []; let act = 'rest'; const acts = [];
+    leans.forEach(function(l, i){
+      const f = situpFrame336(l); f.kneeL = 170; f.kneeR = 170;
+      act = aiTest.classify(f, hist, i * 33); acts.push(act);
+    });
+    return { last: act, acts: acts };
+  }
+  t('v3.42.0 classify: a straight-leg sit-up paused mid-curl at lean 50 for 3s keeps reading as sit-up once the window clears — the hold arrived from flat',
+    (() => { const r = runSitupStraight342(situpPauseTrace342('mid-curl'));
+      // hold runs frames 35-125; assert from 15 frames in (classifier
+      // settle) through the end of the hold, past the ~2s window clear.
+      return r.acts.slice(50, 125).every(function(a){ return a === 'sit-up'; }); })());
+  t('v3.42.0 classify: a straight-leg sit-up paused mid-return at lean 50 for 3s keeps reading as sit-up — the return came from the top, never through upright',
+    (() => { const r = runSitupStraight342(situpPauseTrace342('mid-return'));
+      // hold runs frames 50-140.
+      return r.acts.slice(65, 140).every(function(a){ return a === 'sit-up'; }); })());
+  t('v3.42.0 live rep: a straight-leg sit-up with a 3s mid-curl pause still counts exactly one rep — the label no longer drops and wipes the tick',
+    (() => {
+      aiTest.resetSitupHold(); aiTest.setState('none');
+      const hist = []; const st = freshSitup336(); let n = 0; let act = 'rest'; let prev = 'rest';
+      situpPauseTrace342('mid-curl').forEach(function(l, i){
+        const f = situpFrame336(l); f.kneeL = 170; f.kneeR = 170;
+        act = aiTest.classify(f, hist, i * 33);
+        if(act === 'sit-up'){ if(aiTest.situpRepTick(st, l)) n++; }
+        else if(l > 60){ aiTest.situpRepTick(st, l); }
+        if(prev === 'sit-up' && act !== 'sit-up'){ st.phase = 'flat'; st.curl = 0; st.base = null; st.samples = []; }
+        prev = act;
+      });
+      return n === 1;
+    })());
+  t('v3.42.0 classify guard: a straight-leg hold at lean 50 with NO flat phase before it never reads as sit-up — arrived-from-flat is required',
+    (() => {
+      aiTest.resetSitupHold(); aiTest.setState('none');
+      const hist = []; let act = 'rest'; const acts = [];
+      for(let i = 0; i < 90; i++){
+        const f = situpFrame336(50); f.kneeL = 170; f.kneeR = 170;
+        act = aiTest.classify(f, hist, i * 33); acts.push(act);
+      }
+      return acts.every(function(a){ return a !== 'sit-up'; }); })());
+
+  /* ================= v3.43.0 ================= */
+  // PROBE (Dec 3 session): a sit-up held at the top for LONGER than ~6s
+  // loses the rep. The v3.38.0 bout memory caps at 5s after the last
+  // trunk sweep, so a bent-knee curl held upright for 10s — a programmed
+  // isometric hold, the same tempo a coach sets for a slow rep — flips
+  // to 'rest' mid-hold and onFrame's abandoned-curl reset wipes the
+  // tick; lying back down starts a fresh tick that never saw the curl,
+  // so the rep counts 0 live and the deep check splits the bout. The
+  // 5s cap is doing two jobs: bounding stale bout memory (so a hinge
+  // hold after a set cannot read as sit-up) and, accidentally, bounding
+  // top-hold length. The current-frame posture checks already do the
+  // first job for the top shape — a hinge has straight knees, a held
+  // curl has bent knees — so v3.43.0 splits the cap: a hold with bent
+  // knees keeps the label for 12s after the last sweep at any lean in
+  // the band (~13s of hold), while straight-leg shapes keep their 5s
+  // cap. The 12s cap is still hard: a 20s hold eventually leaves
+  // for at most ~13s, label-only — no rep can come from it, reps only
+  // count on curls.
+  t('v3.43.0 classify: a bent-knee sit-up held at the top for 10s still reads as sit-up through the whole hold',
+    (() => { const r = runSitup338(situpTrace338(300));
+      return r.acts.slice(35, 335).every(function(a){ return a === 'sit-up'; }); })());
+  t('v3.43.0 live rep: a sit-up with a 10s hold at the top still counts as exactly one rep',
+    (() => {
+      aiTest.resetSitupHold(); aiTest.setState('none');
+      const hist = []; const st = freshSitup336(); let n = 0; let act = 'rest'; let prev = 'rest';
+      situpTrace338(300).forEach(function(l, i){
+        act = aiTest.classify(situpFrame336(l), hist, i * 33);
+        if(act === 'sit-up'){ if(aiTest.situpRepTick(st, l)) n++; }
+        else if(l > 60){ aiTest.situpRepTick(st, l); }
+        if(prev === 'sit-up' && act !== 'sit-up'){ st.phase = 'flat'; st.curl = 0; st.base = null; st.samples = []; }
+        prev = act;
+      });
+      return n === 1;
+    })());
+  t('v3.43.0 deep reps: a sit-up set with a 10s hold at the top segments into exactly 1 rep, not two partials',
+    (() => { try{
+      aiTest.resetSitupHold(); aiTest.setState('none');
+      const hist = []; const frames = [];
+      situpTrace338(300).forEach(function(l, i){
+        const act = aiTest.classify(situpFrame336(l), hist, i * 33);
+        frames.push({ t: i * 33, activity: act, score: 80, tripped: null,
+          f: { lean: l, kneeL: 100, kneeR: 100, elbow: 90, thighSep: 20, shinReach: 0.1, hipY: 0.60 } });
+      });
+      const valid = aiTest.validateSegments(W.TrackAIDeep.segmentReps(frames));
+      return valid.filter(function(r){ return r.activity === 'sit-up'; }).length === 1;
+    }catch(e){ return false; } })());
+  t('v3.43.0 classify guard: a straight-leg pause at lean 50 with no ankle in the frame still drops the label after ~6s — the 5s cap is the fallback when the ankle is unseen',
+    (() => {
+      const leans = [];
+      function seg(a, b, n){ for(let i = 0; i < n; i++) leans.push(a + (b - a) * (i / n)); }
+      seg(85, 85, 15); seg(85, 50, 20); seg(50, 50, 300); seg(50, 35, 10); seg(35, 35, 5); seg(35, 85, 20); seg(85, 85, 10);
+      const r = runSitupStraight342(leans);
+      // the short pause still reads sit-up (v3.42.0 behaviour kept)
+      const early = r.acts.slice(50, 125).every(function(a){ return a === 'sit-up'; });
+      // but a 10s pause outlasts the 5s cap: the label leaves sit-up
+      // well before the pause ends (pause runs frames 35-335)
+      const late = r.acts.slice(260, 335).some(function(a){ return a !== 'sit-up'; });
+      return early && late;
+    })());
+  t('v3.43.0 classify lock-in: even a bent-knee top hold eventually leaves sit-up — the 12s cap is hard, not a refresh',
+    (() => { const r = runSitup338(situpTrace338(600));
+      return r.acts.slice(500, 635).every(function(a){ return a !== 'sit-up'; }); })());
+
+  /* ================= v3.44.0 ================= */
+  // PROBE (Dec 4 session): a STRAIGHT-LEG sit-up held at the top for
+  // 10s loses the rep. v3.43.0 gave bent-knee holds the 12s cap but
+  // left straight-leg shapes at 5s — "a hinge looks the same". The
+  // hinge ambiguity is real for the TRUNK angle, but the HIP is not
+  // ambiguous at all: in a sit-up the hip is on the floor next to
+  // the ankle (ankleY - hipY ~ 0), while in a hinge hold the hip
+  // stands a leg-length above the ankle (~1.2-1.8 torso units).
+  // extractAI now carries ankleY (the near ankle is genuinely
+  // visible on every frame classify ever sees — a frame with an
+  // unseen leg chain is rejected as missing before it gets here),
+  // and the hold cap splits a second time: a hold whose hip is on
+  // the floor (drop < 0.45 torso) gets the 12s cap whether the knees
+  // are bent or straight. A hold with the hip high keeps the 5s cap,
+  // and frames with no ankle at all (old fixtures, or a path that
+  // never set one) fall back to the 5s cap too — unknown is
+  // conservative, never generous. Trade, stated not hidden: a seated
+  // forward fold straight from lying flat also has its hip on the
+  // floor, so it now reads as a sit-up hold for up to ~13s instead
+  // of ~6s — label-only, no rep can come from it, the same trade
+  // v3.43.0 accepted for a seated rest after a set.
+  function situpFrameGrounded344(lean, ankleY){
+    const f = situpFrame336(lean); f.kneeL = 170; f.kneeR = 170;
+    if(typeof ankleY === 'number') f.ankleY = ankleY;
+    return f;
+  }
+  function runSitupGrounded344(leans, ankleY){
+    aiTest.resetSitupHold(); aiTest.setState('none');
+    const hist = []; let act = 'rest'; const acts = [];
+    leans.forEach(function(l, i){
+      act = aiTest.classify(situpFrameGrounded344(l, ankleY), hist, i * 33); acts.push(act);
+    });
+    return { last: act, acts: acts };
+  }
+  t('v3.44.0 classify: a straight-leg sit-up held at the top for 10s still reads as sit-up through the whole hold — the hip is on the floor, so it is not a hinge',
+    (() => { const r = runSitupGrounded344(situpTrace338(300), 0.60);
+      return r.acts.slice(35, 335).every(function(a){ return a === 'sit-up'; }); })());
+  t('v3.44.0 live rep: a straight-leg sit-up with a 10s hold at the top still counts as exactly one rep',
+    (() => {
+      aiTest.resetSitupHold(); aiTest.setState('none');
+      const hist = []; const st = freshSitup336(); let n = 0; let act = 'rest'; let prev = 'rest';
+      situpTrace338(300).forEach(function(l, i){
+        act = aiTest.classify(situpFrameGrounded344(l, 0.60), hist, i * 33);
+        if(act === 'sit-up'){ if(aiTest.situpRepTick(st, l)) n++; }
+        else if(l > 60){ aiTest.situpRepTick(st, l); }
+        if(prev === 'sit-up' && act !== 'sit-up'){ st.phase = 'flat'; st.curl = 0; st.base = null; st.samples = []; }
+        prev = act;
+      });
+      return n === 1;
+    })());
+  t('v3.44.0 deep reps: a straight-leg sit-up set with a 10s hold at the top segments into exactly 1 rep, not two partials',
+    (() => { try{
+      aiTest.resetSitupHold(); aiTest.setState('none');
+      const hist = []; const frames = [];
+      situpTrace338(300).forEach(function(l, i){
+        const act = aiTest.classify(situpFrameGrounded344(l, 0.60), hist, i * 33);
+        frames.push({ t: i * 33, activity: act, score: 80, tripped: null,
+          f: { lean: l, kneeL: 170, kneeR: 170, elbow: 90, thighSep: 20, shinReach: 0.1, hipY: 0.60 } });
+      });
+      const valid = aiTest.validateSegments(W.TrackAIDeep.segmentReps(frames));
+      return valid.filter(function(r){ return r.activity === 'sit-up'; }).length === 1;
+    }catch(e){ return false; } })());
+  t('v3.44.0 classify guard: a straight-leg hold at lean 50 with the hip HIGH (ankle 1.17 torso below the hip — a hinge) still drops the label after ~6s — the 5s cap stays off the floor',
+    (() => {
+      const leans = [];
+      function seg(a, b, n){ for(let i = 0; i < n; i++) leans.push(a + (b - a) * (i / n)); }
+      seg(85, 85, 15); seg(85, 50, 20); seg(50, 50, 300); seg(50, 35, 10); seg(35, 35, 5); seg(35, 85, 20); seg(85, 85, 10);
+      const r = runSitupGrounded344(leans, 0.95);
+      const early = r.acts.slice(50, 125).every(function(a){ return a === 'sit-up'; });
+      const late = r.acts.slice(260, 335).some(function(a){ return a !== 'sit-up'; });
+      return early && late;
+    })());
+  t('v3.44.0 classify lock-in: even a grounded straight-leg top hold eventually leaves sit-up — the 12s cap is hard, not a refresh',
+    (() => { const r = runSitupGrounded344(situpTrace338(600), 0.60);
+      return r.acts.slice(500, 635).every(function(a){ return a !== 'sit-up'; }); })());
+
+  /* ================= v3.45.0 ================= */
+  // PROBE (Dec 5 session): a straight-leg sit-up paused mid-RETURN at
+  // lean 65-70 loses the label and the rep. The sweep gate needs the
+  // trunk still moving, and the hold branch caps its lean band at 65 —
+  // v3.42.0 fixed pauses at 45-65 (arrived-from-flat) but the 65-70
+  // slice, nearly flat again, was left out on purpose: widening the
+  // band would steal an incline bench at the same lean. The band is
+  // NOT widened: a separate narrow check covers 65-70 only when the
+  // trunk arrived from flat (it curled from lying down and never
+  // stood up since) AND the hip is on the floor (the v3.44.0
+  // ankle-drop check — an incline bench holds the hip up on the
+  // bench, ~1.2 torso above the ankle). Same stillness + recent-sweep
+  // conditions as the hold branch, same 12s/5s cap. The rep still
+  // only counts when the trunk returns to flat, so no rep is
+  // invented. The check also covers the short recline back to flat
+  // after the pause (lean 70-85 while the trunk is actively
+  // reclining — the return only sweeps 18 degrees, under the sweep
+  // gate's 25-degree line, so without it the label dropped at lean
+  // 70 on the way down and the rep was still lost). Known limit, stated: a straight-leg curl so deep the
+  // trunk passes lean 25 at the top stamps upright fresher than flat,
+  // so its mid-return pause at 65-70 still drops — the same stamp
+  // limit v3.42.0's 45-65 disjunct already carries.
+  function situpReturnPauseTrace345(pauseFrames){
+    const leans = [];
+    function seg(a, b, n){ for(let i = 0; i < n; i++) leans.push(a + (b - a) * (i / n)); }
+    seg(85, 85, 15); seg(85, 35, 20); seg(35, 35, 5); seg(35, 67, 10); seg(67, 67, pauseFrames); seg(67, 85, 10); seg(85, 85, 10);
+    return leans;
+  }
+  // hold runs frames 50-140 for a 90-frame (3s) pause
+  t('v3.45.0 classify: a straight-leg sit-up paused mid-return at lean 67 for 3s keeps reading as sit-up through the pause — the trunk came from flat and the hip is on the floor',
+    (() => { const r = runSitupGrounded344(situpReturnPauseTrace345(90), 0.60);
+      return r.acts.slice(65, 140).every(function(a){ return a === 'sit-up'; }); })());
+  t('v3.45.0 live rep: a straight-leg sit-up with a 3s pause mid-return at lean 67 still counts exactly one rep — the label no longer drops and wipes the tick',
+    (() => {
+      aiTest.resetSitupHold(); aiTest.setState('none');
+      const hist = []; const st = freshSitup336(); let n = 0; let act = 'rest'; let prev = 'rest';
+      situpReturnPauseTrace345(90).forEach(function(l, i){
+        act = aiTest.classify(situpFrameGrounded344(l, 0.60), hist, i * 33);
+        if(act === 'sit-up'){ if(aiTest.situpRepTick(st, l)) n++; }
+        else if(l > 60){ aiTest.situpRepTick(st, l); }
+        if(prev === 'sit-up' && act !== 'sit-up'){ st.phase = 'flat'; st.curl = 0; st.base = null; st.samples = []; }
+        prev = act;
+      });
+      return n === 1;
+    })());
+  t('v3.45.0 deep reps: a straight-leg sit-up set with a 3s pause mid-return at lean 67 segments into exactly 1 rep, not zero — and it is a measured curl, not the old-convention fallback',
+    (() => { try{
+      aiTest.resetSitupHold(); aiTest.setState('none');
+      const hist = []; const frames = [];
+      situpReturnPauseTrace345(90).forEach(function(l, i){
+        const act = aiTest.classify(situpFrameGrounded344(l, 0.60), hist, i * 33);
+        frames.push({ t: i * 33, activity: act, score: 80, tripped: null,
+          f: { lean: l, kneeL: 170, kneeR: 170, elbow: 90, thighSep: 20, shinReach: 0.1, hipY: 0.60 } });
+      });
+      const valid = aiTest.validateSegments(W.TrackAIDeep.segmentReps(frames));
+      const reps = valid.filter(function(r){ return r.activity === 'sit-up'; });
+      // Pre-fix the label drop splits the bout and the lone segment
+      // counts 1 by the old convention — but with no measured curl
+      // (depth undefined). The fix keeps the label through the pause
+      // so the tick completes a real 50-degree curl.
+      return reps.length === 1 && typeof reps[0].depth === 'number' && reps[0].depth >= 45;
+    }catch(e){ return false; } })());
+  t('v3.45.0 classify guard: the same mid-return pause at lean 67 with no ankle in the frame still drops the label — the 5s cap is the fallback when the ankle is unseen',
+    (() => {
+      const r = runSitupGrounded344(situpReturnPauseTrace345(90));
+      const early = r.acts.slice(50, 60).every(function(a){ return a === 'sit-up'; });
+      const late = r.acts.slice(120, 140).some(function(a){ return a !== 'sit-up'; });
+      return early && late;
+    })());
+  t('v3.45.0 classify guard: lying on an incline bench at lean 67 with the hip high, after standing up, never reads as sit-up — the hip is off the floor and the trunk did not arrive from flat',
+    (() => {
+      aiTest.resetSitupHold(); aiTest.setState('none');
+      const hist = []; let act = 'rest'; const acts = [];
+      const frames = [];
+      situpReturnPauseTrace345(0).forEach(function(l){ frames.push(situpFrameGrounded344(l, 0.60)); });
+      for(let i = 0; i < 15; i++) frames.push({ missing: [], hipX: 0.5, hipY: 0.60 - 0.10 * i / 15, kneeL: 170, kneeR: 170, lean: 85 - 75 * i / 15, torso: 0.3, wristLY: 0.55, wristRY: 0.55 });
+      for(let i = 0; i < 15; i++) frames.push({ missing: [], hipX: 0.5, hipY: 0.50 + 0.10 * i / 15, kneeL: 100, kneeR: 100, lean: 10 + 57 * i / 15, torso: 0.3, wristLY: 0.55, wristRY: 0.55, ankleY: 0.95 });
+      for(let i = 0; i < 90; i++) frames.push({ missing: [], hipX: 0.5, hipY: 0.60, kneeL: 100, kneeR: 100, lean: 67, torso: 0.3, wristLY: 0.55, wristRY: 0.55, ankleY: 0.95 });
+      frames.forEach(function(f, i){ act = aiTest.classify(f, hist, i * 33); acts.push(act); });
+      const benchStart = situpReturnPauseTrace345(0).length + 30;
+      return acts.slice(benchStart + 45).every(function(a){ return a !== 'sit-up'; });
+    })());
+  t('v3.45.0 classify lock-in: even a grounded mid-return pause at lean 67 eventually leaves sit-up — the 12s cap is hard, not a refresh',
+    (() => { const r = runSitupGrounded344(situpReturnPauseTrace345(600), 0.60);
+      return r.acts.slice(500, 635).every(function(a){ return a !== 'sit-up'; }); })());
+
+  /* ================= v3.46.0 ================= */
+  // PROBE (Dec 6 session): the hold branch's lean < 45 disjunct is
+  // unguarded. v3.42.0 closed the same hole for lean 45-65 (a
+  // straight-leg hold there now needs arrived-from-flat), but below
+  // lean 45 the bare angle still passes on its own — so a SHALLOW
+  // hinge (lean ~35, straight knees, hip high) held within 12s of a
+  // sit-up set reads as 'sit-up' for the whole hold. A real top hold
+  // passes the same disjunct, so the fix cannot just delete it: the
+  // disjunct now needs arrived-from-flat OR the hip on the floor
+  // (the v3.44.0 ankle-drop check — a hinge hold stands the hip a
+  // leg-length above the ankle). A bent-knee hold is unaffected (its
+  // own disjunct still passes), a normal top hold passes on
+  // arrived-from-flat, and a deep straight-leg curl (top lean < 25,
+  // which stamps upright fresher than flat) still passes on the
+  // grounded hip. The one narrow double-failure left: a deep
+  // straight-leg top hold with the ankle out of frame drops — the
+  // same stamp limit v3.42.0/v3.45.0 already carry, stated not
+  // hidden. A hinge hold after a set fails both legs (the athlete
+  // stood up first, so upright is fresher than flat, and the hip is
+  // high), so the label leaves sit-up — and the deep check no
+  // longer turns the hold into a convention rep.
+  t('v3.46.0 classify: a shallow hinge hold (lean 35, straight knees) within 5s of a sit-up set stops reading as sit-up once it has settled — the hold branch no longer trusts the bare lean angle',
+    (() => { const r = postSitupHinge341(35, 170, 90); const c = hingeHoldOnly341(35, 170, 90);
+      const settled = r.acts.slice(r.holdStart + 15);
+      const cTail = c.acts.slice(c.holdStart + 60);
+      const rTail = r.acts.slice(r.holdStart + 60);
+      return settled.every(function(a){ return a !== 'sit-up'; }) &&
+        rTail.join(',') === cTail.join(',');
+    })());
+  t('v3.46.0 classify: the same shallow hinge at lean 44 — the top of the lean < 45 band — also stops reading as sit-up once settled',
+    (() => { const r = postSitupHinge341(44, 170, 90);
+      return r.acts.slice(r.holdStart + 15).every(function(a){ return a !== 'sit-up'; }); })());
+  t('v3.46.0 classify guard: a straight-leg sit-up held at the top (lean 35) with no ankle in the frame still reads as sit-up — it arrived from flat',
+    (() => { const r = runSitupStraight342(situpTrace338(90));
+      return r.acts.slice(35, 125).every(function(a){ return a === 'sit-up'; }); })());
+  t('v3.46.0 classify guard: a deep straight-leg curl (top lean 20) held at lean 30 with the hip on the floor still reads as sit-up — the grounded hip covers the upright stamp',
+    (() => {
+      const leans = [];
+      function seg(a, b, n){ for(let i = 0; i < n; i++) leans.push(a + (b - a) * (i / n)); }
+      seg(85, 85, 15); seg(85, 20, 20); seg(20, 20, 5); seg(20, 30, 10); seg(30, 30, 90); seg(30, 85, 20); seg(85, 85, 10);
+      const r = runSitupGrounded344(leans, 0.60);
+      // hold runs frames 50-140; assert from 15 frames in.
+      return r.acts.slice(65, 140).every(function(a){ return a === 'sit-up'; });
+    })());
+  t('v3.46.0 live rep: a straight-leg sit-up with a 3s hold at the top still counts exactly one rep — the guarded disjunct keeps the label and the tick',
+    (() => {
+      aiTest.resetSitupHold(); aiTest.setState('none');
+      const hist = []; const st = freshSitup336(); let n = 0; let act = 'rest'; let prev = 'rest';
+      situpTrace338(90).forEach(function(l, i){
+        const f = situpFrame336(l); f.kneeL = 170; f.kneeR = 170;
+        act = aiTest.classify(f, hist, i * 33);
+        if(act === 'sit-up'){ if(aiTest.situpRepTick(st, l)) n++; }
+        else if(l > 60){ aiTest.situpRepTick(st, l); }
+        if(prev === 'sit-up' && act !== 'sit-up'){ st.phase = 'flat'; st.curl = 0; st.base = null; st.samples = []; }
+        prev = act;
+      });
+      return n === 1;
+    })());
+  t('v3.46.0 deep reps: a sit-up set followed by a shallow hinge hold segments into exactly 1 sit-up rep — the hold must not become a convention rep',
+    (() => { try{
+      aiTest.resetSitupHold(); aiTest.setState('none');
+      const hist = []; const frames = [];
+      postSitupHingeFrames341(35, 170, 90).forEach(function(f, i){
+        const act = aiTest.classify(f, hist, i * 33);
+        frames.push({ t: i * 33, activity: act, score: 80, tripped: null,
+          f: { lean: f.lean, kneeL: 170, kneeR: 170, elbow: 90, thighSep: 20, shinReach: 0.1, hipY: 0.60 } });
+      });
+      const valid = aiTest.validateSegments(W.TrackAIDeep.segmentReps(frames));
+      return valid.filter(function(r){ return r.activity === 'sit-up'; }).length === 1;
+    }catch(e){ return false; } })());
+
+  /* ================= v3.47.0 ================= */
+  const timesSrc470 = fs.readFileSync(ROOT + 'js/times.js', 'utf8');
+  const nutSrc470 = fs.readFileSync(ROOT + 'js/nutrition.js', 'utf8');
+  const appSrc470 = fs.readFileSync(ROOT + 'js/app.js', 'utf8');
+  const aiSrc470 = fs.readFileSync(ROOT + 'js/ai-analyzer.js', 'utf8');
+  const css470 = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
+  const html470 = fs.readFileSync(ROOT + 'index.html', 'utf8');
+  // Times + Nutrition were never loaded by this harness before: their
+  // init() runs at load and needs a firstChild on tmMarkLabel (the
+  // stub defines firstChild as a getter over children, so push one),
+  // a getPropertyValue on getComputedStyle (chart colours) and a
+  // window.addEventListener (resize redraw). Patch, load, restore.
+  let timesLoaded = false, nutLoaded = false, loadErr470 = '';
+  try{
+    $('tmMarkLabel').children.push({ textContent: '' });
+    const origGCS470 = sandbox.getComputedStyle;
+    sandbox.getComputedStyle = () => ({ objectFit: stubFit, getPropertyValue: () => '' });
+    sandbox.addEventListener = function(){};
+    try{ load('js/times.js'); timesLoaded = !!W.TrackTimes; }catch(e){ loadErr470 += 'times:' + (e && e.message); }
+    try{ load('js/nutrition.js'); nutLoaded = !!W.TrackNutrition; }catch(e){ loadErr470 += ' nutrition:' + (e && e.message); }
+    sandbox.getComputedStyle = origGCS470;
+    delete sandbox.addEventListener;
+  }catch(e){ loadErr470 += ' setup:' + (e && e.message); }
+  t('v3.47.0 times: times.js + nutrition.js load in the harness', timesLoaded && nutLoaded, loadErr470);
+  // Bug 1 — UTC date: 23:30 in New York is 04:30 UTC the next day.
+  // The old toISOString() stamped the next day; the local date stays.
+  t('v3.47.0 times: an evening log in America/New_York keeps that day (not UTC tomorrow)',
+    (() => { try{
+      if(!timesLoaded) return false;
+      const savedTZ = process.env.TZ;
+      process.env.TZ = 'America/New_York';
+      const d = new Date('2026-12-06T23:30:00-05:00');
+      const local = W.TrackTimes.localDateStr(d);
+      const utc = d.toISOString().slice(0, 10);
+      if(savedTZ === undefined) delete process.env.TZ; else process.env.TZ = savedTZ;
+      return local === '2026-12-06' && utc === '2026-12-07';
+    }catch(e){ return false; } })());
+  t('v3.47.0 times: no toISOString date stamping left in times.js',
+    timesSrc470.indexOf('toISOString().slice(0,10)') === -1 && timesSrc470.indexOf('localDateStr') >= 0);
+  t('v3.47.0 times: the form defaults to the local calendar date',
+    (() => { try{
+      if(!timesLoaded) return false;
+      const d = new Date();
+      const expect = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      return $('tmDate').value === expect;
+    }catch(e){ return false; } })());
+  // Bug 2 — unlabeled 3.0 L water default.
+  t('v3.47.0 nutrition: with no weight the water target is labelled a typical placeholder, not a personal target',
+    (() => { try{
+      if(!nutLoaded) return false;
+      $('nutWeight').value = ''; W.TrackNutrition.recalc();
+      const txt = $('nutWaterText').textContent || '';
+      const msg = $('nutResults').innerHTML || '';
+      return txt.indexOf('~3.0 L') >= 0 && txt.indexOf('typical target') >= 0 &&
+        msg.indexOf('typical 3.0 L target') >= 0 && msg.indexOf('placeholder') >= 0;
+    }catch(e){ return false; } })());
+  t('v3.47.0 nutrition: with a weight entered the water target is computed and carries no typical-target label',
+    (() => { try{
+      if(!nutLoaded) return false;
+      $('nutWeight').value = '70'; W.TrackNutrition.recalc();
+      const txt = $('nutWaterText').textContent || '';
+      // 70 kg training day: 35*70 + 750 = 3200 ml.
+      return txt.indexOf('3.2 L') >= 0 && txt.indexOf('typical') === -1 &&
+        ($('nutResults').innerHTML || '').indexOf('Protein / day') >= 0;
+    }catch(e){ return false; } })());
+  t('v3.47.0 nutrition: adding water with no weight keeps the generic label',
+    (() => { try{
+      if(!nutLoaded) return false;
+      $('nutWeight').value = ''; W.TrackNutrition.recalc();
+      W.TrackNutrition.addWater(250);
+      const txt = $('nutWaterText').textContent || '';
+      return txt.indexOf('0.25 L') >= 0 && txt.indexOf('typical target') >= 0;
+    }catch(e){ return false; } })());
+  // Bug 3 — marker/missing visibility mismatch (0.5 vs 0.58).
+  t('v3.47.0 visibility: photo + frame marks share one 0.58 bar',
+    (PT.markVisMin === 0.58) && (W.TrackFrameMarks.visMin === 0.58));
+  t('v3.47.0 visibility: a joint at 0.55 is neither visible nor markable, and IS named missing (photo)',
+    (() => { try{
+      const lm55 = photoLm({ 25: P(0.58, 0.54, 0.55) });
+      const lm60 = photoLm({ 25: P(0.58, 0.54, 0.60) });
+      return PT.photoVis(lm55, 25) === false && PT.photoVis(lm60, 25) === true &&
+        W.TrackPhoto.photoMissingJoints(lm55).indexOf('knees') >= 0 &&
+        W.TrackPhoto.photoMissingJoints(lm60).indexOf('knees') === -1;
+    }catch(e){ return false; } })());
+  t('v3.47.0 visibility: a 0.55 knee is never a marker anchor AND is named missing — never both',
+    (() => { try{
+      const a = PT.assessPhoto(photoLm({ 25: P(0.58, 0.54, 0.55) }));
+      const anchors = Object.keys(a.fixAnchors).map(k => a.fixAnchors[k])
+        .concat(a.goodAnchors.map(g => g.idx));
+      return !!a && a.missing.indexOf('knees') >= 0 && anchors.indexOf(25) === -1;
+    }catch(e){ return false; } })());
+  t('v3.47.0 visibility: frame-mark gate is 0.58 (0.55 unmarked, 0.6 marked, no-v still visible)',
+    W.TrackFrameMarks.jointVisible({ 27: { v: 0.55 } }, 27) === false &&
+    W.TrackFrameMarks.jointVisible({ 27: { v: 0.6 } }, 27) === true &&
+    W.TrackFrameMarks.jointVisible({ 27: {} }, 27) === true);
+  t('v3.47.0 visibility: a fault whose only joints sit at 0.55 gets no mark, just a can\'t-see note',
+    (() => { try{
+      function fr(v){ const lm = {}; [27, 28].forEach(i => { lm[i] = { x: 0.5, y: 0.8, v: v }; }); return { lm: lm, score: 80 }; }
+      const report = { faultList: [{ check: 'overstride', fault: 'Overstriding', cue: 'Land under hips', drill: 'A-skips' }] };
+      const dim = W.TrackFrameMarks.build(fr(0.55), report, false);
+      const bright = W.TrackFrameMarks.build(fr(0.9), report, false);
+      return dim.marks.length === 0 && dim.unmarked.length === 1 && dim.unmarked[0].joint === 'left ankle' &&
+        bright.marks.length === 1 && bright.marks[0].idx === 27 && bright.unmarked.length === 0;
+    }catch(e){ return false; } })());
+  // CSS refresh: stagger entrance retired, gradient text consolidated,
+  // dead v2.x layout classes gone, reduced-motion guard still there.
+  t('v3.47.0 css: no stagger entrance left (css + app.js)',
+    css470.indexOf('staggerIn') === -1 && css470.indexOf('stagger-in') === -1 &&
+    appSrc470.indexOf('stagger-in') === -1);
+  t('v3.47.0 css: gradient-clipped text is gone at source for the v3.2.0-overridden headings',
+    !/\.screen-title h1\{[^}]*background-clip:text/.test(css470) &&
+    !/\.panel h2\{[^}]*background-clip:text/.test(css470) &&
+    !/\.brand-name\{[^}]*background-clip:text/.test(css470) &&
+    !/\.sheet-score\{[^}]*background-clip:text/.test(css470) &&
+    !/\.nut-target-num\{[^}]*background-clip:text/.test(css470) &&
+    css470.indexOf('background-clip:initial') === -1 &&
+    !/\.score[\s,{:]/.test(css470));
+  t('v3.47.0 css: dead v2.x layout classes are gone',
+    ['.workspace{', '.camera-empty', '.pose-loader', '.spinner', '.status-pill', '.record-ring',
+     '.frame-guide', '.camera-controls', '.coach-top', '.coach-sub', '.coach-actions',
+     '.analysis-progress', '.analysis-track', '#analysisProgressPercent', '.focus{', '.focus-label',
+     '.metric-row', '.bar i', '.disclaimer{', '.coach-getstarted', '.intent-pill', '.intent-bubble',
+     '.intent-dot', '.volt-start', '.dual-wrap', '.mode-picker', '.mode{', '.mode[',
+     '.empty-inner', '.empty-actions', '@keyframes spin', '@keyframes emptyIn',
+     '@keyframes ringPulse', '@keyframes bubbleIn', '.topbar,']
+      .every(s => css470.indexOf(s) === -1));
+  t('v3.47.0 css: reduced-motion guard still present',
+    css470.indexOf('@media (prefers-reduced-motion:reduce)') >= 0);
+  // Version stamps move together.
+  t('v3.49.0 stamps: version.json + update.js + index.html all read 3.49.0',
+    (() => { try{
+      const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+      const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+      const n490 = (html470.match(/\?v=3\.49\.0/g) || []).length;
+      return v.version === '3.49.0' && upd.indexOf("var VERSION = '3.49.0'") >= 0 &&
+        n490 === 13 && html470.indexOf('?v=3.48.0') === -1;
+    }catch(e){ return false; } })());
+
+  /* ================= v3.48.0 ================= */
+  // Layout: the tab bar is a scrollable row (room for ~10 tabs at
+  // 390 px), one spacing system across tabs, no entrance animations
+  // left on content, no gradient-clipped headings left anywhere.
+  const css480 = css470, appSrc480 = appSrc470, aiSrc480 = aiSrc470;
+  // Strip /* */ comments before the source guards — the comments
+  // themselves name the retired animations and the old gradient rule.
+  const cssNoComments480 = css480.replace(/\/\*[\s\S]*?\*\//g, '');
+  t('v3.48.0 layout: tab bar is a scrollable flex row with a 64 px tab floor (room for ~10 tabs, no clipping)',
+    css480.indexOf('display:flex;overflow-x:auto') >= 0 &&
+    css480.indexOf('min-width:64px') >= 0 &&
+    css480.indexOf('scrollbar-width:none') >= 0 &&
+    css480.indexOf('flex:0 0 auto') >= 0 &&
+    css480.indexOf('grid-template-columns:repeat(5') === -1 &&
+    css480.indexOf('grid-template-columns:repeat(4,1fr)') === -1);
+  t('v3.48.0 layout: one spacing system — shared content widths, one stack gap, one phone gutter',
+    css480.indexOf('--content-max:1080px') >= 0 &&
+    css480.indexOf('--content-max-narrow:900px') >= 0 &&
+    css480.indexOf('--gap-section:18px') >= 0 &&
+    css480.indexOf('--gutter:16px') >= 0 &&
+    css480.indexOf('.page{padding-left:var(--gutter);padding-right:var(--gutter)}') >= 0);
+  t('v3.48.0 layout: desktop sidebar scrolls vertically for the extra tabs; 10 tabs in the HTML after phase 2 (5 original + 5 event tabs)',
+    css480.indexOf('.app-sidebar{overflow-y:auto') >= 0 &&
+    (html470.match(/class="tab-item"/g) || []).length === 10 &&
+    (html470.match(/class="nav-item"/g) || []).length === 10);
+  t('v3.48.0 layout: activateView scrolls the active tab into view (and the harness stub has no scrollIntoView to trip on)',
+    appSrc480.indexOf("scrollIntoView({ inline: 'center', block: 'nearest' })") >= 0);
+  // Ghosting: gradient-clipped text is gone EVERYWHERE at source now
+  // (v3.47.0 covered five headings; .coach h2 / .photo-head h2 were
+  // the last two), and the two rules now carry solid ink. The
+  // color:transparent check is a real text-color declaration, not
+  // the -webkit-tap-highlight-color:transparent tap flash.
+  t('v3.48.0 ghosting: no gradient-clipped text left anywhere in the CSS',
+    cssNoComments480.indexOf('background-clip:text') === -1 &&
+    !/(^|[;{\s])color:transparent/.test(cssNoComments480));
+  t('v3.48.0 ghosting: coach + photo headings are solid ink at source in both theme layers',
+    (cssNoComments480.match(/\.coach h2,\.photo-head h2\{/g) || []).length === 2 &&
+    (cssNoComments480.match(/\.coach h2,\.photo-head h2\{[^}]*color:var\(--ink\)/g) || []).length === 2);
+  // Entrance animations: cueIn, headlineIn, pageEnter and the Times
+  // sectionIn are retired at source; the guide cards no longer start
+  // at opacity 0 (a missed animation left them invisible); app.js no
+  // longer adds the view-entering class.
+  t('v3.48.0 animation: no cueIn / headlineIn / pageEnter / sectionIn left (css)',
+    ['cueIn', 'headlineIn', 'pageEnter', 'sectionIn'].every(k => cssNoComments480.indexOf(k) === -1));
+  t('v3.48.0 animation: guide cards no longer start at opacity 0',
+    !/\.cue\{[^}]*opacity:0/.test(cssNoComments480));
+  t('v3.48.0 animation: app.js no longer adds or removes a view-entering class',
+    appSrc480.indexOf("classList.add('view-entering')") === -1 &&
+    appSrc480.indexOf("classList.remove('view-entering')") === -1);
+  t('v3.48.0 animation: reduced-motion guard still present',
+    css480.indexOf('@media (prefers-reduced-motion:reduce)') >= 0);
+  // Visibility boundary for photo MEASUREMENT (not just markers):
+  // a joint at 0.51–0.58 is invisible to the angle math too.
+  t('v3.48.0 visibility: the 0.58 bar itself is invisible for measurement (0.58 no, 0.59 yes)',
+    (() => { try{
+      const lm58 = photoLm({ 25: P(0.58, 0.54, 0.58) });
+      const lm59 = photoLm({ 25: P(0.58, 0.54, 0.59) });
+      return PT.photoVis(lm58, 25) === false && PT.photoVis(lm59, 25) === true;
+    }catch(e){ return false; } })());
+  t('v3.48.0 visibility: knees at 0.55 are NOT measured — no knee angles, no thigh separation',
+    (() => { try{
+      const f = PT.photoFeatures(photoLm({ 25: P(0.58, 0.54, 0.55), 26: P(0.30, 0.52, 0.55) }));
+      return !!f && f.frontKnee === null && f.rearKnee === null && f.thighSeparation === null;
+    }catch(e){ return false; } })());
+  t('v3.48.0 visibility: knees at 0.59 ARE measured — real knee angles come back',
+    (() => { try{
+      const f = PT.photoFeatures(photoLm({ 25: P(0.58, 0.54, 0.59), 26: P(0.30, 0.52, 0.59) }));
+      return !!f && typeof f.frontKnee === 'number' && typeof f.rearKnee === 'number' &&
+        f.frontKnee > 0 && f.rearKnee > 0;
+    }catch(e){ return false; } })());
+  t('v3.48.0 visibility: one knee at 0.55, the other at 0.9 — only the visible leg is measured',
+    (() => { try{
+      const f = PT.photoFeatures(photoLm({ 25: P(0.58, 0.54, 0.55), 26: P(0.30, 0.52, 0.9) }));
+      return !!f && f.frontKnee !== null && f.rearKnee === null;
+    }catch(e){ return false; } })());
+  t('v3.48.0 visibility: assessPhoto with both knees at 0.58 runs no knee check and names knees missing',
+    (() => { try{
+      const a = PT.assessPhoto(photoLm({ 25: P(0.58, 0.54, 0.58), 26: P(0.30, 0.52, 0.58) }));
+      const anchors = Object.keys(a.fixAnchors).map(k => a.fixAnchors[k])
+        .concat(a.goodAnchors.map(g => g.idx));
+      return !!a && a.checks.frontKnee === undefined && a.checks.rearKnee === undefined &&
+        a.missing.indexOf('knees') >= 0 && anchors.indexOf(25) === -1 && anchors.indexOf(26) === -1;
+    }catch(e){ return false; } })());
+  // Sprint distances: 55 m / 60 m / 300 m with the right flags.
+  t('v3.48.0 distances: 55, 60 and 300 are in the event list — indoor, no wind, short (hand +0.24)',
+    (() => { try{
+      if(!timesLoaded) return false;
+      const evs = W.TrackTimes.events || [];
+      const get = id => evs.find(e => e.id === id);
+      const e55 = get('55'), e60 = get('60'), e300 = get('300'), e100 = get('100');
+      return !!e55 && !!e60 && !!e300 &&
+        e55.wind === false && e55.long === false &&
+        e60.wind === false && e60.long === false &&
+        e300.wind === false && e300.long === false &&
+        e100.wind === true && e100.long === false;
+    }catch(e){ return false; } })());
+  t('v3.48.0 distances: hand times convert +0.24 s for 55/60/300 (not +0.14)',
+    (() => { try{
+      if(!timesLoaded) return false;
+      const F = W.TrackTimes.fatOf;
+      return F({ event: '55', mark: 7.00, timing: 'hand' }) === 7.24 &&
+        F({ event: '60', mark: 6.80, timing: 'hand' }) === 7.04 &&
+        F({ event: '300', mark: 40.00, timing: 'hand' }) === 40.24 &&
+        F({ event: '400', mark: 52.00, timing: 'hand' }) === 52.14;
+    }catch(e){ return false; } })());
+  t('v3.48.0 distances: wind never applies to 55/60/300 — even a +5 reading is legal',
+    (() => { try{
+      if(!timesLoaded) return false;
+      const W2 = W.TrackTimes.isWindLegal;
+      return W2({ event: '55', wind: 5.0, indoor: false }) === true &&
+        W2({ event: '60', wind: 5.0, indoor: false }) === true &&
+        W2({ event: '300', wind: 3.0, indoor: false }) === true &&
+        W2({ event: '100', wind: 2.1, indoor: false }) === false;
+    }catch(e){ return false; } })());
+  t('v3.48.0 distances: the event select and the log form both offer 55, 60 and 300',
+    (() => { try{
+      if(!timesLoaded) return false;
+      const view = $('tmEvent').innerHTML || '', form = $('tmFormEvent').innerHTML || '';
+      return ['55', '60', '300'].every(id =>
+        view.indexOf('value="' + id + '"') >= 0 && form.indexOf('value="' + id + '"') >= 0);
+    }catch(e){ return false; } })());
+  // PR board for the new distances: reload times.js over seeded
+  // results (same stub patches the v3.47.0 block used) and check
+  // bests() — including the hand-time rule: a hand 39.90 in the 300
+  // converts to FAT 40.14, so it must NOT beat a FAT 40.10.
+  t('v3.48.0 distances: PR board handles 55/60/300, and a hand time cannot fake a 300 m PR',
+    (() => { try{
+      if(!timesLoaded) return false;
+      storage.set('trackAnalyzer.times.v1', JSON.stringify([
+        { id: 'a1', event: '55', mark: 6.80, timing: 'fat', wind: null, indoor: true, date: '2026-01-10', meet: 'Indoor Opener' },
+        { id: 'a2', event: '55', mark: 6.50, timing: 'hand', wind: null, indoor: true, date: '2026-02-01', meet: 'Indoor Champs' },
+        { id: 'b1', event: '300', mark: 40.10, timing: 'fat', wind: null, indoor: false, date: '2026-03-05', meet: 'Spring Invite' },
+        { id: 'b2', event: '300', mark: 39.90, timing: 'hand', wind: null, indoor: false, date: '2026-04-02', meet: 'League Meet' },
+        { id: 'c1', event: '60', mark: 7.20, timing: 'fat', wind: null, indoor: true, date: '2026-01-15', meet: '' }
+      ]));
+      const origGCS480 = sandbox.getComputedStyle;
+      sandbox.getComputedStyle = () => ({ objectFit: stubFit, getPropertyValue: () => '' });
+      sandbox.addEventListener = function(){};
+      let reloaded = false, err480 = '';
+      try{ load('js/times.js'); reloaded = !!W.TrackTimes; }catch(e){ err480 = '' + (e && e.message); }
+      sandbox.getComputedStyle = origGCS480;
+      delete sandbox.addEventListener;
+      if(!reloaded) return false;
+      const b55 = W.TrackTimes.bests('55'), b300 = W.TrackTimes.bests('300'), b60 = W.TrackTimes.bests('60');
+      return b55.count === 2 && b55.pr && b55.pr.id === 'a2' &&
+        b300.count === 2 && b300.pr && b300.pr.id === 'b1' &&
+        b60.count === 1 && b60.pr && b60.pr.id === 'c1';
+    }catch(e){ return false; } })());
+  // Stamps: changelog + update.js fallback history top at 3.48.0 too,
+  // and version.json carries the dated plain-language notes.
+  t('v3.49.0 stamps: changelog + update.js fallback history top at 3.49.0 with 2026-12-07 notes',
+    (() => { try{
+      const cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+      const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+      const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+      return cl[0].version === '3.49.0' && cl[0].date === '2026-12-07' && cl[0].notify === true &&
+        cl[1].version === '3.48.0' &&
+        upd.indexOf('version: "3.49.0"') >= 0 &&
+        upd.indexOf('version: "3.49.0"') < upd.indexOf('version: "3.48.0"') &&
+        v.updated === '2026-12-07' && v.notes.length === 4 &&
+        v.notes.some(n => n.indexOf('60 new workouts') >= 0) &&
+        v.notes.some(n => n.indexOf('NCAA countable-hours') >= 0) &&
+        cl[0].notes.some(n => n.indexOf('college workouts') >= 0) &&
+        upd.indexOf('All five event tabs now have college workouts') >= 0;
+    }catch(e){ return false; } })());
+  // Stamps: no stale CURRENT-version stamp anywhere — the 3.48.0
+  // entries in changelog.json / update.js fallback history are
+  // history and stay; what must be gone is any ?v=3.48.0 asset tag
+  // or VERSION pin still pointing at the old release.
+  t('v3.49.0 stamps: no stale v3.48.0 asset tag or VERSION pin left',
+    (() => { try{
+      const idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
+      const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+      return idx.indexOf('?v=3.48.0') === -1 && idx.indexOf('?v=3.49.0') >= 0 &&
+        upd.indexOf("var VERSION = '3.48.0'") === -1 &&
+        upd.indexOf('version: "3.49.0"') < upd.indexOf('version: "3.48.0"');
+    }catch(e){ return false; } })());
+
+  /* ================= v3.48.0 phase 2: event tabs ================= */
+  // Five event tabs (Sprints / Distance / Throws / Jumps / Hurdles)
+  // following the existing tab pattern: a tab-item in the bottom bar
+  // and a nav-item in the sidebar, both with data-view, a view-section
+  // in index.html, a screenCopy entry in app.js (without which
+  // activateView refuses the view), and a CSS rule that shows the
+  // section when the body carries that view. Combined Events was
+  // deliberately left out — the research file found no verified
+  // multi-event workout videos — so no combined/multi tab may exist.
+  const EVENTS = ['sprints', 'distance', 'throws', 'jumps', 'hurdles'];
+  t('v3.48.0 events: five event tabs in the tab bar and the sidebar, with a view section each — and no Combined Events tab',
+    EVENTS.every(v =>
+      html470.indexOf('data-view="' + v + '"') >= 0 &&
+      html470.indexOf('class="view-section view-' + v + '"') >= 0) &&
+    (html470.match(/class="tab-item"/g) || []).length === 10 &&
+    (html470.match(/class="nav-item"/g) || []).length === 10 &&
+    html470.indexOf('data-view="combined"') === -1 &&
+    html470.indexOf('data-view="multi"') === -1 &&
+    html470.indexOf('view-combined') === -1 &&
+    html470.indexOf('view-multi') === -1);
+  t('v3.48.0 events: activateView accepts the five event views, and the CSS shows each one when active',
+    EVENTS.every(v =>
+      appSrc480.indexOf(v + ": ['") >= 0 &&
+      css480.indexOf('body[data-active-view="' + v + '"] .view-' + v) >= 0));
+  // HS workout counts per group, straight from the research file.
+  // (v3.49.0 adds 12 college workouts per group on top of these.)
+  function hsPanel(v){
+    const start = html470.indexOf('class="view-section view-' + v + '"');
+    if(start === -1) return '';
+    const next = html470.indexOf('class="view-section', start + 1);
+    const sec = next === -1 ? html470.slice(start) : html470.slice(start, next);
+    const hs = sec.indexOf('<div class="ev-level" data-level-panel="hs">');
+    if(hs === -1) return '';
+    const hsSlice = sec.slice(hs);
+    const d1 = hsSlice.indexOf('data-level-panel="d1"');
+    return d1 === -1 ? hsSlice : hsSlice.slice(0, d1);
+  }
+  t('v3.48.0 events: HS workout counts match the research file — 7 sprints, 8 distance, 8 throws, 7 jumps, 7 hurdles',
+    (() => {
+      const counts = { sprints: 7, distance: 8, throws: 8, jumps: 7, hurdles: 7 };
+      return Object.keys(counts).every(v =>
+        (hsPanel(v).match(/class="panel workout-card"/g) || []).length === counts[v]);
+    })());
+  // Every HS card carries one lazy YouTube embed and one watch link, and
+  // every embed ID is one of the 37 IDs verified in the research file
+  // (listed here from that file — no ID may be invented). The rejected
+  // decathlon overview (IuObrPfsQ-I) is not among them. Scoped to the
+  // HS panels: v3.49.0 adds 56 college embeds on top of these 37.
+  t('v3.48.0 events: all 37 HS workout videos are the verified YouTube IDs from the research file, lazy-loaded, with a watch link each',
+    (() => {
+      const verified = ['EG3JuahDzYE', 'lir8gWbA8t8', 'sXOMXYYXxLQ', 'iP4d4coKffs', 'mv-jj3uTPok', 'POTBidqOxug', 'qPjeT_VMpX8',
+        'jYSUwMGgrzk', '3oiuUrlPzYw', 'huCYPzLZU6s', 'YJhnNYsgMr8', 'uuGmKqD7FJ8', 'H3w64XItR0c', 'zXhrIpJC6SY', 'LnNzVcFRc30',
+        'YG8M_-11C2A', 'nv79Uxmeg7g', 'gNJ2B7UTLjE', 't1AxTcip3NA', '5lSBp8557S4', 'ThItGSqk57w', '5_sCGxQY7pg', 'EXV9UhUMTiY',
+        '4feAUZ_sfFk', 'XeV1H7N_SEs', 'DvLRubOq5L0', 'VadBfPP1Beg', 'QwT9D74dQcw', 'rkoIhbBy0ok', 'SCA0adij70c',
+        'RH6GKmR8d_I', 'tqCkXXAG61Q', 'wmBp2eipdrk', 'O42bFu_aQfA', '6Xm-x7nGjzc', 'tiLX5xofdDw', '0GpMicbRMvk'];
+      const hs = EVENTS.map(v => hsPanel(v)).join('');
+      const embeds = [...hs.matchAll(/youtube\.com\/embed\/([A-Za-z0-9_-]{11})/g)].map(m => m[1]);
+      const links = [...hs.matchAll(/youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})/g)].map(m => m[1]);
+      const lazy = (hs.match(/<iframe[^>]*loading="lazy"/g) || []).length;
+      const cards = (hs.match(/class="panel workout-card"/g) || []).length;
+      return verified.length === 37 && cards === 37 && embeds.length === 37 && links.length === 37 && lazy === 37 &&
+        embeds.every(id => verified.indexOf(id) >= 0) &&
+        verified.every(id => embeds.indexOf(id) >= 0) &&
+        links.every(id => verified.indexOf(id) >= 0) &&
+        html470.indexOf('IuObrPfsQ-I') === -1;
+    })());
+  // Each card shows what it trains, sets, rest and cues — the card
+  // template fields — and each tab says once at the top that the
+  // videos need internet. Now 97 cards: 37 HS + 60 college.
+  t('v3.48.0 events: every card shows what it trains, sets, rest and coaching cues',
+    (() => {
+      const cards = (html470.match(/class="panel workout-card"/g) || []).length;
+      return cards === 97 &&
+        (html470.match(/What it trains:<\/strong>/g) || []).length === 97 &&
+        (html470.match(/<strong>Rest:<\/strong>/g) || []).length === 97 &&
+        (html470.match(/<h4>Coaching cues<\/h4>/g) || []).length === 97 &&
+        (html470.match(/<strong>Sets \/ (distance|reps):<\/strong>/g) || []).length === 97;
+    })());
+  t('v3.48.0 events: every event tab says once, at the top, that videos need internet',
+    EVENTS.every(v => {
+      const start = html470.indexOf('class="view-section view-' + v + '"');
+      if(start === -1) return false;
+      return html470.slice(start, start + 1200).indexOf('Videos need internet to play') >= 0;
+    }));
+  // The original five tabs are untouched: same buttons, same sections,
+  // same CSS display rules.
+  t('v3.48.0 events: the original five tabs are still there — buttons, sections and display rules',
+    ['ai', 'ai-photo', 'guide', 'times', 'nutrition'].every(v =>
+      html470.indexOf('data-view="' + v + '"') >= 0 &&
+      html470.indexOf('class="view-section view-' + v + '"') >= 0 &&
+      css480.indexOf('body[data-active-view="' + v + '"] .view-' + v) >= 0));
+
+  /* ================= v3.49.0 phase 1: layout rework + tokens + level switcher ================= */
+  // Layout rework (staged, version stamps still 3.48.0): each event tab
+  // is a hero header (kicker + title + note) with the HS / D1 / D2 / D3
+  // switcher built into it; the existing workouts live in the HS panel,
+  // labelled HS / Development at panel level and on every card; D1/D2/D3
+  // hold 4 college workouts each from the research file (60 total), each
+  // with a build-toward warning and a College rules note.
+  t('v3.49.0 layout: every event tab has one hero header with a kicker and the 4-level switcher, HS pressed by default',
+    EVENTS.every(v => {
+      const start = html470.indexOf('class="view-section view-' + v + '"');
+      if(start === -1) return false;
+      const next = html470.indexOf('class="view-section', start + 1);
+      const sec = next === -1 ? html470.slice(start) : html470.slice(start, next);
+      return (sec.match(/class="panel ev-hero"/g) || []).length === 1 &&
+        sec.indexOf('<p class="ev-kicker">Training · ' + v.charAt(0).toUpperCase() + v.slice(1) + '</p>') >= 0 &&
+        (sec.match(/class="level-switcher"/g) || []).length === 1 &&
+        ['hs', 'd1', 'd2', 'd3'].every(l => sec.indexOf('data-level="' + l + '"') >= 0) &&
+        sec.indexOf('data-level="hs" aria-pressed="true"') >= 0 &&
+        (sec.match(/data-level="d[123]" aria-pressed="false"/g) || []).length === 3;
+    }));
+  t('v3.49.0 layout: the HS panel holds every workout card, labelled HS / Development at panel level and on each card',
+    (() => {
+      const counts = { sprints: 7, distance: 8, throws: 8, jumps: 7, hurdles: 7 };
+      return Object.keys(counts).every(v => {
+        const start = html470.indexOf('class="view-section view-' + v + '"');
+        if(start === -1) return false;
+        const next = html470.indexOf('class="view-section', start + 1);
+        const sec = next === -1 ? html470.slice(start) : html470.slice(start, next);
+        const hs = sec.indexOf('<div class="ev-level" data-level-panel="hs">');
+        if(hs === -1) return false;
+        const hsSlice = sec.slice(hs);
+        const d1 = hsSlice.indexOf('data-level-panel="d1"');
+        const hsOnly = d1 === -1 ? hsSlice : hsSlice.slice(0, d1);
+        return (hsOnly.match(/class="panel workout-card"/g) || []).length === counts[v] &&
+          (hsOnly.match(/class="workout-head"/g) || []).length === counts[v] &&
+          (hsOnly.match(/HS · Development<\/span>/g) || []).length === counts[v] + 1 &&
+          hsOnly.indexOf(counts[v] + ' workouts — high-school level') >= 0;
+      });
+    })());
+  // v3.49.0 integration: the D1/D2/D3 panels are filled from the
+  // college research file — 4 workouts per level per group, 60 total,
+  // each in the HS card shape (why / sets / rest / cues / video).
+  function collegePanel(sec, l){
+    const at = sec.indexOf('<div class="ev-level" data-level-panel="' + l + '" hidden>');
+    if(at === -1) return '';
+    const rest = sec.slice(at);
+    const next = rest.indexOf('data-level-panel="', 60);
+    return next === -1 ? rest : rest.slice(0, next);
+  }
+  t('v3.49.0 college: every event tab has 4/4/4 college workouts, level badges, counts, build-toward warning and a College rules note',
+    EVENTS.every(v => {
+      const start = html470.indexOf('class="view-section view-' + v + '"');
+      if(start === -1) return false;
+      const next = html470.indexOf('class="view-section', start + 1);
+      const sec = next === -1 ? html470.slice(start) : html470.slice(start, next);
+      return [['d1', 'Division I'], ['d2', 'Division II'], ['d3', 'Division III']].every(([l, name]) => {
+        const p = collegePanel(sec, l);
+        if(!p) return false;
+        return (p.match(/class="panel workout-card"/g) || []).length === 4 &&
+          (p.match(new RegExp(l.toUpperCase() + ' · College</span>', 'g')) || []).length === 5 &&
+          p.indexOf('4 workouts — NCAA ' + name) >= 0 &&
+          p.indexOf('Build toward it — not a plan to copy:') >= 0 &&
+          p.indexOf('not a personal plan') >= 0 &&
+          p.indexOf('not a prescription for a high-school athlete') >= 0 &&
+          p.indexOf('College rules — NCAA countable hours') >= 0 &&
+          (p.match(/class="panel college-rules"/g) || []).length === 1 &&
+          p.indexOf('College workouts coming') === -1;
+      });
+    }));
+  t('v3.49.0 college: all 56 video embeds match the research-file IDs, each with a matching watch link',
+    (() => { try{
+      const research = fs.readFileSync(ROOT + '../goals/track-and-field-analyzer/hidden_files/ta-20261207-college-research.md', 'utf8');
+      const ids = [...new Set([...research.matchAll(/watch\?v=([A-Za-z0-9_-]{11})/g)].map(m => m[1]))];
+      if(ids.length !== 56) return false;
+      // One college embed per video: 56 embeds across the 15 college
+      // panels, and every one of them is a research-file ID.
+      let collegeEmbeds = [];
+      EVENTS.forEach(v => {
+        const start = html470.indexOf('class="view-section view-' + v + '"');
+        if(start === -1) return;
+        const next = html470.indexOf('class="view-section', start + 1);
+        const sec = next === -1 ? html470.slice(start) : html470.slice(start, next);
+        ['d1', 'd2', 'd3'].forEach(l => {
+          collegeEmbeds = collegeEmbeds.concat(
+            [...collegePanel(sec, l).matchAll(/youtube\.com\/embed\/([A-Za-z0-9_-]{11})/g)].map(m => m[1]));
+        });
+      });
+      if(collegeEmbeds.length !== 56) return false;
+      if(!collegeEmbeds.every(id => ids.indexOf(id) >= 0)) return false;
+      // Each research ID is embedded and linked at least once. (Exactly
+      // once is NOT required: DvLRubOq5L0 is legitimately shared — the
+      // HS long-jump phases card and the D1 full-approach card both
+      // verified the same video in their own research files.)
+      return ids.every(id =>
+        html470.indexOf('youtube.com/embed/' + id) >= 0 &&
+        html470.indexOf('youtube.com/watch?v=' + id) >= 0);
+    }catch(e){ return false; } })());
+  t('v3.49.0 college: the 4 no-video slots are visibly empty with no fake link, and no rejected video ID appears anywhere',
+    (() => {
+      const empty = ['5x100m Tempo + Core Circuit', '400H Race Modelling 2x300H + 1x200H', '300H Broken Intervals', '3x200H'];
+      const ok = empty.every(title => {
+        const at = html470.indexOf('<h3>' + title);
+        if(at === -1) return false;
+        const card = html470.slice(at, html470.indexOf('</article>', at));
+        return card.indexOf('workout-no-video') >= 0 &&
+          card.indexOf('left empty on purpose') >= 0 &&
+          card.indexOf('youtube.com/embed') === -1 &&
+          card.indexOf('watch?v=') === -1;
+      });
+      const rejected = ['yFu0zr_5Th8', '1IzxLVgvZi8', 'pAo4WrLlaLk', 'SUR9_PwoaOQ', 'wW1Uv17FKiQ', 'JbpqO9UEUNg', 'GhoHU-HUvlQ', '16HPzOWsQs4', 'xOPEyJc6wN8', 'I5dgLJCt17s'];
+      return ok && rejected.every(id => html470.indexOf(id) === -1) &&
+        (html470.match(/workout-no-video/g) || []).length === 4;
+    })());
+  t('v3.49.0 college: NCAA hours figures are present and accurate, and the wrong D3 figure appears nowhere',
+    (() => {
+      const rules = (html470.match(/class="panel college-rules"/g) || []).length === 15;
+      const inSeason = html470.indexOf('4 hours a day and 20 hours a week') >= 0 &&
+        html470.indexOf('NCAA Bylaw 17.1.7.1') >= 0 &&
+        html470.indexOf('competition day counts as 3 hours') >= 0 &&
+        html470.indexOf('at least 1 day off each week') >= 0;
+      const d1 = html470.indexOf('Out of season, Division I caps at 8 hours a week with 2 days off') >= 0 &&
+        html470.indexOf('2026-67') >= 0 && html470.indexOf('not settled') >= 0;
+      const d2 = html470.indexOf('at most 2 hours a week of skill instruction') >= 0 &&
+        html470.indexOf('15 hours a week and 4 hours a day') >= 0 &&
+        html470.indexOf('14-day break') >= 0;
+      const d3 = html470.indexOf('at most 24 days') >= 0 &&
+        html470.indexOf('no more than 4 days in any one week') >= 0;
+      return rules && inSeason && d1 && d2 && d3 &&
+        !/18\s*(hrs|hours)/i.test(html470) &&
+        html470.indexOf('18 hours per week') === -1;
+    })());
+  t('v3.49.0 college: 97 workout cards and 93 video embeds in total — the 37 HS workouts and videos are untouched',
+    (html470.match(/class="panel workout-card"/g) || []).length === 97 &&
+    (html470.match(/youtube\.com\/embed\//g) || []).length === 93 &&
+    (html470.match(/Watch on YouTube:/g) || []).length === 93);
+  t('v3.49.0 college: the empty-video slot and the College rules note have token-only styles',
+    css480.indexOf('.workout-no-video{') >= 0 &&
+    css480.indexOf('.college-rules{') >= 0 &&
+    css480.indexOf('.college-rules h3{') >= 0);
+  t('v3.49.0 layout: tab bar keeps the scrollable row and gains scroll padding so the active tab never rests half-clipped',
+    css480.indexOf('scroll-padding-inline:16px') >= 0 &&
+    css480.indexOf('overscroll-behavior-x:contain') >= 0 &&
+    css480.indexOf('display:flex;overflow-x:auto') >= 0);
+  // Theme tokens: ONE :root block holds every colour; the scattered
+  // base / v2.4.0 / v2.5.0 / Redline :root blocks are gone; values are
+  // the Emerald theme Giel picked Dec 7, 2026 (emerald #10b981 on black).
+  const cssNoComments490 = css480.replace(/\/\*[\s\S]*?\*\//g, '');
+  const rootMatch490 = cssNoComments490.match(/:root\{([\s\S]*?)\n\}/);
+  const tokens490 = rootMatch490 ? rootMatch490[1] : '';
+  const defined490 = [...new Set([...tokens490.matchAll(/--([\w-]+)\s*:/g)].map(m => m[1]))];
+  t('v3.49.0 tokens: exactly one :root block, holding the whole theme token set',
+    (cssNoComments490.match(/:root\s*\{/g) || []).length === 1 && !!rootMatch490 &&
+    defined490.length >= 150);
+  t('v3.49.0 tokens: Emerald values — spot-check the palette',
+    ['--bg:#08090b', '--surface:#0e0f12', '--surface-raised:#15171c',
+     '--surface-pressed:#1e2127', '--ink:#f5f6f7', '--muted:#9aa0a8',
+     '--accent:#10b981', '--accent-2:#e8eaed', '--volt:#10b981',
+     '--good:#00d084', '--warn:#ffb020', '--danger:#ff2d2d',
+     '--accent-deep:#047857', '--accent-glow:rgba(16,185,129,.42)',
+     '--volt-deep:#065f46', '--volt-glow:rgba(16,185,129,.25)',
+     '--emerald-hairline:rgba(16,185,129,.35)',
+     '--card-top:rgba(255,255,255,.05)',
+     '--content-max:1080px', '--content-max-narrow:900px',
+     '--gutter:16px', '--gap-section:18px'].every(s => tokens490.indexOf(s) >= 0));
+  t('v3.49.0 tokens: no Redline red remains — emerald is the only accent family',
+    ['#e10600', '#a80400', '#8f0500', '#ff2a1e', '#ff4034', '#ff6a5e',
+     '#f31a10', '#c00500', '225,6,0', '#ff5c1f', '#e04e16', '#d9480f',
+     '#ff7040', '#ff7d4d', '#ff6a35', '#ff9a3d', '255,92,31', '#a8d42e',
+     '#e6ff70', '212,245,66'].every(s => tokens490.indexOf(s) === -1) &&
+    tokens490.indexOf('--accent:#10b981') >= 0 &&
+    tokens490.indexOf('--redline-hairline') === -1 &&
+    fs.readFileSync(ROOT + 'js/app.js', 'utf8').indexOf('#ff7040') === -1 &&
+    fs.readFileSync(ROOT + 'js/times.js', 'utf8').indexOf('#d4f542') === -1);
+  t('v3.49.0 tokens: the scattered :root blocks are gone (no superseded values left)',
+    cssNoComments490.indexOf('--bg:#06090c') === -1 &&
+    cssNoComments490.indexOf('--accent-deep:#e04e16') === -1 &&
+    cssNoComments490.indexOf('--volt:#d4f542') === -1 &&
+    cssNoComments490.indexOf('--accent:#ff5c1f') === -1 &&
+    cssNoComments490.indexOf('--good:#3ddc97') === -1 &&
+    cssNoComments490.indexOf('--surface:#111413') === -1);
+  t('v3.49.0 tokens: no colour literal lives outside comments and the single :root',
+    (() => {
+      if(!rootMatch490) return false;
+      const rest = cssNoComments490.replace(rootMatch490[0], '');
+      const left = rest.match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g) || [];
+      return left.length === 0;
+    })());
+  t('v3.49.0 tokens: every var(--x) referenced in the file is defined in :root, and each token is defined once',
+    (() => {
+      if(!rootMatch490) return false;
+      const used = [...new Set([...cssNoComments490.matchAll(/var\(--([\w-]+)/g)].map(m => m[1]))];
+      const defs = [...tokens490.matchAll(/--([\w-]+)\s*:/g)].map(m => m[1]);
+      return used.every(u => defined490.indexOf(u) >= 0) &&
+        defs.length === defined490.length;
+    })());
+  t('v3.49.0 tokens: components reference tokens — primary, switcher, badges, kicker',
+    /\.level-switcher button\[aria-pressed="true"\]\{[^}]*var\(--accent-bright\)/.test(css480) &&
+    /\.level-switcher button\[aria-pressed="true"\]\{[^}]*var\(--accent-deep\)/.test(css480) &&
+    /\.level-badge\{[^}]*background:var\(--accent\)/.test(css480) &&
+    css480.indexOf('color:var(--accent-soft)') >= 0);
+  t('v3.49.0 layout: reduced-motion guard still covers the switcher (no animation on it)',
+    css480.indexOf('@media (prefers-reduced-motion:reduce)') >= 0 &&
+    !/\.level-switcher[^{]*\{[^}]*animation:/.test(css480) &&
+    !/\.ev-level[^{]*\{[^}]*animation:/.test(css480));
+  // Switcher behaviour: setEventLevel is exposed as window.TrackLevels
+  // and works per tab (each .ev-wrap keeps its own level).
+  t('v3.49.0 switcher: TrackLevels is exposed and wired in bindChrome',
+    !!W.TrackLevels && typeof W.TrackLevels.setEventLevel === 'function' &&
+    JSON.stringify(W.TrackLevels.LEVELS) === JSON.stringify(['hs', 'd1', 'd2', 'd3']) &&
+    appSrc480.indexOf('bindLevelSwitchers()') >= 0 &&
+    appSrc480.indexOf('window.TrackLevels') >= 0);
+  t('v3.49.0 switcher: switching shows the correct panel per tab, and tabs keep their own level',
+    (() => {
+      try{
+        if(!W.TrackLevels) return false;
+        function fakeBtn(level){
+          return { _attrs: { 'data-level': level, 'aria-pressed': level === 'hs' ? 'true' : 'false' },
+            getAttribute: function(k){ return this._attrs[k] || null; },
+            setAttribute: function(k, v){ this._attrs[k] = String(v); } };
+        }
+        function fakePanel(level){
+          return { _attrs: { 'data-level-panel': level }, hidden: level !== 'hs',
+            getAttribute: function(k){ return this._attrs[k] || null; },
+            setAttribute: function(k, v){ this._attrs[k] = String(v); } };
+        }
+        function fakeWrap(){
+          const btns = ['hs', 'd1', 'd2', 'd3'].map(fakeBtn);
+          const panels = ['hs', 'd1', 'd2', 'd3'].map(fakePanel);
+          return { _btns: btns, _panels: panels,
+            querySelectorAll: function(sel){
+              if(sel.indexOf('level-switcher') >= 0) return this._btns;
+              if(sel.indexOf('ev-level') >= 0) return this._panels;
+              return [];
+            } };
+        }
+        const a = fakeWrap(), b = fakeWrap();
+        if(!W.TrackLevels.setEventLevel(a, 'd2')) return false;
+        const aOk = a._btns[2]._attrs['aria-pressed'] === 'true' &&
+          a._btns.filter(x => x._attrs['aria-pressed'] === 'true').length === 1 &&
+          a._panels[2].hidden === false &&
+          a._panels.filter(x => !x.hidden).length === 1;
+        const bOk = b._btns[0]._attrs['aria-pressed'] === 'true' && b._panels[0].hidden === false;
+        if(!aOk || !bOk) return false;
+        if(!W.TrackLevels.setEventLevel(a, 'hs')) return false;
+        if(a._panels[0].hidden !== false || a._btns[0]._attrs['aria-pressed'] !== 'true') return false;
+        if(W.TrackLevels.setEventLevel(a, 'd4') !== false) return false;
+        if(W.TrackLevels.setEventLevel(null, 'hs') !== false) return false;
+        return true;
+      }catch(e){ return false; }
+    })());
+
   console.log('\n' + (results.length - failures) + '/' + results.length + ' PASS');
   process.exit(failures ? 1 : 0);
 })().catch(e => { console.error('HARNESS ERROR', e && e.stack || e); process.exit(2); });

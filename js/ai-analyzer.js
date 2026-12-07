@@ -147,7 +147,8 @@ var AI = {
      * the latest still set frame (its canvas holds the pixels),
      * setFrames the frozen ones, one per block start. */ setCandidate: null, setFrames: [], setCanvas: null },
   /* v3.1.0: subject lock + analysis quality (real-video fix pass). */
-  subject: null, subjectGoneAt: null, startDir: 0, lastSetT: -1e9,
+  subject: null, subjectGoneAt: null, startDir: 0, lastSetT: -1e9, lastSitupT: -1e9, // v3.38.0: last time the sit-up sweep gate fired — the held-curl bout memory (see classify)
+  lastFlatT: -1e9, lastUprightT: -1e9, // v3.42.0: last time the trunk was flat (lean > 70) / upright (lean < 25) — the hold branch reads where the trunk came from
   /* v3.12.0: per-clip facing memory (mirrors the two-camera fix). */
   faceMem: 0, faceFirstX: null, faceLastX: null,
   quality: null,
@@ -273,15 +274,19 @@ function renderLatestFix(){
  * itself: green = looks good, yellow = needs work, red = fix. Tapping a
  * circle/label shows that fault's full cue + drill below the photo.
  * Honesty rule: a joint is only marked when it is clearly visible in that
- * frame (visibility > 0.5). If a fault's joints can't be seen, NO marker
- * is drawn — the text below says "Can't see [joint]" instead. */
+ * frame (visibility > 0.58 — v3.47.0: the same bar the photo path's
+ * "can't see" check uses. The old 0.5 bar let a joint at 0.55 get a
+ * marker while the missing-joint note called it unseen). If a fault's
+ * joints can't be seen, NO marker is drawn — the text below says
+ * "Can't see [joint]" instead. */
+var FRAME_MARK_VIS_MIN = 0.58;
 var FRAME_JOINT_NAMES = { 0: 'nose', 2: 'left eye', 5: 'right eye', 7: 'left ear', 8: 'right ear',
   11: 'left shoulder', 12: 'right shoulder', 13: 'left elbow', 14: 'right elbow',
   15: 'left wrist', 16: 'right wrist', 23: 'left hip', 24: 'right hip',
   25: 'left knee', 26: 'right knee', 27: 'left ankle', 28: 'right ankle' };
 function frameJointVisible(lm, idx){
   var p = lm && lm[idx];
-  return !!(p && (p.v === undefined || p.v > 0.5));
+  return !!(p && (p.v === undefined || p.v > FRAME_MARK_VIS_MIN));
 }
 function buildFrameMarks(fr, report, isBest){
   // Returns { marks, unmarked }. At most 5 marks per photo (phone-readable):
@@ -851,6 +856,13 @@ function extractAI(lm){
     wristLY: lm[15].y, wristRY: lm[16].y,
     barY: barY,
     kneeX: lm[kneeI].x, ankleX: lm[ankI].x,
+    /* v3.44.0: the near ankle's height — the hold branch reads hip
+     * height above the ankle to tell a straight-leg sit-up hold
+     * (hip on the floor) from a hinge hold (hip a leg-length up).
+     * The near ankle is genuinely visible on every frame that
+     * reaches classify: a frame whose leg chain is unseen is
+     * rejected as missing above, so this is never a guessed joint. */
+    ankleY: lm[ankI].y,
     sideRatio: Math.abs(lm[11].x - lm[12].x) / (Math.abs(lm[11].y - lm[12].y) + 0.03)
   };
 }
@@ -861,7 +873,20 @@ function classify(f, hist, nowMs){
   while(hist.length && now - hist[0].t > 2000) hist.shift();
   if(hist.length < 3) return 'rest';
   var first = hist[0].f, last = f;
+  /* v3.42.0: trunk-posture memory for the sit-up hold — when the trunk
+   * was last flat (lean > 70) and when it was last upright (lean < 25).
+   * A hold at lean 45-65 with straight knees is either a mid-curl
+   * pause (arrived from flat, never through upright since) or a hinge
+   * hold after a set (stood up first, so upright is fresher than flat)
+   * — the angle is the same, only the history differs. NaN-safe: a
+   * missing/NaN lean updates neither stamp. */
+  if(typeof last.lean === 'number' && isFinite(last.lean)){
+    if(last.lean > 70) AI.lastFlatT = now;
+    if(last.lean < 25) AI.lastUprightT = now;
+  }
   var hipYs = hist.map(function(h){ return h.f.hipY; });
+  var hipXs = hist.map(function(h){ return h.f.hipX; });
+  var hipRangeX = sustainedRange(hipXs);
   /* v3.21.0: hip range is a SUSTAINED range, not a whole-window
    * min/max — one glitched hipY frame used to inflate it past the
    * 0.10 squat/drill check and classify a still clip as a squat.
@@ -938,14 +963,205 @@ function classify(f, hist, nowMs){
    * without this the top of every sit-up read as an arm swing and
    * the bout split in two. Limits, stated not hidden: lying down
    * onto the bench (lean sweeping 10 -> 85 with moving hands) reads
-   * as one brief sit-up until the trunk settles flat, and a curl
-   * HELD upright for over ~2s loses the flat frames from the window
-   * and stops reading as a sit-up until the athlete lies back down. */
+   * as one brief sit-up until the trunk settles flat. A curl HELD
+   * upright used to lose the flat frames from the window after ~2s
+   * and stop reading as a sit-up until the athlete lay back down —
+   * v3.38.0 remembers the bout for 5s after the last trunk sweep
+   * (see the hold check below), and v3.43.0 extends that to 12s for
+   * a bent-knee hold at the top, so a hold of up to ~13s still reads
+   * as a sit-up; a longer hold still loses the label until the
+   * athlete lies back down. v3.40.0: the gate also needs
+   * the CURRENT frame to still look like a sit-up — bent knees
+   * (min knee < 150) or a still-reclined trunk (lean > 40). The
+   * window evidence alone used to fire for ~1.5s after a set, when
+   * the athlete had stood up (lean ~10, knees straight) and started
+   * swinging the arms: flat frames still in the window + wrist
+   * travel + planted hips. A real sit-up keeps bent knees through
+   * the whole bout, so deep curls and held tops are unaffected; a
+   * straight-leg sit-up fires on the lean disjunct while curling
+   * and the bout memory covers its top. NaN-safe: missing knees
+   * fail the knee disjunct and the lean disjunct still applies.
+   * v3.41.0: the lean disjunct also needs the trunk to still be
+   * SWEEPING (lean moved > 3 deg over the last ~0.33s) — a lean of
+   * 50 cannot tell a reclined mid-curl from a bent-forward hinge
+   * hold, the angle is the same and only the motion differs, so a
+   * still hinge hold at lean ~50 with straight knees no longer
+   * trips the gate on leftover window evidence. A real curl moves
+   * far faster than 3 deg per 0.33s (even a slow 2s curl moves ~8),
+   * so curls are unaffected. (v3.42.0: a mid-curl pause with straight
+   * legs at lean 45-65 no longer drops the label either — the hold
+   * branch below now covers it via the arrived-from-flat check, so
+   * the pause keeps the label and the rep; only a pause at lean
+   * 65-70 still drops it until the trunk moves again — v3.45.0
+   * covers that slice too, in the hold check below, when the trunk
+   * arrived from flat and the hip is on the floor.)
+   * NaN-safe: a missing lean 10 frames back, or a NaN lean now,
+   * makes the difference NaN and the comparison false. The third
+   * disjunct — still LYING FLAT (lean > 70) — is what keeps the
+   * flat tail of a set reading as sit-up: between reps, and after
+   * the last return, the athlete lies still and flat, the trunk
+   * has stopped sweeping, and without it the tail would flip to
+   * bench on leftover wrist travel. No hinge can be at lean > 70
+   * (a hinge is a forward bend, 45-65); lean > 70 is reclined,
+   * the other way. Edge, stated: a straight-leg pause mid-return
+   * at lean 65-70 used to drop the label until the trunk moved
+   * again — v3.45.0 covers it in the hold check below, when the
+   * trunk arrived from flat and the hip is on the floor. */
+  var leanBack = hist.length > 10 ? hist[hist.length - 11].f.lean : null;
+  var leanMoving = typeof leanBack === 'number' && Math.abs(last.lean - leanBack) > 3;
   var leanVals = hist.map(function(h){ return h.f.lean; });
   var leanRange = sustainedRange(leanVals);
   var maxLean = leanVals.length ? Math.max.apply(null, leanVals) : 0;
   if(maxLean > 60 && leanRange > 25 && armExc > 0.3 && hipRangeY < 0.10 &&
-     Math.abs(velX) < 0.15 && motion < 0.25) return 'sit-up';
+     Math.abs(velX) < 0.15 && motion < 0.25 &&
+     (Math.min(last.kneeL, last.kneeR) < 150 || (last.lean > 40 && leanMoving) || last.lean > 70)){ AI.lastSitupT = now; return 'sit-up'; }
+  /* v3.38.0: a curl HELD upright keeps the sit-up label. The gate above
+   * is window-level, so a hold at the top ages the flat frames out of
+   * the 2s window after ~1.3s and the label used to flip to 'rest'
+   * mid-hold — onFrame's abandoned-curl reset then wiped the tick and
+   * the rep was lost (live 0, deep split in two). Once the sweep gate
+   * has fired, the bout is remembered after the last trunk sweep while
+   * the athlete is still curled up (lean 25-65), hips planted,
+   * near-still — no wrist travel is required here: the hands stop
+   * moving at the top, so armExc has decayed to ~0 by the time the
+   * sweep gate drops, and requiring it would leave a gap where neither
+   * gate fires. The cap is hard (no refresh). v3.43.0: the cap SPLITS
+   * by shape — a hold with bent knees (the unambiguous curled shape
+   * at any lean in the band; a hinge has straight knees) is
+   * remembered for 12s after the last sweep, so a programmed 10s
+   * isometric hold at the top still reads as sit-up and the rep still
+   * counts, live and deep, including the slow return that follows
+   * it. Straight-leg shapes keep the 5s cap UNLESS the hip is on
+   * the floor (v3.44.0: ankleY - hipY < 0.45 torso) — that band is
+   * hinge-ambiguous on trunk angle alone, and the arrived-from-flat
+   * disjunct is the only thing separating a mid-curl pause from a
+   * hinge hold, so a longer window there would stretch the hinge
+   * over-read. v3.41.0: the hold
+   * also needs the CURRENT frame to still look like a sit-up — bent
+   * still bent-over hold (hinge) within 5s of a sit-up set used to
+   * read as a sit-up hold — the lean band and the planted-hip
+   * checks were the only guards; a hinge ENTERED within 5s of a
+   * set is safe (its hips travel back, so hipRangeX breaks the
+   * stillness), but a hinge already held still for 2s+ was not.
+   * A hinge is bent FORWARD (lean 45-65) with straight knees and
+   * fails both disjuncts; a held curl passes on one of them (bent
+   * knees, or lean < 45 at the top — straight-leg included). The
+   * classifier needs ~0.33s of stillness to see a hold as still,
+   * so a fresh hinge hold can read as sit-up for ~10 frames after
+   * it settles. v3.42.0: a third disjunct covers a straight-leg curl
+   * held MID-WAY (lean 45-65) — the trunk was flat more recently
+   * than it was upright (AI.lastFlatT > AI.lastUprightT), i.e. it
+   * arrived at the hold from flat and never passed through upright
+   * since. A mid-curl or mid-return pause qualifies; a hinge hold
+   * after a set does not, because the athlete stood up first (upright
+   * is fresher than flat). Below lean 45 the lean disjunct already
+   * fires, so the new one only adds 45-65 in practice — v3.46.0
+   * guards that disjunct the same way (arrived-from-flat OR the hip
+   * on the floor), so a shallow hinge hold after a set now drops
+   * too; see the hold branch below. Remaining
+   * edges, stated not hidden: a straight-leg
+   * pause mid-return at lean 65-70 used to drop the label (the band
+   * caps at 65 — extending it would steal an incline bench at the
+   * same lean) until v3.45.0 covered that slice with its own narrow
+   * check below (arrived-from-flat plus hip on the floor). A seated
+   * forward fold straight from lying flat also
+   * reads as a sit-up hold — but its motion already trips the sweep
+   * gate above, so that is the gate's pre-existing limit, not a new
+   * one from this disjunct. Standing arm swings are outside the lean
+   * band (lean ~10-25), so the memory cannot steal them. */
+  /* v3.43.0: the hold cap splits by shape. A hold with BENT KNEES is
+   * the unambiguous curled shape at any lean in the band (a hinge
+   * holds straight knees), so it gets 12s after the last sweep — a
+   * programmed 10s isometric hold at the top keeps the label and the
+   * rep, and so does the slow return that follows it (the return
+   * passes through lean 45-65 after the 5s cap is already dead, and
+   * the sweep gate has not re-engaged yet — that gap is where the
+   * rep was lost). Straight-leg shapes keep the 5s cap: the hinge
+   * ambiguity is real there, so a straight-leg top hold over ~6s
+   * still loses the rep — stated edge, not hidden. NaN-safe: a
+   * missing knee fails the bent-knee check and the lean disjunct
+   * still applies at the 5s cap. v3.44.0: the cap splits a second
+   * time, on HIP HEIGHT above the ankle. The trunk angle cannot
+   * tell a straight-leg sit-up hold from a hinge hold, but the hip
+   * can: in a sit-up the hip is on the floor next to the ankle
+   * (ankleY - hipY ~ 0, in torso units), while in a hinge hold the
+   * hip stands a leg-length above the ankle (~1.2-1.8 torso). A
+   * hold whose hip is on the floor (drop < 0.45 torso) gets the 12s
+   * cap whether the knees are bent or straight, so a straight-leg
+   * 10s hold at the top now counts too, live and deep. A hold with
+   * the hip high keeps the 5s cap, and a frame with no ankle at all
+   * falls back to the 5s cap — unknown is conservative, never
+   * generous. The 0.45 line sits far from both clusters (grounded
+   * holds read ~0-0.25, hinge holds ~1.2+), so floor slope and
+   * camera tilt cannot flip it. Trade, stated not hidden: a seated
+   * forward fold straight from lying flat also has its hip on the
+   * floor, so it now reads as a sit-up hold for up to ~13s instead
+   * of ~6s — label-only, no rep can come from it. Single-frame
+   * exposure, shared with the bent-knee check above: one glitched
+   * ankle frame inside the 5-12s window drops the label for that
+   * frame and the abandoned-curl reset wipes the tick — the same
+   * exposure the knee-angle check already carries. */
+  var curledHold = Math.min(last.kneeL, last.kneeR) < 150;
+  var ankleDrop = (typeof last.ankleY === 'number' && typeof last.hipY === 'number' &&
+    typeof last.torso === 'number' && last.torso > 0)
+    ? (last.ankleY - last.hipY) / last.torso : NaN;
+  var groundedHold = typeof ankleDrop === 'number' && isFinite(ankleDrop) && ankleDrop < 0.45;
+  var holdMs = (curledHold || groundedHold) ? 12000 : 5000;
+  /* v3.46.0: the lean < 45 disjunct is no longer bare. A shallow
+   * hinge (lean 25-45, straight knees) held within 12s of a sit-up
+   * set used to pass on the angle alone — the trunk is bent forward
+   * the same 35 degrees as the top of a sit-up, only the history
+   * differs. The disjunct now needs arrived-from-flat (it curled
+   * from lying down, never stood up since) OR the hip on the floor
+   * (groundedHold — a hinge hold stands the hip a leg-length above
+   * the ankle). A hinge hold after a set fails both legs, so the
+   * label leaves sit-up and the deep check no longer turns the hold
+   * into a convention rep. A normal top hold passes on
+   * arrived-from-flat; a deep straight-leg curl (top lean < 25,
+   * which stamps upright fresher than flat) still passes on the
+   * grounded hip; a bent-knee hold still passes on knees. The one
+   * narrow double-failure left: a deep straight-leg top hold with
+   * the ankle out of frame drops — the same stamp limit v3.42.0 /
+   * v3.45.0 already carry, stated not hidden. */
+  if(now - AI.lastSitupT < holdMs && last.lean > 25 && last.lean < 65 &&
+     hipRangeY < 0.10 && hipRangeX < 0.10 && Math.abs(velX) < 0.15 && motion < 0.25 &&
+     (Math.min(last.kneeL, last.kneeR) < 150 ||
+      (last.lean < 45 && (AI.lastFlatT > AI.lastUprightT || groundedHold)) ||
+      (last.lean >= 45 && AI.lastFlatT > AI.lastUprightT))) return 'sit-up';
+  /* v3.45.0: a straight-leg pause mid-RETURN at lean 65-70 — nearly
+   * flat again, but not flat enough for the sweep gate's lean > 70
+   * disjunct, and past the hold branch's 65 cap above. The label
+   * dropped mid-pause and onFrame's abandoned-curl reset wiped the
+   * rep (live 0; deep counted a convention rep with no measured
+   * curl). The band is NOT widened to 70: the bent-knees disjunct
+   * would then pass at 65-70, and an incline bench presser has bent
+   * knees. This narrow check covers the 65-70 slice only when the
+   * trunk arrived from flat (lastFlatT > lastUprightT — it curled
+   * from lying down and never stood up since; a hinge or bench hold
+   * after a set has upright fresher than flat) AND the hip is on
+   * the floor (groundedHold — the v3.44.0 ankle-drop check; an
+   * incline bench at the same lean holds the hip up on the bench,
+   * ~1.2 torso above the ankle, so it cannot pass). Same stillness
+   * + recent-sweep conditions and the same 12s/5s cap as the hold
+   * branch; a frame with no ankle falls back (unknown is
+   * conservative, never generous). The rep still only counts when
+   * the trunk returns to flat, so no rep is invented. The check
+   * also covers the short recline back to flat that follows the
+   * pause (lean 70-85 while the trunk is actively reclining — the
+   * return only sweeps 18 degrees, under the sweep gate's 25-degree
+   * line, so without this the label dropped at lean 70 on the way
+   * down and the rep was still lost). A still hold at lean 70+
+   * is NOT covered — a floor-press lockout at lean ~85 is still,
+   * so reclining is what keeps the bench out. Known limit,
+   * stated: a straight-leg curl so deep the trunk passes lean 25 at
+   * the top stamps upright fresher than flat, so its mid-return
+   * pause at 65-70 still drops — the same stamp limit v3.42.0's
+   * 45-65 disjunct already carries; and a second pause mid-return
+   * at lean 70+, trunk still, still drops the label. */
+  if(now - AI.lastSitupT < holdMs && last.lean >= 65 && last.lean < 85 &&
+     hipRangeY < 0.10 && hipRangeX < 0.10 && Math.abs(velX) < 0.15 && motion < 0.25 &&
+     AI.lastFlatT > AI.lastUprightT && groundedHold &&
+     (last.lean < 70 || (typeof leanBack === 'number' && last.lean - leanBack > 3))) return 'sit-up';
   /* v3.34.0: a bench press has still hips and travelling wrists, so
    * it used to fall into the arm-swing escape below — a barbell bench
    * read as 'arm-swing' and bench reps never counted. Lying down
@@ -1023,10 +1239,18 @@ function scoreFrame(activity, f){
      * scores on how far the rep curls, not on the flat trunk at that
      * instant). Elbow angle is the hands-behind-head shape; knee
      * bend is the setup — bent knees (feet flat) is the standard
-     * sit-up, straight legs score lower. No invented metric: a
-     * crossed-arms sit-up can trip the generic elbowShape fault
-     * below, the same way a bench can — known, not hidden. */
-    metrics = [floorS(AI.situp.curl, 40, 30), band(f.elbow, 60, 120, 40),
+     * sit-up, straight legs score lower. No invented metric.
+     * v3.39.0: a crossed-arms sit-up (the standard fitness-test
+     * form, hands on opposite shoulders) is a deliberate hold, not
+     * a fault: crossed wrists (crossing > 0.3) AND folded elbows
+     * (elbow < 70) mean the hands-behind-head shape cannot be
+     * judged, so the elbow metric is null (averaged out, per the
+     * v2.9.0 rule) and neither the armCross nor the elbowShape
+     * trip fires for it below. Either signal alone is not the hold
+     * — crossed wrists with open elbows still trip armCross, and
+     * folded elbows on their own sides still trip elbowShape. */
+    var crossedArms = f.crossing > 0.3 && f.elbow < 70;
+    metrics = [floorS(AI.situp.curl, 40, 30), crossedArms ? null : band(f.elbow, 60, 120, 40),
       ceilS(Math.min(f.kneeL, f.kneeR), 120, 40)];
     labels = ['Trunk curl', 'Elbow angle', 'Knee bend'];
   } else if(activity === 'arm-swing'){
@@ -1065,8 +1289,13 @@ function scoreFrame(activity, f){
   }
   else if(running && f.shinReach > 0.12) tripped = 'overstride';
   else if((activity === 'block-start' || activity === 'set') && f.lean < 20) tripped = 'earlyRise';
-  else if(f.crossing > 0.3) tripped = 'armCross';
-  else if(f.elbow < 70 || f.elbow > 130) tripped = 'elbowShape';
+  /* v3.39.0: a crossed-arms sit-up is a deliberate hold, not a
+   * fault — crossedArms is set in the sit-up metric branch above
+   * (var hoists, so it is undefined — falsy — for every other
+   * activity) and suppresses both the armCross and the elbowShape
+   * trips here. */
+  else if(f.crossing > 0.3 && !crossedArms) tripped = 'armCross';
+  else if((f.elbow < 70 || f.elbow > 130) && !crossedArms) tripped = 'elbowShape';
   else if(activity === 'sprint' && f.lean > 30) tripped = 'tallPosture';
   else if(running && Math.min(f.kneeL, f.kneeR) > 105) tripped = 'footRecovery';
   else if(running && f.thighSep < 60) tripped = 'thighSep';
@@ -1168,6 +1397,24 @@ function updateGuideVideo(cr){
   list.innerHTML = '<a class="video" href="' + v[2] + '" target="_blank" rel="noopener"><div class="thumb"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></div><div><strong>Watch: how to fix this</strong><span>' + v[0] + ' · ' + v[1] + '</span></div></a>';
   list.hidden = false;
 }
+/* v3.37.0: a rep-cycle phase change only commits when its
+ * condition holds on TWO frames in a row. One glitched frame can
+ * neither start a rep (a lone deep/curled frame) nor finish one
+ * (a lone flat/top frame in the middle of a real rep). st.confirm
+ * holds the pending change {dir, n}; any frame that breaks the
+ * condition clears it, so a glitch followed by real frames never
+ * banks a phantom rep and never steals a real one. Returns true
+ * only on the second consecutive confirming frame. */
+function confirmTwo(st, dir, cond){
+  if(!cond){
+    if(st.confirm && st.confirm.dir === dir) st.confirm = null;
+    return false;
+  }
+  if(!st.confirm || st.confirm.dir !== dir) st.confirm = { dir: dir, n: 1 };
+  else st.confirm.n++;
+  if(st.confirm.n >= 2){ st.confirm = null; return true; }
+  return false;
+}
 /* v3.25.0: the squat rep counter measures the dip against a HELD
  * standing baseline, not the oldest frame in the 2s history window.
  * The old code used AI.hist[0].f.hipY as the standing height, so the
@@ -1206,10 +1453,16 @@ function squatRepTick(st, hipY){
   var base = (st.base == null) ? hipY : st.base;
   var dip = hipY - base;
   if(dip > st.dip) st.dip = dip;
-  if(st.phase === 'up' && dip > 0.08){ st.phase = 'down'; }
-  else if(st.phase === 'down' && dip < 0.02){
-    st.phase = 'up'; st.dip = 0; st.samples = [];
-    return true;
+  /* v3.37.0: both ends of the rep need two frames in a row (see
+   * confirmTwo) — a lone glitched frame can neither start the dip
+   * nor finish it on the way back up. */
+  if(st.phase === 'up'){
+    if(confirmTwo(st, 'down', dip > 0.08)) st.phase = 'down';
+  } else if(st.phase === 'down'){
+    if(confirmTwo(st, 'up', dip < 0.02)){
+      st.phase = 'up'; st.lastDip = st.dip; st.dip = 0; st.samples = [];
+      return true;
+    }
   }
   return false;
 }
@@ -1246,10 +1499,16 @@ function benchRepTick(st, barY){
   var base = (st.base == null) ? barY : st.base;
   var dip = barY - base;
   if(dip > st.dip) st.dip = dip;
-  if(st.phase === 'up' && dip > 0.15){ st.phase = 'down'; }
-  else if(st.phase === 'down' && dip < 0.05){
-    st.phase = 'up'; st.dip = 0; st.samples = [];
-    return true;
+  /* v3.37.0: both ends of the press need two frames in a row (see
+   * confirmTwo) — a lone glitched frame can neither start the dip
+   * nor finish it on the way back to lockout. */
+  if(st.phase === 'up'){
+    if(confirmTwo(st, 'down', dip > 0.15)) st.phase = 'down';
+  } else if(st.phase === 'down'){
+    if(confirmTwo(st, 'up', dip < 0.05)){
+      st.phase = 'up'; st.lastDip = st.dip; st.dip = 0; st.samples = [];
+      return true;
+    }
   }
   return false;
 }
@@ -1270,10 +1529,10 @@ function benchRepTick(st, barY){
  * reads as lying flat, so it never starts a rep — no real sit-up
  * curls that slowly; and a sit-up done entirely from a half-curled
  * position (never lying flat) has no flat baseline to measure
- * against, so it counts nothing. A lone glitched lean frame in the
- * curl direction can start a rep the next flat frame then completes
- * — the same single-frame exposure the squat and bench ticks carry;
- * the base itself is glitch-proofed above. */
+ * against, so it counts nothing. v3.37.0: a lone glitched lean
+ * frame can no longer start or finish a rep — both the curl start
+ * and the flat return need two frames in a row (see confirmTwo),
+ * the same guard the squat and bench ticks carry. */
 function situpRepTick(st, lean){
   if(typeof lean !== 'number' || !isFinite(lean)) return false;
   if(st.phase !== 'curled'){
@@ -1290,10 +1549,16 @@ function situpRepTick(st, lean){
   var base = (st.base == null) ? lean : st.base;
   var curl = base - lean;
   if(curl > st.curl) st.curl = curl;
-  if(st.phase === 'flat' && curl > 20){ st.phase = 'curled'; }
-  else if(st.phase === 'curled' && curl < 5){
-    st.phase = 'flat'; st.curl = 0; st.samples = [];
-    return true;
+  /* v3.37.0: both ends of the curl need two frames in a row (see
+   * confirmTwo) — a lone glitched frame can neither start the curl
+   * nor finish it on the way back down to flat. */
+  if(st.phase === 'flat'){
+    if(confirmTwo(st, 'curled', curl > 20)) st.phase = 'curled';
+  } else if(st.phase === 'curled'){
+    if(confirmTwo(st, 'flat', curl < 5)){
+      st.phase = 'flat'; st.lastCurl = st.curl; st.curl = 0; st.samples = [];
+      return true;
+    }
   }
   return false;
 }
@@ -1326,6 +1591,18 @@ function onFrame(f, angle, nowMs){
    * baseline pattern as squats, on trunk angle (see situpRepTick). */
   if(activity === 'sit-up' && f && !f.missing){
     if(situpRepTick(AI.situp, f.lean)) countRep('sit-up');
+  }
+  /* v3.38.0: the tick's flat baseline must settle BEFORE the label
+   * flips to sit-up. The label only becomes 'sit-up' once the trunk
+   * has swept 25 degrees, so on a fast curl the tick's first fed
+   * frame is already mid-curl — the baseline seeds there, the
+   * measured curl never reaches the 20-degree line, and the rep is
+   * lost even though the label is right. Feed the tick on flat
+   * frames (lean > 60) under any label, so the baseline is the lying
+   * flat the athlete starts from; the return value is ignored here —
+   * a rep only counts when the label is sit-up (above). */
+  else if(f && !f.missing && typeof f.lean === 'number' && f.lean > 60){
+    situpRepTick(AI.situp, f.lean);
   }
   if(activity === 'set') AI.lastSetT = now;
   if(activity !== prev){
@@ -2494,8 +2771,23 @@ function absorbFrame(state, fr){
    * tracking gaps ('none') and other rep activities. */
   if(fr.activity !== 'squat' && state.squat) state.squat = null;
   /* v3.36.0: the same reset for the sit-up tick — an abandoned curl
-   * must not complete itself on the next set's first flat frame. */
-  if(fr.activity !== 'sit-up' && state.situp) state.situp = null;
+   * must not complete itself on the next set's first flat frame.
+   * v3.38.0: the reset only wipes a curl in progress — a flat-phase
+   * state is just a settled lying-flat baseline (see the feed below),
+   * and wiping it on every 'set' frame would un-settle the baseline
+   * the next curl measures from. */
+  if(fr.activity !== 'sit-up' && state.situp && state.situp.phase === 'curled') state.situp = null;
+  /* v3.38.0: settle the sit-up tick's flat baseline on lying-flat
+   * frames under any label — the stored frames before a curl are
+   * labelled 'set', so without this the deep tick's first fed frame
+   * is mid-curl and the rep never reaches the 20-degree line (the
+   * same late-label seeding the live feed in onFrame fixes). Fed once
+   * per frame, never twice: sit-up frames are fed by the split below,
+   * never here. */
+  if(fr.f && typeof fr.f.lean === 'number' && fr.f.lean > 60 && fr.activity !== 'sit-up'){
+    if(!state.situp) state.situp = { phase: 'flat', curl: 0, base: null, samples: [] };
+    situpRepTick(state.situp, fr.f.lean);
+  }
   if(REP_ACTIVITIES.indexOf(fr.activity) === -1){ state.cur = null; return; }
   var cur = state.cur;
   if(!cur || cur.activity !== fr.activity){
@@ -2526,6 +2818,7 @@ function absorbFrame(state, fr){
     if(!state.bench) state.bench = { phase: 'up', dip: 0, base: null, samples: [] };
     if(benchRepTick(state.bench, fr.f.barY)){
       cur.presses = (cur.presses || 0) + 1;
+      cur.depth = state.bench.lastDip; // v3.37.0: how far THAT press travelled
       state.cur = null;
     }
   }
@@ -2543,6 +2836,7 @@ function absorbFrame(state, fr){
     if(!state.squat) state.squat = { phase: 'up', dip: 0, base: null, samples: [] };
     if(squatRepTick(state.squat, fr.f.hipY)){
       cur.dips = (cur.dips || 0) + 1;
+      cur.depth = state.squat.lastDip; // v3.37.0: how deep THAT squat went
       state.cur = null;
     }
   }
@@ -2560,6 +2854,7 @@ function absorbFrame(state, fr){
     if(!state.situp) state.situp = { phase: 'flat', curl: 0, base: null, samples: [] };
     if(situpRepTick(state.situp, fr.f.lean)){
       cur.curls = (cur.curls || 0) + 1;
+      cur.depth = state.situp.lastCurl; // v3.37.0: how far THAT curl went
       state.cur = null;
     }
   }
@@ -2873,6 +3168,17 @@ function buildDeepReport(reps, frames2count, opts){
      * actually be measured. Movement onset, never a gun reaction. */
     if(r.activity === 'block-start' && typeof r.firstMoveSecs === 'number')
       line += ' · first movement ~' + r.firstMoveSecs.toFixed(2) + 's after set (measured — movement onset, not a gun reaction)';
+    /* v3.37.0: how deep THAT rep went, from the rep tick's own
+     * deepest dip (recorded when the rep completed, never guessed
+     * afterwards). A squat dip is shown as a share of full depth
+     * (the 0.08 the Depth score uses); bench bar travel as a share
+     * of a full press (the 0.15 the counter uses); a sit-up curl
+     * in degrees, which is already a plain number. */
+    if(typeof r.depth === 'number'){
+      if(r.activity === 'squat') line += ' · deepest dip ~' + Math.round(floorS(r.depth, 0.08, 0.08)) + '% of full depth';
+      else if(r.activity === 'bench') line += ' · bar travel ~' + Math.min(100, Math.round(r.depth / 0.15 * 100)) + '% of a full press';
+      else if(r.activity === 'sit-up') line += ' · deepest curl ~' + Math.round(r.depth) + '°';
+    }
     return line;
   });
   var span = reps.length ? Math.max(0, Math.round((reps[reps.length - 1].endT - reps[0].startT) / 1000)) : 0;
@@ -3488,10 +3794,12 @@ function renderSessionSummary(s){
 /* ================= Last session (v2.9.0) =================
  * Until now every session vanished on reload — a sprinter training
  * alone had no continuity between days. The most recent sessions
- * (last 5) now persist on-device: date, counted reps, the best
- * MEASURED frame score, and the top fix — nothing estimated, nothing
- * invented. The card shows the latest plus how its best score
- * compares with the session before it. */
+ * (last 20, v3.37.0 — was 5) now persist on-device: date, counted
+ * reps, the best MEASURED frame score, and the top fix — nothing
+ * estimated, nothing invented. The card shows the latest plus how
+ * its best score compares with the session before it, and a trend
+ * strip of the last 10 sessions' best frames, so a slow climb (or
+ * slide) is visible at a glance. */
 var LS_LAST_SESSIONS = 'trackAnalyzer.lastSession.v1';
 function loadLastSessions(){
   try{
@@ -3504,7 +3812,7 @@ function storeLastSessionRecord(rec){
   if(!rec) return null;
   var arr = loadLastSessions();
   arr.unshift(rec);
-  arr = arr.slice(0, 5);
+  arr = arr.slice(0, 20); // v3.37.0: keep 20 sessions, not 5 — enough for a real trend
   try{ localStorage.setItem(LS_LAST_SESSIONS, JSON.stringify(arr)); }catch(e){}
   return rec;
 }
@@ -3562,6 +3870,20 @@ function renderLastSession(skipLatest){
   var html = '<p><strong>' + escHtml(when) + '</strong> — ' + r.total + ' rep' + (r.total === 1 ? '' : 's') + (acts ? ' (' + escHtml(acts) + ')' : '') + '</p>';
   if(typeof r.best === 'number') html += '<p>Best frame: <strong>' + pct(r.best) + '%</strong>' + escHtml(lastSessionDelta(r, prev)) + '</p>';
   if(r.topFix) html += '<p>Top fix: ' + escHtml(r.topFix) + '</p>';
+  /* v3.37.0: the last 10 sessions' best frames as a trend strip —
+   * one bar per session, oldest first. A session with no best
+   * frame shows a flat slot, never a guessed bar. */
+  if(arr.length > 1){
+    var trend = arr.slice(0, 10).reverse();
+    var bars = trend.map(function(x){
+      var h = (typeof x.best === 'number') ? Math.max(2, Math.round(x.best / 100 * 24)) : 2;
+      var col = (typeof x.best === 'number' && x.best >= 80) ? 'var(--good)' : 'var(--accent)';
+      var tip = new Date(x.t).toLocaleDateString([], { month: 'short', day: 'numeric' }) +
+        (typeof x.best === 'number' ? ' · best ' + x.best + '%' : ' · no best frame');
+      return '<span title="' + escHtml(tip) + '" style="display:inline-block;width:10px;height:' + h + 'px;background:' + col + ';margin-right:3px;vertical-align:bottom"></span>';
+    }).join('');
+    html += '<p>Best-frame trend (last ' + trend.length + ' sessions):<br>' + bars + '</p>';
+  }
   html += '<p class="ai-note">Saved on this device only — beat the best frame next session.</p>';
   body.innerHTML = html;
 }
@@ -3695,7 +4017,7 @@ function startAI(reuseStream, opts){
   AI.hist = []; AI.state = 'none'; AI.lastCallout = 0; AI.lastFixKey = '';
   AI.labelCand = null; AI.labelCandSince = 0; AI.startLocked = !!AI.blockMode;
   /* v3.1.0: fresh subject lock + quality counters per session. */
-  AI.subject = null; AI.subjectGoneAt = null; AI.startDir = 0; AI.lastSetT = -1e9; AI.pendingExitRep = null;
+  AI.subject = null; AI.subjectGoneAt = null; AI.startDir = 0; AI.lastSetT = -1e9; AI.lastSitupT = -1e9; AI.lastFlatT = -1e9; AI.lastUprightT = -1e9; AI.pendingExitRep = null; // v3.42.0: the arrived-from-flat stamps reset with the bout
   /* v3.12.0: fresh facing memory per session/clip. */
   resetAIFacing();
   AI.quality = { sampled: 0, detected: 0, accepted: 0, rejected: 0, scored: 0 };
@@ -4170,11 +4492,13 @@ window.TrackAI = { setBlockStarts: setBlockStarts, getBlockStarts: function(){ r
     attachSetFrames: attachSetFrames,
     /* v3.32.0 */ setSquatDip: function(v){ AI.squat.dip = v; },
     /* v3.36.0 */ setSitupCurl: function(v){ AI.situp.curl = v; },
+    /* v3.38.0 */ resetSitupHold: function(){ AI.lastSitupT = -1e9; AI.lastFlatT = -1e9; AI.lastUprightT = -1e9; }, // v3.42.0: the arrived-from-flat stamps are bout memory too
     getRecorder: function(){ return AI.recorder; }, isReplayClip: function(){ return AI.replayClip; },
     getRecordedUrl: function(){ return AI.recordedUrl; }, isReplayRigBound: function(){ return AI.replayRigBound; },
     prefersReducedMotion: prefersReducedMotion } };
 window.TrackFrameMarks = { build: buildFrameMarks, draw: drawFrameMarks, at: frameMarkAt,
   figureHtml: frameMarksFigureHtml, drawAll: drawAllFrameMarks,
+  /* v3.47.0 */ jointVisible: frameJointVisible, visMin: FRAME_MARK_VIS_MIN,
   getAnnotations: function(){ return AI.frameAnnotations; } };
 window.TrackAIAnnounce = { announce: announce, speakNow: announce };
 /* v2.2.0: the two-camera side reuses the same scan-done signal. */

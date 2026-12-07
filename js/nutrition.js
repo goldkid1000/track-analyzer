@@ -10,6 +10,12 @@
 var LS_WEIGHT = 'trackAnalyzer.nutrition.weight';
 var LS_UNIT = 'trackAnalyzer.nutrition.unit';
 var LS_WATER = 'trackAnalyzer.water.v2';
+/* v3.47.0: the water target shown before any weight is entered.
+ * 3.0 L is a typical-adult placeholder, NOT a target computed from
+ * the athlete — so it is always labelled as one (see renderWater).
+ * The old code rendered the bare "0 L of 3.0 L" with nothing saying
+ * where 3.0 L came from. */
+var GENERIC_WATER_ML = 3000;
 
 function $(id){ return document.getElementById(id); }
 function todayKey(){
@@ -39,8 +45,8 @@ function calc(){
   var out = $('nutResults');
   if(!out) return;
   if(!w || w <= 0){
-    out.innerHTML = '<p class="nut-empty">Enter your body weight above to get your daily targets.</p>';
-    renderWater(3000);
+    out.innerHTML = '<p class="nut-empty">Enter your body weight above to get your daily targets. The water tracker below uses a typical 3.0 L target until then — it is a placeholder, not your target.</p>';
+    renderWater(GENERIC_WATER_ML, true);
     return;
   }
   var kg = unit === 'lb' ? w / 2.20462 : w;
@@ -70,7 +76,10 @@ function calc(){
   }catch(e){}
 }
 
-function renderWater(targetMl){
+/* generic: true when targetMl is the GENERIC_WATER_ML placeholder
+ * (no weight entered), so the bar says so instead of presenting
+ * 3.0 L as if it were computed for this athlete. */
+function renderWater(targetMl, generic){
   var state = loadWater();
   var pct = targetMl > 0 ? Math.min(100, Math.round(state.ml / targetMl * 100)) : 0;
   var litres = (state.ml / 1000).toFixed(2).replace(/\.?0+$/, '');
@@ -78,7 +87,9 @@ function renderWater(targetMl){
   if(wrap){
     wrap.hidden = false;
     if(bar) bar.style.width = pct + '%';
-    if(txt) txt.textContent = litres + ' L of ' + (targetMl / 1000).toFixed(1) + ' L · ' + pct + '%';
+    if(txt) txt.textContent = generic
+      ? litres + ' L of ~' + (targetMl / 1000).toFixed(1) + ' L (typical target) · ' + pct + '%'
+      : litres + ' L of ' + (targetMl / 1000).toFixed(1) + ' L · ' + pct + '%';
   }
 }
 function addWater(ml){
@@ -92,8 +103,8 @@ function addWater(ml){
   var kg = unit === 'lb' ? w / 2.20462 : w;
   var training = true;
   document.querySelectorAll('[data-nut-day]').forEach(function(b){ if(b.getAttribute('aria-pressed') === 'true') training = b.dataset.nutDay === 'training'; });
-  var target = (w > 0 && kg > 0) ? Math.round(35 * kg + (training ? 750 : 0)) : 3000;
-  renderWater(target);
+  var target = (w > 0 && kg > 0) ? Math.round(35 * kg + (training ? 750 : 0)) : GENERIC_WATER_ML;
+  renderWater(target, !(w > 0 && kg > 0));
 }
 function resetWater(){
   saveWater({ date: todayKey(), ml: 0 });

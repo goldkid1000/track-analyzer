@@ -1,9 +1,11 @@
 {
  "notes": [
-  "Your sit-ups used to read as bench presses: lying down with your hands travelling looked like a bench set to the camera, so a sit-up set got bench scores and bench reps instead of sit-up ones. Lying down with your trunk sweeping up and back down is now read as a sit-up, and a rep is one curl \u2014 up from flat and back down \u2014 so the counter ticks once per curl while you work.",
-  "The deep check counts curls now, not sets: a set of eight sit-ups shows eight sit-up reps, each with its own score, and lying flat after your last curl is not counted as an extra rep. A shallow head-lift doesn't count, and a good curl can now be a Best frame, like a squat. Sit-ups score on Trunk curl, Elbow angle and Knee bend, and get core drill videos instead of bench ones."
+  "All five event tabs now have college workouts: 60 new workouts across NCAA Division I, II and III — 4 per level in each event — with the same sets, rest, coaching cues and a video to watch as the high-school workouts.",
+  "Four workouts have no video on purpose — no good verified video was found for them — so those slots say so plainly instead of linking to a video that does not match.",
+  "Each college level carries a build-toward warning and the NCAA countable-hours rules: 4 hours a day and 20 hours a week in season for all three divisions, with at least 1 day off a week, and the out-of-season limits for each division.",
+  "The colour theme is now emerald and black — emerald accents on black surfaces, replacing the red Redline theme."
  ],
  "notify": true,
- "updated": "2026-11-23",
- "version": "3.36.0"
+ "updated": "2026-12-07",
+ "version": "3.49.0"
 }

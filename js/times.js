@@ -19,7 +19,12 @@ var LS = 'trackAnalyzer.times.v1';
 var LS_GOALS = 'trackAnalyzer.times.goals.v1';
 
 /* kind: 'time' (lower is better) or 'dist' (higher is better).
- * wind: event is wind-measured outdoors. long: 400 m or longer (hand +0.14). */
+ * wind: event is wind-measured outdoors. long: 400 m or longer (hand +0.14).
+ * v3.48.0: the athlete's own sprint events are all here — 55 m / 60 m
+ * are indoor (wind:false, so no wind reading is ever asked for) and
+ * 300 m is short (long:false, so a hand time converts with +0.24 s,
+ * not +0.14 s). The select, the log and the PR board all read this
+ * one list, so a distance added here appears everywhere. */
 var EVENTS = [
   { id:'55',    name:'55 m',      kind:'time', wind:false, long:false },
   { id:'60',    name:'60 m',      kind:'time', wind:false, long:false },
@@ -84,6 +89,15 @@ function fmtDist(m){
   return m.toFixed(2) + ' m <small>(' + ft + '-' + (inch<10?'0':'') + inch.toFixed(2) + ')</small>';
 }
 function fmtMark(e, v){ return e.kind==='time' ? fmtTime(v) : fmtDist(v); }
+/* v3.47.0: the date for a new result is the phone's LOCAL calendar
+ * date, not UTC. toISOString() is UTC, so a result logged at 9pm in
+ * New York (02:00 UTC next day) was stamped tomorrow — the PR list
+ * and the season-best year could both read a day ahead. Local
+ * getters keep an evening log on the day it happened. */
+function localDateStr(d){
+  d = d || new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
 
 /* FAT-equivalent: hand times get the standard conversion, then FAT is
  * rounded UP to the hundredth (timing rule). */
@@ -189,7 +203,7 @@ function drawChart(){
   var ctx = c.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
   ctx.font = '12px system-ui,-apple-system,sans-serif'; ctx.fillStyle = '#a7b1ab';
   var cs = getComputedStyle(document.body);
-  var VOLT = (cs.getPropertyValue('--volt')||'').trim() || '#d4f542';
+  var VOLT = (cs.getPropertyValue('--volt')||'').trim() || '#10b981';
   var WARN = (cs.getPropertyValue('--warn')||'').trim() || '#ffb020';
   var GOOD = (cs.getPropertyValue('--good')||'').trim() || '#3ddc97';
   if(list.length < 2){ ctx.fillText(list.length ? 'Log one more race to see your progression.' : 'Your progression chart appears here.', 12, 28); return; }
@@ -257,7 +271,7 @@ function addResult(ev0){
     timing: e.kind==='time' ? ($('tmHand').checked ? 'hand' : 'fat') : 'fat',
     wind: e.wind && windRaw!=='' ? parseFloat(windRaw) : null,
     indoor: $('tmIndoor').checked,
-    date: $('tmDate').value || new Date().toISOString().slice(0,10),
+    date: $('tmDate').value || localDateStr(),
     meet: $('tmMeet').value.trim().slice(0,60)
   };
   var before = bests(id).pr;
@@ -276,7 +290,7 @@ function addResult(ev0){
 
 function init(){
   if(!$('tmForm')) return;
-  $('tmDate').value = new Date().toISOString().slice(0,10);
+  $('tmDate').value = localDateStr();
   renderEventPicker(); renderForm(); renderAll();
   $('tmFormEvent').addEventListener('change', renderForm);
   $('tmEvent').addEventListener('change', function(){ current = this.value; save('trackAnalyzer.times.event', current); $('tmFormEvent').value = current; renderForm(); renderAll(); });
@@ -304,6 +318,9 @@ function init(){
   document.querySelectorAll('[data-view="times"]').forEach(function(b){ b.addEventListener('click', function(){ setTimeout(drawChart, 200); }); });
 }
 /* exposed for tests */
-window.TrackTimes = { parseTime:parseTime, parseDist:parseDist, fatOf:fatOf, isWindLegal:isWindLegal, bests:bests };
+window.TrackTimes = { parseTime:parseTime, parseDist:parseDist, fatOf:fatOf, isWindLegal:isWindLegal, bests:bests, localDateStr:localDateStr,
+  /* v3.48.0: the event list, so the sprint-distance tests can check
+   * the 55/60/300 flags directly instead of inferring them. */
+  events: EVENTS };
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

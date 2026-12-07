@@ -37,6 +37,13 @@ function setProgress(){}
 function hidePoseNote(){}
 
 function clamp(v, min, max){ return Math.max(min, Math.min(max, v)); }
+/* v3.47.0: ONE visibility bar for the whole photo path. Markers used
+ * to draw at visibility > 0.5 while the "can't see" check and the
+ * classic engine used > 0.58 — so a joint at 0.55 got a pointing
+ * marker AND a "can't see: knees" note on the same photo. Every gate
+ * below now uses MARK_VIS_MIN, so a joint is either marked or named
+ * as unseen, never both. */
+var MARK_VIS_MIN = 0.58;
 function angle(a, b, c){
   var ab = { x: a.x - b.x, y: a.y - b.y }, cb = { x: c.x - b.x, y: c.y - b.y };
   var dot = ab.x * cb.x + ab.y * cb.y, den = Math.hypot(ab.x, ab.y) * Math.hypot(cb.x, cb.y);
@@ -45,7 +52,7 @@ function angle(a, b, c){
 }
 function avg(a, b){ return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, visibility: Math.min(a.visibility || 1, b.visibility || 1) }; }
 function closeness(v, target, tolerance){ return clamp(100 - Math.abs(v - target) / tolerance * 100, 0, 100); }
-function visible(lm, ids){ return ids.every(function(i){ return lm[i] && (lm[i].visibility === undefined || lm[i].visibility > 0.58); }); }
+function visible(lm, ids){ return ids.every(function(i){ return lm[i] && (lm[i].visibility === undefined || lm[i].visibility > MARK_VIS_MIN); }); }
 function bandScore(v, min, max, falloff){
   if(v >= min && v <= max) return 100;
   return clamp(100 - (v < min ? min - v : v - max) / falloff * 100, 0, 100);
@@ -396,7 +403,7 @@ function analyze(lm){
  * joint that isn't clearly visible. */
 function photoVis(lm, i){
   var p = lm && lm[i];
-  return !!p && (p.visibility === undefined || p.visibility > 0.5);
+  return !!p && (p.visibility === undefined || p.visibility > MARK_VIS_MIN);
 }
 function photoPointPx(pt, w, h){ return { x: pt.x * w, y: pt.y * h }; }
 function photoFeatures(lm){
@@ -517,7 +524,7 @@ function photoMissingJoints(lm){
   var groups = [['shoulders', [11, 12]], ['hips', [23, 24]], ['knees', [25, 26]], ['ankles', [27, 28]]];
   var missing = [];
   groups.forEach(function(g){
-    if(g[1].some(function(i){ var p = lm[i]; return !p || (p.visibility !== undefined && p.visibility <= 0.58); })) missing.push(g[0]);
+    if(g[1].some(function(i){ var p = lm[i]; return !p || (p.visibility !== undefined && p.visibility <= MARK_VIS_MIN); })) missing.push(g[0]);
   });
   return missing;
 }
@@ -598,7 +605,7 @@ function handlePhotoResults(results,request){
         pctx.clearRect(0,0,pcanvas.width,pcanvas.height);pctx.drawImage(src,0,0,pcanvas.width,pcanvas.height);
         if(!lm){hidePoseNote();readout.innerHTML='<strong>Couldn\u2019t see your full body in that photo.</strong> Retake it from the side with head to both feet visible.';drainPhotoQueue();return;}
         if(window.drawConnectors&&window.POSE_CONNECTIONS)drawConnectors(pctx,results.poseLandmarks,POSE_CONNECTIONS,{color:'#5ed5aa',lineWidth:Math.max(3,pcanvas.width/260)});
-        if(window.drawLandmarks)drawLandmarks(pctx,results.poseLandmarks,{color:'#ff7040',fillColor:'#ffffff',lineWidth:2,radius:Math.max(3,pcanvas.width/320)});
+        if(window.drawLandmarks)drawLandmarks(pctx,results.poseLandmarks,{color:'#10b981',fillColor:'#ffffff',lineWidth:2,radius:Math.max(3,pcanvas.width/320)});
         var assessment = assessPhoto(lm);
         var f = assessment.feats;
         if(!f){
@@ -647,7 +654,7 @@ function handlePhotoResults(results,request){
         var scale=Math.max(1,pcanvas.width/900),pad=12*scale,lineH=25*scale,font=Math.round(17*scale)+'px Barlow';
         function callout(y,color,label,text){/* v3.2.0: shrink the banner text to fit before ever truncating — a cut-off "Fix: Ov…" tells the athlete nothing. */var size=17*scale;pctx.font=Math.round(size)+'px Barlow';var shown=text;while(pctx.measureText(label+'  '+shown).width>pcanvas.width-pad*4&&size>11*scale){size-=1*scale;pctx.font=Math.round(size)+'px Barlow';}if(pctx.measureText(label+'  '+shown).width>pcanvas.width-pad*4){shown=text.slice(0,56)+'…';}var w=Math.min(pcanvas.width-pad*2,pctx.measureText(label+'  '+shown).width+pad*2);pctx.fillStyle=color;pctx.fillRect(pad,y,w,lineH+pad);pctx.fillStyle='#07100c';pctx.fillText(label+'  '+shown,pad*2,y+lineH);pctx.font=font;}
         callout(pad,'#5ed5aa','GOOD',good[0]);
-        callout(pcanvas.height-lineH-pad*3,'#ff7040','FIX',fix.cue);
+        callout(pcanvas.height-lineH-pad*3,'#059669','FIX',fix.cue);
         /* Pointing markers: green checks on what looks good, one red mark on
          * the joint to fix — each anchored by assessPhoto to the joint its
          * text describes (front knee = the bent leg, whichever side it is).
@@ -659,7 +666,7 @@ function handlePhotoResults(results,request){
         function mark(idx,color,glyph,label,shortName){
           if(idx===null||idx===undefined)return;
           var pt=lm[idx]; if(!pt)return;
-          if(pt.visibility!==undefined&&pt.visibility<=0.5){ unmarked.push(shortName); return; }
+          if(pt.visibility!==undefined&&pt.visibility<=MARK_VIS_MIN){ unmarked.push(shortName); return; }
           var px=photoPointPx(pt,pcanvas.width,pcanvas.height);
           drawPhotoMarker(pctx,px.x,px.y,color,glyph,label,scale);
           if(label) labelJobs.push({x:px.x,y:px.y,color:color,label:label});
@@ -848,7 +855,13 @@ var screenCopy = {
   'ai-photo': ['AI Photo', 'Photo reports from the AI Analyzer, plus your form vs pro form'],
   guide: ['Guide', 'Technique cues, drills, and the video for each fix'],
   times: ['Times', 'PRs, season bests, wind and hand-time checks, and your progression'],
-  nutrition: ['Nutrition', 'Daily fuel targets, meal timing, dorm-friendly meals, and a hydration tracker']
+  nutrition: ['Nutrition', 'Daily fuel targets, meal timing, dorm-friendly meals, and a hydration tracker'],
+  /* v3.48.0 phase 2: event tabs — workouts with a video for each one. */
+  sprints: ['Sprints', 'Sprint workouts — starts, top speed, speed endurance and drills, each with a video'],
+  distance: ['Distance', 'Distance workouts — easy runs, tempo, intervals, fartlek and long runs, each with a video'],
+  throws: ['Throws', 'Throwing workouts — shot, discus, hammer and javelin, each with a video'],
+  jumps: ['Jumps', 'Jump workouts — long jump, triple jump, high jump and pole vault, each with a video'],
+  hurdles: ['Hurdles', 'Hurdle workouts — lead leg, trail leg, rhythm and race modelling, each with a video']
 };
 var viewSwitching = false, pendingView = null;
 function activateView(view){
@@ -861,17 +874,12 @@ function activateView(view){
   setTimeout(function(){
     document.body.dataset.activeView = view;
     page.classList.remove('view-leaving');
-    page.classList.add('view-entering');
-    var cards = document.querySelectorAll('.view-section .panel,.view-section .coach,.view-section .camera-card');
-    for(var i = 0; i < cards.length; i++){
-      if(cards[i].offsetParent === null) continue;
-      cards[i].style.animationDelay = Math.min(i * 60, 280) + 'ms';
-      cards[i].classList.remove('stagger-in');
-      void cards[i].offsetWidth;
-      cards[i].classList.add('stagger-in');
-    }
+    /* v3.48.0: the pageEnter slide-in is retired (see app.css), so the
+     * view-entering class is gone too — the view now appears without
+     * the translate/opacity entrance. The 340 ms beat stays so rapid
+     * taps still settle one switch at a time. */
     setTimeout(function(){
-      page.classList.remove('view-entering'); viewSwitching = false;
+      viewSwitching = false;
       if(pendingView && pendingView !== document.body.dataset.activeView){ var pv = pendingView; pendingView = null; activateView(pv); }
       else pendingView = null;
     }, 340);
@@ -879,13 +887,55 @@ function activateView(view){
   document.getElementById('screenTitle').textContent = screenCopy[view][0];
   document.getElementById('screenSubtitle').textContent = screenCopy[view][1];
   document.querySelectorAll('[data-view]').forEach(function(item){ item.setAttribute('aria-current', item.dataset.view === view ? 'page' : 'false'); });
+  /* v3.48.0: the phone tab bar scrolls sideways (room for ~10 tabs),
+   * so keep the active tab in view after a switch. Guarded — the
+   * stub DOM in the smoke harness has no scrollIntoView. */
+  document.querySelectorAll('.tab-item[data-view="' + view + '"]').forEach(function(item){
+    if(item.scrollIntoView) item.scrollIntoView({ inline: 'center', block: 'nearest' });
+  });
   /* Opening a tab clears its notification badge — badges only come back
    * when the next analysis finishes. */
   if(view === 'ai-photo' && window.TrackNotify) window.TrackNotify.clear('photo');
   if(view === 'guide' && window.TrackNotify) window.TrackNotify.clear('guide');
   document.querySelector('.page').scrollTop = 0;
 }
+/* v3.49.0 phase 1: HS / D1 / D2 / D3 level switcher inside each event
+ * tab. One switcher per .ev-wrap; the choice is per tab (each tab keeps
+ * its own level when you switch tabs, because only that tab's panels
+ * are toggled). HS shows the existing workouts; D1/D2/D3 show the
+ * placeholder panels until the integrator fills them from the research
+ * file. No workout content is invented here. setEventLevel is exposed
+ * as window.TrackLevels for the smoke harness. */
+var EVENT_LEVELS = ['hs', 'd1', 'd2', 'd3'];
+function setEventLevel(wrap, level){
+  if(!wrap || !wrap.querySelectorAll || EVENT_LEVELS.indexOf(level) === -1) return false;
+  var found = false;
+  wrap.querySelectorAll('.level-switcher [data-level]').forEach(function(btn){
+    btn.setAttribute('aria-pressed', btn.getAttribute('data-level') === level ? 'true' : 'false');
+    found = true;
+  });
+  wrap.querySelectorAll('.ev-level[data-level-panel]').forEach(function(panel){
+    panel.hidden = panel.getAttribute('data-level-panel') !== level;
+  });
+  return found;
+}
+function bindLevelSwitchers(){
+  document.querySelectorAll('.level-switcher').forEach(function(sw){
+    sw.addEventListener('click', function(ev){
+      var t = ev.target || null, btn = null;
+      while(t && t !== sw){
+        if(t.getAttribute && t.getAttribute('data-level')){ btn = t; break; }
+        t = t.parentNode;
+      }
+      if(!btn) return;
+      var wrap = sw.closest ? sw.closest('.ev-wrap') : null;
+      if(wrap) setEventLevel(wrap, btn.getAttribute('data-level'));
+    });
+  });
+}
+window.TrackLevels = { setEventLevel: setEventLevel, LEVELS: EVENT_LEVELS };
 function bindChrome(){
+  bindLevelSwitchers();
   document.querySelectorAll('.nav-item,.tab-item').forEach(function(item){
     item.addEventListener('click', function(){ activateView(item.dataset.view); });
   });
@@ -924,7 +974,8 @@ function bindChrome(){
 
 window.TrackPhoto = { handlePhotoResults: handlePhotoResults, photoMissingJoints: photoMissingJoints, drawPhotoMarker: drawPhotoMarker, receiveFrame: receivePhotoFrame,
   /* v3.0.0 test hooks (smoke tests only). */
-  _test: { assessPhoto: assessPhoto, photoFeatures: photoFeatures, photoPointPx: photoPointPx, normalizePhotoImage: normalizePhotoImage } };
+  _test: { assessPhoto: assessPhoto, photoFeatures: photoFeatures, photoPointPx: photoPointPx, normalizePhotoImage: normalizePhotoImage,
+    /* v3.47.0 */ photoVis: photoVis, markVisMin: MARK_VIS_MIN } };
 window.TrackClassic = {
   setBlockStarts: setBlockStarts,
   getBlockStarts: function(){ return blockStartsOn; },
