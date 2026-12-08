@@ -457,7 +457,6 @@ body[data-active-view="nutrition"] .view-nutrition{display:block}
   .coach{min-height:0}
   .lower{grid-template-columns:1fr}
   .photo-grid{grid-template-columns:1fr}
-  .page{padding:14px 14px calc(110px + env(safe-area-inset-bottom))}
   .topbar-status{display:none}
   .ghost-control{min-height:44px;padding:0 12px;font-size:13px}
   .ghost-control svg{width:17px;height:17px}
@@ -993,7 +992,7 @@ select:focus{border-color:var(--volt);outline:none;box-shadow:0 0 0 3px var(--vo
 
 /* ---- mobile fit: tighter, full-bleed actions ---- */
 @media (max-width:760px){
-  .page{padding:14px 12px calc(118px + env(safe-area-inset-bottom))}
+  .page{padding-top:14px;padding-bottom:calc(118px + env(safe-area-inset-bottom))}
   .screen-title h1{font-size:clamp(24px,6.4vw,30px)}
   .dual-join-row input{width:100%;letter-spacing:.22em;text-align:center}
   .dual-code{letter-spacing:.1em;padding:12px 6px}
@@ -1191,11 +1190,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{
 /* ---- true fullscreen mobile: edge-to-edge, safe-area aware ---- */
 @media (max-width:760px){
   html,body{min-height:100dvh}
-  .page{
-    padding-left:0;padding-right:0;
-    padding-top:14px;padding-bottom:calc(118px + env(safe-area-inset-bottom));
-  }
-  .page>.view-section,.page>section{padding-left:14px;padding-right:14px}
   .app-topbar{
     padding-left:calc(14px + env(safe-area-inset-left));
     padding-right:calc(14px + env(safe-area-inset-right));
@@ -1465,14 +1459,41 @@ body[data-active-view="hurdles"] .view-hurdles{display:block}
   .workout-head{flex-wrap:wrap}
 }
 
+/* ---- v3.55.0: layout cleanup — hero group, card spacing, overflow ----
+ * CSS-only: no markup changed, no colours, no JS, no animation added.
+ *  - Event hero: kicker + title + note + level switcher + kind switcher
+ *    are one compact flex column with a single 10px gap. The loose
+ *    per-child bottom margins (kicker 6px, title 8px, note 14px) and
+ *    the kind switcher's 8px top margin are zeroed, so all five tabs
+ *    share one tight header with the same panel padding top/bottom.
+ *  - Cards: the why/sets/rest rows already shared one 8px rule and the
+ *    cues heading / video / no-video note one 16px break — that single
+ *    rule set is kept, and two guards are added: the last child never
+ *    adds bottom margin, and cards get min-width:0 + break-word so a
+ *    long title or link wraps instead of pushing past 390px.
+ *  - Gutters: the phone .page padding is consolidated — the two older
+ *    phone rules (14px/14px/110px and 14px/12px/118px) are gone; the
+ *    left/right gutter comes from the single var(--gutter) rule in the
+ *    "one 16 px gutter" block below, and top 14px / bottom 118px live
+ *    in exactly one place. The search bar + results use the same
+ *    var(--gutter) instead of their own hard-coded 14px.
+ * The reduced-motion guard above still damps every transition here. */
+.ev-hero{display:flex;flex-direction:column;gap:10px}
+.ev-hero h2{margin:0}
+.ev-hero .ev-kicker{margin:0}
+.ev-hero .ai-note{margin:0}
+.ev-hero .kind-switcher{margin-top:0}
+.workout-card>*:last-child,.lift-card>*:last-child{margin-bottom:0}
+.workout-card,.lift-card{min-width:0;overflow-wrap:break-word}
+
 /* ---- v3.50.0: search bar (persistent, above the page, 390px safe) ---- */
-.search-bar{display:flex;gap:8px;align-items:center;padding:10px 14px;background:var(--glass-topbar-2);border-bottom:1px solid var(--white-a10)}
+.search-bar{display:flex;gap:8px;align-items:center;padding:10px var(--gutter);background:var(--glass-topbar-2);border-bottom:1px solid var(--white-a10)}
 .search-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #globalSearch{flex:1 1 auto;min-width:0;height:40px;border:1px solid var(--white-a13);border-radius:999px;background:var(--surface);color:var(--ink);padding:0 14px;font-size:15px}
 #globalSearch::placeholder{color:var(--muted)}
 #globalSearch:focus{outline:2px solid var(--volt);outline-offset:1px}
 .search-web-quick{flex:0 0 auto;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--white-a13);background:var(--surface);color:var(--muted);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
-.search-results{margin:0 14px 10px;background:var(--surface);border:1px solid var(--white-a13);border-radius:14px;box-shadow:var(--card-shadow);max-height:60vh;overflow:auto}
+.search-results{margin:0 var(--gutter) 10px;background:var(--surface);border:1px solid var(--white-a13);border-radius:14px;box-shadow:var(--card-shadow);max-height:60vh;overflow:auto}
 .search-list{list-style:none;margin:0;padding:6px}
 .search-result{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--ink)}
 .search-result:hover,.search-result:focus-visible{background:var(--white-a05);outline:none}
@@ -1599,3 +1620,37 @@ body[data-active-view="plan"] .view-plan{display:block}
 .tm-improve{margin:0 0 4px}
 .tm-improve .tm-kpi b small{font-size:14px}
 .tm-improve-note{color:var(--muted);font-size:14px;line-height:1.6;margin:8px 0 0}
+/* ---- v3.55.0: Progress tab (worker B) ----
+ * All classes are .prg- prefixed. Colours come only from the existing
+ * theme tokens in :root — no colour literals here. */
+
+/* View rule — same pattern as Times / Plan. */
+body[data-active-view="progress"] .view-progress{display:block}
+.prg-wrap{display:flex;flex-direction:column;gap:var(--gap-section);max-width:var(--content-max-narrow);margin:0 auto}
+.prg-hero h2{margin:0 0 8px}
+.prg-subhead{margin:18px 0 8px;font-size:16px}
+.prg-field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted);min-width:0}
+.prg-field input,.prg-field select{
+  width:100%;min-width:0;min-height:46px;padding:0 12px;border-radius:12px;font:inherit;font-size:16px;font-weight:600;
+  color:var(--ink);background:var(--surface-pressed);border:1px solid var(--white-a14)}
+.prg-field select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+.prg-field input:focus,.prg-field select:focus{outline:2px solid var(--volt);outline-offset:1px}
+.prg-out{margin:14px 0 0;font-size:16px;font-weight:700;color:var(--ink);line-height:1.5}
+.prg-plate-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:12px}
+.prg-form{display:grid;gap:12px}
+.prg-save{justify-self:start}
+.prg-msg{margin:0;font-size:14px;font-weight:600;color:var(--accent-soft)}
+.prg-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0}
+.prg-kpi{background:var(--surface-raised);border:1px solid var(--hairline);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.prg-kpi span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.prg-kpi b{font-size:24px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.15}
+.prg-kpi small{font-size:12px;color:var(--muted);font-weight:600}
+.prg-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.prg-list li{font-size:15px;line-height:1.5;color:var(--ink);border-bottom:1px solid var(--hairline);padding-bottom:8px}
+.prg-list li:last-child{border-bottom:0;padding-bottom:0}
+.prg-list li b{font-weight:800}
+/* "Your best" line added to each lift card by js/progress.js. */
+.prg-best{margin:12px 0 0;font-size:15px;font-weight:700;color:var(--accent-soft);line-height:1.5}
+
+/* ---- v3.55.0: Target line on timed workout cards (worker A) ---- */
+.workout-target{margin:0 0 8px;font-size:15px;line-height:1.6;color:var(--muted)}

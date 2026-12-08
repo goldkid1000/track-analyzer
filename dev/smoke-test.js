@@ -4300,13 +4300,13 @@ const W = sandbox;
   t('v3.47.0 css: reduced-motion guard still present',
     css470.indexOf('@media (prefers-reduced-motion:reduce)') >= 0);
   // Version stamps move together.
-  t('v3.54.0 stamps: version.json + update.js + index.html all read 3.54.0 (17 stamps: 1 CSS + 16 JS)',
+  t('v3.55.0 stamps: version.json + update.js + index.html all read 3.55.0 (19 stamps: 1 CSS + 18 JS)',
     (() => { try{
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      const n540 = (html470.match(/\?v=3\.54\.0/g) || []).length;
-      return v.version === '3.54.0' && upd.indexOf("var VERSION = '3.54.0'") >= 0 &&
-        n540 === 17 && html470.indexOf('?v=3.53.0') === -1;
+      const n550 = (html470.match(/\?v=3\.55\.0/g) || []).length;
+      return v.version === '3.55.0' && upd.indexOf("var VERSION = '3.55.0'") >= 0 &&
+        n550 === 19 && html470.indexOf('?v=3.54.0') === -1;
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 ================= */
@@ -4330,10 +4330,10 @@ const W = sandbox;
     css480.indexOf('--gap-section:18px') >= 0 &&
     css480.indexOf('--gutter:16px') >= 0 &&
     css480.indexOf('.page{padding-left:var(--gutter);padding-right:var(--gutter)}') >= 0);
-  t('v3.48.0 layout: desktop sidebar scrolls vertically for the extra tabs; 12 tabs in the HTML after v3.52.0 (5 original + 5 event tabs + Library + Plan)',
+  t('v3.48.0 layout: desktop sidebar scrolls vertically for the extra tabs; 13 tabs in the HTML after v3.55.0 (5 original + 5 event tabs + Library + Plan + Progress)',
     css480.indexOf('.app-sidebar{overflow-y:auto') >= 0 &&
-    (html470.match(/class="tab-item"/g) || []).length === 12 &&
-    (html470.match(/class="nav-item"/g) || []).length === 12);
+    (html470.match(/class="tab-item"/g) || []).length === 13 &&
+    (html470.match(/class="nav-item"/g) || []).length === 13);
   t('v3.48.0 layout: activateView scrolls the active tab into view (and the harness stub has no scrollIntoView to trip on)',
     appSrc480.indexOf("scrollIntoView({ inline: 'center', block: 'nearest' })") >= 0);
   // Ghosting: gradient-clipped text is gone EVERYWHERE at source now
@@ -4459,32 +4459,32 @@ const W = sandbox;
     }catch(e){ return false; } })());
   // Stamps: changelog + update.js fallback history top at 3.48.0 too,
   // and version.json carries the dated plain-language notes.
-  t('v3.54.0 stamps: changelog + update.js fallback history top at 3.54.0 with 2026-12-08 notes',
+  t('v3.55.0 stamps: changelog + update.js fallback history top at 3.55.0 with 2026-12-08 notes',
     (() => { try{
       const cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
-      return cl[0].version === '3.54.0' && cl[0].date === '2026-12-08' && cl[0].notify === true &&
-        cl[1].version === '3.53.0' &&
-        upd.indexOf('version: "3.54.0"') >= 0 &&
-        upd.indexOf('version: "3.54.0"') < upd.indexOf('version: "3.53.0"') &&
+      return cl[0].version === '3.55.0' && cl[0].date === '2026-12-08' && cl[0].notify === true &&
+        cl[1].version === '3.54.0' &&
+        upd.indexOf('version: "3.55.0"') >= 0 &&
+        upd.indexOf('version: "3.55.0"') < upd.indexOf('version: "3.54.0"') &&
         v.updated === '2026-12-08' && v.notes.length === 3 &&
-        v.notes.some(n => n.indexOf('round button') >= 0) &&
-        v.notes.some(n => n.indexOf('16 px') >= 0) &&
-        cl[0].notes.some(n => n.indexOf('round button') >= 0) &&
-        upd.indexOf('round button') >= 0;
+        v.notes.some(n => n.indexOf('Target') >= 0) &&
+        v.notes.some(n => n.indexOf('Progress') >= 0) &&
+        cl[0].notes.some(n => n.indexOf('Progress') >= 0) &&
+        upd.indexOf('Progress') >= 0;
     }catch(e){ return false; } })());
   // Stamps: no stale CURRENT-version stamp anywhere — the 3.48.0
   // entries in changelog.json / update.js fallback history are
   // history and stay; what must be gone is any ?v=3.48.0 asset tag
   // or VERSION pin still pointing at the old release.
-  t('v3.54.0 stamps: no stale v3.53.0 asset tag or VERSION pin left',
+  t('v3.55.0 stamps: no stale v3.54.0 asset tag or VERSION pin left',
     (() => { try{
       const idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      return idx.indexOf('?v=3.53.0') === -1 && idx.indexOf('?v=3.54.0') >= 0 &&
-        upd.indexOf("var VERSION = '3.53.0'") === -1 &&
-        upd.indexOf('version: "3.54.0"') < upd.indexOf('version: "3.53.0"');
+      return idx.indexOf('?v=3.54.0') === -1 && idx.indexOf('?v=3.55.0') >= 0 &&
+        upd.indexOf("var VERSION = '3.54.0'") === -1 &&
+        upd.indexOf('version: "3.55.0"') < upd.indexOf('version: "3.54.0"');
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 phase 2: event tabs ================= */
@@ -4497,12 +4497,12 @@ const W = sandbox;
   // deliberately left out — the research file found no verified
   // multi-event workout videos — so no combined/multi tab may exist.
   const EVENTS = ['sprints', 'distance', 'throws', 'jumps', 'hurdles'];
-  t('v3.48.0 events: five event tabs in the tab bar and the sidebar, with a view section each — and no Combined Events tab (v3.52.0 adds the Plan tab, so the bar holds 12)',
+  t('v3.48.0 events: five event tabs in the tab bar and the sidebar, with a view section each — and no Combined Events tab (v3.55.0 adds the Progress tab, so the bar holds 13)',
     EVENTS.every(v =>
       html470.indexOf('data-view="' + v + '"') >= 0 &&
       html470.indexOf('class="view-section view-' + v + '"') >= 0) &&
-    (html470.match(/class="tab-item"/g) || []).length === 12 &&
-    (html470.match(/class="nav-item"/g) || []).length === 12 &&
+    (html470.match(/class="tab-item"/g) || []).length === 13 &&
+    (html470.match(/class="nav-item"/g) || []).length === 13 &&
     html470.indexOf('data-view="combined"') === -1 &&
     html470.indexOf('data-view="multi"') === -1 &&
     html470.indexOf('view-combined') === -1 &&
@@ -5284,8 +5284,8 @@ const W = sandbox;
     html500.indexOf('id="planLevels"') >= 0 && html500.indexOf('id="planSummary"') >= 0 &&
     appSrc500.indexOf("plan: ['Weekly Plan'") >= 0 &&
     css500.indexOf('body[data-active-view="plan"] .view-plan') >= 0 &&
-    (html500.match(/class="tab-item"/g) || []).length === 12 &&
-    (html500.match(/class="nav-item"/g) || []).length === 12);
+    (html500.match(/class="tab-item"/g) || []).length === 13 &&
+    (html500.match(/class="nav-item"/g) || []).length === 13);
   t('v3.52.0 plan: 5 events x 4 levels x 7 days; every day has content or an explicit rest',
     planLoaded && (() => {
       const P = W.TrackPlan.PLANS;
@@ -5561,6 +5561,391 @@ const W = sandbox;
     })());
 
   // --- Single-file build is inlined ---
+
+  /* ================= v3.55.0: target times + Progress tab + layout cleanup ================= */
+  /* v3.55.0 modules: targets.js must load before its tests (they read
+   * W.TrackTargets.parseSet at once). times.js is already loaded by the
+   * earlier Times tests, so targets.js seeds and refreshes on load. */
+  let targetsLoaded = false, targetsLoadErr = '';
+  try{ load('js/targets.js'); targetsLoaded = !!W.TrackTargets; }catch(e){ targetsLoadErr = e && e.message; }
+  t('v3.55.0 targets: js/targets.js loads and exposes window.TrackTargets',
+    targetsLoaded, targetsLoadErr);
+  // --- v3.55.0 Target times on workout cards ---
+  // Reset helper: wipe the Times log, optionally put entries in,
+  // then reload times.js (fresh in-memory log) and targets.js
+  // (fresh seed + refresh), exactly as the earlier Times tests do.
+  // Re-loading times.js needs the same two patches those tests
+  // install around the load: getComputedStyle for the chart
+  // colours, and window.addEventListener for the resize redraw.
+  (function(){
+    function resetTargets(entries){
+      W.localStorage.clear();
+      if(entries) W.localStorage.setItem('trackAnalyzer.times.v1', JSON.stringify(entries));
+      var origGCS = W.getComputedStyle;
+      W.getComputedStyle = function(){ return { getPropertyValue: function(){ return ''; } }; };
+      W.addEventListener = function(){};
+      try{ load('js/times.js'); }finally{
+        W.getComputedStyle = origGCS;
+        delete W.addEventListener;
+      }
+      load('js/targets.js');
+    }
+    function stored(){ return JSON.parse(W.localStorage.getItem('trackAnalyzer.times.v1') || '[]'); }
+    function ev200(mark, extra){
+      var r = { id:'t200', event:'200', mark:mark, timing:'fat', wind:null, indoor:false, date:'2026-12-06', meet:'' };
+      if(extra) for(var k in extra) r[k] = extra[k];
+      return r;
+    }
+    var P = W.TrackTargets.parseSet;
+
+    // --- parsing the real sets formats ---
+    t('v3.55.0 targets: parseSet reads "6 x 150m at 90–95% effort" as 150m at 92.5% (range middle)',
+      (function(){ var p = P('Sets / distance: 6 x 150m at 90–95% effort');
+        return p && p.distance === 150 && p.effort === 92.5 && p.effortLow === 90 && p.effortHigh === 95 && p.effortLabel === '90–95%'; })());
+    t('v3.55.0 targets: parseSet reads "10 x 200m at 70–75% effort" as 200m at 72.5%',
+      (function(){ var p = P('10 x 200m at 70–75% effort');
+        return p && p.distance === 200 && p.effort === 72.5 && p.effortLabel === '70–75%'; })());
+    t('v3.55.0 targets: parseSet reads "5 x 100m at 70–75% effort" and ignores the core circuit after it',
+      (function(){ var p = P('5 x 100m at 70–75% effort, then a core circuit (plank 30 seconds, side plank 20 seconds each side, dead bug 10 each side) x 3 rounds');
+        return p && p.distance === 100 && p.effort === 72.5; })());
+    t('v3.55.0 targets: parseSet takes the FIRST pair in "3 x 200m at 90% effort, then 2 x 100m at 95% effort"',
+      (function(){ var p = P('3 x 200m at 90% effort, then 2 x 100m at 95% effort');
+        return p && p.distance === 200 && p.effort === 90 && p.effortLabel === '90%'; })());
+    t('v3.55.0 targets: parseSet reads "4–6 x 100m strides at about 80% speed" as 100m at 80%',
+      (function(){ var p = P('20–30 minutes very easy, then 4–6 x 100m strides at about 80% speed');
+        return p && p.distance === 100 && p.effort === 80 && p.effortLabel === '80%'; })());
+    t('v3.55.0 targets: parseSet skips distance-only lines (no effort %)',
+      P('3 x 300m, then 2 x 150m') === null &&
+      P('6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)') === null &&
+      P('6 x 400m at 5K race pace (build from 5 reps to 10–12 over a few weeks)') === null &&
+      P('2 x 110m, then 1 x 300m') === null);
+    t('v3.55.0 targets: parseSet skips percents that are not running effort (lifts, sled weight, jumps, 800m pace)',
+      P('3 sets of 3 reps · 80–85% of the most you can lift once') === null &&
+      P('5 x 20m sled sprints (light sled, about 10–20% of your body weight) OR 6 x 30m hill sprints on a gentle hill') === null &&
+      P('6–8 jumps at 85–95% of your personal best, from your full approach') === null &&
+      P('2–3 x (600m at 800m pace, 45 seconds rest, 200m as fast as possible)') === null &&
+      P('4 sets x 3 reps at 60–75% of your best (for speed); or 3 x 3 at 70–80% on a heavier day. Only lift weights your coach has approved.') === null);
+    t('v3.55.0 targets: parseSet skips time-based lines (minutes, threshold and tempo pace)',
+      P('6 x 1000m at threshold pace (comfortably hard — you can talk in short phrases, not full sentences)') === null &&
+      P('30–45 minutes at a pace where you can talk in full sentences (about 70–80% of your weekly running should be this easy)') === null &&
+      P('1 x 20 minutes at tempo pace (about 20 seconds per mile slower than your 5K race pace; you can speak in short phrases, but not full sentences)') === null &&
+      P('8 x 800m at 5K race pace') === null);
+    t('v3.55.0 targets: the five real timed sets lines are present verbatim in index.html',
+      html500.indexOf('6 x 150m at 90–95% effort') >= 0 &&
+      html500.indexOf('10 x 200m at 70–75% effort') >= 0 &&
+      html500.indexOf('5 x 100m at 70–75% effort, then a core circuit') >= 0 &&
+      html500.indexOf('3 x 200m at 90% effort, then 2 x 100m at 95% effort') >= 0 &&
+      html500.indexOf('4–6 x 100m strides at about 80% speed') >= 0);
+
+    // --- target math ---
+    t('v3.55.0 targets: target math — 22.00 s best at 90% is 24.44 s',
+      (function(){ resetTargets([ev200(22.00)]);
+        var r = W.TrackTargets.targetFor(200, 90);
+        return r && r.hasBest && r.targetText === '24.44' && r.bestText === '22.00' &&
+          r.line === 'Target: 24.44 s at 90% effort — from your 200m best, 22.00 s.'; })());
+    t('v3.55.0 targets: seeded 60m best 7.60 s at 95% is 8.00 s, labelled Dec 6 meet',
+      (function(){ resetTargets();
+        var r = W.TrackTargets.targetFor(60, 95);
+        return r && r.hasBest && r.targetText === '8.00' &&
+          r.line === 'Target: 8.00 s at 95% effort — from your 60m best, 7.60 s (Dec 6 meet).'; })());
+    t('v3.55.0 targets: seeded 300m best 37.47 s at 90% is 41.63 s',
+      (function(){ resetTargets();
+        var r = W.TrackTargets.targetFor(300, 90);
+        return r && r.hasBest && r.targetText === '41.63' &&
+          r.line === 'Target: 41.63 s at 90% effort — from your 300m best, 37.47 s (PR).'; })());
+    t('v3.55.0 targets: hand times convert to FAT before the target is worked out (22.00 hand → 22.24 → 24.71 s)',
+      (function(){ resetTargets([ev200(22.00, { timing:'hand' })]);
+        var r = W.TrackTargets.targetFor(200, 90);
+        return r && r.hasBest && r.bestText === '22.24' && r.targetText === '24.71'; })());
+    t('v3.55.0 targets: a wind-aided-only best does not count — card shows the log-a-best line',
+      (function(){ resetTargets([ev200(21.00, { wind:3.0 })]);
+        var r = W.TrackTargets.targetFor(200, 90);
+        var b = W.TrackTimes.bests('200');
+        return r && !r.hasBest && r.line === 'Log a 200m best in Times to see your target here.' &&
+          b.aided && b.aided.mark === 21.00 && !b.pr; })());
+    t('v3.55.0 targets: no best logged — card says "Log a 200m best in Times to see your target here."',
+      (function(){ resetTargets();
+        var r200 = W.TrackTargets.targetFor(200, 90);
+        var r100 = W.TrackTargets.targetFor(100, 95);
+        return r200 && !r200.hasBest && r200.line === 'Log a 200m best in Times to see your target here.' &&
+          r100 && !r100.hasBest && r100.line === 'Log a 100m best in Times to see your target here.'; })());
+    t('v3.55.0 targets: 150m has no Times event, so the card shows the log-a-best line (never a made-up best)',
+      (function(){ resetTargets();
+        var r = W.TrackTargets.targetFor(W.TrackTargets.parseSet('6 x 150m at 90–95% effort'));
+        return r && !r.hasBest && r.eventId === null &&
+          r.line === 'Log a 150m best in Times to see your target here.'; })());
+    t('v3.55.0 targets: fmtTime matches the Times tab (24.44, 8.00, 1:14.29)',
+      (function(){ var f = W.TrackTargets._test.fmtTime;
+        return f(24.4444) === '24.44' && f(8) === '8.00' && f(74.29) === '1:14.29' && f(60) === '1:00.00'; })());
+
+    // --- seeding rules ---
+    t('v3.55.0 targets: seeding fills ONLY 60m (7.60) and 300m (37.47) when the log is empty',
+      (function(){ resetTargets();
+        var all = stored();
+        var e60 = all.filter(function(r){ return r.event === '60'; });
+        var e300 = all.filter(function(r){ return r.event === '300'; });
+        return all.length === 2 && e60.length === 1 && e60[0].mark === 7.60 && e60[0].meet === 'Dec 6 meet' &&
+          e300.length === 1 && e300[0].mark === 37.47; })());
+    t('v3.55.0 targets: seeding never adds 100m or 200m bests (no best on record; Dec 8 figures were estimates)',
+      (function(){ resetTargets();
+        var all = stored();
+        return all.every(function(r){ return r.event !== '100' && r.event !== '200'; }); })());
+    t('v3.55.0 targets: seeding runs only once — a second seed adds nothing',
+      (function(){ resetTargets();
+        var n1 = stored().length;
+        W.TrackTargets.seed();
+        return n1 === 2 && stored().length === 2; })());
+    t('v3.55.0 targets: seeding skips an event the athlete already logged (60m 7.80 stays 7.80, 300m still seeds)',
+      (function(){ resetTargets([{ id:'u60', event:'60', mark:7.80, timing:'fat', wind:null, indoor:true, date:'2026-12-06', meet:'My meet' }]);
+        var all = stored();
+        var e60 = all.filter(function(r){ return r.event === '60'; });
+        var e300 = all.filter(function(r){ return r.event === '300'; });
+        var r = W.TrackTargets.targetFor(60, 95);
+        return all.length === 2 && e60.length === 1 && e60[0].mark === 7.80 && e300.length === 1 &&
+          r.targetText === '8.21' && r.line.indexOf('7.80 s') >= 0 && r.line.indexOf('Dec 6 meet') === -1; })());
+
+    // --- no stopwatch markup, and view-change refresh wiring ---
+    t('v3.55.0 targets: targets.js adds no timer, input or button (no stopwatch markup)',
+      (function(){ var src = fs.readFileSync(ROOT + 'js/targets.js', 'utf8');
+        return src.indexOf('<input') === -1 && src.indexOf('<button') === -1 &&
+          src.indexOf("createElement('input')") === -1 && src.indexOf('createElement("input")') === -1 &&
+          src.indexOf("createElement('button')") === -1 && src.indexOf('createElement("button")') === -1 &&
+          src.indexOf('setInterval') === -1 && src.indexOf('setTimeout') === -1 &&
+          src.indexOf('workout-target') >= 0; })());
+    t('v3.55.0 targets: refresh re-runs on view change (MutationObserver on body[data-active-view])',
+      (function(){ var src = fs.readFileSync(ROOT + 'js/targets.js', 'utf8');
+        return src.indexOf('MutationObserver') >= 0 && src.indexOf('data-active-view') >= 0 &&
+          src.indexOf('refresh()') >= 0; })());
+
+    // --- refresh writes the lines onto cards ---
+    t('v3.55.0 targets: refresh writes a Target line after the sets line, and skips untimed cards',
+      (function(){
+        resetTargets();
+        function fakeCard(setsText){
+          var inserted = null, inserts = 0, targetEl = null;
+          var setsEl = { textContent: setsText,
+            insertAdjacentElement: function(pos, el){ inserted = el; inserts++; targetEl = el; } };
+          var card = {
+            querySelector: function(sel){
+              if(sel === '.workout-sets') return setsEl;
+              if(sel === '.workout-target') return targetEl;
+              return null;
+            },
+            appendChild: function(el){ inserted = el; inserts++; targetEl = el; return el; }
+          };
+          return { card: card,
+            text: function(){ return inserted ? inserted.textContent : null; },
+            inserts: function(){ return inserts; },
+            armRemove: function(){ if(targetEl) targetEl.remove = function(){ targetEl = null; }; } };
+        }
+        var a = fakeCard('3 x 200m at 90% effort, then 2 x 100m at 95% effort');
+        var b = fakeCard('4 x 60m at 95% effort');
+        var c = fakeCard('6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)');
+        var origQSA = W.document.querySelectorAll;
+        try{
+          W.document.querySelectorAll = function(sel){ return sel === '.workout-card' ? [a.card, b.card, c.card] : []; };
+          W.TrackTargets.refresh();
+          if(a.text() !== 'Log a 200m best in Times to see your target here.') return false;
+          if(b.text() !== 'Target: 8.00 s at 95% effort — from your 60m best, 7.60 s (Dec 6 meet).') return false;
+          if(c.text() !== null || c.inserts() !== 0) return false;
+          // Second refresh removes the old line and writes one fresh line (no stacking).
+          a.armRemove(); b.armRemove();
+          W.TrackTargets.refresh();
+          return a.inserts() === 2 && b.inserts() === 2 &&
+            a.text() === 'Log a 200m best in Times to see your target here.' &&
+            b.text() === 'Target: 8.00 s at 95% effort — from your 60m best, 7.60 s (Dec 6 meet).';
+        }finally{ W.document.querySelectorAll = origQSA; }
+      })());
+
+    // Leave the log clean: only the two seeds, as on a fresh first run.
+    t('v3.55.0 targets: test state is left clean (only the 60m + 300m seeds in the log)',
+      (function(){ resetTargets();
+        var all = stored();
+        return all.length === 2 && all.some(function(r){ return r.event === '60' && r.mark === 7.60; }) &&
+          all.some(function(r){ return r.event === '300' && r.mark === 37.47; }); })());
+  })();
+  /* ================= v3.55.0 — Progress tab (worker B) =================
+   * Splice these tests into the v3.50.0+ block, after the modules load
+   * (html500 / css500 / load() are in scope there). The coordinator
+   * loads js/progress.js in the harness before these tests run.
+   * NOTE on lift count: index.html has 80 lift-card instances but
+   * only 27 DISTINCT titles — the "40 lifts" in the v3.50.0 notes
+   * counts lift slots per event/level, and titles repeat across
+   * events and levels. The picker lists the 27 real titles; the
+   * test below derives that number from html500 itself, so it fails
+   * loudly if the cards ever gain a genuinely new lift name. */
+  let prgLoaded = false, prgLoadErr = '';
+  try{ load('js/progress.js'); prgLoaded = !!W.TrackProgress; }catch(e){ prgLoadErr = e && e.message; }
+  t('v3.55.0 progress: js/progress.js loads and exposes window.TrackProgress',
+    prgLoaded, prgLoadErr);
+  const prgHtml = fs.readFileSync(ROOT + 'dev/progress-html.snippet.html', 'utf8');
+  const prgCss = fs.readFileSync(ROOT + 'dev/progress-css.snippet.css', 'utf8');
+  const prgSrc = fs.readFileSync(ROOT + 'js/progress.js', 'utf8');
+
+  // --- Plate calculator: the user's own weights, exactly ---
+  t('v3.55.0 plates: 65 lb is exact — bar + 10s each side',
+    prgLoaded && (() => { const r = W.TrackProgress.platesFor(65);
+      return r.exact && r.total === 65 && r.plates.length === 1 && r.plates[0] === 10; })());
+  t('v3.55.0 plates: 85 lb is exact — bar + 20s each side (20 lb plates are in the set)',
+    prgLoaded && W.TrackProgress.PLATES.indexOf(20) !== -1 && (() => { const r = W.TrackProgress.platesFor(85);
+      return r.exact && r.total === 85 && r.plates.length === 1 && r.plates[0] === 20; })());
+  t('v3.55.0 plates: 135 lb is exact — bar + 45s; 225 lb is exact — bar + 45s x2',
+    prgLoaded && (() => { const a = W.TrackProgress.platesFor(135), b = W.TrackProgress.platesFor(225);
+      return a.exact && a.plates.join(',') === '45' && b.exact && b.plates.join(',') === '45,45'; })());
+  t('v3.55.0 plates: 100 lb is exact — bar + 25s and 2.5s each side',
+    prgLoaded && (() => { const r = W.TrackProgress.platesFor(100);
+      return r.exact && r.total === 100 && r.plates.join(',') === '25,2.5'; })());
+  t('v3.55.0 plates: a weight that cannot be loaded rounds to the nearest loadable total and says so',
+    prgLoaded && (() => { const r = W.TrackProgress.platesFor(66);
+      return !r.exact && r.total === 65 && r.plates.join(',') === '10' &&
+        r.note.indexOf('66 lb cannot be loaded exactly') === 0 && r.note.indexOf('65 lb') > 0; })());
+  t('v3.55.0 plates: totalFor is the reverse of platesFor (65/85/135/225/100, bar alone is 45)',
+    prgLoaded && W.TrackProgress.totalFor([10]) === 65 && W.TrackProgress.totalFor([20]) === 85 &&
+    W.TrackProgress.totalFor([45]) === 135 && W.TrackProgress.totalFor([45, 45]) === 225 &&
+    W.TrackProgress.totalFor([25, 2.5]) === 100 && W.TrackProgress.totalFor([]) === 45);
+  t('v3.55.0 plates: platesFor rejects a zero/negative weight; formatPlates groups plates per side',
+    prgLoaded && W.TrackProgress.platesFor(0) === null && W.TrackProgress.platesFor(-10) === null &&
+    W.TrackProgress.formatPlates([45, 45, 10]) === '2 × 45 lb + 1 × 10 lb per side' &&
+    W.TrackProgress.formatPlates([]).indexOf('45 lb bar') !== -1);
+
+  // --- Lift log: storage shape, stats, empty lift ---
+  t('v3.55.0 log: logLift stores date-stamped entries under trackAnalyzer.lifts.v1; first/latest/best/change are right',
+    prgLoaded && (() => { try{
+      W.TrackProgress._test.clear();
+      W.TrackProgress.logLift('Back Squat', 65, 5, 3, '2026-12-01');
+      W.TrackProgress.logLift('Back Squat', 85, 4, 5, '2026-12-08');
+      W.TrackProgress.logLift('Power Clean', 65, 5, 3, '2026-12-08');
+      const raw = JSON.parse(W.localStorage.getItem('trackAnalyzer.lifts.v1'));
+      const s = W.TrackProgress.statsFor('Back Squat');
+      const ok = raw && raw.entries.length === 3 &&
+        raw.entries[0].lift === 'Back Squat' && raw.entries[0].weight === 65 &&
+        raw.entries[0].sets === 5 && raw.entries[0].reps === 3 && raw.entries[0].date === '2026-12-01' &&
+        s && s.first === 65 && s.latest === 85 && s.best === 85 && s.change === 20 && s.count === 2 &&
+        W.TrackProgress.entriesFor('Back Squat')[0].date === '2026-12-08' &&
+        W.TrackProgress.allBests().length === 2;
+      W.TrackProgress._test.clear();
+      return ok;
+    }catch(e){ return false; } })());
+  t('v3.55.0 log: an unlogged lift has no best; bad weight and unknown lift names are refused, nothing invented',
+    prgLoaded && W.TrackProgress.statsFor('Front Squat') === null &&
+    W.TrackProgress.logLift('Back Squat', 0, 4, 5, '2026-12-08') === null &&
+    W.TrackProgress.logLift('Made Up Lift', 100, 4, 5, '2026-12-08') === null);
+
+  // --- The 27 real lifts (derived from the cards, not hard-coded) ---
+  t('v3.55.0 lifts: LIFTS is exactly the distinct lift-card titles in index.html (80 cards, 27 names)',
+    prgLoaded && (() => { try{
+      const cards = html500.match(/<article[^>]*class="panel workout-card lift-card"[^>]*>[\s\S]*?<\/article>/g) || [];
+      const names = [...new Set(cards.map(c => { const m = /<h3>([^<]*)<\/h3>/.exec(c); return m ? m[1].trim() : ''; }))].sort();
+      const lifts = W.TrackProgress.LIFTS.slice().sort();
+      return cards.length === 80 && names.length === 27 && lifts.length === 27 &&
+        names.every((n, i) => n === lifts[i]);
+    }catch(e){ return false; } })());
+
+  // --- HTML / CSS snippets ---
+  t('v3.55.0 html: snippet has the Progress section, sidebar nav-item, tab-bar tab-item, and the screenCopy line',
+    prgHtml.indexOf('class="view-section view-progress"') >= 0 &&
+    prgHtml.indexOf('class="nav-item" data-view="progress"') >= 0 &&
+    prgHtml.indexOf('class="tab-item" data-view="progress"') >= 0 &&
+    prgHtml.indexOf("progress: ['Progress'") >= 0 &&
+    prgHtml.indexOf('id="prgTotal"') >= 0 && prgHtml.indexOf('id="prgLift"') >= 0 &&
+    prgHtml.indexOf('id="prgWeight"') >= 0 && prgHtml.indexOf('id="prgStats"') >= 0 &&
+    prgHtml.indexOf('id="prgHistory"') >= 0 && prgHtml.indexOf('id="prgAllBests"') >= 0 &&
+    prgHtml.indexOf('Plates per side means') >= 0);
+  t('v3.55.0 html: every one of the 27 real lifts is a picker option in the snippet',
+    prgLoaded && W.TrackProgress.LIFTS.every(n => prgHtml.indexOf('<option value="' + n + '">' + n + '</option>') >= 0) &&
+    (prgHtml.match(/<option value="/g) || []).length === 27);
+  t('v3.55.0 css: snippet shows the Progress view, uses only .prg- classes and theme tokens (no colour literals)',
+    prgCss.indexOf('body[data-active-view="progress"] .view-progress{display:block}') >= 0 &&
+    prgCss.indexOf('.prg-wrap') >= 0 && prgCss.indexOf('.prg-best') >= 0 &&
+    !/#[0-9a-fA-F]{3,6}/.test(prgCss) && !/rgb\(/.test(prgCss));
+  t('v3.55.0 source: plate set has the 20 lb plate, the log key is trackAnalyzer.lifts.v1, no invented URLs',
+    prgSrc.indexOf('trackAnalyzer.lifts.v1') >= 0 && prgSrc.indexOf('20, 10, 5, 2.5') >= 0 &&
+    prgSrc.toLowerCase().indexOf('http') === -1);
+/* v3.55.0 layout cleanup (worker C) — splice into the smoke suite.
+ * Uses only the harness variables t, fs, ROOT, html500, css500. */
+t('v3.55.0 layout: event hero is one compact group — hero, level switcher and kind switcher share a single 10px flex gap, no loose margins',
+  /\.ev-hero\{[^}]*display:flex;flex-direction:column;gap:10px/.test(css500) &&
+  /\.ev-hero h2\{margin:0\}/.test(css500) &&
+  /\.ev-hero \.ev-kicker\{margin:0\}/.test(css500) &&
+  /\.ev-hero \.ai-note\{margin:0\}/.test(css500) &&
+  /\.ev-hero \.kind-switcher\{margin-top:0\}/.test(css500));
+t('v3.55.0 layout: all five event heroes still hold kicker, title, note, level switcher, kind switcher in that order',
+  ['sprints', 'distance', 'throws', 'jumps', 'hurdles'].every(function(v){
+    var start = html500.indexOf('class="view-section view-' + v + '"');
+    if(start === -1) return false;
+    var next = html500.indexOf('class="view-section', start + 1);
+    var sec = next === -1 ? html500.slice(start) : html500.slice(start, next);
+    var h0 = sec.indexOf('class="panel ev-hero"');
+    var h1 = sec.indexOf('</header>', h0);
+    if(h0 === -1 || h1 === -1) return false;
+    var hero = sec.slice(h0, h1);
+    var k = hero.indexOf('class="ev-kicker"');
+    var h2 = hero.indexOf('<h2>');
+    var n = hero.indexOf('class="ai-note"');
+    var l = hero.indexOf('class="level-switcher"');
+    var kd = hero.indexOf('class="kind-switcher"');
+    return k >= 0 && h2 > k && n > h2 && l > n && kd > l;
+  }));
+t('v3.55.0 layout: card spacing is one rule set — why/sets/rest share 8px, head 8px, cues heading and video share the 16px break, last child adds no bottom margin, no per-card overrides',
+  /\.workout-why,\.workout-sets,\.workout-rest\{[^}]*margin:0 0 8px/.test(css500) &&
+  /\.workout-head\{[^}]*margin:0 0 8px/.test(css500) &&
+  /\.workout-card h4\{margin:16px 0 8px/.test(css500) &&
+  /\.workout-video\{[^}]*margin-top:16px/.test(css500) &&
+  /\.workout-card>\*:last-child,\.lift-card>\*:last-child\{margin-bottom:0\}/.test(css500) &&
+  (css500.match(/#card-[a-z0-9-]+[^{]*\{[^}]*margin/g) || []).length === 0);
+t('v3.55.0 layout: one phone gutter — .page left/right come from var(--gutter) once, top 14px / bottom 118px live in one place, the old 14px/12px page paddings and the 14px section padding are gone, search bar + results use the same gutter',
+  css500.indexOf('--gutter:16px') >= 0 &&
+  css500.indexOf('.page{padding-left:var(--gutter);padding-right:var(--gutter)}') >= 0 &&
+  css500.indexOf('.page{padding-top:14px;padding-bottom:calc(118px + env(safe-area-inset-bottom))}') >= 0 &&
+  css500.indexOf('.page{padding:14px 14px') === -1 &&
+  css500.indexOf('.page{padding:14px 12px') === -1 &&
+  css500.indexOf('.page>.view-section,.page>section{padding-left:14px;padding-right:14px}') === -1 &&
+  css500.indexOf('.page>.view-section,.page>section{padding-left:0;padding-right:0}') >= 0 &&
+  /\.search-bar\{[^}]*padding:10px var\(--gutter\)/.test(css500) &&
+  /\.search-results\{[^}]*margin:0 var\(--gutter\) 10px/.test(css500));
+t('v3.55.0 layout: no fixed width over 390px inside the phone media queries (max-width 760px and below)',
+  (function(){
+    var i = 0;
+    while(true){
+      var m = /@media \(max-width:(\d+)px\)/g; m.lastIndex = i;
+      var hit = m.exec(css500);
+      if(!hit) return true;
+      i = hit.index + 1;
+      if(+hit[1] > 760) continue;
+      var d = css500.indexOf('{', hit.index), depth = 0, j = d;
+      for(; j < css500.length; j++){
+        if(css500[j] === '{') depth++;
+        else if(css500[j] === '}'){ depth--; if(depth === 0) break; }
+      }
+      var block = css500.slice(d, j + 1);
+      var vals = block.match(/(?:min-|max-)?width\s*:\s*(\d+)px/g) || [];
+      for(var k = 0; k < vals.length; k++){
+        if(parseInt(vals[k].replace(/\D/g, ''), 10) > 390) return false;
+      }
+    }
+  })());
+t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and cards add no animation',
+  css500.indexOf('@media (prefers-reduced-motion:reduce)') >= 0 &&
+  css500.indexOf('*,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important}') >= 0 &&
+  (function(){
+    var noComments = css500.replace(/\/\*[\s\S]*?\*\//g, '');
+    return !/\.ev-hero[^{]*\{[^}]*animation:/.test(noComments) &&
+      !/\.level-switcher[^{]*\{[^}]*animation:/.test(noComments) &&
+      !/\.kind-switcher[^{]*\{[^}]*animation:/.test(noComments) &&
+      !/\.workout-card[^{]*\{[^}]*animation:/.test(noComments);
+  })());
+
+  t('v3.55.0 progress: tab wiring — nav-item + tab-item + view section + screenCopy + CSS rule, 13 tabs total',
+    html500.indexOf('data-view="progress"') >= 0 &&
+    html500.indexOf('class="view-section view-progress"') >= 0 &&
+    html500.indexOf('id="prgTotal"') >= 0 && html500.indexOf('id="prgLift"') >= 0 &&
+    html500.indexOf('id="prgStats"') >= 0 && html500.indexOf('id="prgHistory"') >= 0 &&
+    html500.indexOf('id="prgAllBests"') >= 0 &&
+    appSrc500.indexOf("progress: ['Progress'") >= 0 &&
+    css500.indexOf('body[data-active-view="progress"] .view-progress') >= 0 &&
+    (html500.match(/class="tab-item"/g) || []).length === 13 &&
+    (html500.match(/class="nav-item"/g) || []).length === 13);
+
   t('v3.50.0 build: the single file exists and inlines every script (no src="js/ left)',
     (() => { try{
       const single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');

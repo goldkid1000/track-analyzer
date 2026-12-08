@@ -474,7 +474,6 @@ body[data-active-view="nutrition"] .view-nutrition{display:block}
   .coach{min-height:0}
   .lower{grid-template-columns:1fr}
   .photo-grid{grid-template-columns:1fr}
-  .page{padding:14px 14px calc(110px + env(safe-area-inset-bottom))}
   .topbar-status{display:none}
   .ghost-control{min-height:44px;padding:0 12px;font-size:13px}
   .ghost-control svg{width:17px;height:17px}
@@ -1010,7 +1009,7 @@ select:focus{border-color:var(--volt);outline:none;box-shadow:0 0 0 3px var(--vo
 
 /* ---- mobile fit: tighter, full-bleed actions ---- */
 @media (max-width:760px){
-  .page{padding:14px 12px calc(118px + env(safe-area-inset-bottom))}
+  .page{padding-top:14px;padding-bottom:calc(118px + env(safe-area-inset-bottom))}
   .screen-title h1{font-size:clamp(24px,6.4vw,30px)}
   .dual-join-row input{width:100%;letter-spacing:.22em;text-align:center}
   .dual-code{letter-spacing:.1em;padding:12px 6px}
@@ -1208,11 +1207,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{
 /* ---- true fullscreen mobile: edge-to-edge, safe-area aware ---- */
 @media (max-width:760px){
   html,body{min-height:100dvh}
-  .page{
-    padding-left:0;padding-right:0;
-    padding-top:14px;padding-bottom:calc(118px + env(safe-area-inset-bottom));
-  }
-  .page>.view-section,.page>section{padding-left:14px;padding-right:14px}
   .app-topbar{
     padding-left:calc(14px + env(safe-area-inset-left));
     padding-right:calc(14px + env(safe-area-inset-right));
@@ -1482,14 +1476,41 @@ body[data-active-view="hurdles"] .view-hurdles{display:block}
   .workout-head{flex-wrap:wrap}
 }
 
+/* ---- v3.55.0: layout cleanup — hero group, card spacing, overflow ----
+ * CSS-only: no markup changed, no colours, no JS, no animation added.
+ *  - Event hero: kicker + title + note + level switcher + kind switcher
+ *    are one compact flex column with a single 10px gap. The loose
+ *    per-child bottom margins (kicker 6px, title 8px, note 14px) and
+ *    the kind switcher's 8px top margin are zeroed, so all five tabs
+ *    share one tight header with the same panel padding top/bottom.
+ *  - Cards: the why/sets/rest rows already shared one 8px rule and the
+ *    cues heading / video / no-video note one 16px break — that single
+ *    rule set is kept, and two guards are added: the last child never
+ *    adds bottom margin, and cards get min-width:0 + break-word so a
+ *    long title or link wraps instead of pushing past 390px.
+ *  - Gutters: the phone .page padding is consolidated — the two older
+ *    phone rules (14px/14px/110px and 14px/12px/118px) are gone; the
+ *    left/right gutter comes from the single var(--gutter) rule in the
+ *    "one 16 px gutter" block below, and top 14px / bottom 118px live
+ *    in exactly one place. The search bar + results use the same
+ *    var(--gutter) instead of their own hard-coded 14px.
+ * The reduced-motion guard above still damps every transition here. */
+.ev-hero{display:flex;flex-direction:column;gap:10px}
+.ev-hero h2{margin:0}
+.ev-hero .ev-kicker{margin:0}
+.ev-hero .ai-note{margin:0}
+.ev-hero .kind-switcher{margin-top:0}
+.workout-card>*:last-child,.lift-card>*:last-child{margin-bottom:0}
+.workout-card,.lift-card{min-width:0;overflow-wrap:break-word}
+
 /* ---- v3.50.0: search bar (persistent, above the page, 390px safe) ---- */
-.search-bar{display:flex;gap:8px;align-items:center;padding:10px 14px;background:var(--glass-topbar-2);border-bottom:1px solid var(--white-a10)}
+.search-bar{display:flex;gap:8px;align-items:center;padding:10px var(--gutter);background:var(--glass-topbar-2);border-bottom:1px solid var(--white-a10)}
 .search-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #globalSearch{flex:1 1 auto;min-width:0;height:40px;border:1px solid var(--white-a13);border-radius:999px;background:var(--surface);color:var(--ink);padding:0 14px;font-size:15px}
 #globalSearch::placeholder{color:var(--muted)}
 #globalSearch:focus{outline:2px solid var(--volt);outline-offset:1px}
 .search-web-quick{flex:0 0 auto;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--white-a13);background:var(--surface);color:var(--muted);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
-.search-results{margin:0 14px 10px;background:var(--surface);border:1px solid var(--white-a13);border-radius:14px;box-shadow:var(--card-shadow);max-height:60vh;overflow:auto}
+.search-results{margin:0 var(--gutter) 10px;background:var(--surface);border:1px solid var(--white-a13);border-radius:14px;box-shadow:var(--card-shadow);max-height:60vh;overflow:auto}
 .search-list{list-style:none;margin:0;padding:6px}
 .search-result{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--ink)}
 .search-result:hover,.search-result:focus-visible{background:var(--white-a05);outline:none}
@@ -1616,6 +1637,40 @@ body[data-active-view="plan"] .view-plan{display:block}
 .tm-improve{margin:0 0 4px}
 .tm-improve .tm-kpi b small{font-size:14px}
 .tm-improve-note{color:var(--muted);font-size:14px;line-height:1.6;margin:8px 0 0}
+/* ---- v3.55.0: Progress tab (worker B) ----
+ * All classes are .prg- prefixed. Colours come only from the existing
+ * theme tokens in :root — no colour literals here. */
+
+/* View rule — same pattern as Times / Plan. */
+body[data-active-view="progress"] .view-progress{display:block}
+.prg-wrap{display:flex;flex-direction:column;gap:var(--gap-section);max-width:var(--content-max-narrow);margin:0 auto}
+.prg-hero h2{margin:0 0 8px}
+.prg-subhead{margin:18px 0 8px;font-size:16px}
+.prg-field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted);min-width:0}
+.prg-field input,.prg-field select{
+  width:100%;min-width:0;min-height:46px;padding:0 12px;border-radius:12px;font:inherit;font-size:16px;font-weight:600;
+  color:var(--ink);background:var(--surface-pressed);border:1px solid var(--white-a14)}
+.prg-field select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+.prg-field input:focus,.prg-field select:focus{outline:2px solid var(--volt);outline-offset:1px}
+.prg-out{margin:14px 0 0;font-size:16px;font-weight:700;color:var(--ink);line-height:1.5}
+.prg-plate-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:12px}
+.prg-form{display:grid;gap:12px}
+.prg-save{justify-self:start}
+.prg-msg{margin:0;font-size:14px;font-weight:600;color:var(--accent-soft)}
+.prg-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0}
+.prg-kpi{background:var(--surface-raised);border:1px solid var(--hairline);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.prg-kpi span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.prg-kpi b{font-size:24px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.15}
+.prg-kpi small{font-size:12px;color:var(--muted);font-weight:600}
+.prg-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.prg-list li{font-size:15px;line-height:1.5;color:var(--ink);border-bottom:1px solid var(--hairline);padding-bottom:8px}
+.prg-list li:last-child{border-bottom:0;padding-bottom:0}
+.prg-list li b{font-weight:800}
+/* "Your best" line added to each lift card by js/progress.js. */
+.prg-best{margin:12px 0 0;font-size:15px;font-weight:700;color:var(--accent-soft);line-height:1.5}
+
+/* ---- v3.55.0: Target line on timed workout cards (worker A) ---- */
+.workout-target{margin:0 0 8px;font-size:15px;line-height:1.6;color:var(--muted)}
 
 </style>
 </head>
@@ -1637,6 +1692,7 @@ body[data-active-view="plan"] .view-plan{display:block}
         <button class="nav-item" data-view="hurdles" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 20h18"/><path d="M5 20v-7h5v7"/><path d="M14 20v-9h5v9"/></svg><span>Hurdles</span></button>
         <button class="nav-item" data-view="library" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg><span>Library</span></button>
         <button class="nav-item" data-view="plan" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Plan</span></button>
+        <button class="nav-item" data-view="progress" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg><span>Progress</span></button>
       </nav>
     </aside>
     <div class="app-main">
@@ -5306,6 +5362,100 @@ body[data-active-view="plan"] .view-plan{display:block}
         <p class="ai-note plan-foot">Plans use only workouts and lifts already in the app — nothing here is new or made up. More workouts and lifts will be added over time, and the weeks will grow with them.</p>
       </div>
     </section>
+    <section class="view-section view-progress" aria-label="Progress screen">
+      <div class="prg-wrap">
+        <div class="panel prg-hero">
+          <h2>Your progress</h2>
+          <p class="ai-note">How much you lift, and how it changes over time. Everything here is saved only on this device — nothing uploads.</p>
+        </div>
+
+        <div class="panel">
+          <h2>Plate calculator</h2>
+          <p class="ai-note">The bar itself weighs 45 lb. Plates per side means the plates on one end of the bar — you load the same plates on both ends, so the bar stays balanced. Type a total weight and the calculator tells you what to put on each side.</p>
+          <label class="prg-field">Total weight you want to lift (lb)
+            <input id="prgTotal" type="text" inputmode="decimal" placeholder="e.g. 135" aria-label="Total weight you want to lift in pounds" />
+          </label>
+          <p class="prg-out" id="prgCalcOut" aria-live="polite">Type a total weight above 0 lb to see the plates.</p>
+          <h3 class="prg-subhead">Or work it out the other way</h3>
+          <p class="ai-note">Type how many of each plate are on one side of the bar. The calculator adds the bar and doubles your plates for the total.</p>
+          <div class="prg-plate-grid">
+            <label class="prg-field">45 lb plates <input id="prgPlate45" type="text" inputmode="numeric" placeholder="0" aria-label="Number of 45 pound plates on one side" /></label>
+            <label class="prg-field">35 lb plates <input id="prgPlate35" type="text" inputmode="numeric" placeholder="0" aria-label="Number of 35 pound plates on one side" /></label>
+            <label class="prg-field">25 lb plates <input id="prgPlate25" type="text" inputmode="numeric" placeholder="0" aria-label="Number of 25 pound plates on one side" /></label>
+            <label class="prg-field">20 lb plates <input id="prgPlate20" type="text" inputmode="numeric" placeholder="0" aria-label="Number of 20 pound plates on one side" /></label>
+            <label class="prg-field">10 lb plates <input id="prgPlate10" type="text" inputmode="numeric" placeholder="0" aria-label="Number of 10 pound plates on one side" /></label>
+            <label class="prg-field">5 lb plates <input id="prgPlate5" type="text" inputmode="numeric" placeholder="0" aria-label="Number of 5 pound plates on one side" /></label>
+            <label class="prg-field">2.5 lb plates <input id="prgPlate2p5" type="text" inputmode="numeric" placeholder="0" aria-label="Number of 2.5 pound plates on one side" /></label>
+          </div>
+          <p class="prg-out" id="prgReverseOut" aria-live="polite">45 lb in total — just the bar, no plates yet.</p>
+        </div>
+
+        <div class="panel">
+          <h2>Log a lift</h2>
+          <form id="prgForm" class="prg-form" autocomplete="off">
+            <label class="prg-field">Lift
+              <select id="prgLift" aria-label="Lift to log">
+                <option value="Back Squat">Back Squat</option>
+                <option value="Barbell Bench Press">Barbell Bench Press</option>
+                <option value="Barbell Romanian Deadlift (RDL)">Barbell Romanian Deadlift (RDL)</option>
+                <option value="Bulgarian Split Squat — bodyweight">Bulgarian Split Squat — bodyweight</option>
+                <option value="Bulgarian Split Squat — loaded">Bulgarian Split Squat — loaded</option>
+                <option value="Cable Woodchop">Cable Woodchop</option>
+                <option value="Copenhagen Plank">Copenhagen Plank</option>
+                <option value="Dumbbell Bench Press">Dumbbell Bench Press</option>
+                <option value="Dumbbell Romanian Deadlift (RDL)">Dumbbell Romanian Deadlift (RDL)</option>
+                <option value="Front Squat">Front Squat</option>
+                <option value="Goblet Squat">Goblet Squat</option>
+                <option value="Hang Clean">Hang Clean</option>
+                <option value="Hang Clean — learn the move first">Hang Clean — learn the move first</option>
+                <option value="Hip Thrust — glute bridge first, then barbell">Hip Thrust — glute bridge first, then barbell</option>
+                <option value="Lateral Lunge — loaded">Lateral Lunge — loaded</option>
+                <option value="Medicine Ball Rotational Throw (against a wall)">Medicine Ball Rotational Throw (against a wall)</option>
+                <option value="Nordic Hamstring Curl — assisted">Nordic Hamstring Curl — assisted</option>
+                <option value="Pallof Press">Pallof Press</option>
+                <option value="Power Clean">Power Clean</option>
+                <option value="Push Press">Push Press</option>
+                <option value="Seated Hip Flexor Raise — bodyweight, band to progress">Seated Hip Flexor Raise — bodyweight, band to progress</option>
+                <option value="Side Plank with Hip Abduction">Side Plank with Hip Abduction</option>
+                <option value="Single-Leg Calf Raise">Single-Leg Calf Raise</option>
+                <option value="Single-Leg Romanian Deadlift (RDL) — bodyweight first">Single-Leg Romanian Deadlift (RDL) — bodyweight first</option>
+                <option value="Single-Leg Romanian Deadlift (RDL) — loaded">Single-Leg Romanian Deadlift (RDL) — loaded</option>
+                <option value="Standing Hip Flexion">Standing Hip Flexion</option>
+                <option value="Trap-Bar Deadlift">Trap-Bar Deadlift</option>
+              </select>
+            </label>
+            <label class="prg-field">Weight (lb)
+              <input id="prgWeight" type="text" inputmode="decimal" placeholder="e.g. 85" aria-label="Weight lifted in pounds" required />
+            </label>
+            <label class="prg-field">Sets (optional)
+              <input id="prgSets" type="text" inputmode="numeric" placeholder="e.g. 4" aria-label="Sets, optional" />
+            </label>
+            <label class="prg-field">Reps (optional)
+              <input id="prgReps" type="text" inputmode="numeric" placeholder="e.g. 5" aria-label="Reps, optional" />
+            </label>
+            <label class="prg-field">Date
+              <input id="prgDate" type="date" aria-label="Date of this session" />
+            </label>
+            <button type="submit" class="primary prg-save">Save this set</button>
+            <p class="prg-msg" id="prgMsg" role="status"></p>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h2>How this lift is going</h2>
+          <p class="ai-note">Pick a lift in the log above — these numbers follow that lift. First is your first logged session, latest is your most recent, best is the heaviest weight you have logged.</p>
+          <div id="prgStats" aria-live="polite"></div>
+          <h3 class="prg-subhead">Sessions for this lift</h3>
+          <ul class="prg-list" id="prgHistory"></ul>
+        </div>
+
+        <div class="panel">
+          <h2>All your bests</h2>
+          <p class="ai-note">Your heaviest logged weight for every lift you have logged, with the plates for that weight.</p>
+          <ul class="prg-list" id="prgAllBests"></ul>
+        </div>
+      </div>
+    </section>
       <footer class="app-footer">
         <span>Track Analyzer <span id="appVersion">v&hellip;</span></span>
         <button id="whatsNewBtn" type="button">What&rsquo;s New</button>
@@ -5329,6 +5479,7 @@ body[data-active-view="plan"] .view-plan{display:block}
     <button class="tab-item" data-view="hurdles" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 20h18"/><path d="M5 20v-7h5v7"/><path d="M14 20v-9h5v9"/></svg><span>Hurdles</span></button>
     <button class="tab-item" data-view="library" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg><span>Library</span></button>
     <button class="tab-item" data-view="plan" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Plan</span></button>
+    <button class="tab-item" data-view="progress" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg><span>Progress</span></button>
   </nav>
 
   <dialog class="review-dialog" id="reviewDialog" aria-labelledby="reviewDialogTitle">
@@ -7785,7 +7936,8 @@ var screenCopy = {
   hurdles: ['Hurdles', 'Hurdle workouts — lead leg, trail leg, rhythm and race modelling, each with a video'],
   library: ['Knowledge Library', 'Plain-language reference — events, lifts, drills, and how training works'],
   /* v3.52.0: Weekly Plan tab — one week of training, Monday to Sunday. */
-  plan: ['Weekly Plan', 'One week of training for your event and level — tap a day to open the workout or lift']
+  plan: ['Weekly Plan', 'One week of training for your event and level — tap a day to open the workout or lift'],
+  progress: ['Progress', 'Plate calculator, lift log, and your best lifts — saved only on this device']
 };
 var viewSwitching = false, pendingView = null;
 function activateView(view){
@@ -9615,9 +9767,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '3.54.0';
+var VERSION = '3.55.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "3.55.0", date: "2026-12-08", notes: ["Timed workouts now show the time to hit: each sprint, distance and hurdles card with a distance and an effort % shows a Target line worked out from your own best in Times — your best time divided by the effort. If you have no best logged for that distance, the card says so plainly and points you to Times. Your 60m best (7.60 s, Dec 6 meet) and 300m best (37.47 s, your PR) are filled in to start; nothing else is guessed. No stopwatch — you keep using your own.", "A new Progress tab has a plate calculator and a lift log. Type a total weight and it tells you the plates on each side — including 10 lb and 20 lb plates. Type the plates and it tells you the total. Log any lift with its weight and the date, and the tab shows your first, latest and best for that lift, plus every session. Each lift card shows your best once you log it. Everything is saved only on your phone.", "The layouts are tidied up: each event tab's title and switches sit in one compact group, cards have the same spacing everywhere, and the phone margins are one size — nothing moved, nothing is cut off at 390 px."] },
   { version: "3.54.0", date: "2026-12-08", notes: ["On phones, search now lives behind a round button at the bottom right, above the tab bar — tap it and search opens full-screen, with the results filling the screen. The old bar sat at the very top, so you had to scroll all the way back up to use it.", "The search box is now 16 px on phones, so tapping it no longer zooms the page in — the old 15 px size tripped iOS zoom every time.", "The Web and Video shortcut buttons are hidden on phones while you type — they squeezed the search box narrow, and the same Google and YouTube buttons already show under your results. On a computer nothing changes: the search bar stays where it was, under the top bar."] },
   { version: "3.53.0", date: "2026-12-08", notes: ["Each event tab now has a Workouts / Lifts switch at the top: tap Lifts to see only that event's lifts, tap Workouts to see only the workouts — so lifts are easy to find at the gym.", "The switch works together with the HS / D1 / D2 / D3 level switch: the level picks which cards exist, and Workouts or Lifts picks which kind you see.", "Jumping to a workout or lift from the Plan tab or search now opens the right sub-tab too, so the card you tapped is always visible when you land on it."] },
   { version: "3.52.0", date: "2026-12-08", notes: ["The Weekly Plan tab sets your training by day, Monday to Sunday, for your event and level — tap any day to open the full workout or lift.", "Every day in the plan points at a workout or lift already in the app, with the same sets and rest as the card — nothing new or made up.", "Hard days come first, easy days sit around them, and Sunday is rest — the shape the Knowledge Library describes."] },
@@ -19288,6 +19441,253 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 
 </script>
   <script>
+/* Track Analyzer — Target times on workout cards (v3.55.0)
+ *
+ * Every timed workout card gets a "Target" line under its sets line.
+ * A timed card is one whose sets line names a distance and an effort,
+ * for example "3 x 200m at 90% effort". The target is simple:
+ *   target = your best time for that distance / effort
+ * So a 200 m best of 22.00 s at 90% effort gives a 24.44 s target.
+ * "Effort" is how hard to run, as a percent of your best. A lower
+ * percent means an easier, slower rep, so the target time is slower.
+ *
+ * Bests come from the Times tab — the same log, key
+ * trackAnalyzer.times.v1, no second log. Wind-aided marks never
+ * count as a best, and hand times are converted to FAT first: the
+ * same rules the Times tab uses. If you have no best for that
+ * distance, the card says so plainly and tells you to log one in
+ * Times. Nothing is guessed and no time is ever made up.
+ *
+ * Two real bests are filled in the first time the app runs, but
+ * only if your Times log is empty for that distance: 60 m, 7.60 s
+ * (Dec 6 meet) and 300 m, 37.47 s (your PR). No other distance is
+ * filled in. There is no 100 m or 200 m best on record, and the
+ * Dec 8 estimates (about 24.5 s for 200 m, about 11.6 s for 100 m)
+ * were worked out from the 300 m PR and a goal, so they are never
+ * used as bests here.
+ *
+ * The user has their own stopwatch. This file builds no timer and
+ * no input or button — it only shows the target time to aim for.
+ * Everything stays on this device, in localStorage.
+ */
+(function(){
+'use strict';
+var LS = 'trackAnalyzer.times.v1';
+
+/* The two seeded bests. The 300 m PR date is not on record (the
+ * Dec 6 meet 300 m was 38.11 s, so the 37.47 s PR came from an
+ * earlier race). Times needs a date to sort and show a result, so
+ * the seed uses 2026-12-06 as a placeholder — only the year
+ * matters for season bests. The athlete can delete this entry in
+ * Times and log the real race once the date is known. */
+var SEEDS = [
+  { id:'seed-60', event:'60', mark:7.60, timing:'fat', wind:null, indoor:true,
+    date:'2026-12-06', meet:'Dec 6 meet', origin:'Dec 6 meet', seeded:true },
+  { id:'seed-300', event:'300', mark:37.47, timing:'fat', wind:null, indoor:false,
+    date:'2026-12-06', meet:'', origin:'PR', seeded:true }
+];
+
+/* Same time format as the Times tab: seconds with two decimals
+ * under a minute ("24.44"), minutes:seconds above ("1:14.29"). */
+function fmtTime(sec){
+  if(!isFinite(sec)) return '—';
+  if(sec < 60) return sec.toFixed(2);
+  var m = Math.floor(sec/60), r = sec - m*60;
+  return m + ':' + (r < 10 ? '0' : '') + r.toFixed(2);
+}
+function fmtEffort(n){
+  if(!isFinite(n)) return '';
+  return String(Math.round(n*10)/10);
+}
+
+/* ---------- the Times store (same key, same entries) ---------- */
+function loadStored(){
+  try{ var v = localStorage.getItem(LS); var a = v ? JSON.parse(v) : []; return Array.isArray(a) ? a : []; }
+  catch(e){ return []; }
+}
+function saveStored(a){ try{ localStorage.setItem(LS, JSON.stringify(a)); }catch(e){} }
+function storedEntries(eventId){
+  return loadStored().filter(function(r){ return r && r.event === eventId; });
+}
+
+/* Fill in the two seeded bests, only for an event with nothing
+ * logged yet. Returns the event ids that were seeded. */
+function seed(){
+  var all = loadStored(), added = [];
+  SEEDS.forEach(function(s){
+    if(storedEntries(s.event).length === 0){
+      var c = {}; for(var k in s) c[k] = s[k];
+      all.push(c); added.push(s.event);
+    }
+  });
+  if(added.length) saveStored(all);
+  return added;
+}
+
+/* ---------- parsing a sets line ---------- */
+/* A timed set looks like "6 x 150m at 90–95% effort", "3 x 200m at
+ * 90% effort" or "4–6 x 100m strides at about 80% speed". The
+ * rules, in order:
+ *  - a distance in metres (a number right before "m"), then the
+ *    word "at", then a percent, then the word "effort" or "speed".
+ *  - an effort range ("90–95%") counts as its middle (92.5%).
+ *    A distance range ("60–80m") counts as its first number.
+ *  - only the FIRST such pair in the line counts, so "3 x 200m at
+ *    90% effort, then 2 x 100m at 95% effort" targets the 200s.
+ *  - anything else is not a timed set and the card is skipped:
+ *    distance with no effort ("3 x 300m, then 2 x 150m"), pace
+ *    words with no percent ("6 x 400m at 5K race pace",
+ *    "6 x 1000m at threshold pace"), minutes ("30–45 minutes"),
+ *    and percents that are not running effort — lift percents
+ *    ("80–85% of the most you can lift once"), sled weight
+ *    ("10–20% of your body weight") and jump percents
+ *    ("85–95% of your personal best"). Those all fail because the
+ *    percent is not followed by "effort" or "speed". */
+var SET_RE = /(\d+)\s*(?:[–\-]\s*(\d+)\s*)?m\b[^,;]{0,40}?\bat\s+(?:about\s+)?(\d+)\s*(?:[–\-]\s*(\d+)\s*)?%\s*(effort|speed)/i;
+function parseSet(text){
+  if(!text) return null;
+  var m = SET_RE.exec(String(text));
+  if(!m) return null;
+  var dist = parseInt(m[1], 10);
+  var low = parseInt(m[3], 10), high = m[4] ? parseInt(m[4], 10) : low;
+  if(!(dist >= 10 && dist <= 5000)) return null;
+  if(!(low >= 5 && low <= 100 && high >= 5 && high <= 100) || high < low) return null;
+  var effort = (low + high) / 2;
+  return { distance: dist, effort: effort, effortLow: low, effortHigh: high,
+    effortLabel: (low === high ? String(low) : low + '–' + high) + '%' };
+}
+
+/* ---------- bests ---------- */
+/* The Times event id for a distance, or null when Times has no
+ * such event (for example 150 m). Only timed events count. */
+function eventIdFor(dist){
+  if(!window.TrackTimes || !window.TrackTimes.events) return null;
+  var id = String(dist);
+  for(var i=0;i<window.TrackTimes.events.length;i++){
+    var e = window.TrackTimes.events[i];
+    if(e.id === id && e.kind === 'time') return id;
+  }
+  return null;
+}
+/* The PR record for an event, wind-legal only. TrackTimes.bests is
+ * the first port of call, but times.js reads the log into memory
+ * once when it loads — a best saved after that load (including the
+ * seeds above, written by this file) is in the store but not in
+ * that memory yet, so it would be missed until the next page load.
+ * The same store, read straight from localStorage with the same
+ * wind and FAT rules, covers that gap. The store is the truth;
+ * the in-memory copy is never ahead of it. */
+function prFor(eventId){
+  if(!window.TrackTimes) return null;
+  var b = window.TrackTimes.bests(eventId);
+  if(b && b.pr) return b.pr;
+  var best = null, bestVal = null;
+  storedEntries(eventId).forEach(function(r){
+    if(!window.TrackTimes.isWindLegal(r)) return;
+    var v = window.TrackTimes.fatOf(r);
+    if(isFinite(v) && (best === null || v < bestVal)){ best = r; bestVal = v; }
+  });
+  return best;
+}
+
+/* ---------- the target ---------- */
+/* targetFor(200, 90) or targetFor(parseSet(setsText)). Returns an
+ * object with the target time and the full card line, or null for
+ * bad input. When there is no best, hasBest is false and the line
+ * says to log one in Times. */
+function targetFor(input, effortArg){
+  if(!window.TrackTimes) return null;
+  var parsed;
+  if(input && typeof input === 'object'){
+    parsed = { distance: input.distance, effort: input.effort,
+      effortLabel: input.effortLabel || (fmtEffort(input.effort) + '%') };
+  } else {
+    parsed = { distance: input, effort: effortArg, effortLabel: fmtEffort(effortArg) + '%' };
+  }
+  var dist = parsed.distance, effort = parsed.effort;
+  if(!isFinite(dist) || !isFinite(effort) || effort <= 0 || effort > 100 || dist <= 0) return null;
+  var eventId = eventIdFor(dist);
+  var out = { distance: dist, effort: effort, effortLabel: parsed.effortLabel,
+    eventId: eventId, hasBest: false, bestSeconds: null, bestText: null,
+    targetSeconds: null, targetText: null, line: '' };
+  var pr = eventId ? prFor(eventId) : null;
+  if(!pr){
+    out.line = 'Log a ' + dist + 'm best in Times to see your target here.';
+    return out;
+  }
+  var best = window.TrackTimes.fatOf(pr);
+  if(!isFinite(best) || best <= 0){
+    out.line = 'Log a ' + dist + 'm best in Times to see your target here.';
+    return out;
+  }
+  var target = best / (effort/100);
+  out.hasBest = true; out.bestSeconds = best; out.bestText = fmtTime(best);
+  out.targetSeconds = target; out.targetText = fmtTime(target);
+  /* Seeded bests say where they came from, so a seeded time is
+   * never mistaken for a race the athlete logged in Times. */
+  var origin = (pr.seeded && pr.origin) ? ' (' + pr.origin + ')' : '';
+  out.line = 'Target: ' + out.targetText + ' s at ' + parsed.effortLabel + ' effort — from your ' +
+    dist + 'm best, ' + out.bestText + ' s' + origin + '.';
+  return out;
+}
+
+/* ---------- writing the lines onto the cards ---------- */
+function refresh(){
+  if(typeof document === 'undefined' || !document.querySelectorAll) return;
+  var cards = document.querySelectorAll('.workout-card');
+  for(var i=0;i<cards.length;i++){
+    var card = cards[i];
+    /* Take any old Target line off first, so a refresh never
+     * stacks a second line under the first. */
+    var old = card.querySelector ? card.querySelector('.workout-target') : null;
+    if(old){
+      if(old.remove) old.remove();
+      else if(old.parentNode && old.parentNode.removeChild) old.parentNode.removeChild(old);
+    }
+    var setsEl = card.querySelector ? card.querySelector('.workout-sets') : null;
+    if(!setsEl) continue;
+    var parsed = parseSet(setsEl.textContent || '');
+    if(!parsed) continue;
+    var res = targetFor(parsed);
+    if(!res) continue;
+    var line = document.createElement('p');
+    line.className = 'workout-target';
+    line.textContent = res.line;
+    if(setsEl.insertAdjacentElement) setsEl.insertAdjacentElement('afterend', line);
+    else if(setsEl.parentNode && setsEl.parentNode.insertBefore)
+      setsEl.parentNode.insertBefore(line, setsEl.nextSibling || null);
+    else if(card.appendChild) card.appendChild(line);
+  }
+}
+
+function init(){
+  if(!window.TrackTimes) return;
+  seed();
+  refresh();
+  /* A best logged in Times only shows on the cards once the app
+   * comes back to a workout tab, so re-run whenever the active
+   * view changes. */
+  if(typeof MutationObserver !== 'undefined' && document.body){
+    var ob = new MutationObserver(function(muts){
+      for(var i=0;i<muts.length;i++){
+        if(muts[i].attributeName === 'data-active-view'){ refresh(); return; }
+      }
+    });
+    ob.observe(document.body, { attributes:true, attributeFilter:['data-active-view'] });
+  }
+}
+if(typeof document !== 'undefined'){
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+}
+window.TrackTargets = { refresh:refresh, targetFor:targetFor, parseSet:parseSet, seed:seed,
+  fmtTime:fmtTime, prFor:prFor,
+  _test:{ parseSet:parseSet, targetFor:targetFor, fmtTime:fmtTime, seed:seed,
+    prFor:prFor, storedEntries:storedEntries, eventIdFor:eventIdFor, SEEDS:SEEDS } };
+})();
+
+</script>
+  <script>
 /* Track Analyzer — Block-start videos (v3.50.0)
  *
  * Record a block start in the AI Analyzer, save the video here, and
@@ -19612,6 +20012,352 @@ window.TrackBlockStarts = {
     setCompareIds: function(ids){ compareIds = ids || []; } }
 };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+</script>
+  <script>
+/* Track Analyzer — Progress tab (v3.55.0)
+ *
+ * Plate calculator, lift log, and your best lifts. Plain language
+ * throughout, and everything stays on this device.
+ *
+ * Plate maths: the bar is 45 lb. Plates per side are picked
+ * largest-first from 45 / 35 / 25 / 20 / 10 / 5 / 2.5 lb. The 20 lb
+ * plate is in the set because that is what the user's gym has — the
+ * user only ever puts 10s or 20s on the bar (65 lb = bar + 10s each
+ * side, 85 lb = bar + 20s each side). A total you can load exactly
+ * is one the bar plus two equal sides can make; with 2.5 lb as the
+ * smallest plate, loadable totals are 45 lb, then every 5 lb above
+ * that (50, 55, 60 ...). A total in between is rounded to the
+ * nearest loadable total and the result says so plainly.
+ *
+ * Lift log: localStorage key trackAnalyzer.lifts.v1, nothing uploads.
+ * Stored shape: { version: 1, entries: [ { lift, weight, sets, reps,
+ * date } ] } — date is YYYY-MM-DD, sets/reps are null when not given.
+ * Lift names are the real card titles from index.html: 80 lift-card
+ * instances share 27 distinct titles (the "40 lifts" in the v3.50.0
+ * notes counts lift slots per event and level; titles repeat across
+ * events and levels, so the picker lists the 27 real names).
+ */
+(function(){
+'use strict';
+var LS = 'trackAnalyzer.lifts.v1';
+var BAR_LBS = 45;
+var PLATES = [45, 35, 25, 20, 10, 5, 2.5];
+/* The 27 distinct lift-card titles in index.html, alphabetical.
+ * Copied exactly from the cards — never invented. */
+var LIFTS = [
+  'Back Squat',
+  'Barbell Bench Press',
+  'Barbell Romanian Deadlift (RDL)',
+  'Bulgarian Split Squat — bodyweight',
+  'Bulgarian Split Squat — loaded',
+  'Cable Woodchop',
+  'Copenhagen Plank',
+  'Dumbbell Bench Press',
+  'Dumbbell Romanian Deadlift (RDL)',
+  'Front Squat',
+  'Goblet Squat',
+  'Hang Clean',
+  'Hang Clean — learn the move first',
+  'Hip Thrust — glute bridge first, then barbell',
+  'Lateral Lunge — loaded',
+  'Medicine Ball Rotational Throw (against a wall)',
+  'Nordic Hamstring Curl — assisted',
+  'Pallof Press',
+  'Power Clean',
+  'Push Press',
+  'Seated Hip Flexor Raise — bodyweight, band to progress',
+  'Side Plank with Hip Abduction',
+  'Single-Leg Calf Raise',
+  'Single-Leg Romanian Deadlift (RDL) — bodyweight first',
+  'Single-Leg Romanian Deadlift (RDL) — loaded',
+  'Standing Hip Flexion',
+  'Trap-Bar Deadlift'
+];
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function localDateStr(d){
+  d = d || new Date();
+  var m = d.getMonth() + 1, day = d.getDate();
+  return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+}
+
+/* ---------- plate calculator (pure — no DOM needed) ---------- */
+function greedyPlates(perSide){
+  var rem = Math.round(perSide * 2) / 2, out = [], i, p;
+  for(i = 0; i < PLATES.length; i++){
+    p = PLATES[i];
+    while(rem >= p - 1e-9){ out.push(p); rem = Math.round((rem - p) * 2) / 2; }
+  }
+  return out;
+}
+/* platesFor(totalLbs): plates to load on EACH side for that total.
+ * Returns { requested, plates, total, exact, note }. When the total
+ * cannot be loaded exactly, total is the nearest loadable total
+ * (ties round up to the heavier loadable total) and note says so. */
+function platesFor(totalLbs){
+  var req = parseFloat(totalLbs);
+  if(!isFinite(req) || req <= 0) return null;
+  var rounded = Math.round(req * 100) / 100;
+  var k = Math.round((rounded - BAR_LBS) / 5);
+  if(k < 0) k = 0;
+  var achievable = BAR_LBS + 5 * k;
+  var exact = Math.abs(achievable - rounded) < 1e-9;
+  return {
+    requested: rounded,
+    plates: greedyPlates((achievable - BAR_LBS) / 2),
+    total: achievable,
+    exact: exact,
+    note: exact ? '' : rounded + ' lb cannot be loaded exactly with these plates. The closest weight you can load is ' + achievable + ' lb.'
+  };
+}
+/* totalFor(platesPerSide): the reverse — total bar weight for the
+ * plates on one side. The same plates go on the other side too. */
+function totalFor(platesPerSide){
+  if(!platesPerSide || !platesPerSide.length) return BAR_LBS;
+  var sum = 0, i, p;
+  for(i = 0; i < platesPerSide.length; i++){
+    p = parseFloat(platesPerSide[i]);
+    if(isFinite(p) && p > 0) sum += p;
+  }
+  return BAR_LBS + 2 * sum;
+}
+/* formatPlates([45, 10]) -> "1 × 45 lb + 1 × 10 lb per side". */
+function formatPlates(plates){
+  if(!plates || !plates.length) return 'No plates — just the 45 lb bar.';
+  var counts = {}, i, p, parts = [];
+  for(i = 0; i < plates.length; i++){ p = plates[i]; counts[p] = (counts[p] || 0) + 1; }
+  for(i = 0; i < PLATES.length; i++){
+    p = PLATES[i];
+    if(counts[p]) parts.push(counts[p] + ' × ' + p + ' lb');
+  }
+  return parts.join(' + ') + ' per side';
+}
+function plateInputId(p){ return 'prgPlate' + String(p).replace('.', 'p'); }
+
+/* ---------- lift log (localStorage only) ---------- */
+function loadLog(){
+  try{
+    var v = localStorage.getItem(LS);
+    if(!v) return { version: 1, entries: [] };
+    var d = JSON.parse(v);
+    if(!d || !d.entries || Object.prototype.toString.call(d.entries) !== '[object Array]') return { version: 1, entries: [] };
+    return d;
+  }catch(e){ return { version: 1, entries: [] }; }
+}
+function saveLog(log){
+  try{ localStorage.setItem(LS, JSON.stringify(log)); }catch(e){}
+}
+function isKnownLift(name){ return LIFTS.indexOf(name) !== -1; }
+function parseSetsReps(v){
+  if(v === null || v === undefined || String(v).trim() === '') return null;
+  var n = parseInt(v, 10);
+  return (isFinite(n) && n > 0) ? n : null;
+}
+/* logLift(liftName, weightLbs, sets, reps, date): one date-stamped
+ * entry. Weight is required; sets/reps optional; date defaults to
+ * today. Returns the entry, or null when the lift or weight is bad. */
+function logLift(liftName, weightLbs, sets, reps, date){
+  if(!isKnownLift(liftName)) return null;
+  var w = parseFloat(weightLbs);
+  if(!isFinite(w) || w <= 0) return null;
+  var d = (date && /^\d{4}-\d{2}-\d{2}/.test(String(date))) ? String(date).slice(0, 10) : localDateStr();
+  var entry = { lift: liftName, weight: Math.round(w * 100) / 100,
+    sets: parseSetsReps(sets), reps: parseSetsReps(reps), date: d };
+  var log = loadLog();
+  log.entries.push(entry);
+  saveLog(log);
+  return entry;
+}
+/* entriesFor(lift): that lift's sessions, newest first. */
+function entriesFor(lift){
+  var list = loadLog().entries.filter(function(e){ return e.lift === lift; });
+  list.sort(function(a, b){
+    if(a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return 0;
+  });
+  return list;
+}
+/* statsFor(lift): first vs latest vs best (heaviest) and the change
+ * since the first session. Returns null when the lift has no entries. */
+function statsFor(lift){
+  var list = entriesFor(lift).slice().reverse(); /* oldest first */
+  if(!list.length) return null;
+  var first = list[0], latest = list[list.length - 1], best = list[0], i;
+  for(i = 1; i < list.length; i++) if(list[i].weight > best.weight) best = list[i];
+  return { lift: lift, count: list.length,
+    first: first.weight, firstDate: first.date,
+    latest: latest.weight, latestDate: latest.date,
+    best: best.weight, bestDate: best.date,
+    change: Math.round((latest.weight - first.weight) * 100) / 100 };
+}
+/* allBests(): every logged lift with its best, by lift name. */
+function allBests(){
+  var out = [], i;
+  for(i = 0; i < LIFTS.length; i++){
+    var s = statsFor(LIFTS[i]);
+    if(s) out.push(s);
+  }
+  return out;
+}
+
+/* ---------- lift cards: "Your best" on each card ---------- */
+function annotateLiftCards(){
+  var cards = document.querySelectorAll ? document.querySelectorAll('article.workout-card.lift-card') : [];
+  var i, card, head, name, stats, line, p;
+  for(i = 0; i < cards.length; i++){
+    card = cards[i];
+    head = card.querySelector ? card.querySelector('h3') : null;
+    if(!head) continue;
+    name = (head.textContent || '').trim();
+    if(!isKnownLift(name)) continue;
+    stats = statsFor(name);
+    if(stats){
+      var calc = platesFor(stats.best);
+      line = 'Your best: ' + stats.best + ' lb' + (calc ? ' (' + formatPlates(calc.plates) + ')' : '') + '.';
+    } else {
+      line = 'Log your first set in Progress to see your best here.';
+    }
+    p = card.querySelector ? card.querySelector('.prg-best') : null;
+    if(!p){
+      p = document.createElement('p');
+      p.className = 'prg-best';
+      card.appendChild(p);
+    }
+    p.textContent = line;
+  }
+}
+
+/* ---------- Progress view UI ---------- */
+function plateInputs(){
+  var out = [], i;
+  for(i = 0; i < PLATES.length; i++){
+    var el = $(plateInputId(PLATES[i]));
+    if(!el) continue;
+    var n = parseInt(el.value, 10);
+    var c = (isFinite(n) && n > 0) ? n : 0;
+    var j;
+    for(j = 0; j < c; j++) out.push(PLATES[i]);
+  }
+  return out;
+}
+function updateCalculator(){
+  var totalEl = $('prgTotal'), outEl = $('prgCalcOut');
+  if(totalEl && outEl){
+    var r = platesFor(totalEl.value);
+    if(!r){ outEl.textContent = 'Type a total weight above 0 lb to see the plates.'; }
+    else if(r.exact){ outEl.textContent = r.total + ' lb: ' + formatPlates(r.plates); }
+    else { outEl.textContent = r.note + ' Load ' + formatPlates(r.plates) + ' for ' + r.total + ' lb.'; }
+  }
+  var revEl = $('prgReverseOut');
+  if(revEl){
+    var plates = plateInputs();
+    revEl.textContent = plates.length
+      ? totalFor(plates) + ' lb in total — ' + formatPlates(plates) + '.'
+      : '45 lb in total — just the bar, no plates yet.';
+  }
+}
+function statsHtml(stats){
+  if(!stats) return '<p class="ai-note">No sessions logged for this lift yet. Log your first set above.</p>';
+  var sign = stats.change > 0 ? '+' : '';
+  return '<div class="prg-kpis">' +
+    '<div class="prg-kpi"><span>First</span><b>' + stats.first + ' lb</b><small>' + esc(stats.firstDate) + '</small></div>' +
+    '<div class="prg-kpi"><span>Latest</span><b>' + stats.latest + ' lb</b><small>' + esc(stats.latestDate) + '</small></div>' +
+    '<div class="prg-kpi"><span>Best</span><b>' + stats.best + ' lb</b><small>' + esc(stats.bestDate) + '</small></div>' +
+    '<div class="prg-kpi"><span>Change since first</span><b>' + sign + stats.change + ' lb</b><small>' + stats.count + (stats.count === 1 ? ' session' : ' sessions') + '</small></div>' +
+    '</div>';
+}
+function render(){
+  var sel = $('prgLift');
+  if(sel){
+    var opts = sel.querySelectorAll ? sel.querySelectorAll('option') : [];
+    if(!opts.length){
+      var i, o;
+      for(i = 0; i < LIFTS.length; i++){
+        o = document.createElement('option');
+        o.value = LIFTS[i];
+        o.textContent = LIFTS[i];
+        sel.appendChild(o);
+      }
+    }
+  }
+  var dateEl = $('prgDate');
+  if(dateEl && !dateEl.value) dateEl.value = localDateStr();
+  updateCalculator();
+  var lift = sel ? sel.value : LIFTS[0];
+  var statsEl = $('prgStats');
+  if(statsEl) statsEl.innerHTML = statsHtml(statsFor(lift));
+  var histEl = $('prgHistory');
+  if(histEl){
+    var hist = entriesFor(lift), h = '';
+    if(!hist.length){ h = '<li class="ai-note">No sessions yet for this lift.</li>'; }
+    else {
+      var j, e;
+      for(j = 0; j < hist.length; j++){
+        e = hist[j];
+        h += '<li><b>' + e.weight + ' lb</b> · ' + esc(e.date) +
+          (e.sets ? ' · ' + e.sets + ' sets' : '') + (e.reps ? ' × ' + e.reps + ' reps' : '') + '</li>';
+      }
+    }
+    histEl.innerHTML = h;
+  }
+  var allEl = $('prgAllBests');
+  if(allEl){
+    var bests = allBests(), b = '';
+    if(!bests.length){ b = '<li class="ai-note">Nothing logged yet — your bests will show up here.</li>'; }
+    else {
+      var k, s, calc;
+      for(k = 0; k < bests.length; k++){
+        s = bests[k];
+        calc = platesFor(s.best);
+        b += '<li><b>' + esc(s.lift) + '</b> — best ' + s.best + ' lb' +
+          (calc ? ' (' + esc(formatPlates(calc.plates)) + ')' : '') +
+          ' · ' + s.count + (s.count === 1 ? ' session' : ' sessions') + '</li>';
+      }
+    }
+    allEl.innerHTML = b;
+  }
+  annotateLiftCards();
+}
+function bind(){
+  var totalEl = $('prgTotal');
+  if(totalEl) totalEl.addEventListener('input', updateCalculator);
+  var i;
+  for(i = 0; i < PLATES.length; i++){
+    var el = $(plateInputId(PLATES[i]));
+    if(el) el.addEventListener('input', updateCalculator);
+  }
+  var sel = $('prgLift');
+  if(sel) sel.addEventListener('change', render);
+  var form = $('prgForm');
+  if(form) form.addEventListener('submit', function(ev){
+    if(ev && ev.preventDefault) ev.preventDefault();
+    var msg = $('prgMsg');
+    var entry = logLift(sel ? sel.value : '', $('prgWeight') ? $('prgWeight').value : '',
+      $('prgSets') ? $('prgSets').value : '', $('prgReps') ? $('prgReps').value : '',
+      $('prgDate') ? $('prgDate').value : '');
+    if(!entry){
+      if(msg) msg.textContent = 'Could not save — pick a lift and type a weight above 0 lb.';
+      return;
+    }
+    if(msg) msg.textContent = 'Saved: ' + entry.lift + ', ' + entry.weight + ' lb on ' + entry.date + '.';
+    var w = $('prgWeight'); if(w) w.value = '';
+    render();
+  });
+  render();
+}
+
+window.TrackProgress = {
+  BAR_LBS: BAR_LBS, PLATES: PLATES, LIFTS: LIFTS, LS_KEY: LS,
+  platesFor: platesFor, totalFor: totalFor, formatPlates: formatPlates,
+  logLift: logLift, entriesFor: entriesFor, statsFor: statsFor, allBests: allBests,
+  annotateLiftCards: annotateLiftCards, render: render,
+  _test: { clear: function(){ try{ localStorage.removeItem(LS); }catch(e){} } }
+};
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+else bind();
 })();
 
 </script>

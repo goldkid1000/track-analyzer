@@ -897,7 +897,8 @@ var screenCopy = {
   hurdles: ['Hurdles', 'Hurdle workouts — lead leg, trail leg, rhythm and race modelling, each with a video'],
   library: ['Knowledge Library', 'Plain-language reference — events, lifts, drills, and how training works'],
   /* v3.52.0: Weekly Plan tab — one week of training, Monday to Sunday. */
-  plan: ['Weekly Plan', 'One week of training for your event and level — tap a day to open the workout or lift']
+  plan: ['Weekly Plan', 'One week of training for your event and level — tap a day to open the workout or lift'],
+  progress: ['Progress', 'Plate calculator, lift log, and your best lifts — saved only on this device']
 };
 var viewSwitching = false, pendingView = null;
 function activateView(view){

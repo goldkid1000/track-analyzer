@@ -1,0 +1,73 @@
+/* v3.55.0 layout cleanup (worker C) — splice into the smoke suite.
+ * Uses only the harness variables t, fs, ROOT, html500, css500. */
+t('v3.55.0 layout: event hero is one compact group — hero, level switcher and kind switcher share a single 10px flex gap, no loose margins',
+  /\.ev-hero\{[^}]*display:flex;flex-direction:column;gap:10px/.test(css500) &&
+  /\.ev-hero h2\{margin:0\}/.test(css500) &&
+  /\.ev-hero \.ev-kicker\{margin:0\}/.test(css500) &&
+  /\.ev-hero \.ai-note\{margin:0\}/.test(css500) &&
+  /\.ev-hero \.kind-switcher\{margin-top:0\}/.test(css500));
+t('v3.55.0 layout: all five event heroes still hold kicker, title, note, level switcher, kind switcher in that order',
+  ['sprints', 'distance', 'throws', 'jumps', 'hurdles'].every(function(v){
+    var start = html500.indexOf('class="view-section view-' + v + '"');
+    if(start === -1) return false;
+    var next = html500.indexOf('class="view-section', start + 1);
+    var sec = next === -1 ? html500.slice(start) : html500.slice(start, next);
+    var h0 = sec.indexOf('class="panel ev-hero"');
+    var h1 = sec.indexOf('</header>', h0);
+    if(h0 === -1 || h1 === -1) return false;
+    var hero = sec.slice(h0, h1);
+    var k = hero.indexOf('class="ev-kicker"');
+    var h2 = hero.indexOf('<h2>');
+    var n = hero.indexOf('class="ai-note"');
+    var l = hero.indexOf('class="level-switcher"');
+    var kd = hero.indexOf('class="kind-switcher"');
+    return k >= 0 && h2 > k && n > h2 && l > n && kd > l;
+  }));
+t('v3.55.0 layout: card spacing is one rule set — why/sets/rest share 8px, head 8px, cues heading and video share the 16px break, last child adds no bottom margin, no per-card overrides',
+  /\.workout-why,\.workout-sets,\.workout-rest\{[^}]*margin:0 0 8px/.test(css500) &&
+  /\.workout-head\{[^}]*margin:0 0 8px/.test(css500) &&
+  /\.workout-card h4\{margin:16px 0 8px/.test(css500) &&
+  /\.workout-video\{[^}]*margin-top:16px/.test(css500) &&
+  /\.workout-card>\*:last-child,\.lift-card>\*:last-child\{margin-bottom:0\}/.test(css500) &&
+  (css500.match(/#card-[a-z0-9-]+[^{]*\{[^}]*margin/g) || []).length === 0);
+t('v3.55.0 layout: one phone gutter — .page left/right come from var(--gutter) once, top 14px / bottom 118px live in one place, the old 14px/12px page paddings and the 14px section padding are gone, search bar + results use the same gutter',
+  css500.indexOf('--gutter:16px') >= 0 &&
+  css500.indexOf('.page{padding-left:var(--gutter);padding-right:var(--gutter)}') >= 0 &&
+  css500.indexOf('.page{padding-top:14px;padding-bottom:calc(118px + env(safe-area-inset-bottom))}') >= 0 &&
+  css500.indexOf('.page{padding:14px 14px') === -1 &&
+  css500.indexOf('.page{padding:14px 12px') === -1 &&
+  css500.indexOf('.page>.view-section,.page>section{padding-left:14px;padding-right:14px}') === -1 &&
+  css500.indexOf('.page>.view-section,.page>section{padding-left:0;padding-right:0}') >= 0 &&
+  /\.search-bar\{[^}]*padding:10px var\(--gutter\)/.test(css500) &&
+  /\.search-results\{[^}]*margin:0 var\(--gutter\) 10px/.test(css500));
+t('v3.55.0 layout: no fixed width over 390px inside the phone media queries (max-width 760px and below)',
+  (function(){
+    var i = 0;
+    while(true){
+      var m = /@media \(max-width:(\d+)px\)/g; m.lastIndex = i;
+      var hit = m.exec(css500);
+      if(!hit) return true;
+      i = hit.index + 1;
+      if(+hit[1] > 760) continue;
+      var d = css500.indexOf('{', hit.index), depth = 0, j = d;
+      for(; j < css500.length; j++){
+        if(css500[j] === '{') depth++;
+        else if(css500[j] === '}'){ depth--; if(depth === 0) break; }
+      }
+      var block = css500.slice(d, j + 1);
+      var vals = block.match(/(?:min-|max-)?width\s*:\s*(\d+)px/g) || [];
+      for(var k = 0; k < vals.length; k++){
+        if(parseInt(vals[k].replace(/\D/g, ''), 10) > 390) return false;
+      }
+    }
+  })());
+t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and cards add no animation',
+  css500.indexOf('@media (prefers-reduced-motion:reduce)') >= 0 &&
+  css500.indexOf('*,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important}') >= 0 &&
+  (function(){
+    var noComments = css500.replace(/\/\*[\s\S]*?\*\//g, '');
+    return !/\.ev-hero[^{]*\{[^}]*animation:/.test(noComments) &&
+      !/\.level-switcher[^{]*\{[^}]*animation:/.test(noComments) &&
+      !/\.kind-switcher[^{]*\{[^}]*animation:/.test(noComments) &&
+      !/\.workout-card[^{]*\{[^}]*animation:/.test(noComments);
+  })());

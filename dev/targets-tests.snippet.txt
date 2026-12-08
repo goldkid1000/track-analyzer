@@ -1,0 +1,194 @@
+  // --- v3.55.0 Target times on workout cards ---
+  // Reset helper: wipe the Times log, optionally put entries in,
+  // then reload times.js (fresh in-memory log) and targets.js
+  // (fresh seed + refresh), exactly as the earlier Times tests do.
+  // Re-loading times.js needs the same two patches those tests
+  // install around the load: getComputedStyle for the chart
+  // colours, and window.addEventListener for the resize redraw.
+  (function(){
+    function resetTargets(entries){
+      W.localStorage.clear();
+      if(entries) W.localStorage.setItem('trackAnalyzer.times.v1', JSON.stringify(entries));
+      var origGCS = W.getComputedStyle;
+      W.getComputedStyle = function(){ return { getPropertyValue: function(){ return ''; } }; };
+      W.addEventListener = function(){};
+      try{ load('js/times.js'); }finally{
+        W.getComputedStyle = origGCS;
+        delete W.addEventListener;
+      }
+      load('js/targets.js');
+    }
+    function stored(){ return JSON.parse(W.localStorage.getItem('trackAnalyzer.times.v1') || '[]'); }
+    function ev200(mark, extra){
+      var r = { id:'t200', event:'200', mark:mark, timing:'fat', wind:null, indoor:false, date:'2026-12-06', meet:'' };
+      if(extra) for(var k in extra) r[k] = extra[k];
+      return r;
+    }
+    var P = W.TrackTargets.parseSet;
+
+    // --- parsing the real sets formats ---
+    t('v3.55.0 targets: parseSet reads "6 x 150m at 90–95% effort" as 150m at 92.5% (range middle)',
+      (function(){ var p = P('Sets / distance: 6 x 150m at 90–95% effort');
+        return p && p.distance === 150 && p.effort === 92.5 && p.effortLow === 90 && p.effortHigh === 95 && p.effortLabel === '90–95%'; })());
+    t('v3.55.0 targets: parseSet reads "10 x 200m at 70–75% effort" as 200m at 72.5%',
+      (function(){ var p = P('10 x 200m at 70–75% effort');
+        return p && p.distance === 200 && p.effort === 72.5 && p.effortLabel === '70–75%'; })());
+    t('v3.55.0 targets: parseSet reads "5 x 100m at 70–75% effort" and ignores the core circuit after it',
+      (function(){ var p = P('5 x 100m at 70–75% effort, then a core circuit (plank 30 seconds, side plank 20 seconds each side, dead bug 10 each side) x 3 rounds');
+        return p && p.distance === 100 && p.effort === 72.5; })());
+    t('v3.55.0 targets: parseSet takes the FIRST pair in "3 x 200m at 90% effort, then 2 x 100m at 95% effort"',
+      (function(){ var p = P('3 x 200m at 90% effort, then 2 x 100m at 95% effort');
+        return p && p.distance === 200 && p.effort === 90 && p.effortLabel === '90%'; })());
+    t('v3.55.0 targets: parseSet reads "4–6 x 100m strides at about 80% speed" as 100m at 80%',
+      (function(){ var p = P('20–30 minutes very easy, then 4–6 x 100m strides at about 80% speed');
+        return p && p.distance === 100 && p.effort === 80 && p.effortLabel === '80%'; })());
+    t('v3.55.0 targets: parseSet skips distance-only lines (no effort %)',
+      P('3 x 300m, then 2 x 150m') === null &&
+      P('6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)') === null &&
+      P('6 x 400m at 5K race pace (build from 5 reps to 10–12 over a few weeks)') === null &&
+      P('2 x 110m, then 1 x 300m') === null);
+    t('v3.55.0 targets: parseSet skips percents that are not running effort (lifts, sled weight, jumps, 800m pace)',
+      P('3 sets of 3 reps · 80–85% of the most you can lift once') === null &&
+      P('5 x 20m sled sprints (light sled, about 10–20% of your body weight) OR 6 x 30m hill sprints on a gentle hill') === null &&
+      P('6–8 jumps at 85–95% of your personal best, from your full approach') === null &&
+      P('2–3 x (600m at 800m pace, 45 seconds rest, 200m as fast as possible)') === null &&
+      P('4 sets x 3 reps at 60–75% of your best (for speed); or 3 x 3 at 70–80% on a heavier day. Only lift weights your coach has approved.') === null);
+    t('v3.55.0 targets: parseSet skips time-based lines (minutes, threshold and tempo pace)',
+      P('6 x 1000m at threshold pace (comfortably hard — you can talk in short phrases, not full sentences)') === null &&
+      P('30–45 minutes at a pace where you can talk in full sentences (about 70–80% of your weekly running should be this easy)') === null &&
+      P('1 x 20 minutes at tempo pace (about 20 seconds per mile slower than your 5K race pace; you can speak in short phrases, but not full sentences)') === null &&
+      P('8 x 800m at 5K race pace') === null);
+    t('v3.55.0 targets: the five real timed sets lines are present verbatim in index.html',
+      html500.indexOf('6 x 150m at 90–95% effort') >= 0 &&
+      html500.indexOf('10 x 200m at 70–75% effort') >= 0 &&
+      html500.indexOf('5 x 100m at 70–75% effort, then a core circuit') >= 0 &&
+      html500.indexOf('3 x 200m at 90% effort, then 2 x 100m at 95% effort') >= 0 &&
+      html500.indexOf('4–6 x 100m strides at about 80% speed') >= 0);
+
+    // --- target math ---
+    t('v3.55.0 targets: target math — 22.00 s best at 90% is 24.44 s',
+      (function(){ resetTargets([ev200(22.00)]);
+        var r = W.TrackTargets.targetFor(200, 90);
+        return r && r.hasBest && r.targetText === '24.44' && r.bestText === '22.00' &&
+          r.line === 'Target: 24.44 s at 90% effort — from your 200m best, 22.00 s.'; })());
+    t('v3.55.0 targets: seeded 60m best 7.60 s at 95% is 8.00 s, labelled Dec 6 meet',
+      (function(){ resetTargets();
+        var r = W.TrackTargets.targetFor(60, 95);
+        return r && r.hasBest && r.targetText === '8.00' &&
+          r.line === 'Target: 8.00 s at 95% effort — from your 60m best, 7.60 s (Dec 6 meet).'; })());
+    t('v3.55.0 targets: seeded 300m best 37.47 s at 90% is 41.63 s',
+      (function(){ resetTargets();
+        var r = W.TrackTargets.targetFor(300, 90);
+        return r && r.hasBest && r.targetText === '41.63' &&
+          r.line === 'Target: 41.63 s at 90% effort — from your 300m best, 37.47 s (PR).'; })());
+    t('v3.55.0 targets: hand times convert to FAT before the target is worked out (22.00 hand → 22.24 → 24.71 s)',
+      (function(){ resetTargets([ev200(22.00, { timing:'hand' })]);
+        var r = W.TrackTargets.targetFor(200, 90);
+        return r && r.hasBest && r.bestText === '22.24' && r.targetText === '24.71'; })());
+    t('v3.55.0 targets: a wind-aided-only best does not count — card shows the log-a-best line',
+      (function(){ resetTargets([ev200(21.00, { wind:3.0 })]);
+        var r = W.TrackTargets.targetFor(200, 90);
+        var b = W.TrackTimes.bests('200');
+        return r && !r.hasBest && r.line === 'Log a 200m best in Times to see your target here.' &&
+          b.aided && b.aided.mark === 21.00 && !b.pr; })());
+    t('v3.55.0 targets: no best logged — card says "Log a 200m best in Times to see your target here."',
+      (function(){ resetTargets();
+        var r200 = W.TrackTargets.targetFor(200, 90);
+        var r100 = W.TrackTargets.targetFor(100, 95);
+        return r200 && !r200.hasBest && r200.line === 'Log a 200m best in Times to see your target here.' &&
+          r100 && !r100.hasBest && r100.line === 'Log a 100m best in Times to see your target here.'; })());
+    t('v3.55.0 targets: 150m has no Times event, so the card shows the log-a-best line (never a made-up best)',
+      (function(){ resetTargets();
+        var r = W.TrackTargets.targetFor(W.TrackTargets.parseSet('6 x 150m at 90–95% effort'));
+        return r && !r.hasBest && r.eventId === null &&
+          r.line === 'Log a 150m best in Times to see your target here.'; })());
+    t('v3.55.0 targets: fmtTime matches the Times tab (24.44, 8.00, 1:14.29)',
+      (function(){ var f = W.TrackTargets._test.fmtTime;
+        return f(24.4444) === '24.44' && f(8) === '8.00' && f(74.29) === '1:14.29' && f(60) === '1:00.00'; })());
+
+    // --- seeding rules ---
+    t('v3.55.0 targets: seeding fills ONLY 60m (7.60) and 300m (37.47) when the log is empty',
+      (function(){ resetTargets();
+        var all = stored();
+        var e60 = all.filter(function(r){ return r.event === '60'; });
+        var e300 = all.filter(function(r){ return r.event === '300'; });
+        return all.length === 2 && e60.length === 1 && e60[0].mark === 7.60 && e60[0].meet === 'Dec 6 meet' &&
+          e300.length === 1 && e300[0].mark === 37.47; })());
+    t('v3.55.0 targets: seeding never adds 100m or 200m bests (no best on record; Dec 8 figures were estimates)',
+      (function(){ resetTargets();
+        var all = stored();
+        return all.every(function(r){ return r.event !== '100' && r.event !== '200'; }); })());
+    t('v3.55.0 targets: seeding runs only once — a second seed adds nothing',
+      (function(){ resetTargets();
+        var n1 = stored().length;
+        W.TrackTargets.seed();
+        return n1 === 2 && stored().length === 2; })());
+    t('v3.55.0 targets: seeding skips an event the athlete already logged (60m 7.80 stays 7.80, 300m still seeds)',
+      (function(){ resetTargets([{ id:'u60', event:'60', mark:7.80, timing:'fat', wind:null, indoor:true, date:'2026-12-06', meet:'My meet' }]);
+        var all = stored();
+        var e60 = all.filter(function(r){ return r.event === '60'; });
+        var e300 = all.filter(function(r){ return r.event === '300'; });
+        var r = W.TrackTargets.targetFor(60, 95);
+        return all.length === 2 && e60.length === 1 && e60[0].mark === 7.80 && e300.length === 1 &&
+          r.targetText === '8.21' && r.line.indexOf('7.80 s') >= 0 && r.line.indexOf('Dec 6 meet') === -1; })());
+
+    // --- no stopwatch markup, and view-change refresh wiring ---
+    t('v3.55.0 targets: targets.js adds no timer, input or button (no stopwatch markup)',
+      (function(){ var src = fs.readFileSync(ROOT + 'js/targets.js', 'utf8');
+        return src.indexOf('<input') === -1 && src.indexOf('<button') === -1 &&
+          src.indexOf("createElement('input')") === -1 && src.indexOf('createElement("input")') === -1 &&
+          src.indexOf("createElement('button')") === -1 && src.indexOf('createElement("button")') === -1 &&
+          src.indexOf('setInterval') === -1 && src.indexOf('setTimeout') === -1 &&
+          src.indexOf('workout-target') >= 0; })());
+    t('v3.55.0 targets: refresh re-runs on view change (MutationObserver on body[data-active-view])',
+      (function(){ var src = fs.readFileSync(ROOT + 'js/targets.js', 'utf8');
+        return src.indexOf('MutationObserver') >= 0 && src.indexOf('data-active-view') >= 0 &&
+          src.indexOf('refresh()') >= 0; })());
+
+    // --- refresh writes the lines onto cards ---
+    t('v3.55.0 targets: refresh writes a Target line after the sets line, and skips untimed cards',
+      (function(){
+        resetTargets();
+        function fakeCard(setsText){
+          var inserted = null, inserts = 0, targetEl = null;
+          var setsEl = { textContent: setsText,
+            insertAdjacentElement: function(pos, el){ inserted = el; inserts++; targetEl = el; } };
+          var card = {
+            querySelector: function(sel){
+              if(sel === '.workout-sets') return setsEl;
+              if(sel === '.workout-target') return targetEl;
+              return null;
+            },
+            appendChild: function(el){ inserted = el; inserts++; targetEl = el; return el; }
+          };
+          return { card: card,
+            text: function(){ return inserted ? inserted.textContent : null; },
+            inserts: function(){ return inserts; },
+            armRemove: function(){ if(targetEl) targetEl.remove = function(){ targetEl = null; }; } };
+        }
+        var a = fakeCard('3 x 200m at 90% effort, then 2 x 100m at 95% effort');
+        var b = fakeCard('4 x 60m at 95% effort');
+        var c = fakeCard('6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)');
+        var origQSA = W.document.querySelectorAll;
+        try{
+          W.document.querySelectorAll = function(sel){ return sel === '.workout-card' ? [a.card, b.card, c.card] : []; };
+          W.TrackTargets.refresh();
+          if(a.text() !== 'Log a 200m best in Times to see your target here.') return false;
+          if(b.text() !== 'Target: 8.00 s at 95% effort — from your 60m best, 7.60 s (Dec 6 meet).') return false;
+          if(c.text() !== null || c.inserts() !== 0) return false;
+          // Second refresh removes the old line and writes one fresh line (no stacking).
+          a.armRemove(); b.armRemove();
+          W.TrackTargets.refresh();
+          return a.inserts() === 2 && b.inserts() === 2 &&
+            a.text() === 'Log a 200m best in Times to see your target here.' &&
+            b.text() === 'Target: 8.00 s at 95% effort — from your 60m best, 7.60 s (Dec 6 meet).';
+        }finally{ W.document.querySelectorAll = origQSA; }
+      })());
+
+    // Leave the log clean: only the two seeds, as on a fresh first run.
+    t('v3.55.0 targets: test state is left clean (only the 60m + 300m seeds in the log)',
+      (function(){ resetTargets();
+        var all = stored();
+        return all.length === 2 && all.some(function(r){ return r.event === '60' && r.mark === 7.60; }) &&
+          all.some(function(r){ return r.event === '300' && r.mark === 37.47; }); })());
+  })();

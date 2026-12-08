@@ -1,0 +1,343 @@
+/* Track Analyzer — Progress tab (v3.55.0)
+ *
+ * Plate calculator, lift log, and your best lifts. Plain language
+ * throughout, and everything stays on this device.
+ *
+ * Plate maths: the bar is 45 lb. Plates per side are picked
+ * largest-first from 45 / 35 / 25 / 20 / 10 / 5 / 2.5 lb. The 20 lb
+ * plate is in the set because that is what the user's gym has — the
+ * user only ever puts 10s or 20s on the bar (65 lb = bar + 10s each
+ * side, 85 lb = bar + 20s each side). A total you can load exactly
+ * is one the bar plus two equal sides can make; with 2.5 lb as the
+ * smallest plate, loadable totals are 45 lb, then every 5 lb above
+ * that (50, 55, 60 ...). A total in between is rounded to the
+ * nearest loadable total and the result says so plainly.
+ *
+ * Lift log: localStorage key trackAnalyzer.lifts.v1, nothing uploads.
+ * Stored shape: { version: 1, entries: [ { lift, weight, sets, reps,
+ * date } ] } — date is YYYY-MM-DD, sets/reps are null when not given.
+ * Lift names are the real card titles from index.html: 80 lift-card
+ * instances share 27 distinct titles (the "40 lifts" in the v3.50.0
+ * notes counts lift slots per event and level; titles repeat across
+ * events and levels, so the picker lists the 27 real names).
+ */
+(function(){
+'use strict';
+var LS = 'trackAnalyzer.lifts.v1';
+var BAR_LBS = 45;
+var PLATES = [45, 35, 25, 20, 10, 5, 2.5];
+/* The 27 distinct lift-card titles in index.html, alphabetical.
+ * Copied exactly from the cards — never invented. */
+var LIFTS = [
+  'Back Squat',
+  'Barbell Bench Press',
+  'Barbell Romanian Deadlift (RDL)',
+  'Bulgarian Split Squat — bodyweight',
+  'Bulgarian Split Squat — loaded',
+  'Cable Woodchop',
+  'Copenhagen Plank',
+  'Dumbbell Bench Press',
+  'Dumbbell Romanian Deadlift (RDL)',
+  'Front Squat',
+  'Goblet Squat',
+  'Hang Clean',
+  'Hang Clean — learn the move first',
+  'Hip Thrust — glute bridge first, then barbell',
+  'Lateral Lunge — loaded',
+  'Medicine Ball Rotational Throw (against a wall)',
+  'Nordic Hamstring Curl — assisted',
+  'Pallof Press',
+  'Power Clean',
+  'Push Press',
+  'Seated Hip Flexor Raise — bodyweight, band to progress',
+  'Side Plank with Hip Abduction',
+  'Single-Leg Calf Raise',
+  'Single-Leg Romanian Deadlift (RDL) — bodyweight first',
+  'Single-Leg Romanian Deadlift (RDL) — loaded',
+  'Standing Hip Flexion',
+  'Trap-Bar Deadlift'
+];
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function localDateStr(d){
+  d = d || new Date();
+  var m = d.getMonth() + 1, day = d.getDate();
+  return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+}
+
+/* ---------- plate calculator (pure — no DOM needed) ---------- */
+function greedyPlates(perSide){
+  var rem = Math.round(perSide * 2) / 2, out = [], i, p;
+  for(i = 0; i < PLATES.length; i++){
+    p = PLATES[i];
+    while(rem >= p - 1e-9){ out.push(p); rem = Math.round((rem - p) * 2) / 2; }
+  }
+  return out;
+}
+/* platesFor(totalLbs): plates to load on EACH side for that total.
+ * Returns { requested, plates, total, exact, note }. When the total
+ * cannot be loaded exactly, total is the nearest loadable total
+ * (ties round up to the heavier loadable total) and note says so. */
+function platesFor(totalLbs){
+  var req = parseFloat(totalLbs);
+  if(!isFinite(req) || req <= 0) return null;
+  var rounded = Math.round(req * 100) / 100;
+  var k = Math.round((rounded - BAR_LBS) / 5);
+  if(k < 0) k = 0;
+  var achievable = BAR_LBS + 5 * k;
+  var exact = Math.abs(achievable - rounded) < 1e-9;
+  return {
+    requested: rounded,
+    plates: greedyPlates((achievable - BAR_LBS) / 2),
+    total: achievable,
+    exact: exact,
+    note: exact ? '' : rounded + ' lb cannot be loaded exactly with these plates. The closest weight you can load is ' + achievable + ' lb.'
+  };
+}
+/* totalFor(platesPerSide): the reverse — total bar weight for the
+ * plates on one side. The same plates go on the other side too. */
+function totalFor(platesPerSide){
+  if(!platesPerSide || !platesPerSide.length) return BAR_LBS;
+  var sum = 0, i, p;
+  for(i = 0; i < platesPerSide.length; i++){
+    p = parseFloat(platesPerSide[i]);
+    if(isFinite(p) && p > 0) sum += p;
+  }
+  return BAR_LBS + 2 * sum;
+}
+/* formatPlates([45, 10]) -> "1 × 45 lb + 1 × 10 lb per side". */
+function formatPlates(plates){
+  if(!plates || !plates.length) return 'No plates — just the 45 lb bar.';
+  var counts = {}, i, p, parts = [];
+  for(i = 0; i < plates.length; i++){ p = plates[i]; counts[p] = (counts[p] || 0) + 1; }
+  for(i = 0; i < PLATES.length; i++){
+    p = PLATES[i];
+    if(counts[p]) parts.push(counts[p] + ' × ' + p + ' lb');
+  }
+  return parts.join(' + ') + ' per side';
+}
+function plateInputId(p){ return 'prgPlate' + String(p).replace('.', 'p'); }
+
+/* ---------- lift log (localStorage only) ---------- */
+function loadLog(){
+  try{
+    var v = localStorage.getItem(LS);
+    if(!v) return { version: 1, entries: [] };
+    var d = JSON.parse(v);
+    if(!d || !d.entries || Object.prototype.toString.call(d.entries) !== '[object Array]') return { version: 1, entries: [] };
+    return d;
+  }catch(e){ return { version: 1, entries: [] }; }
+}
+function saveLog(log){
+  try{ localStorage.setItem(LS, JSON.stringify(log)); }catch(e){}
+}
+function isKnownLift(name){ return LIFTS.indexOf(name) !== -1; }
+function parseSetsReps(v){
+  if(v === null || v === undefined || String(v).trim() === '') return null;
+  var n = parseInt(v, 10);
+  return (isFinite(n) && n > 0) ? n : null;
+}
+/* logLift(liftName, weightLbs, sets, reps, date): one date-stamped
+ * entry. Weight is required; sets/reps optional; date defaults to
+ * today. Returns the entry, or null when the lift or weight is bad. */
+function logLift(liftName, weightLbs, sets, reps, date){
+  if(!isKnownLift(liftName)) return null;
+  var w = parseFloat(weightLbs);
+  if(!isFinite(w) || w <= 0) return null;
+  var d = (date && /^\d{4}-\d{2}-\d{2}/.test(String(date))) ? String(date).slice(0, 10) : localDateStr();
+  var entry = { lift: liftName, weight: Math.round(w * 100) / 100,
+    sets: parseSetsReps(sets), reps: parseSetsReps(reps), date: d };
+  var log = loadLog();
+  log.entries.push(entry);
+  saveLog(log);
+  return entry;
+}
+/* entriesFor(lift): that lift's sessions, newest first. */
+function entriesFor(lift){
+  var list = loadLog().entries.filter(function(e){ return e.lift === lift; });
+  list.sort(function(a, b){
+    if(a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return 0;
+  });
+  return list;
+}
+/* statsFor(lift): first vs latest vs best (heaviest) and the change
+ * since the first session. Returns null when the lift has no entries. */
+function statsFor(lift){
+  var list = entriesFor(lift).slice().reverse(); /* oldest first */
+  if(!list.length) return null;
+  var first = list[0], latest = list[list.length - 1], best = list[0], i;
+  for(i = 1; i < list.length; i++) if(list[i].weight > best.weight) best = list[i];
+  return { lift: lift, count: list.length,
+    first: first.weight, firstDate: first.date,
+    latest: latest.weight, latestDate: latest.date,
+    best: best.weight, bestDate: best.date,
+    change: Math.round((latest.weight - first.weight) * 100) / 100 };
+}
+/* allBests(): every logged lift with its best, by lift name. */
+function allBests(){
+  var out = [], i;
+  for(i = 0; i < LIFTS.length; i++){
+    var s = statsFor(LIFTS[i]);
+    if(s) out.push(s);
+  }
+  return out;
+}
+
+/* ---------- lift cards: "Your best" on each card ---------- */
+function annotateLiftCards(){
+  var cards = document.querySelectorAll ? document.querySelectorAll('article.workout-card.lift-card') : [];
+  var i, card, head, name, stats, line, p;
+  for(i = 0; i < cards.length; i++){
+    card = cards[i];
+    head = card.querySelector ? card.querySelector('h3') : null;
+    if(!head) continue;
+    name = (head.textContent || '').trim();
+    if(!isKnownLift(name)) continue;
+    stats = statsFor(name);
+    if(stats){
+      var calc = platesFor(stats.best);
+      line = 'Your best: ' + stats.best + ' lb' + (calc ? ' (' + formatPlates(calc.plates) + ')' : '') + '.';
+    } else {
+      line = 'Log your first set in Progress to see your best here.';
+    }
+    p = card.querySelector ? card.querySelector('.prg-best') : null;
+    if(!p){
+      p = document.createElement('p');
+      p.className = 'prg-best';
+      card.appendChild(p);
+    }
+    p.textContent = line;
+  }
+}
+
+/* ---------- Progress view UI ---------- */
+function plateInputs(){
+  var out = [], i;
+  for(i = 0; i < PLATES.length; i++){
+    var el = $(plateInputId(PLATES[i]));
+    if(!el) continue;
+    var n = parseInt(el.value, 10);
+    var c = (isFinite(n) && n > 0) ? n : 0;
+    var j;
+    for(j = 0; j < c; j++) out.push(PLATES[i]);
+  }
+  return out;
+}
+function updateCalculator(){
+  var totalEl = $('prgTotal'), outEl = $('prgCalcOut');
+  if(totalEl && outEl){
+    var r = platesFor(totalEl.value);
+    if(!r){ outEl.textContent = 'Type a total weight above 0 lb to see the plates.'; }
+    else if(r.exact){ outEl.textContent = r.total + ' lb: ' + formatPlates(r.plates); }
+    else { outEl.textContent = r.note + ' Load ' + formatPlates(r.plates) + ' for ' + r.total + ' lb.'; }
+  }
+  var revEl = $('prgReverseOut');
+  if(revEl){
+    var plates = plateInputs();
+    revEl.textContent = plates.length
+      ? totalFor(plates) + ' lb in total — ' + formatPlates(plates) + '.'
+      : '45 lb in total — just the bar, no plates yet.';
+  }
+}
+function statsHtml(stats){
+  if(!stats) return '<p class="ai-note">No sessions logged for this lift yet. Log your first set above.</p>';
+  var sign = stats.change > 0 ? '+' : '';
+  return '<div class="prg-kpis">' +
+    '<div class="prg-kpi"><span>First</span><b>' + stats.first + ' lb</b><small>' + esc(stats.firstDate) + '</small></div>' +
+    '<div class="prg-kpi"><span>Latest</span><b>' + stats.latest + ' lb</b><small>' + esc(stats.latestDate) + '</small></div>' +
+    '<div class="prg-kpi"><span>Best</span><b>' + stats.best + ' lb</b><small>' + esc(stats.bestDate) + '</small></div>' +
+    '<div class="prg-kpi"><span>Change since first</span><b>' + sign + stats.change + ' lb</b><small>' + stats.count + (stats.count === 1 ? ' session' : ' sessions') + '</small></div>' +
+    '</div>';
+}
+function render(){
+  var sel = $('prgLift');
+  if(sel){
+    var opts = sel.querySelectorAll ? sel.querySelectorAll('option') : [];
+    if(!opts.length){
+      var i, o;
+      for(i = 0; i < LIFTS.length; i++){
+        o = document.createElement('option');
+        o.value = LIFTS[i];
+        o.textContent = LIFTS[i];
+        sel.appendChild(o);
+      }
+    }
+  }
+  var dateEl = $('prgDate');
+  if(dateEl && !dateEl.value) dateEl.value = localDateStr();
+  updateCalculator();
+  var lift = sel ? sel.value : LIFTS[0];
+  var statsEl = $('prgStats');
+  if(statsEl) statsEl.innerHTML = statsHtml(statsFor(lift));
+  var histEl = $('prgHistory');
+  if(histEl){
+    var hist = entriesFor(lift), h = '';
+    if(!hist.length){ h = '<li class="ai-note">No sessions yet for this lift.</li>'; }
+    else {
+      var j, e;
+      for(j = 0; j < hist.length; j++){
+        e = hist[j];
+        h += '<li><b>' + e.weight + ' lb</b> · ' + esc(e.date) +
+          (e.sets ? ' · ' + e.sets + ' sets' : '') + (e.reps ? ' × ' + e.reps + ' reps' : '') + '</li>';
+      }
+    }
+    histEl.innerHTML = h;
+  }
+  var allEl = $('prgAllBests');
+  if(allEl){
+    var bests = allBests(), b = '';
+    if(!bests.length){ b = '<li class="ai-note">Nothing logged yet — your bests will show up here.</li>'; }
+    else {
+      var k, s, calc;
+      for(k = 0; k < bests.length; k++){
+        s = bests[k];
+        calc = platesFor(s.best);
+        b += '<li><b>' + esc(s.lift) + '</b> — best ' + s.best + ' lb' +
+          (calc ? ' (' + esc(formatPlates(calc.plates)) + ')' : '') +
+          ' · ' + s.count + (s.count === 1 ? ' session' : ' sessions') + '</li>';
+      }
+    }
+    allEl.innerHTML = b;
+  }
+  annotateLiftCards();
+}
+function bind(){
+  var totalEl = $('prgTotal');
+  if(totalEl) totalEl.addEventListener('input', updateCalculator);
+  var i;
+  for(i = 0; i < PLATES.length; i++){
+    var el = $(plateInputId(PLATES[i]));
+    if(el) el.addEventListener('input', updateCalculator);
+  }
+  var sel = $('prgLift');
+  if(sel) sel.addEventListener('change', render);
+  var form = $('prgForm');
+  if(form) form.addEventListener('submit', function(ev){
+    if(ev && ev.preventDefault) ev.preventDefault();
+    var msg = $('prgMsg');
+    var entry = logLift(sel ? sel.value : '', $('prgWeight') ? $('prgWeight').value : '',
+      $('prgSets') ? $('prgSets').value : '', $('prgReps') ? $('prgReps').value : '',
+      $('prgDate') ? $('prgDate').value : '');
+    if(!entry){
+      if(msg) msg.textContent = 'Could not save — pick a lift and type a weight above 0 lb.';
+      return;
+    }
+    if(msg) msg.textContent = 'Saved: ' + entry.lift + ', ' + entry.weight + ' lb on ' + entry.date + '.';
+    var w = $('prgWeight'); if(w) w.value = '';
+    render();
+  });
+  render();
+}
+
+window.TrackProgress = {
+  BAR_LBS: BAR_LBS, PLATES: PLATES, LIFTS: LIFTS, LS_KEY: LS,
+  platesFor: platesFor, totalFor: totalFor, formatPlates: formatPlates,
+  logLift: logLift, entriesFor: entriesFor, statsFor: statsFor, allBests: allBests,
+  annotateLiftCards: annotateLiftCards, render: render,
+  _test: { clear: function(){ try{ localStorage.removeItem(LS); }catch(e){} } }
+};
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+else bind();
+})();

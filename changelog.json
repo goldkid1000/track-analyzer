@@ -1,5 +1,15 @@
 [
  {
+  "version": "3.55.0",
+  "date": "2026-12-08",
+  "notes": [
+   "Timed workouts now show the time to hit: each sprint, distance and hurdles card with a distance and an effort % shows a Target line worked out from your own best in Times — your best time divided by the effort. If you have no best logged for that distance, the card says so plainly and points you to Times. Your 60m best (7.60 s, Dec 6 meet) and 300m best (37.47 s, your PR) are filled in to start; nothing else is guessed. No stopwatch — you keep using your own.",
+   "A new Progress tab has a plate calculator and a lift log. Type a total weight and it tells you the plates on each side — including 10 lb and 20 lb plates. Type the plates and it tells you the total. Log any lift with its weight and the date, and the tab shows your first, latest and best for that lift, plus every session. Each lift card shows your best once you log it. Everything is saved only on your phone.",
+   "The layouts are tidied up: each event tab's title and switches sit in one compact group, cards have the same spacing everywhere, and the phone margins are one size — nothing moved, nothing is cut off at 390 px."
+  ],
+  "notify": true
+ },
+ {
   "version": "3.54.0",
   "date": "2026-12-08",
   "notes": [

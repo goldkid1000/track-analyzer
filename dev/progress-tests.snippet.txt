@@ -1,0 +1,97 @@
+  /* ================= v3.55.0 — Progress tab (worker B) =================
+   * Splice these tests into the v3.50.0+ block, after the modules load
+   * (html500 / css500 / load() are in scope there). The coordinator
+   * loads js/progress.js in the harness before these tests run.
+   * NOTE on lift count: index.html has 80 lift-card instances but
+   * only 27 DISTINCT titles — the "40 lifts" in the v3.50.0 notes
+   * counts lift slots per event/level, and titles repeat across
+   * events and levels. The picker lists the 27 real titles; the
+   * test below derives that number from html500 itself, so it fails
+   * loudly if the cards ever gain a genuinely new lift name. */
+  let prgLoaded = false, prgLoadErr = '';
+  try{ load('js/progress.js'); prgLoaded = !!W.TrackProgress; }catch(e){ prgLoadErr = e && e.message; }
+  t('v3.55.0 progress: js/progress.js loads and exposes window.TrackProgress',
+    prgLoaded, prgLoadErr);
+  const prgHtml = fs.readFileSync(ROOT + 'dev/progress-html.snippet.html', 'utf8');
+  const prgCss = fs.readFileSync(ROOT + 'dev/progress-css.snippet.css', 'utf8');
+  const prgSrc = fs.readFileSync(ROOT + 'js/progress.js', 'utf8');
+
+  // --- Plate calculator: the user's own weights, exactly ---
+  t('v3.55.0 plates: 65 lb is exact — bar + 10s each side',
+    prgLoaded && (() => { const r = W.TrackProgress.platesFor(65);
+      return r.exact && r.total === 65 && r.plates.length === 1 && r.plates[0] === 10; })());
+  t('v3.55.0 plates: 85 lb is exact — bar + 20s each side (20 lb plates are in the set)',
+    prgLoaded && W.TrackProgress.PLATES.indexOf(20) !== -1 && (() => { const r = W.TrackProgress.platesFor(85);
+      return r.exact && r.total === 85 && r.plates.length === 1 && r.plates[0] === 20; })());
+  t('v3.55.0 plates: 135 lb is exact — bar + 45s; 225 lb is exact — bar + 45s x2',
+    prgLoaded && (() => { const a = W.TrackProgress.platesFor(135), b = W.TrackProgress.platesFor(225);
+      return a.exact && a.plates.join(',') === '45' && b.exact && b.plates.join(',') === '45,45'; })());
+  t('v3.55.0 plates: 100 lb is exact — bar + 25s and 2.5s each side',
+    prgLoaded && (() => { const r = W.TrackProgress.platesFor(100);
+      return r.exact && r.total === 100 && r.plates.join(',') === '25,2.5'; })());
+  t('v3.55.0 plates: a weight that cannot be loaded rounds to the nearest loadable total and says so',
+    prgLoaded && (() => { const r = W.TrackProgress.platesFor(66);
+      return !r.exact && r.total === 65 && r.plates.join(',') === '10' &&
+        r.note.indexOf('66 lb cannot be loaded exactly') === 0 && r.note.indexOf('65 lb') > 0; })());
+  t('v3.55.0 plates: totalFor is the reverse of platesFor (65/85/135/225/100, bar alone is 45)',
+    prgLoaded && W.TrackProgress.totalFor([10]) === 65 && W.TrackProgress.totalFor([20]) === 85 &&
+    W.TrackProgress.totalFor([45]) === 135 && W.TrackProgress.totalFor([45, 45]) === 225 &&
+    W.TrackProgress.totalFor([25, 2.5]) === 100 && W.TrackProgress.totalFor([]) === 45);
+  t('v3.55.0 plates: platesFor rejects a zero/negative weight; formatPlates groups plates per side',
+    prgLoaded && W.TrackProgress.platesFor(0) === null && W.TrackProgress.platesFor(-10) === null &&
+    W.TrackProgress.formatPlates([45, 45, 10]) === '2 × 45 lb + 1 × 10 lb per side' &&
+    W.TrackProgress.formatPlates([]).indexOf('45 lb bar') !== -1);
+
+  // --- Lift log: storage shape, stats, empty lift ---
+  t('v3.55.0 log: logLift stores date-stamped entries under trackAnalyzer.lifts.v1; first/latest/best/change are right',
+    prgLoaded && (() => { try{
+      W.TrackProgress._test.clear();
+      W.TrackProgress.logLift('Back Squat', 65, 5, 3, '2026-12-01');
+      W.TrackProgress.logLift('Back Squat', 85, 4, 5, '2026-12-08');
+      W.TrackProgress.logLift('Power Clean', 65, 5, 3, '2026-12-08');
+      const raw = JSON.parse(W.localStorage.getItem('trackAnalyzer.lifts.v1'));
+      const s = W.TrackProgress.statsFor('Back Squat');
+      const ok = raw && raw.entries.length === 3 &&
+        raw.entries[0].lift === 'Back Squat' && raw.entries[0].weight === 65 &&
+        raw.entries[0].sets === 5 && raw.entries[0].reps === 3 && raw.entries[0].date === '2026-12-01' &&
+        s && s.first === 65 && s.latest === 85 && s.best === 85 && s.change === 20 && s.count === 2 &&
+        W.TrackProgress.entriesFor('Back Squat')[0].date === '2026-12-08' &&
+        W.TrackProgress.allBests().length === 2;
+      W.TrackProgress._test.clear();
+      return ok;
+    }catch(e){ return false; } })());
+  t('v3.55.0 log: an unlogged lift has no best; bad weight and unknown lift names are refused, nothing invented',
+    prgLoaded && W.TrackProgress.statsFor('Front Squat') === null &&
+    W.TrackProgress.logLift('Back Squat', 0, 4, 5, '2026-12-08') === null &&
+    W.TrackProgress.logLift('Made Up Lift', 100, 4, 5, '2026-12-08') === null);
+
+  // --- The 27 real lifts (derived from the cards, not hard-coded) ---
+  t('v3.55.0 lifts: LIFTS is exactly the distinct lift-card titles in index.html (80 cards, 27 names)',
+    prgLoaded && (() => { try{
+      const cards = html500.match(/<article[^>]*class="panel workout-card lift-card"[^>]*>[\s\S]*?<\/article>/g) || [];
+      const names = [...new Set(cards.map(c => { const m = /<h3>([^<]*)<\/h3>/.exec(c); return m ? m[1].trim() : ''; }))].sort();
+      const lifts = W.TrackProgress.LIFTS.slice().sort();
+      return cards.length === 80 && names.length === 27 && lifts.length === 27 &&
+        names.every((n, i) => n === lifts[i]);
+    }catch(e){ return false; } })());
+
+  // --- HTML / CSS snippets ---
+  t('v3.55.0 html: snippet has the Progress section, sidebar nav-item, tab-bar tab-item, and the screenCopy line',
+    prgHtml.indexOf('class="view-section view-progress"') >= 0 &&
+    prgHtml.indexOf('class="nav-item" data-view="progress"') >= 0 &&
+    prgHtml.indexOf('class="tab-item" data-view="progress"') >= 0 &&
+    prgHtml.indexOf("progress: ['Progress'") >= 0 &&
+    prgHtml.indexOf('id="prgTotal"') >= 0 && prgHtml.indexOf('id="prgLift"') >= 0 &&
+    prgHtml.indexOf('id="prgWeight"') >= 0 && prgHtml.indexOf('id="prgStats"') >= 0 &&
+    prgHtml.indexOf('id="prgHistory"') >= 0 && prgHtml.indexOf('id="prgAllBests"') >= 0 &&
+    prgHtml.indexOf('Plates per side means') >= 0);
+  t('v3.55.0 html: every one of the 27 real lifts is a picker option in the snippet',
+    prgLoaded && W.TrackProgress.LIFTS.every(n => prgHtml.indexOf('<option value="' + n + '">' + n + '</option>') >= 0) &&
+    (prgHtml.match(/<option value="/g) || []).length === 27);
+  t('v3.55.0 css: snippet shows the Progress view, uses only .prg- classes and theme tokens (no colour literals)',
+    prgCss.indexOf('body[data-active-view="progress"] .view-progress{display:block}') >= 0 &&
+    prgCss.indexOf('.prg-wrap') >= 0 && prgCss.indexOf('.prg-best') >= 0 &&
+    !/#[0-9a-fA-F]{3,6}/.test(prgCss) && !/rgb\(/.test(prgCss));
+  t('v3.55.0 source: plate set has the 20 lb plate, the log key is trackAnalyzer.lifts.v1, no invented URLs',
+    prgSrc.indexOf('trackAnalyzer.lifts.v1') >= 0 && prgSrc.indexOf('20, 10, 5, 2.5') >= 0 &&
+    prgSrc.toLowerCase().indexOf('http') === -1);

@@ -1,0 +1,123 @@
+<!-- ============================================================
+  Track Analyzer v3.55.0 — Progress tab snippets (worker B)
+  The coordinator inserts each block where its comment says.
+  Do NOT add a <script> tag here: the coordinator adds
+  <script src="js/progress.js?v=3.55.0"></script> after blockstarts.js
+  in index.html and the progress.js entry in build-single.py.
+  ============================================================ -->
+
+<!-- ============ INSERT 1 — js/app.js, screenCopy object ============
+     Add after the plan entry (add a comma after the plan line):
+     plan: ['Weekly Plan', 'One week of training for your event and level — tap a day to open the workout or lift'],
+     then this line: -->
+<!-- screenCopy line: -->
+<!-- progress: ['Progress', 'Plate calculator, lift log, and your best lifts — saved only on this device'] -->
+
+<!-- ============ INSERT 2 — index.html sidebar nav ============
+     Add inside <nav class="app-nav">, directly after the Plan nav-item
+     button (the <button class="nav-item" data-view="plan">…</button> line). -->
+<button class="nav-item" data-view="progress" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg><span>Progress</span></button>
+
+<!-- ============ INSERT 3 — index.html bottom tab bar ============
+     Add inside <nav class="app-tabbar">, directly after the Plan
+     tab-item button (the <button class="tab-item" data-view="plan">…</button> line). -->
+<button class="tab-item" data-view="progress" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg><span>Progress</span></button>
+
+<!-- ============ INSERT 4 — index.html view section ============
+     Add inside <main class="page">, directly after the closing
+     </section> of the view-plan section (before the <footer
+     class="app-footer">). -->
+    <section class="view-section view-progress" aria-label="Progress screen">
+      <div class="prg-wrap">
+        <div class="panel prg-hero">
+          <h2>Your progress</h2>
+          <p class="ai-note">How much you lift, and how it changes over time. Everything here is saved only on this device — nothing uploads.</p>
+        </div>
+
+        <div class="panel">
+          <h2>Plate calculator</h2>
+          <p class="ai-note">The bar itself weighs 45 lb. Plates per side means the plates on one end of the bar — you load the same plates on both ends, so the bar stays balanced. Type a total weight and the calculator tells you what to put on each side.</p>
+          <label class="prg-field">Total weight you want to lift (lb)
+            <input id="prgTotal" type="text" inputmode="decimal" placeholder="e.g. 135" aria-label="Total weight you want to lift in pounds" />
+          </label>
+          <p class="prg-out" id="prgCalcOut" aria-live="polite">Type a total weight above 0 lb to see the plates.</p>
+          <h3 class="prg-subhead">Or work it out the other way</h3>
+          <p class="ai-note">Type how many of each plate are on one side of the bar. The calculator adds the bar and doubles your plates for the total.</p>
+          <div class="prg-plate-grid">
+            <label class="prg-field">45 lb plates <input id="prgPlate45" type="text" inputmode="numeric" placeholder="0" aria-label="Number of 45 pound plates on one side" /></label>
+            <label class="prg-field">35 lb plates <input id="prgPlate35" type="text" inputmode="numeric" placeholder="0" aria-label="Number of 35 pound plates on one side" /></label>
+            <label class="prg-field">25 lb plates <input id="prgPlate25" type="text" inputmode="numeric" placeholder="0" aria-label="Number of 25 pound plates on one side" /></label>
+            <label class="prg-field">20 lb plates <input id="prgPlate20" type="text" inputmode="numeric" placeholder="0" aria-label="Number of 20 pound plates on one side" /></label>
+            <label class="prg-field">10 lb plates <input id="prgPlate10" type="text" inputmode="numeric" placeholder="0" aria-label="Number of 10 pound plates on one side" /></label>
+            <label class="prg-field">5 lb plates <input id="prgPlate5" type="text" inputmode="numeric" placeholder="0" aria-label="Number of 5 pound plates on one side" /></label>
+            <label class="prg-field">2.5 lb plates <input id="prgPlate2p5" type="text" inputmode="numeric" placeholder="0" aria-label="Number of 2.5 pound plates on one side" /></label>
+          </div>
+          <p class="prg-out" id="prgReverseOut" aria-live="polite">45 lb in total — just the bar, no plates yet.</p>
+        </div>
+
+        <div class="panel">
+          <h2>Log a lift</h2>
+          <form id="prgForm" class="prg-form" autocomplete="off">
+            <label class="prg-field">Lift
+              <select id="prgLift" aria-label="Lift to log">
+                <option value="Back Squat">Back Squat</option>
+                <option value="Barbell Bench Press">Barbell Bench Press</option>
+                <option value="Barbell Romanian Deadlift (RDL)">Barbell Romanian Deadlift (RDL)</option>
+                <option value="Bulgarian Split Squat — bodyweight">Bulgarian Split Squat — bodyweight</option>
+                <option value="Bulgarian Split Squat — loaded">Bulgarian Split Squat — loaded</option>
+                <option value="Cable Woodchop">Cable Woodchop</option>
+                <option value="Copenhagen Plank">Copenhagen Plank</option>
+                <option value="Dumbbell Bench Press">Dumbbell Bench Press</option>
+                <option value="Dumbbell Romanian Deadlift (RDL)">Dumbbell Romanian Deadlift (RDL)</option>
+                <option value="Front Squat">Front Squat</option>
+                <option value="Goblet Squat">Goblet Squat</option>
+                <option value="Hang Clean">Hang Clean</option>
+                <option value="Hang Clean — learn the move first">Hang Clean — learn the move first</option>
+                <option value="Hip Thrust — glute bridge first, then barbell">Hip Thrust — glute bridge first, then barbell</option>
+                <option value="Lateral Lunge — loaded">Lateral Lunge — loaded</option>
+                <option value="Medicine Ball Rotational Throw (against a wall)">Medicine Ball Rotational Throw (against a wall)</option>
+                <option value="Nordic Hamstring Curl — assisted">Nordic Hamstring Curl — assisted</option>
+                <option value="Pallof Press">Pallof Press</option>
+                <option value="Power Clean">Power Clean</option>
+                <option value="Push Press">Push Press</option>
+                <option value="Seated Hip Flexor Raise — bodyweight, band to progress">Seated Hip Flexor Raise — bodyweight, band to progress</option>
+                <option value="Side Plank with Hip Abduction">Side Plank with Hip Abduction</option>
+                <option value="Single-Leg Calf Raise">Single-Leg Calf Raise</option>
+                <option value="Single-Leg Romanian Deadlift (RDL) — bodyweight first">Single-Leg Romanian Deadlift (RDL) — bodyweight first</option>
+                <option value="Single-Leg Romanian Deadlift (RDL) — loaded">Single-Leg Romanian Deadlift (RDL) — loaded</option>
+                <option value="Standing Hip Flexion">Standing Hip Flexion</option>
+                <option value="Trap-Bar Deadlift">Trap-Bar Deadlift</option>
+              </select>
+            </label>
+            <label class="prg-field">Weight (lb)
+              <input id="prgWeight" type="text" inputmode="decimal" placeholder="e.g. 85" aria-label="Weight lifted in pounds" required />
+            </label>
+            <label class="prg-field">Sets (optional)
+              <input id="prgSets" type="text" inputmode="numeric" placeholder="e.g. 4" aria-label="Sets, optional" />
+            </label>
+            <label class="prg-field">Reps (optional)
+              <input id="prgReps" type="text" inputmode="numeric" placeholder="e.g. 5" aria-label="Reps, optional" />
+            </label>
+            <label class="prg-field">Date
+              <input id="prgDate" type="date" aria-label="Date of this session" />
+            </label>
+            <button type="submit" class="primary prg-save">Save this set</button>
+            <p class="prg-msg" id="prgMsg" role="status"></p>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h2>How this lift is going</h2>
+          <p class="ai-note">Pick a lift in the log above — these numbers follow that lift. First is your first logged session, latest is your most recent, best is the heaviest weight you have logged.</p>
+          <div id="prgStats" aria-live="polite"></div>
+          <h3 class="prg-subhead">Sessions for this lift</h3>
+          <ul class="prg-list" id="prgHistory"></ul>
+        </div>
+
+        <div class="panel">
+          <h2>All your bests</h2>
+          <p class="ai-note">Your heaviest logged weight for every lift you have logged, with the plates for that weight.</p>
+          <ul class="prg-list" id="prgAllBests"></ul>
+        </div>
+      </div>
+    </section>
