@@ -4300,13 +4300,13 @@ const W = sandbox;
   t('v3.47.0 css: reduced-motion guard still present',
     css470.indexOf('@media (prefers-reduced-motion:reduce)') >= 0);
   // Version stamps move together.
-  t('v3.52.0 stamps: version.json + update.js + index.html all read 3.52.0 (17 stamps: 1 CSS + 16 JS)',
+  t('v3.53.0 stamps: version.json + update.js + index.html all read 3.53.0 (17 stamps: 1 CSS + 16 JS)',
     (() => { try{
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      const n520 = (html470.match(/\?v=3\.52\.0/g) || []).length;
-      return v.version === '3.52.0' && upd.indexOf("var VERSION = '3.52.0'") >= 0 &&
-        n520 === 17 && html470.indexOf('?v=3.51.0') === -1;
+      const n530 = (html470.match(/\?v=3\.53\.0/g) || []).length;
+      return v.version === '3.53.0' && upd.indexOf("var VERSION = '3.53.0'") >= 0 &&
+        n530 === 17 && html470.indexOf('?v=3.52.0') === -1;
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 ================= */
@@ -4459,32 +4459,32 @@ const W = sandbox;
     }catch(e){ return false; } })());
   // Stamps: changelog + update.js fallback history top at 3.48.0 too,
   // and version.json carries the dated plain-language notes.
-  t('v3.52.0 stamps: changelog + update.js fallback history top at 3.52.0 with 2026-12-08 notes',
+  t('v3.53.0 stamps: changelog + update.js fallback history top at 3.53.0 with 2026-12-08 notes',
     (() => { try{
       const cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
-      return cl[0].version === '3.52.0' && cl[0].date === '2026-12-08' && cl[0].notify === true &&
-        cl[1].version === '3.51.0' &&
-        upd.indexOf('version: "3.52.0"') >= 0 &&
-        upd.indexOf('version: "3.52.0"') < upd.indexOf('version: "3.51.0"') &&
+      return cl[0].version === '3.53.0' && cl[0].date === '2026-12-08' && cl[0].notify === true &&
+        cl[1].version === '3.52.0' &&
+        upd.indexOf('version: "3.53.0"') >= 0 &&
+        upd.indexOf('version: "3.53.0"') < upd.indexOf('version: "3.52.0"') &&
         v.updated === '2026-12-08' && v.notes.length === 3 &&
-        v.notes.some(n => n.indexOf('Weekly Plan') >= 0) &&
-        v.notes.some(n => n.indexOf('Monday to Sunday') >= 0) &&
-        cl[0].notes.some(n => n.indexOf('Weekly Plan') >= 0) &&
-        upd.indexOf('Weekly Plan') >= 0;
+        v.notes.some(n => n.indexOf('Workouts / Lifts') >= 0) &&
+        v.notes.some(n => n.indexOf('easy to find at the gym') >= 0) &&
+        cl[0].notes.some(n => n.indexOf('Workouts / Lifts') >= 0) &&
+        upd.indexOf('Workouts / Lifts') >= 0;
     }catch(e){ return false; } })());
   // Stamps: no stale CURRENT-version stamp anywhere — the 3.48.0
   // entries in changelog.json / update.js fallback history are
   // history and stay; what must be gone is any ?v=3.48.0 asset tag
   // or VERSION pin still pointing at the old release.
-  t('v3.52.0 stamps: no stale v3.51.0 asset tag or VERSION pin left',
+  t('v3.53.0 stamps: no stale v3.52.0 asset tag or VERSION pin left',
     (() => { try{
       const idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      return idx.indexOf('?v=3.51.0') === -1 && idx.indexOf('?v=3.52.0') >= 0 &&
-        upd.indexOf("var VERSION = '3.51.0'") === -1 &&
-        upd.indexOf('version: "3.52.0"') < upd.indexOf('version: "3.51.0"');
+      return idx.indexOf('?v=3.52.0') === -1 && idx.indexOf('?v=3.53.0') >= 0 &&
+        upd.indexOf("var VERSION = '3.52.0'") === -1 &&
+        upd.indexOf('version: "3.53.0"') < upd.indexOf('version: "3.52.0"');
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 phase 2: event tabs ================= */
@@ -5302,6 +5302,216 @@ const W = sandbox;
   t('v3.52.0 plan: rest-day text is grounded in the Library (train-rest-days / train-recovery)',
     planLoaded && W.TrackPlan._test.REST_TEXT.indexOf('absorb the hard days') >= 0 &&
     W.TrackPlan._test.REST_TEXT.indexOf('built between sessions') >= 0);
+
+  /* ================= v3.53.0: Workouts/Lifts sub-tab in each event tab ================= */
+  // Navigation only — no content changes. Each event tab gets a
+  // Workouts | Lifts switcher under the level switcher; it composes
+  // with HS / D1 / D2 / D3 (level picks the panel, kind picks the
+  // cards inside it), and jumps from Plan/search pick the sub-tab
+  // from the card itself, so the card is visible on landing.
+  t('v3.53.0 lifts tab: every event tab has one Workouts/Lifts switcher — Workouts pressed by default, Lifts unpressed, labelled per event; 5 in total, none in the Plan tab',
+    EVENTS.every(v => {
+      const start = html500.indexOf('class="view-section view-' + v + '"');
+      if(start === -1) return false;
+      const next = html500.indexOf('class="view-section', start + 1);
+      const sec = next === -1 ? html500.slice(start) : html500.slice(start, next);
+      return (sec.match(/class="kind-switcher"/g) || []).length === 1 &&
+        sec.indexOf('aria-label="Show workouts or lifts for ' + v.charAt(0).toUpperCase() + v.slice(1) + '"') >= 0 &&
+        sec.indexOf('data-kind="workouts" aria-pressed="true"') >= 0 &&
+        sec.indexOf('data-kind="lifts" aria-pressed="false"') >= 0;
+    }) && (html500.match(/class="kind-switcher"/g) || []).length === 5);
+  t('v3.53.0 lifts tab: kind-switcher styles reuse the level-switcher look — 2-column grid, pressed state uses the accent gradient, no animation',
+    /\.kind-switcher\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(css500) &&
+    /\.kind-switcher button\[aria-pressed="true"\]\{[^}]*var\(--accent-bright\)/.test(css500) &&
+    /\.kind-switcher button\[aria-pressed="true"\]\{[^}]*var\(--accent-deep\)/.test(css500) &&
+    css500.indexOf('@media (prefers-reduced-motion:reduce)') >= 0 &&
+    !/\.kind-switcher[^{]*\{[^}]*animation:/.test(css500.replace(/\/\*[\s\S]*?\*\//g, '')));
+  t('v3.53.0 lifts tab: TrackKinds is exposed and wired in bindChrome, starting every tab on Workouts',
+    !!W.TrackKinds && typeof W.TrackKinds.setEventKind === 'function' &&
+    JSON.stringify(W.TrackKinds.KINDS) === JSON.stringify(['workouts', 'lifts']) &&
+    appSrc500.indexOf('bindKindSwitchers()') >= 0 &&
+    appSrc500.indexOf('window.TrackKinds') >= 0 &&
+    appSrc500.indexOf("setEventKind(wrap, 'workouts')") >= 0);
+  t('v3.53.0 lifts tab: setEventKind shows only lifts under Lifts and only workouts under Workouts, per tab',
+    (() => {
+      try{
+        if(!W.TrackKinds) return false;
+        function fakeKindBtn(kind){
+          return { _attrs: { 'data-kind': kind, 'aria-pressed': kind === 'workouts' ? 'true' : 'false' },
+            getAttribute: function(k){ return this._attrs[k] || null; },
+            setAttribute: function(k, v){ this._attrs[k] = String(v); } };
+        }
+        function fakeCard(isLift){
+          return { hidden: false,
+            classList: { contains: function(c){ return c === 'lift-card' ? isLift : false; } } };
+        }
+        function fakeKindWrap(){
+          const kb = ['workouts', 'lifts'].map(fakeKindBtn);
+          const cards = [false, false, true, true].map(fakeCard);
+          return { _kb: kb, _cards: cards,
+            querySelectorAll: function(sel){
+              if(sel.indexOf('kind-switcher') >= 0) return this._kb;
+              if(sel.indexOf('workout-card') >= 0) return this._cards;
+              return [];
+            } };
+        }
+        const a = fakeKindWrap(), b = fakeKindWrap();
+        if(!W.TrackKinds.setEventKind(a, 'lifts')) return false;
+        const aLifts = a._cards[2].hidden === false && a._cards[3].hidden === false &&
+          a._cards[0].hidden === true && a._cards[1].hidden === true &&
+          a._kb[1]._attrs['aria-pressed'] === 'true' &&
+          a._kb.filter(x => x._attrs['aria-pressed'] === 'true').length === 1;
+        const bStill = b._cards.every(c => c.hidden === false) && b._kb[0]._attrs['aria-pressed'] === 'true';
+        if(!aLifts || !bStill) return false;
+        if(!W.TrackKinds.setEventKind(a, 'workouts')) return false;
+        if(a._cards[0].hidden !== false || a._cards[2].hidden !== true) return false;
+        if(a._kb[0]._attrs['aria-pressed'] !== 'true') return false;
+        if(W.TrackKinds.setEventKind(a, 'rest') !== false) return false;
+        if(W.TrackKinds.setEventKind(null, 'lifts') !== false) return false;
+        return true;
+      }catch(e){ return false; }
+    })());
+  t('v3.53.0 lifts tab: kind and level compose — switching level keeps the kind, switching kind keeps the level',
+    (() => {
+      try{
+        if(!W.TrackLevels || !W.TrackKinds) return false;
+        function mkBtn(attr, val, pressed){
+          const b = { _attrs: {}, getAttribute: function(k){ return this._attrs[k] || null; },
+            setAttribute: function(k, v){ this._attrs[k] = String(v); } };
+          b._attrs[attr] = val; b._attrs['aria-pressed'] = pressed ? 'true' : 'false';
+          return b;
+        }
+        function mkPanel(level){
+          const p = { hidden: level !== 'hs', _attrs: {},
+            getAttribute: function(k){ return this._attrs[k] || null; },
+            setAttribute: function(k, v){ this._attrs[k] = String(v); } };
+          p._attrs['data-level-panel'] = level;
+          return p;
+        }
+        function mkCard(isLift){
+          return { hidden: false,
+            classList: { contains: function(c){ return c === 'lift-card' ? isLift : false; } } };
+        }
+        function fakeEvWrap(){
+          const lvBtns = ['hs', 'd1', 'd2', 'd3'].map(l => mkBtn('data-level', l, l === 'hs'));
+          const kdBtns = ['workouts', 'lifts'].map(k => mkBtn('data-kind', k, k === 'workouts'));
+          const panels = ['hs', 'd1', 'd2', 'd3'].map(mkPanel);
+          const cards = {};
+          let all = [];
+          ['hs', 'd1', 'd2', 'd3'].forEach(l => {
+            cards[l] = [mkCard(false), mkCard(false), mkCard(true), mkCard(true)];
+            all = all.concat(cards[l]);
+          });
+          return { _lv: lvBtns, _kd: kdBtns, _panels: panels, _cards: cards, _all: all,
+            querySelectorAll: function(sel){
+              if(sel.indexOf('workout-card') >= 0) return this._all;
+              if(sel.indexOf('kind-switcher') >= 0) return this._kd;
+              if(sel.indexOf('level-switcher') >= 0) return this._lv;
+              if(sel.indexOf('ev-level') >= 0) return this._panels;
+              return [];
+            } };
+        }
+        const w = fakeEvWrap();
+        if(!W.TrackLevels.setEventLevel(w, 'd3')) return false;
+        if(!W.TrackKinds.setEventKind(w, 'lifts')) return false;
+        if(w._panels[3].hidden !== false) return false;
+        if(w._panels.filter(p => !p.hidden).length !== 1) return false;
+        if(w._cards.d3[2].hidden !== false || w._cards.d3[3].hidden !== false) return false;
+        if(w._cards.d3[0].hidden !== true || w._cards.d3[1].hidden !== true) return false;
+        if(!W.TrackLevels.setEventLevel(w, 'hs')) return false;
+        if(w._panels[0].hidden !== false) return false;
+        if(w._cards.hs[2].hidden !== false || w._cards.hs[0].hidden !== true) return false;
+        if(w._kd[1]._attrs['aria-pressed'] !== 'true') return false;
+        if(!W.TrackKinds.setEventKind(w, 'workouts')) return false;
+        return w._cards.hs[0].hidden === false && w._cards.hs[2].hidden === true &&
+          w._panels[0].hidden === false && w._lv[0]._attrs['aria-pressed'] === 'true';
+      }catch(e){ return false; }
+    })());
+  t('v3.53.0 lifts tab: card counts match the library — HS 7/8/8/7/7 workouts + 4 lifts each, college 4 workouts + 4 lifts each; 97 workouts + 80 lifts = 177 cards',
+    (() => {
+      const hsCounts = { sprints: 7, distance: 8, throws: 8, jumps: 7, hurdles: 7 };
+      let workouts = 0, lifts = 0;
+      for(const v of EVENTS){
+        const hs = hsPanel(v);
+        if((hs.match(/class="panel workout-card"/g) || []).length !== hsCounts[v]) return false;
+        if((hs.match(/class="panel workout-card lift-card"/g) || []).length !== 4) return false;
+        workouts += hsCounts[v]; lifts += 4;
+        const start = html500.indexOf('class="view-section view-' + v + '"');
+        const next = html500.indexOf('class="view-section', start + 1);
+        const sec = next === -1 ? html500.slice(start) : html500.slice(start, next);
+        for(const lv of ['d1', 'd2', 'd3']){
+          const p = collegePanel(sec, lv);
+          if(!p) return false;
+          if((p.match(/class="panel workout-card"/g) || []).length !== 4) return false;
+          if((p.match(/class="panel workout-card lift-card"/g) || []).length !== 4) return false;
+          workouts += 4; lifts += 4;
+        }
+      }
+      return workouts === 97 && lifts === 80 && workouts + lifts === 177;
+    })());
+  t('v3.53.0 lifts tab: search jump picks the Workouts/Lifts sub-tab from the card, so a Plan jump to a lift lands on Lifts',
+    (() => {
+      const s = fs.readFileSync(ROOT + 'js/search.js', 'utf8');
+      return s.indexOf('window.TrackKinds') >= 0 &&
+        s.indexOf('setEventKind') >= 0 &&
+        s.indexOf("contains('lift-card')") >= 0 &&
+        s.indexOf("isLift ? 'lifts' : 'workouts'") >= 0 &&
+        fs.readFileSync(ROOT + 'js/plan.js', 'utf8').indexOf('window.TrackSearch.jump') >= 0;
+    })());
+  t('v3.53.0 lifts tab: jump to a lift card sets Lifts, jump to a workout sets Workouts (level and tab follow)',
+    (() => {
+      try{
+        if(!W.TrackSearch || !W.TrackLevels || !W.TrackKinds) return false;
+        function mkBtn(attr, val, pressed){
+          const b = { _attrs: {}, getAttribute: function(k){ return this._attrs[k] || null; },
+            setAttribute: function(k, v){ this._attrs[k] = String(v); } };
+          b._attrs[attr] = val; b._attrs['aria-pressed'] = pressed ? 'true' : 'false';
+          return b;
+        }
+        function mkPanel(level){
+          const p = { hidden: level !== 'hs', _attrs: {},
+            getAttribute: function(k){ return this._attrs[k] || null; },
+            setAttribute: function(k, v){ this._attrs[k] = String(v); } };
+          p._attrs['data-level-panel'] = level;
+          return p;
+        }
+        const cards = [];
+        const wrap = {
+          _lv: ['hs', 'd1', 'd2', 'd3'].map(l => mkBtn('data-level', l, l === 'hs')),
+          _kd: ['workouts', 'lifts'].map(k => mkBtn('data-kind', k, k === 'workouts')),
+          _panels: ['hs', 'd1', 'd2', 'd3'].map(mkPanel),
+          matches: function(sel){ return sel === '.ev-wrap'; },
+          querySelectorAll: function(sel){
+            if(sel.indexOf('workout-card') >= 0) return cards;
+            if(sel.indexOf('kind-switcher') >= 0) return this._kd;
+            if(sel.indexOf('level-switcher') >= 0) return this._lv;
+            if(sel.indexOf('ev-level') >= 0) return this._panels;
+            return [];
+          }
+        };
+        function jumpCard(isLift){
+          return { hidden: false, offsetWidth: 0, parentElement: wrap,
+            classList: { contains: function(c){ return c === 'lift-card' ? isLift : false; },
+              add: function(){}, remove: function(){} },
+            scrollIntoView: function(){} };
+        }
+        const liftCard = jumpCard(true);
+        cards.push(liftCard);
+        if(!W.TrackSearch.jump({ el: liftCard, view: 'sprints', level: 'd3' })) return false;
+        if(wrap._kd[1]._attrs['aria-pressed'] !== 'true') return false;
+        if(wrap._lv[3]._attrs['aria-pressed'] !== 'true') return false;
+        if(wrap._panels[3].hidden !== false) return false;
+        if(liftCard.hidden !== false) return false;
+        const wCard = jumpCard(false);
+        cards.push(wCard);
+        if(!W.TrackSearch.jump({ el: wCard, view: 'sprints', level: 'hs' })) return false;
+        if(wrap._kd[0]._attrs['aria-pressed'] !== 'true') return false;
+        if(wrap._lv[0]._attrs['aria-pressed'] !== 'true') return false;
+        if(wrap._panels[0].hidden !== false) return false;
+        if(wCard.hidden !== false || liftCard.hidden !== true) return false;
+        return true;
+      }catch(e){ return false; }
+    })());
 
   // --- Single-file build is inlined ---
   t('v3.50.0 build: the single file exists and inlines every script (no src="js/ left)',

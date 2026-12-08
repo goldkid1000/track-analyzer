@@ -6,8 +6,8 @@
  *      guide (TrackKB), the Knowledge Library (TrackLibrary) and the
  *      Guide cues (TrackClassic.content). A result jumps straight to
  *      the matching card: the right tab opens, the right level is
- *      picked, and the card scrolls into view and flashes. Nothing
- *      here leaves the phone.
+ *      picked, the right Workouts/Lifts sub-tab is picked, and the
+ *      card scrolls into view and flashes. Nothing here leaves the phone.
  *  (b) "Search the web". A static PWA cannot run a live web search
  *      itself, so this opens the query in the device browser (Google
  *      or YouTube search) and says so in the UI — it never pretends
@@ -143,10 +143,22 @@ function flash(el){
 function jump(result){
   if(!result) return false;
   if(result.el){
-    /* workout or lift card: pick its level first, then the tab. */
+    /* workout or lift card: pick its level and its Workouts/Lifts
+     * sub-tab first, then the tab — so the card is actually visible
+     * when you land on it. A lift card hides under Workouts and a
+     * workout hides under Lifts, so the kind comes from the card
+     * itself (lift-card class), not from the caller. */
+    var wrap = null;
     if(result.level && window.TrackLevels && window.TrackLevels.setEventLevel){
-      var wrap = closest(result.el, '.ev-wrap');
+      wrap = closest(result.el, '.ev-wrap');
       if(wrap) window.TrackLevels.setEventLevel(wrap, result.level);
+    }
+    if(window.TrackKinds && window.TrackKinds.setEventKind){
+      if(!wrap) wrap = closest(result.el, '.ev-wrap');
+      if(wrap){
+        var isLift = result.el.classList && result.el.classList.contains('lift-card');
+        window.TrackKinds.setEventKind(wrap, isLift ? 'lifts' : 'workouts');
+      }
     }
     if(result.view) goToView(result.view);
     setTimeout(function(){

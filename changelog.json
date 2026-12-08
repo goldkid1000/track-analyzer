@@ -1,5 +1,15 @@
 [
  {
+  "version": "3.53.0",
+  "date": "2026-12-08",
+  "notes": [
+   "Each event tab now has a Workouts / Lifts switch at the top: tap Lifts to see only that event's lifts, tap Workouts to see only the workouts — so lifts are easy to find at the gym.",
+   "The switch works together with the HS / D1 / D2 / D3 level switch: the level picks which cards exist, and Workouts or Lifts picks which kind you see.",
+   "Jumping to a workout or lift from the Plan tab or search now opens the right sub-tab too, so the card you tapped is always visible when you land on it."
+  ],
+  "notify": true
+ },
+ {
   "version": "3.52.0",
   "date": "2026-12-08",
   "notes": [

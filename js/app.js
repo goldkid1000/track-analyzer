@@ -970,6 +970,43 @@ function bindLevelSwitchers(){
   });
 }
 window.TrackLevels = { setEventLevel: setEventLevel, LEVELS: EVENT_LEVELS };
+/* v3.53.0: Workouts / Lifts sub-tab inside each event tab. One
+ * switcher per .ev-wrap, same shape as the level switcher above:
+ * the choice is per tab (each tab keeps its own sub-tab), and it
+ * composes with the level — level picks which panel shows, kind
+ * picks which cards inside every panel show. setEventKind hides
+ * cards in ALL level panels of the wrap, so switching level later
+ * still shows the right kind. Cards hide via [hidden], which the
+ * global rule paints as display:none. No content is changed here. */
+var EVENT_KINDS = ['workouts', 'lifts'];
+function setEventKind(wrap, kind){
+  if(!wrap || !wrap.querySelectorAll || EVENT_KINDS.indexOf(kind) === -1) return false;
+  var found = false;
+  wrap.querySelectorAll('.kind-switcher [data-kind]').forEach(function(btn){
+    btn.setAttribute('aria-pressed', btn.getAttribute('data-kind') === kind ? 'true' : 'false');
+    found = true;
+  });
+  wrap.querySelectorAll('.ev-level .workout-card').forEach(function(card){
+    var isLift = card.classList && card.classList.contains('lift-card');
+    card.hidden = (kind === 'lifts') ? !isLift : isLift;
+  });
+  return found;
+}
+function bindKindSwitchers(){
+  document.querySelectorAll('.kind-switcher').forEach(function(sw){
+    sw.addEventListener('click', function(ev){
+      var t = ev.target || null, btn = null;
+      while(t && t !== sw){
+        if(t.getAttribute && t.getAttribute('data-kind')){ btn = t; break; }
+        t = t.parentNode;
+      }
+      if(!btn) return;
+      var wrap = sw.closest ? sw.closest('.ev-wrap') : null;
+      if(wrap) setEventKind(wrap, btn.getAttribute('data-kind'));
+    });
+  });
+}
+window.TrackKinds = { setEventKind: setEventKind, KINDS: EVENT_KINDS };
 /* v3.50.0: Knowledge Library view. Chips filter by the 11 groups; the
  * list renders from window.TrackLibrary (js/knowledge-library.js,
  * which loads after this file, so render on DOMContentLoaded).
@@ -1009,6 +1046,10 @@ window.TrackLibraryUI = {
 };
 function bindChrome(){
   bindLevelSwitchers();
+  bindKindSwitchers();
+  /* v3.53.0: every event tab starts on Workouts, so the lift cards
+   * sit hidden until the user taps Lifts. */
+  document.querySelectorAll('.ev-wrap').forEach(function(wrap){ setEventKind(wrap, 'workouts'); });
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderLibrary); else renderLibrary();
   document.querySelectorAll('.nav-item,.tab-item').forEach(function(item){
     item.addEventListener('click', function(){ activateView(item.dataset.view); });

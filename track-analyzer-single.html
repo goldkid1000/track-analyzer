@@ -1443,6 +1443,15 @@ body[data-active-view="hurdles"] .view-hurdles{display:block}
 .level-switcher button .level-sub{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
 .level-switcher button[aria-pressed="true"]{background:linear-gradient(180deg,var(--accent-bright),var(--accent) 60%,var(--accent-deep));color:var(--white);box-shadow:0 4px 14px var(--accent-glow)}
 .level-switcher button[aria-pressed="true"] .level-sub{color:var(--white-a75)}
+/* v3.53.0: Workouts/Lifts sub-tab inside each event tab. Same look as
+ * the level switcher (same tokens, same pressed gradient, same
+ * background/color transition the reduced-motion guard damps), two
+ * columns instead of four, sitting under the level switcher in the
+ * same hero header. No animation is added anywhere. */
+.kind-switcher{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;background:var(--black-a35);border:1px solid var(--hairline);border-radius:14px;padding:5px;margin-top:8px}
+.kind-switcher button{appearance:none;border:0;background:transparent;color:var(--muted);min-height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;padding:6px 2px;transition:background .2s var(--ease-out),color .2s}
+.kind-switcher button .kind-abbr{font-family:"Barlow Condensed",sans-serif;font-size:19px;letter-spacing:.04em;line-height:1;white-space:nowrap}
+.kind-switcher button[aria-pressed="true"]{background:linear-gradient(180deg,var(--accent-bright),var(--accent) 60%,var(--accent-deep));color:var(--white);box-shadow:0 4px 14px var(--accent-glow)}
 .ev-level{display:flex;flex-direction:column;gap:var(--gap-section)}
 .ev-level-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}
 .ev-level-count{color:var(--muted);font-size:13px;font-weight:700}
@@ -1468,6 +1477,7 @@ body[data-active-view="hurdles"] .view-hurdles{display:block}
 .college-rules strong{color:var(--ink)}
 @media (max-width:760px){
   .level-switcher{gap:4px;padding:4px}
+  .kind-switcher{gap:4px;padding:4px}
   .level-switcher button .level-sub{font-size:9px}
   .workout-head{flex-wrap:wrap}
 }
@@ -2187,6 +2197,10 @@ body[data-active-view="plan"] .view-plan{display:block}
             <button type="button" data-level="d2" aria-pressed="false"><span class="level-abbr">D2</span><span class="level-sub">College</span></button>
             <button type="button" data-level="d3" aria-pressed="false"><span class="level-abbr">D3</span><span class="level-sub">College</span></button>
           </div>
+          <div class="kind-switcher" role="group" aria-label="Show workouts or lifts for Sprints">
+            <button type="button" data-kind="workouts" aria-pressed="true"><span class="kind-abbr">Workouts</span></button>
+            <button type="button" data-kind="lifts" aria-pressed="false"><span class="kind-abbr">Lifts</span></button>
+          </div>
         </header>
         <div class="ev-level" data-level-panel="hs">
           <p class="ev-level-head"><span class="level-badge">HS · Development</span><span class="ev-level-count">7 workouts — high-school level</span></p>
@@ -2783,6 +2797,10 @@ body[data-active-view="plan"] .view-plan{display:block}
             <button type="button" data-level="d1" aria-pressed="false"><span class="level-abbr">D1</span><span class="level-sub">College</span></button>
             <button type="button" data-level="d2" aria-pressed="false"><span class="level-abbr">D2</span><span class="level-sub">College</span></button>
             <button type="button" data-level="d3" aria-pressed="false"><span class="level-abbr">D3</span><span class="level-sub">College</span></button>
+          </div>
+          <div class="kind-switcher" role="group" aria-label="Show workouts or lifts for Distance">
+            <button type="button" data-kind="workouts" aria-pressed="true"><span class="kind-abbr">Workouts</span></button>
+            <button type="button" data-kind="lifts" aria-pressed="false"><span class="kind-abbr">Lifts</span></button>
           </div>
         </header>
         <div class="ev-level" data-level-panel="hs">
@@ -3390,6 +3408,10 @@ body[data-active-view="plan"] .view-plan{display:block}
             <button type="button" data-level="d1" aria-pressed="false"><span class="level-abbr">D1</span><span class="level-sub">College</span></button>
             <button type="button" data-level="d2" aria-pressed="false"><span class="level-abbr">D2</span><span class="level-sub">College</span></button>
             <button type="button" data-level="d3" aria-pressed="false"><span class="level-abbr">D3</span><span class="level-sub">College</span></button>
+          </div>
+          <div class="kind-switcher" role="group" aria-label="Show workouts or lifts for Throws">
+            <button type="button" data-kind="workouts" aria-pressed="true"><span class="kind-abbr">Workouts</span></button>
+            <button type="button" data-kind="lifts" aria-pressed="false"><span class="kind-abbr">Lifts</span></button>
           </div>
         </header>
         <div class="ev-level" data-level-panel="hs">
@@ -4007,6 +4029,10 @@ body[data-active-view="plan"] .view-plan{display:block}
             <button type="button" data-level="d2" aria-pressed="false"><span class="level-abbr">D2</span><span class="level-sub">College</span></button>
             <button type="button" data-level="d3" aria-pressed="false"><span class="level-abbr">D3</span><span class="level-sub">College</span></button>
           </div>
+          <div class="kind-switcher" role="group" aria-label="Show workouts or lifts for Jumps">
+            <button type="button" data-kind="workouts" aria-pressed="true"><span class="kind-abbr">Workouts</span></button>
+            <button type="button" data-kind="lifts" aria-pressed="false"><span class="kind-abbr">Lifts</span></button>
+          </div>
         </header>
         <div class="ev-level" data-level-panel="hs">
           <p class="ev-level-head"><span class="level-badge">HS · Development</span><span class="ev-level-count">7 workouts — high-school level</span></p>
@@ -4601,6 +4627,10 @@ body[data-active-view="plan"] .view-plan{display:block}
             <button type="button" data-level="d1" aria-pressed="false"><span class="level-abbr">D1</span><span class="level-sub">College</span></button>
             <button type="button" data-level="d2" aria-pressed="false"><span class="level-abbr">D2</span><span class="level-sub">College</span></button>
             <button type="button" data-level="d3" aria-pressed="false"><span class="level-abbr">D3</span><span class="level-sub">College</span></button>
+          </div>
+          <div class="kind-switcher" role="group" aria-label="Show workouts or lifts for Hurdles">
+            <button type="button" data-kind="workouts" aria-pressed="true"><span class="kind-abbr">Workouts</span></button>
+            <button type="button" data-kind="lifts" aria-pressed="false"><span class="kind-abbr">Lifts</span></button>
           </div>
         </header>
         <div class="ev-level" data-level-panel="hs">
@@ -7783,6 +7813,43 @@ function bindLevelSwitchers(){
   });
 }
 window.TrackLevels = { setEventLevel: setEventLevel, LEVELS: EVENT_LEVELS };
+/* v3.53.0: Workouts / Lifts sub-tab inside each event tab. One
+ * switcher per .ev-wrap, same shape as the level switcher above:
+ * the choice is per tab (each tab keeps its own sub-tab), and it
+ * composes with the level — level picks which panel shows, kind
+ * picks which cards inside every panel show. setEventKind hides
+ * cards in ALL level panels of the wrap, so switching level later
+ * still shows the right kind. Cards hide via [hidden], which the
+ * global rule paints as display:none. No content is changed here. */
+var EVENT_KINDS = ['workouts', 'lifts'];
+function setEventKind(wrap, kind){
+  if(!wrap || !wrap.querySelectorAll || EVENT_KINDS.indexOf(kind) === -1) return false;
+  var found = false;
+  wrap.querySelectorAll('.kind-switcher [data-kind]').forEach(function(btn){
+    btn.setAttribute('aria-pressed', btn.getAttribute('data-kind') === kind ? 'true' : 'false');
+    found = true;
+  });
+  wrap.querySelectorAll('.ev-level .workout-card').forEach(function(card){
+    var isLift = card.classList && card.classList.contains('lift-card');
+    card.hidden = (kind === 'lifts') ? !isLift : isLift;
+  });
+  return found;
+}
+function bindKindSwitchers(){
+  document.querySelectorAll('.kind-switcher').forEach(function(sw){
+    sw.addEventListener('click', function(ev){
+      var t = ev.target || null, btn = null;
+      while(t && t !== sw){
+        if(t.getAttribute && t.getAttribute('data-kind')){ btn = t; break; }
+        t = t.parentNode;
+      }
+      if(!btn) return;
+      var wrap = sw.closest ? sw.closest('.ev-wrap') : null;
+      if(wrap) setEventKind(wrap, btn.getAttribute('data-kind'));
+    });
+  });
+}
+window.TrackKinds = { setEventKind: setEventKind, KINDS: EVENT_KINDS };
 /* v3.50.0: Knowledge Library view. Chips filter by the 11 groups; the
  * list renders from window.TrackLibrary (js/knowledge-library.js,
  * which loads after this file, so render on DOMContentLoaded).
@@ -7822,6 +7889,10 @@ window.TrackLibraryUI = {
 };
 function bindChrome(){
   bindLevelSwitchers();
+  bindKindSwitchers();
+  /* v3.53.0: every event tab starts on Workouts, so the lift cards
+   * sit hidden until the user taps Lifts. */
+  document.querySelectorAll('.ev-wrap').forEach(function(wrap){ setEventKind(wrap, 'workouts'); });
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderLibrary); else renderLibrary();
   document.querySelectorAll('.nav-item,.tab-item').forEach(function(item){
     item.addEventListener('click', function(){ activateView(item.dataset.view); });
@@ -9499,9 +9570,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '3.52.0';
+var VERSION = '3.53.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "3.53.0", date: "2026-12-08", notes: ["Each event tab now has a Workouts / Lifts switch at the top: tap Lifts to see only that event's lifts, tap Workouts to see only the workouts — so lifts are easy to find at the gym.", "The switch works together with the HS / D1 / D2 / D3 level switch: the level picks which cards exist, and Workouts or Lifts picks which kind you see.", "Jumping to a workout or lift from the Plan tab or search now opens the right sub-tab too, so the card you tapped is always visible when you land on it."] },
   { version: "3.52.0", date: "2026-12-08", notes: ["The Weekly Plan tab sets your training by day, Monday to Sunday, for your event and level — tap any day to open the full workout or lift.", "Every day in the plan points at a workout or lift already in the app, with the same sets and rest as the card — nothing new or made up.", "Hard days come first, easy days sit around them, and Sunday is rest — the shape the Knowledge Library describes."] },
   { version: "3.51.0", date: "2026-12-08", notes: ["The skeleton rig now tells your left side from your right: left arm and leg draw in blue, right arm and leg in orange, so you can see which leg is which in a side view.", "The rig now shows your joint angles as it draws: hip and knee angles on both legs, and how far your trunk leans from upright — the same angles the AI feedback talks about.", "A small key in the corner of the camera view says which colour is left and which is right."] },
   { version: "3.50.0", date: "2026-12-07", notes: ["Wicket runs and A-skips: a new drill mode in the AI Analyzer. It measures trunk lean, foot strike, elbow angle, knee lift and step rhythm against published top-speed bands, with a per-step breakdown after the run. The app cannot see the wickets themselves, so it says so plainly — steps are measured, wickets are not. This is measurement plus rule-based feedback, not a trained neural network.", "Lifts in every event tab: 40 lifts (4 high-school and 4 college per event), each with sets, rest, coaching cues and a verified video. The college list is the same for D1, D2 and D3, because no source gives different lifts for the three divisions — the dose is set by your college coach.", "Search bar and Knowledge Library: 99 short reference entries in 11 groups — the events, lifts, drills, how training works, and a plain-words glossary — all searchable from the bar. The web button opens your query in the browser; the app never pretends to search the web itself.", "Simple language everywhere: all 97 workouts, all 40 lifts and the coaching cues are rewritten in short plain sentences, with jargon explained the first time it is used. Sets, reps and rest numbers are exactly as researched — only the wording got simpler.", "AI Photo now runs through the same analyzer as the live camera, so a photo and a live run get the same feedback. The \"Your form vs Pro form\" comparison uses your real photo landmarks against the research pro bands, with verified pro videos to watch: Jordan Anthony for sprints and Grant Holloway for hurdles.", "Times now shows your improvement per event — your first race against your latest and your best — and block-start videos can be saved on the phone, labelled and dated, so you can pick any two and compare before vs after. Videos stay on the device; nothing uploads."] },
@@ -10895,8 +10967,8 @@ window.TrackLibrary = { groups:GROUPS, entries:ENTRIES, byId:byId, search:search
  *      guide (TrackKB), the Knowledge Library (TrackLibrary) and the
  *      Guide cues (TrackClassic.content). A result jumps straight to
  *      the matching card: the right tab opens, the right level is
- *      picked, and the card scrolls into view and flashes. Nothing
- *      here leaves the phone.
+ *      picked, the right Workouts/Lifts sub-tab is picked, and the
+ *      card scrolls into view and flashes. Nothing here leaves the phone.
  *  (b) "Search the web". A static PWA cannot run a live web search
  *      itself, so this opens the query in the device browser (Google
  *      or YouTube search) and says so in the UI — it never pretends
@@ -11032,10 +11104,22 @@ function flash(el){
 function jump(result){
   if(!result) return false;
   if(result.el){
-    /* workout or lift card: pick its level first, then the tab. */
+    /* workout or lift card: pick its level and its Workouts/Lifts
+     * sub-tab first, then the tab — so the card is actually visible
+     * when you land on it. A lift card hides under Workouts and a
+     * workout hides under Lifts, so the kind comes from the card
+     * itself (lift-card class), not from the caller. */
+    var wrap = null;
     if(result.level && window.TrackLevels && window.TrackLevels.setEventLevel){
-      var wrap = closest(result.el, '.ev-wrap');
+      wrap = closest(result.el, '.ev-wrap');
       if(wrap) window.TrackLevels.setEventLevel(wrap, result.level);
+    }
+    if(window.TrackKinds && window.TrackKinds.setEventKind){
+      if(!wrap) wrap = closest(result.el, '.ev-wrap');
+      if(wrap){
+        var isLift = result.el.classList && result.el.classList.contains('lift-card');
+        window.TrackKinds.setEventKind(wrap, isLift ? 'lifts' : 'workouts');
+      }
     }
     if(result.view) goToView(result.view);
     setTimeout(function(){

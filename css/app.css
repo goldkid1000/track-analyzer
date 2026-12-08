@@ -1426,6 +1426,15 @@ body[data-active-view="hurdles"] .view-hurdles{display:block}
 .level-switcher button .level-sub{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
 .level-switcher button[aria-pressed="true"]{background:linear-gradient(180deg,var(--accent-bright),var(--accent) 60%,var(--accent-deep));color:var(--white);box-shadow:0 4px 14px var(--accent-glow)}
 .level-switcher button[aria-pressed="true"] .level-sub{color:var(--white-a75)}
+/* v3.53.0: Workouts/Lifts sub-tab inside each event tab. Same look as
+ * the level switcher (same tokens, same pressed gradient, same
+ * background/color transition the reduced-motion guard damps), two
+ * columns instead of four, sitting under the level switcher in the
+ * same hero header. No animation is added anywhere. */
+.kind-switcher{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;background:var(--black-a35);border:1px solid var(--hairline);border-radius:14px;padding:5px;margin-top:8px}
+.kind-switcher button{appearance:none;border:0;background:transparent;color:var(--muted);min-height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;padding:6px 2px;transition:background .2s var(--ease-out),color .2s}
+.kind-switcher button .kind-abbr{font-family:"Barlow Condensed",sans-serif;font-size:19px;letter-spacing:.04em;line-height:1;white-space:nowrap}
+.kind-switcher button[aria-pressed="true"]{background:linear-gradient(180deg,var(--accent-bright),var(--accent) 60%,var(--accent-deep));color:var(--white);box-shadow:0 4px 14px var(--accent-glow)}
 .ev-level{display:flex;flex-direction:column;gap:var(--gap-section)}
 .ev-level-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}
 .ev-level-count{color:var(--muted);font-size:13px;font-weight:700}
@@ -1451,6 +1460,7 @@ body[data-active-view="hurdles"] .view-hurdles{display:block}
 .college-rules strong{color:var(--ink)}
 @media (max-width:760px){
   .level-switcher{gap:4px;padding:4px}
+  .kind-switcher{gap:4px;padding:4px}
   .level-switcher button .level-sub{font-size:9px}
   .workout-head{flex-wrap:wrap}
 }
