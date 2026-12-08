@@ -1488,6 +1488,47 @@ body[data-active-view="hurdles"] .view-hurdles{display:block}
 .search-flash{animation:searchFlash 2s ease}
 @media (prefers-reduced-motion:reduce){.search-flash{animation:none;box-shadow:0 0 0 3px var(--volt)}}
 
+/* ---- v3.54.0: mobile search — a thumb-reachable button opens a
+ * full-screen search sheet. The sheet wraps the bar + results; on
+ * desktop it is display:contents, so the bar and results sit exactly
+ * where they did before. On phones the old bar sat at the very top
+ * (scroll all the way back up to use it), its 15 px input made iOS
+ * zoom the page on tap, and the Web/Video buttons squeezed it narrow.
+ * Now the bar lives in the sheet, the input is 16 px (no zoom), the
+ * quick buttons hide (the results already offer Google/YouTube), and
+ * the results fill the sheet instead of a 60vh box. */
+.search-sheet{display:contents}
+.search-fab{display:none}
+.search-close{display:none}
+@media (max-width:1023px){
+  .search-sheet{
+    position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;
+    background:var(--surface-deep);padding-top:env(safe-area-inset-top);
+    transform:translateY(102%);visibility:hidden;
+    transition:transform .28s ease,visibility 0s linear .28s;
+  }
+  .search-sheet.search-open{transform:none;visibility:visible;transition:transform .28s ease}
+  .search-sheet .search-bar{flex:0 0 auto;padding-top:14px}
+  .search-sheet .search-web-quick{display:none}
+  .search-sheet #globalSearch{height:44px;font-size:16px}
+  .search-close{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:44px;min-height:44px;border-radius:50%;border:1px solid var(--white-a13);background:var(--surface);color:var(--ink);font-size:16px;font-weight:700;cursor:pointer}
+  .search-sheet .search-results{flex:1 1 auto;max-height:none;margin:0;border:0;border-radius:0;box-shadow:none;overflow:auto}
+  .search-fab{
+    display:grid;place-items:center;position:fixed;right:16px;z-index:60;
+    bottom:calc(92px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;
+    border:0;cursor:pointer;color:var(--white);
+    background:linear-gradient(180deg,var(--accent-bright),var(--accent) 60%,var(--accent-deep));
+    box-shadow:0 8px 24px var(--black-a50);
+  }
+  .search-fab svg{width:24px;height:24px}
+  .search-fab:active{transform:scale(.94)}
+  body.search-open{overflow:hidden}
+}
+@media (prefers-reduced-motion:reduce){
+  .search-sheet{transition:none}
+  .search-fab:active{transform:none}
+}
+
 /* ---- v3.50.0: Knowledge Library view ---- */
 body[data-active-view="library"] .view-library{display:block}
 .lib-wrap{display:flex;flex-direction:column;gap:var(--gap-section);max-width:var(--content-max-narrow);margin:0 auto}

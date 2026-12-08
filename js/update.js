@@ -47,9 +47,10 @@
  */
 (function(){
 'use strict';
-var VERSION = '3.53.0';
+var VERSION = '3.54.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "3.54.0", date: "2026-12-08", notes: ["On phones, search now lives behind a round button at the bottom right, above the tab bar — tap it and search opens full-screen, with the results filling the screen. The old bar sat at the very top, so you had to scroll all the way back up to use it.", "The search box is now 16 px on phones, so tapping it no longer zooms the page in — the old 15 px size tripped iOS zoom every time.", "The Web and Video shortcut buttons are hidden on phones while you type — they squeezed the search box narrow, and the same Google and YouTube buttons already show under your results. On a computer nothing changes: the search bar stays where it was, under the top bar."] },
   { version: "3.53.0", date: "2026-12-08", notes: ["Each event tab now has a Workouts / Lifts switch at the top: tap Lifts to see only that event's lifts, tap Workouts to see only the workouts — so lifts are easy to find at the gym.", "The switch works together with the HS / D1 / D2 / D3 level switch: the level picks which cards exist, and Workouts or Lifts picks which kind you see.", "Jumping to a workout or lift from the Plan tab or search now opens the right sub-tab too, so the card you tapped is always visible when you land on it."] },
   { version: "3.52.0", date: "2026-12-08", notes: ["The Weekly Plan tab sets your training by day, Monday to Sunday, for your event and level — tap any day to open the full workout or lift.", "Every day in the plan points at a workout or lift already in the app, with the same sets and rest as the card — nothing new or made up.", "Hard days come first, easy days sit around them, and Sunday is rest — the shape the Knowledge Library describes."] },
   { version: "3.51.0", date: "2026-12-08", notes: ["The skeleton rig now tells your left side from your right: left arm and leg draw in blue, right arm and leg in orange, so you can see which leg is which in a side view.", "The rig now shows your joint angles as it draws: hip and knee angles on both legs, and how far your trunk leans from upright — the same angles the AI feedback talks about.", "A small key in the corner of the camera view says which colour is left and which is right."] },

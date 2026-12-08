@@ -218,7 +218,7 @@ function renderResults(q, results){
   box.querySelectorAll('.search-result').forEach(function(btn){
     btn.addEventListener('click', function(){
       var r = last[parseInt(btn.getAttribute('data-idx'), 10)];
-      clear();
+      closeSearch();
       jump(r);
     });
   });
@@ -231,6 +231,25 @@ function clear(){
   if(input) input.value = '';
   var box = $('searchResults');
   if(box){ box.hidden = true; box.innerHTML = ''; }
+}
+
+/* ---------- mobile sheet: a thumb-reachable button opens the
+ * search as a full-screen sheet (v3.54.0). On desktop the sheet
+ * wrapper is display:contents, so open/close change nothing
+ * visible — the bar stays under the top bar. */
+function openSearch(){
+  var sheet = $('searchSheet'), fab = $('searchFab'), input = $('globalSearch');
+  if(sheet && sheet.classList) sheet.classList.add('search-open');
+  if(document.body && document.body.classList) document.body.classList.add('search-open');
+  if(fab) fab.setAttribute('aria-expanded', 'true');
+  if(input && input.focus) input.focus();
+}
+function closeSearch(){
+  var sheet = $('searchSheet'), fab = $('searchFab');
+  if(sheet && sheet.classList) sheet.classList.remove('search-open');
+  if(document.body && document.body.classList) document.body.classList.remove('search-open');
+  if(fab) fab.setAttribute('aria-expanded', 'false');
+  clear();
 }
 function init(){
   var input = $('globalSearch');
@@ -245,15 +264,21 @@ function init(){
     }, 150);
   });
   input.addEventListener('keydown', function(e){
-    if(e.key === 'Escape'){ clear(); input.blur(); }
+    if(e.key === 'Escape'){ closeSearch(); input.blur(); }
     if(e.key === 'Enter'){
       var first = search(input.value)[0];
-      if(first){ e.preventDefault(); clear(); jump(first); }
+      if(first){ e.preventDefault(); closeSearch(); jump(first); }
     }
   });
   var wg = $('searchWebGoogle'), wv = $('searchWebYoutube');
   if(wg) wg.addEventListener('click', function(){ openWeb('google', input.value); });
   if(wv) wv.addEventListener('click', function(){ openWeb('video', input.value); });
+  var fab = $('searchFab'), sc = $('searchClose'), sheet = $('searchSheet');
+  if(fab) fab.addEventListener('click', openSearch);
+  if(sc) sc.addEventListener('click', function(){ closeSearch(); input.blur(); });
+  if(sheet) sheet.addEventListener('click', function(e){
+    if(e.target === sheet) closeSearch();
+  });
   document.addEventListener('click', function(e){
     var box = $('searchResults');
     if(!box || box.hidden) return;
@@ -263,6 +288,7 @@ function init(){
 }
 window.TrackSearch = { search:search, searchIndex:searchIndex, buildIndex:buildIndex,
   googleUrl:googleUrl, youtubeUrl:youtubeUrl, openWeb:openWeb, jump:jump, clear:clear,
+  openSearch:openSearch, closeSearch:closeSearch,
   _test:{ searchIndex:searchIndex, tokens:tokens, googleUrl:googleUrl, youtubeUrl:youtubeUrl } };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

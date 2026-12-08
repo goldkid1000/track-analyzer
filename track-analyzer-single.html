@@ -1505,6 +1505,47 @@ body[data-active-view="hurdles"] .view-hurdles{display:block}
 .search-flash{animation:searchFlash 2s ease}
 @media (prefers-reduced-motion:reduce){.search-flash{animation:none;box-shadow:0 0 0 3px var(--volt)}}
 
+/* ---- v3.54.0: mobile search — a thumb-reachable button opens a
+ * full-screen search sheet. The sheet wraps the bar + results; on
+ * desktop it is display:contents, so the bar and results sit exactly
+ * where they did before. On phones the old bar sat at the very top
+ * (scroll all the way back up to use it), its 15 px input made iOS
+ * zoom the page on tap, and the Web/Video buttons squeezed it narrow.
+ * Now the bar lives in the sheet, the input is 16 px (no zoom), the
+ * quick buttons hide (the results already offer Google/YouTube), and
+ * the results fill the sheet instead of a 60vh box. */
+.search-sheet{display:contents}
+.search-fab{display:none}
+.search-close{display:none}
+@media (max-width:1023px){
+  .search-sheet{
+    position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;
+    background:var(--surface-deep);padding-top:env(safe-area-inset-top);
+    transform:translateY(102%);visibility:hidden;
+    transition:transform .28s ease,visibility 0s linear .28s;
+  }
+  .search-sheet.search-open{transform:none;visibility:visible;transition:transform .28s ease}
+  .search-sheet .search-bar{flex:0 0 auto;padding-top:14px}
+  .search-sheet .search-web-quick{display:none}
+  .search-sheet #globalSearch{height:44px;font-size:16px}
+  .search-close{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:44px;min-height:44px;border-radius:50%;border:1px solid var(--white-a13);background:var(--surface);color:var(--ink);font-size:16px;font-weight:700;cursor:pointer}
+  .search-sheet .search-results{flex:1 1 auto;max-height:none;margin:0;border:0;border-radius:0;box-shadow:none;overflow:auto}
+  .search-fab{
+    display:grid;place-items:center;position:fixed;right:16px;z-index:60;
+    bottom:calc(92px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;
+    border:0;cursor:pointer;color:var(--white);
+    background:linear-gradient(180deg,var(--accent-bright),var(--accent) 60%,var(--accent-deep));
+    box-shadow:0 8px 24px var(--black-a50);
+  }
+  .search-fab svg{width:24px;height:24px}
+  .search-fab:active{transform:scale(.94)}
+  body.search-open{overflow:hidden}
+}
+@media (prefers-reduced-motion:reduce){
+  .search-sheet{transition:none}
+  .search-fab:active{transform:none}
+}
+
 /* ---- v3.50.0: Knowledge Library view ---- */
 body[data-active-view="library"] .view-library{display:block}
 .lib-wrap{display:flex;flex-direction:column;gap:var(--gap-section);max-width:var(--content-max-narrow);margin:0 auto}
@@ -1603,13 +1644,17 @@ body[data-active-view="plan"] .view-plan{display:block}
         <div class="screen-title"><h1 id="screenTitle">AI Analyzer</h1><p id="screenSubtitle">Live coaching, two cameras, photo check, and your results &mdash; one screen</p></div>
         <div class="topbar-status">On-device coaching</div>
       </header>
-      <div class="search-bar" id="searchBar">
-        <label class="search-label" for="globalSearch">Search</label>
-        <input id="globalSearch" type="search" placeholder="Search workouts, lifts, drills, library&hellip;" aria-label="Search the app" autocomplete="off" />
-        <button type="button" class="search-web-quick" id="searchWebGoogle" aria-label="Search the web for this — opens in your browser">Web &#8599;</button>
-        <button type="button" class="search-web-quick" id="searchWebYoutube" aria-label="Search YouTube for this — opens in your browser">Video &#8599;</button>
+      <div class="search-sheet" id="searchSheet">
+        <div class="search-bar" id="searchBar">
+          <label class="search-label" for="globalSearch">Search</label>
+          <input id="globalSearch" type="search" placeholder="Search workouts, lifts, drills, library&hellip;" aria-label="Search the app" autocomplete="off" />
+          <button type="button" class="search-web-quick" id="searchWebGoogle" aria-label="Search the web for this — opens in your browser">Web &#8599;</button>
+          <button type="button" class="search-web-quick" id="searchWebYoutube" aria-label="Search YouTube for this — opens in your browser">Video &#8599;</button>
+          <button type="button" class="search-close" id="searchClose" aria-label="Close search">&#10005;</button>
+        </div>
+        <div class="search-results" id="searchResults" hidden></div>
       </div>
-      <div class="search-results" id="searchResults" hidden></div>
+      <button type="button" class="search-fab" id="searchFab" aria-label="Search" aria-expanded="false" aria-controls="searchSheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></button>
       <main class="page">
 
     <section class="view-section view-ai" aria-label="AI Analyzer screen">
@@ -9570,9 +9615,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '3.53.0';
+var VERSION = '3.54.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "3.54.0", date: "2026-12-08", notes: ["On phones, search now lives behind a round button at the bottom right, above the tab bar — tap it and search opens full-screen, with the results filling the screen. The old bar sat at the very top, so you had to scroll all the way back up to use it.", "The search box is now 16 px on phones, so tapping it no longer zooms the page in — the old 15 px size tripped iOS zoom every time.", "The Web and Video shortcut buttons are hidden on phones while you type — they squeezed the search box narrow, and the same Google and YouTube buttons already show under your results. On a computer nothing changes: the search bar stays where it was, under the top bar."] },
   { version: "3.53.0", date: "2026-12-08", notes: ["Each event tab now has a Workouts / Lifts switch at the top: tap Lifts to see only that event's lifts, tap Workouts to see only the workouts — so lifts are easy to find at the gym.", "The switch works together with the HS / D1 / D2 / D3 level switch: the level picks which cards exist, and Workouts or Lifts picks which kind you see.", "Jumping to a workout or lift from the Plan tab or search now opens the right sub-tab too, so the card you tapped is always visible when you land on it."] },
   { version: "3.52.0", date: "2026-12-08", notes: ["The Weekly Plan tab sets your training by day, Monday to Sunday, for your event and level — tap any day to open the full workout or lift.", "Every day in the plan points at a workout or lift already in the app, with the same sets and rest as the card — nothing new or made up.", "Hard days come first, easy days sit around them, and Sunday is rest — the shape the Knowledge Library describes."] },
   { version: "3.51.0", date: "2026-12-08", notes: ["The skeleton rig now tells your left side from your right: left arm and leg draw in blue, right arm and leg in orange, so you can see which leg is which in a side view.", "The rig now shows your joint angles as it draws: hip and knee angles on both legs, and how far your trunk leans from upright — the same angles the AI feedback talks about.", "A small key in the corner of the camera view says which colour is left and which is right."] },
@@ -11179,7 +11225,7 @@ function renderResults(q, results){
   box.querySelectorAll('.search-result').forEach(function(btn){
     btn.addEventListener('click', function(){
       var r = last[parseInt(btn.getAttribute('data-idx'), 10)];
-      clear();
+      closeSearch();
       jump(r);
     });
   });
@@ -11192,6 +11238,25 @@ function clear(){
   if(input) input.value = '';
   var box = $('searchResults');
   if(box){ box.hidden = true; box.innerHTML = ''; }
+}
+
+/* ---------- mobile sheet: a thumb-reachable button opens the
+ * search as a full-screen sheet (v3.54.0). On desktop the sheet
+ * wrapper is display:contents, so open/close change nothing
+ * visible — the bar stays under the top bar. */
+function openSearch(){
+  var sheet = $('searchSheet'), fab = $('searchFab'), input = $('globalSearch');
+  if(sheet && sheet.classList) sheet.classList.add('search-open');
+  if(document.body && document.body.classList) document.body.classList.add('search-open');
+  if(fab) fab.setAttribute('aria-expanded', 'true');
+  if(input && input.focus) input.focus();
+}
+function closeSearch(){
+  var sheet = $('searchSheet'), fab = $('searchFab');
+  if(sheet && sheet.classList) sheet.classList.remove('search-open');
+  if(document.body && document.body.classList) document.body.classList.remove('search-open');
+  if(fab) fab.setAttribute('aria-expanded', 'false');
+  clear();
 }
 function init(){
   var input = $('globalSearch');
@@ -11206,15 +11271,21 @@ function init(){
     }, 150);
   });
   input.addEventListener('keydown', function(e){
-    if(e.key === 'Escape'){ clear(); input.blur(); }
+    if(e.key === 'Escape'){ closeSearch(); input.blur(); }
     if(e.key === 'Enter'){
       var first = search(input.value)[0];
-      if(first){ e.preventDefault(); clear(); jump(first); }
+      if(first){ e.preventDefault(); closeSearch(); jump(first); }
     }
   });
   var wg = $('searchWebGoogle'), wv = $('searchWebYoutube');
   if(wg) wg.addEventListener('click', function(){ openWeb('google', input.value); });
   if(wv) wv.addEventListener('click', function(){ openWeb('video', input.value); });
+  var fab = $('searchFab'), sc = $('searchClose'), sheet = $('searchSheet');
+  if(fab) fab.addEventListener('click', openSearch);
+  if(sc) sc.addEventListener('click', function(){ closeSearch(); input.blur(); });
+  if(sheet) sheet.addEventListener('click', function(e){
+    if(e.target === sheet) closeSearch();
+  });
   document.addEventListener('click', function(e){
     var box = $('searchResults');
     if(!box || box.hidden) return;
@@ -11224,6 +11295,7 @@ function init(){
 }
 window.TrackSearch = { search:search, searchIndex:searchIndex, buildIndex:buildIndex,
   googleUrl:googleUrl, youtubeUrl:youtubeUrl, openWeb:openWeb, jump:jump, clear:clear,
+  openSearch:openSearch, closeSearch:closeSearch,
   _test:{ searchIndex:searchIndex, tokens:tokens, googleUrl:googleUrl, youtubeUrl:youtubeUrl } };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

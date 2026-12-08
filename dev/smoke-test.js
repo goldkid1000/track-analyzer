@@ -4300,13 +4300,13 @@ const W = sandbox;
   t('v3.47.0 css: reduced-motion guard still present',
     css470.indexOf('@media (prefers-reduced-motion:reduce)') >= 0);
   // Version stamps move together.
-  t('v3.53.0 stamps: version.json + update.js + index.html all read 3.53.0 (17 stamps: 1 CSS + 16 JS)',
+  t('v3.54.0 stamps: version.json + update.js + index.html all read 3.54.0 (17 stamps: 1 CSS + 16 JS)',
     (() => { try{
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      const n530 = (html470.match(/\?v=3\.53\.0/g) || []).length;
-      return v.version === '3.53.0' && upd.indexOf("var VERSION = '3.53.0'") >= 0 &&
-        n530 === 17 && html470.indexOf('?v=3.52.0') === -1;
+      const n540 = (html470.match(/\?v=3\.54\.0/g) || []).length;
+      return v.version === '3.54.0' && upd.indexOf("var VERSION = '3.54.0'") >= 0 &&
+        n540 === 17 && html470.indexOf('?v=3.53.0') === -1;
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 ================= */
@@ -4459,32 +4459,32 @@ const W = sandbox;
     }catch(e){ return false; } })());
   // Stamps: changelog + update.js fallback history top at 3.48.0 too,
   // and version.json carries the dated plain-language notes.
-  t('v3.53.0 stamps: changelog + update.js fallback history top at 3.53.0 with 2026-12-08 notes',
+  t('v3.54.0 stamps: changelog + update.js fallback history top at 3.54.0 with 2026-12-08 notes',
     (() => { try{
       const cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
-      return cl[0].version === '3.53.0' && cl[0].date === '2026-12-08' && cl[0].notify === true &&
-        cl[1].version === '3.52.0' &&
-        upd.indexOf('version: "3.53.0"') >= 0 &&
-        upd.indexOf('version: "3.53.0"') < upd.indexOf('version: "3.52.0"') &&
+      return cl[0].version === '3.54.0' && cl[0].date === '2026-12-08' && cl[0].notify === true &&
+        cl[1].version === '3.53.0' &&
+        upd.indexOf('version: "3.54.0"') >= 0 &&
+        upd.indexOf('version: "3.54.0"') < upd.indexOf('version: "3.53.0"') &&
         v.updated === '2026-12-08' && v.notes.length === 3 &&
-        v.notes.some(n => n.indexOf('Workouts / Lifts') >= 0) &&
-        v.notes.some(n => n.indexOf('easy to find at the gym') >= 0) &&
-        cl[0].notes.some(n => n.indexOf('Workouts / Lifts') >= 0) &&
-        upd.indexOf('Workouts / Lifts') >= 0;
+        v.notes.some(n => n.indexOf('round button') >= 0) &&
+        v.notes.some(n => n.indexOf('16 px') >= 0) &&
+        cl[0].notes.some(n => n.indexOf('round button') >= 0) &&
+        upd.indexOf('round button') >= 0;
     }catch(e){ return false; } })());
   // Stamps: no stale CURRENT-version stamp anywhere — the 3.48.0
   // entries in changelog.json / update.js fallback history are
   // history and stay; what must be gone is any ?v=3.48.0 asset tag
   // or VERSION pin still pointing at the old release.
-  t('v3.53.0 stamps: no stale v3.52.0 asset tag or VERSION pin left',
+  t('v3.54.0 stamps: no stale v3.53.0 asset tag or VERSION pin left',
     (() => { try{
       const idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      return idx.indexOf('?v=3.52.0') === -1 && idx.indexOf('?v=3.53.0') >= 0 &&
-        upd.indexOf("var VERSION = '3.52.0'") === -1 &&
-        upd.indexOf('version: "3.53.0"') < upd.indexOf('version: "3.52.0"');
+      return idx.indexOf('?v=3.53.0') === -1 && idx.indexOf('?v=3.54.0') >= 0 &&
+        upd.indexOf("var VERSION = '3.53.0'") === -1 &&
+        upd.indexOf('version: "3.54.0"') < upd.indexOf('version: "3.53.0"');
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 phase 2: event tabs ================= */
@@ -4905,6 +4905,53 @@ const W = sandbox;
   t('v3.50.0 search: bar exists with an honest "opens in your browser" web label',
     html500.indexOf('id="globalSearch"') >= 0 && html500.indexOf('id="searchResults"') >= 0 &&
     html500.indexOf('opens in your browser') >= 0);
+
+  /* ================= v3.54.0: mobile search sheet ================= */
+  // Phones: the bar sat at the very top (scroll back up to use it),
+  // a 15 px input (iOS zoom on tap), and Web/Video buttons squeezed
+  // it narrow. Now a round button bottom-right opens a full-screen
+  // sheet; desktop keeps the bar under the top bar.
+  t('v3.54.0 search sheet: HTML wraps the bar + results in #searchSheet, with a #searchFab button and a #searchClose button',
+    html500.indexOf('id="searchSheet"') >= 0 && html500.indexOf('id="searchFab"') >= 0 &&
+    html500.indexOf('id="searchClose"') >= 0 &&
+    html500.indexOf('id="searchSheet"') < html500.indexOf('id="searchBar"') &&
+    html500.indexOf('id="searchResults"') > html500.indexOf('id="searchBar"') &&
+    html500.indexOf('aria-controls="searchSheet"') >= 0 &&
+    html500.indexOf('aria-expanded="false"') >= 0);
+  t('v3.54.0 search sheet: sheet is display:contents on desktop, fixed full-screen and slid off when closed on phones',
+    css500.indexOf('.search-sheet{display:contents}') >= 0 &&
+    /\.search-sheet\{[^}]*position:fixed;inset:0;z-index:200/.test(css500) &&
+    css500.indexOf('transform:translateY(102%)') >= 0 &&
+    css500.indexOf('.search-sheet.search-open{transform:none') >= 0);
+  t('v3.54.0 search sheet: phone input is 16 px (no iOS zoom), quick buttons hide, results fill the sheet',
+    /\.search-sheet #globalSearch\{[^}]*font-size:16px/.test(css500) &&
+    css500.indexOf('.search-sheet .search-web-quick{display:none}') >= 0 &&
+    /\.search-sheet \.search-results\{[^}]*flex:1 1 auto;max-height:none/.test(css500));
+  t('v3.54.0 search sheet: floating button is a 56 px circle fixed above the tab bar, hidden on desktop',
+    /\.search-fab\{[^}]*position:fixed;right:16px;z-index:60/.test(css500) &&
+    css500.indexOf('bottom:calc(92px + env(safe-area-inset-bottom))') >= 0 &&
+    css500.indexOf('width:56px;height:56px;border-radius:50%') >= 0 &&
+    css500.indexOf('.search-fab{display:none}') >= 0);
+  t('v3.54.0 search sheet: reduced motion kills the sheet slide',
+    /@media \(prefers-reduced-motion:reduce\)\{\s*\.search-sheet\{transition:none\}/.test(css500));
+  t('v3.54.0 search sheet: TrackSearch exposes openSearch/closeSearch; open adds the class + aria-expanded, close removes it',
+    searchLoaded && typeof W.TrackSearch.openSearch === 'function' && typeof W.TrackSearch.closeSearch === 'function' &&
+    (() => {
+      try{
+        var sheet = W.document.getElementById('searchSheet');
+        var fab = W.document.getElementById('searchFab');
+        W.TrackSearch.openSearch();
+        if(!sheet.classList.contains('search-open')) return false;
+        if(fab.getAttribute('aria-expanded') !== 'true') return false;
+        W.TrackSearch.closeSearch();
+        if(sheet.classList.contains('search-open')) return false;
+        if(fab.getAttribute('aria-expanded') !== 'false') return false;
+        return true;
+      }catch(e){ return false; }
+    })());
+  t('v3.54.0 search sheet: Escape and result jumps close the sheet (search.js wires closeSearch on both paths)',
+    searchLoaded && fs.readFileSync(ROOT + 'js/search.js', 'utf8').indexOf("if(e.key === 'Escape'){ closeSearch();") >= 0 &&
+    fs.readFileSync(ROOT + 'js/search.js', 'utf8').indexOf('closeSearch();\n      jump(r);') >= 0);
 
   // --- Knowledge base: wickets + A-skip entries ---
   t('v3.50.0 KB: wickets + askip entries exist with plain-language faults and the honesty line',

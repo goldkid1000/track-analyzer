@@ -1,5 +1,15 @@
 [
  {
+  "version": "3.54.0",
+  "date": "2026-12-08",
+  "notes": [
+   "On phones, search now lives behind a round button at the bottom right, above the tab bar — tap it and search opens full-screen, with the results filling the screen. The old bar sat at the very top, so you had to scroll all the way back up to use it.",
+   "The search box is now 16 px on phones, so tapping it no longer zooms the page in — the old 15 px size tripped iOS zoom every time.",
+   "The Web and Video shortcut buttons are hidden on phones while you type — they squeezed the search box narrow, and the same Google and YouTube buttons already show under your results. On a computer nothing changes: the search bar stays where it was, under the top bar."
+  ],
+  "notify": true
+ },
+ {
   "version": "3.53.0",
   "date": "2026-12-08",
   "notes": [
