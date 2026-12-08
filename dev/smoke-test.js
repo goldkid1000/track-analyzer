@@ -386,6 +386,53 @@ const W = sandbox;
   W.TrackRig.unregisterFeed('test-rig');
   t('rig: unregisterFeed removes feed', W.TrackRig._test.getRigByKey('test-rig') === null);
 
+  /* ---------- v3.51.0: skeleton rig — side colours + live angles ---------- */
+  t('v3.51.0 rig: jointAngleDeg — right angle 90, straight 180, 45 diagonal, zero-length null',
+    (() => { try{
+      const A = W.TrackRig._test.jointAngleDeg;
+      return A(0, 0, 0, 10, 10, 10) === 90 &&
+        A(0, 0, 10, 0, 20, 0) === 180 &&
+        A(10, 0, 0, 0, 10, 10) === 45 &&
+        A(0, 0, 0, 0, 1, 1) === null;
+    }catch(e){ return false; } })());
+  t('v3.51.0 rig: boneSide — left limbs L, right limbs R, torso C',
+    (() => { try{
+      const B = W.TrackRig._test.boneSide;
+      return B(11, 13) === 'L' && B(13, 15) === 'L' && B(23, 25) === 'L' &&
+        B(25, 27) === 'L' && B(27, 31) === 'L' &&
+        B(12, 14) === 'R' && B(24, 26) === 'R' && B(26, 28) === 'R' &&
+        B(11, 12) === 'C' && B(23, 24) === 'C' && B(11, 23) === 'C' &&
+        B(12, 24) === 'C';
+    }catch(e){ return false; } })());
+  // Paint with a full standing pose (shoulders, hips, knees, ankles
+  // all seen) so the angle arcs + lean label + side key all run.
+  t('v3.51.0 rig: full-pose paint with angles + side key, no throw',
+    (() => { try{
+      const v = makeEl('aVideo'); v.readyState = 4; v.clientWidth = 320; v.clientHeight = 240;
+      const c = makeEl('aCanvas'); c.clientWidth = 320; c.clientHeight = 240;
+      W.TrackRig.registerFeed('angle-rig', v, c, {});
+      const pd = {};
+      const P = (x, y) => ({ x: x, y: y, v: 0.9 });
+      pd[0] = P(0.5, 0.08); pd[2] = P(0.48, 0.06); pd[5] = P(0.52, 0.06);
+      pd[11] = P(0.44, 0.25); pd[12] = P(0.56, 0.25);
+      pd[13] = P(0.40, 0.45); pd[14] = P(0.60, 0.45);
+      pd[15] = P(0.38, 0.65); pd[16] = P(0.62, 0.65);
+      pd[23] = P(0.45, 0.55); pd[24] = P(0.55, 0.55);
+      pd[25] = P(0.43, 0.75); pd[26] = P(0.57, 0.75);
+      pd[27] = P(0.43, 0.92); pd[28] = P(0.57, 0.92);
+      pd[29] = P(0.43, 0.97); pd[30] = P(0.57, 0.97);
+      pd[31] = P(0.45, 0.97); pd[32] = P(0.59, 0.97);
+      W.TrackRig.setTarget(c, pd, [], []);
+      const r = W.TrackRig._test.getRigByKey('angle-rig');
+      let threw = false;
+      try{
+        for(let i = 0; i < 5; i++){ W.TrackRig._test.advanceRig(r, 0.3); W.TrackRig._test.paintRig(r); }
+      }catch(e){ threw = true; }
+      const ok = !threw && r.poseDisplay.has[23] === 1 && r.poseDisplay.has[25] === 1;
+      W.TrackRig.unregisterFeed('angle-rig');
+      return ok;
+    }catch(e){ return false; } })());
+
   // Gesture reads: v2.1.9 — the tick only runs on the HOST (role 'host');
   // the join flow above left role as 'join', so set host explicitly.
   W.TrackDual._test.setRole('host');
@@ -654,7 +701,7 @@ const W = sandbox;
   t('Guide CSS: bigger readable text (.cue p 17px) + annotated-figure styles',
     css.indexOf('.cue p') >= 0 && css.indexOf('ai-frame-stage') >= 0);
   const kb = W.TrackKB.all;
-  t('Guide KB still 40 entries', kb.length === 40, 'count=' + kb.length);
+  t('Guide KB 42 entries (40 + wickets + A-skip)', kb.length === 42, 'count=' + kb.length);
 
   /* ---------- v2.1.8: camera off by default, any-finger signs, torso anchors, snap-to-latest ---------- */
   t('v2.1.8 any finger: thumb only = 1', W.TrackRig.countFingers(makeHand([1,0,0,0,0])) === 1);
@@ -4253,13 +4300,13 @@ const W = sandbox;
   t('v3.47.0 css: reduced-motion guard still present',
     css470.indexOf('@media (prefers-reduced-motion:reduce)') >= 0);
   // Version stamps move together.
-  t('v3.49.0 stamps: version.json + update.js + index.html all read 3.49.0',
+  t('v3.52.0 stamps: version.json + update.js + index.html all read 3.52.0 (17 stamps: 1 CSS + 16 JS)',
     (() => { try{
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      const n490 = (html470.match(/\?v=3\.49\.0/g) || []).length;
-      return v.version === '3.49.0' && upd.indexOf("var VERSION = '3.49.0'") >= 0 &&
-        n490 === 13 && html470.indexOf('?v=3.48.0') === -1;
+      const n520 = (html470.match(/\?v=3\.52\.0/g) || []).length;
+      return v.version === '3.52.0' && upd.indexOf("var VERSION = '3.52.0'") >= 0 &&
+        n520 === 17 && html470.indexOf('?v=3.51.0') === -1;
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 ================= */
@@ -4283,10 +4330,10 @@ const W = sandbox;
     css480.indexOf('--gap-section:18px') >= 0 &&
     css480.indexOf('--gutter:16px') >= 0 &&
     css480.indexOf('.page{padding-left:var(--gutter);padding-right:var(--gutter)}') >= 0);
-  t('v3.48.0 layout: desktop sidebar scrolls vertically for the extra tabs; 10 tabs in the HTML after phase 2 (5 original + 5 event tabs)',
+  t('v3.48.0 layout: desktop sidebar scrolls vertically for the extra tabs; 12 tabs in the HTML after v3.52.0 (5 original + 5 event tabs + Library + Plan)',
     css480.indexOf('.app-sidebar{overflow-y:auto') >= 0 &&
-    (html470.match(/class="tab-item"/g) || []).length === 10 &&
-    (html470.match(/class="nav-item"/g) || []).length === 10);
+    (html470.match(/class="tab-item"/g) || []).length === 12 &&
+    (html470.match(/class="nav-item"/g) || []).length === 12);
   t('v3.48.0 layout: activateView scrolls the active tab into view (and the harness stub has no scrollIntoView to trip on)',
     appSrc480.indexOf("scrollIntoView({ inline: 'center', block: 'nearest' })") >= 0);
   // Ghosting: gradient-clipped text is gone EVERYWHERE at source now
@@ -4412,32 +4459,32 @@ const W = sandbox;
     }catch(e){ return false; } })());
   // Stamps: changelog + update.js fallback history top at 3.48.0 too,
   // and version.json carries the dated plain-language notes.
-  t('v3.49.0 stamps: changelog + update.js fallback history top at 3.49.0 with 2026-12-07 notes',
+  t('v3.52.0 stamps: changelog + update.js fallback history top at 3.52.0 with 2026-12-08 notes',
     (() => { try{
       const cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
-      return cl[0].version === '3.49.0' && cl[0].date === '2026-12-07' && cl[0].notify === true &&
-        cl[1].version === '3.48.0' &&
-        upd.indexOf('version: "3.49.0"') >= 0 &&
-        upd.indexOf('version: "3.49.0"') < upd.indexOf('version: "3.48.0"') &&
-        v.updated === '2026-12-07' && v.notes.length === 4 &&
-        v.notes.some(n => n.indexOf('60 new workouts') >= 0) &&
-        v.notes.some(n => n.indexOf('NCAA countable-hours') >= 0) &&
-        cl[0].notes.some(n => n.indexOf('college workouts') >= 0) &&
-        upd.indexOf('All five event tabs now have college workouts') >= 0;
+      return cl[0].version === '3.52.0' && cl[0].date === '2026-12-08' && cl[0].notify === true &&
+        cl[1].version === '3.51.0' &&
+        upd.indexOf('version: "3.52.0"') >= 0 &&
+        upd.indexOf('version: "3.52.0"') < upd.indexOf('version: "3.51.0"') &&
+        v.updated === '2026-12-08' && v.notes.length === 3 &&
+        v.notes.some(n => n.indexOf('Weekly Plan') >= 0) &&
+        v.notes.some(n => n.indexOf('Monday to Sunday') >= 0) &&
+        cl[0].notes.some(n => n.indexOf('Weekly Plan') >= 0) &&
+        upd.indexOf('Weekly Plan') >= 0;
     }catch(e){ return false; } })());
   // Stamps: no stale CURRENT-version stamp anywhere — the 3.48.0
   // entries in changelog.json / update.js fallback history are
   // history and stay; what must be gone is any ?v=3.48.0 asset tag
   // or VERSION pin still pointing at the old release.
-  t('v3.49.0 stamps: no stale v3.48.0 asset tag or VERSION pin left',
+  t('v3.52.0 stamps: no stale v3.51.0 asset tag or VERSION pin left',
     (() => { try{
       const idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      return idx.indexOf('?v=3.48.0') === -1 && idx.indexOf('?v=3.49.0') >= 0 &&
-        upd.indexOf("var VERSION = '3.48.0'") === -1 &&
-        upd.indexOf('version: "3.49.0"') < upd.indexOf('version: "3.48.0"');
+      return idx.indexOf('?v=3.51.0') === -1 && idx.indexOf('?v=3.52.0') >= 0 &&
+        upd.indexOf("var VERSION = '3.51.0'") === -1 &&
+        upd.indexOf('version: "3.52.0"') < upd.indexOf('version: "3.51.0"');
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 phase 2: event tabs ================= */
@@ -4450,12 +4497,12 @@ const W = sandbox;
   // deliberately left out — the research file found no verified
   // multi-event workout videos — so no combined/multi tab may exist.
   const EVENTS = ['sprints', 'distance', 'throws', 'jumps', 'hurdles'];
-  t('v3.48.0 events: five event tabs in the tab bar and the sidebar, with a view section each — and no Combined Events tab',
+  t('v3.48.0 events: five event tabs in the tab bar and the sidebar, with a view section each — and no Combined Events tab (v3.52.0 adds the Plan tab, so the bar holds 12)',
     EVENTS.every(v =>
       html470.indexOf('data-view="' + v + '"') >= 0 &&
       html470.indexOf('class="view-section view-' + v + '"') >= 0) &&
-    (html470.match(/class="tab-item"/g) || []).length === 10 &&
-    (html470.match(/class="nav-item"/g) || []).length === 10 &&
+    (html470.match(/class="tab-item"/g) || []).length === 12 &&
+    (html470.match(/class="nav-item"/g) || []).length === 12 &&
     html470.indexOf('data-view="combined"') === -1 &&
     html470.indexOf('data-view="multi"') === -1 &&
     html470.indexOf('view-combined') === -1 &&
@@ -4496,10 +4543,13 @@ const W = sandbox;
         '4feAUZ_sfFk', 'XeV1H7N_SEs', 'DvLRubOq5L0', 'VadBfPP1Beg', 'QwT9D74dQcw', 'rkoIhbBy0ok', 'SCA0adij70c',
         'RH6GKmR8d_I', 'tqCkXXAG61Q', 'wmBp2eipdrk', 'O42bFu_aQfA', '6Xm-x7nGjzc', 'tiLX5xofdDw', '0GpMicbRMvk'];
       const hs = EVENTS.map(v => hsPanel(v)).join('');
-      const embeds = [...hs.matchAll(/youtube\.com\/embed\/([A-Za-z0-9_-]{11})/g)].map(m => m[1]);
-      const links = [...hs.matchAll(/youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})/g)].map(m => m[1]);
-      const lazy = (hs.match(/<iframe[^>]*loading="lazy"/g) || []).length;
-      const cards = (hs.match(/class="panel workout-card"/g) || []).length;
+      /* v3.50.0: lift cards live in the same panels — strip them before
+       * counting workout embeds, so the 37-workout check is unchanged. */
+      const hsWorkouts = hs.replace(/<article[^>]*class="panel workout-card lift-card"[^>]*>[\s\S]*?<\/article>/g, '');
+      const embeds = [...hsWorkouts.matchAll(/youtube\.com\/embed\/([A-Za-z0-9_-]{11})/g)].map(m => m[1]);
+      const links = [...hsWorkouts.matchAll(/youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})/g)].map(m => m[1]);
+      const lazy = (hsWorkouts.match(/<iframe[^>]*loading="lazy"/g) || []).length;
+      const cards = (hsWorkouts.match(/class="panel workout-card"/g) || []).length;
       return verified.length === 37 && cards === 37 && embeds.length === 37 && links.length === 37 && lazy === 37 &&
         embeds.every(id => verified.indexOf(id) >= 0) &&
         verified.every(id => embeds.indexOf(id) >= 0) &&
@@ -4508,15 +4558,20 @@ const W = sandbox;
     })());
   // Each card shows what it trains, sets, rest and cues — the card
   // template fields — and each tab says once at the top that the
-  // videos need internet. Now 97 cards: 37 HS + 60 college.
+  // videos need internet. v3.50.0: 97 workout cards + 80 lift-card
+  // instances (40 lift entries; the college list repeats in D1/D2/D3)
+  // = 177 cards; workouts use "Sets / distance", lifts "Sets / reps".
   t('v3.48.0 events: every card shows what it trains, sets, rest and coaching cues',
     (() => {
       const cards = (html470.match(/class="panel workout-card"/g) || []).length;
-      return cards === 97 &&
-        (html470.match(/What it trains:<\/strong>/g) || []).length === 97 &&
-        (html470.match(/<strong>Rest:<\/strong>/g) || []).length === 97 &&
-        (html470.match(/<h4>Coaching cues<\/h4>/g) || []).length === 97 &&
-        (html470.match(/<strong>Sets \/ (distance|reps):<\/strong>/g) || []).length === 97;
+      const lifts = (html470.match(/class="panel workout-card lift-card"/g) || []).length;
+      return cards === 97 && lifts === 80 &&
+        (html470.match(/What it trains:<\/strong>/g) || []).length === 177 &&
+        (html470.match(/<strong>Rest:<\/strong>/g) || []).length === 177 &&
+        (html470.match(/<h4>Coaching cues<\/h4>/g) || []).length === 177 &&
+        (html470.match(/<strong>Sets \/ (distance|reps):<\/strong>/g) || []).length === 177 &&
+        (html470.match(/<strong>Sets \/ distance:<\/strong>/g) || []).length === 36 &&
+        (html470.match(/<strong>Sets \/ reps:<\/strong>/g) || []).length === 141;
     })());
   t('v3.48.0 events: every event tab says once, at the top, that videos need internet',
     EVENTS.every(v => {
@@ -4566,8 +4621,9 @@ const W = sandbox;
         const d1 = hsSlice.indexOf('data-level-panel="d1"');
         const hsOnly = d1 === -1 ? hsSlice : hsSlice.slice(0, d1);
         return (hsOnly.match(/class="panel workout-card"/g) || []).length === counts[v] &&
-          (hsOnly.match(/class="workout-head"/g) || []).length === counts[v] &&
-          (hsOnly.match(/HS · Development<\/span>/g) || []).length === counts[v] + 1 &&
+          (hsOnly.match(/class="panel workout-card lift-card"/g) || []).length === 4 &&
+          (hsOnly.match(/class="workout-head"/g) || []).length === counts[v] + 4 &&
+          (hsOnly.match(/HS · Development<\/span>/g) || []).length === counts[v] + 1 + 4 &&
           hsOnly.indexOf(counts[v] + ' workouts — high-school level') >= 0;
       });
     })());
@@ -4591,7 +4647,8 @@ const W = sandbox;
         const p = collegePanel(sec, l);
         if(!p) return false;
         return (p.match(/class="panel workout-card"/g) || []).length === 4 &&
-          (p.match(new RegExp(l.toUpperCase() + ' · College</span>', 'g')) || []).length === 5 &&
+          (p.match(/class="panel workout-card lift-card"/g) || []).length === 4 &&
+          (p.match(new RegExp(l.toUpperCase() + ' · College</span>', 'g')) || []).length === 9 &&
           p.indexOf('4 workouts — NCAA ' + name) >= 0 &&
           p.indexOf('Build toward it — not a plan to copy:') >= 0 &&
           p.indexOf('not a personal plan') >= 0 &&
@@ -4615,8 +4672,10 @@ const W = sandbox;
         const next = html470.indexOf('class="view-section', start + 1);
         const sec = next === -1 ? html470.slice(start) : html470.slice(start, next);
         ['d1', 'd2', 'd3'].forEach(l => {
+          /* v3.50.0: strip lift cards — the 56 count is workouts only. */
+          const panel = collegePanel(sec, l).replace(/<article[^>]*class="panel workout-card lift-card"[^>]*>[\s\S]*?<\/article>/g, '');
           collegeEmbeds = collegeEmbeds.concat(
-            [...collegePanel(sec, l).matchAll(/youtube\.com\/embed\/([A-Za-z0-9_-]{11})/g)].map(m => m[1]));
+            [...panel.matchAll(/youtube\.com\/embed\/([A-Za-z0-9_-]{11})/g)].map(m => m[1]));
         });
       });
       if(collegeEmbeds.length !== 56) return false;
@@ -4663,10 +4722,11 @@ const W = sandbox;
         !/18\s*(hrs|hours)/i.test(html470) &&
         html470.indexOf('18 hours per week') === -1;
     })());
-  t('v3.49.0 college: 97 workout cards and 93 video embeds in total — the 37 HS workouts and videos are untouched',
+  t('v3.49.0 college: 97 workout cards and 93 video embeds in total — the 37 HS workouts and videos are untouched (v3.50.0 adds 80 lift cards and 80 lift embeds on top)',
     (html470.match(/class="panel workout-card"/g) || []).length === 97 &&
-    (html470.match(/youtube\.com\/embed\//g) || []).length === 93 &&
-    (html470.match(/Watch on YouTube:/g) || []).length === 93);
+    (html470.match(/class="panel workout-card lift-card"/g) || []).length === 80 &&
+    (html470.match(/youtube\.com\/embed\//g) || []).length === 173 &&
+    (html470.match(/Watch on YouTube:/g) || []).length === 173);
   t('v3.49.0 college: the empty-video slot and the College rules note have token-only styles',
     css480.indexOf('.workout-no-video{') >= 0 &&
     css480.indexOf('.college-rules{') >= 0 &&
@@ -4782,6 +4842,475 @@ const W = sandbox;
         return true;
       }catch(e){ return false; }
     })());
+
+  /* ================= v3.50.0 ================= */
+  // Wicket mode + A-skip, analyzer rework (one shared feedbackFor),
+  // AI Photo wiring, pro comparison, search, Knowledge Library, lifts,
+  // Times improvement, block-start videos, full-app sweep fixes.
+  const aiSrc500 = fs.readFileSync(ROOT + 'js/ai-analyzer.js', 'utf8');
+  const kbSrc500 = fs.readFileSync(ROOT + 'js/ai-knowledge.js', 'utf8');
+  const appSrc500 = fs.readFileSync(ROOT + 'js/app.js', 'utf8');
+  const html500 = fs.readFileSync(ROOT + 'index.html', 'utf8');
+  const css500 = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
+  const buildSrc500 = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
+  let libLoaded = false, searchLoaded = false, bsLoaded = false, planLoaded = false, loadErr500 = '';
+  try{ load('js/knowledge-library.js'); libLoaded = !!W.TrackLibrary; }catch(e){ loadErr500 += ' library:' + (e && e.message); }
+  try{ load('js/search.js'); searchLoaded = !!W.TrackSearch; }catch(e){ loadErr500 += ' search:' + (e && e.message); }
+  try{ load('js/blockstarts.js'); bsLoaded = !!W.TrackBlockStarts; }catch(e){ loadErr500 += ' blockstarts:' + (e && e.message); }
+  /* v3.52.0: Weekly Plan loads after search.js (it jumps through TrackSearch.jump). */
+  try{ load('js/plan.js'); planLoaded = !!W.TrackPlan; }catch(e){ loadErr500 += ' plan:' + (e && e.message); }
+  t('v3.50.0 modules: knowledge-library.js + search.js + blockstarts.js load in the harness',
+    libLoaded && searchLoaded && bsLoaded, loadErr500);
+
+  // v3.50.0 times: re-loading times.js needs the same two patches the
+  // v3.47.0 block installs around its load (getPropertyValue for the
+  // chart colours, window.addEventListener for the resize redraw).
+  function reloadTimes500(){
+    const origGCS = sandbox.getComputedStyle;
+    sandbox.getComputedStyle = () => ({ objectFit: stubFit, getPropertyValue: () => '' });
+    sandbox.addEventListener = function(){};
+    try{ load('js/times.js'); }finally{
+      sandbox.getComputedStyle = origGCS;
+      delete sandbox.addEventListener;
+    }
+  }
+  // --- Knowledge Library ---
+  t('v3.50.0 library: 99 entries in 11 groups (research file lists 26 glossary entries, not 25)',
+    libLoaded && W.TrackLibrary.entries.length === 99 && W.TrackLibrary.groups.length === 11 &&
+    Object.values(W.TrackLibrary.counts()).reduce((a, b) => a + b, 0) === 99,
+    libLoaded ? 'entries=' + W.TrackLibrary.entries.length + ' groups=' + W.TrackLibrary.groups.length : loadErr500);
+  t('v3.50.0 library: "speed play" finds Fartlek only (synonym search)',
+    libLoaded && (() => { const r = W.TrackLibrary.search('speed play'); return r.length === 1 && r[0].id === 'g-fartlek'; })());
+  t('v3.50.0 library: "wicket" finds the Wicket runs entry; empty query returns all 99; no match returns 0',
+    libLoaded && W.TrackLibrary.search('wicket').some(e => e.id === 'drill-wickets') &&
+    W.TrackLibrary.search('').length === 99 && W.TrackLibrary.search('zzz-no-such-term').length === 0);
+  t('v3.50.0 library: view exists in the HTML with chips, count and list',
+    html500.indexOf('view-library') >= 0 && html500.indexOf('id="libChips"') >= 0 &&
+    html500.indexOf('id="libCount"') >= 0 && html500.indexOf('id="libList"') >= 0);
+  t('v3.50.0 library: no NCAA numbers listed (thin-source rule — only senior + HS figures)',
+    libLoaded && !W.TrackLibrary.entries.some(e => /NCAA (implement|hurdle) (weight|height)/i.test(e.body)));
+
+  // --- Search ---
+  t('v3.50.0 search: Google/YouTube URLs are built with the query encoded',
+    searchLoaded && W.TrackSearch.googleUrl('goblet squat') === 'https://www.google.com/search?q=goblet%20squat' &&
+    W.TrackSearch.youtubeUrl('a-skip drill') === 'https://www.youtube.com/results?search_query=a-skip%20drill');
+  t('v3.50.0 search: empty query returns no results (never the whole index)',
+    searchLoaded && W.TrackSearch.search('').length === 0 && W.TrackSearch.search('   ').length === 0);
+  t('v3.50.0 search: "fartlek" finds the Library entry; "tempo" finds library entries',
+    searchLoaded && W.TrackSearch.search('fartlek').some(r => r.kind === 'library' && r.title === 'Fartlek') &&
+    W.TrackSearch.search('tempo').some(r => r.kind === 'library'));
+  t('v3.50.0 search: the index scans workout + lift cards in the live page (future cards searchable too)',
+    fs.readFileSync(ROOT + 'js/search.js', 'utf8').indexOf("querySelectorAll('article.workout-card')") >= 0 &&
+    fs.readFileSync(ROOT + 'js/search.js', 'utf8').indexOf("classList.contains('lift-card')") >= 0);
+  t('v3.50.0 search: bar exists with an honest "opens in your browser" web label',
+    html500.indexOf('id="globalSearch"') >= 0 && html500.indexOf('id="searchResults"') >= 0 &&
+    html500.indexOf('opens in your browser') >= 0);
+
+  // --- Knowledge base: wickets + A-skip entries ---
+  t('v3.50.0 KB: wickets + askip entries exist with plain-language faults and the honesty line',
+    (() => { const w = W.TrackKB.byId('wickets'), a = W.TrackKB.byId('askip');
+      return !!w && !!a && w.faults.some(f => f.check === 'overstride') &&
+        w.faults.some(f => f.check === 'tallPosture') && a.faults.some(f => f.check === 'thighSep') &&
+        w.points.join(' ').indexOf('not a trained neural network') >= 0; })());
+  t('v3.50.0 KB: no "dorsiflexion" in any displayed KB/coach text; no "hip to lip" or "Rip the hands apart" anywhere',
+    (() => { const kbText = W.TrackKB.all.map(e => (e.points || []).join(' ') + ' ' +
+        (e.faults || []).map(f => f.fault + ' ' + f.cue + ' ' + f.drill).join(' ')).join(' ');
+      const cfText = Object.values(W.TrackClassic.coachFix || {}).map(c => c.fix + ' ' + c.cue + ' ' + c.drill).join(' ');
+      return kbText.indexOf('dorsiflexion') === -1 && cfText.indexOf('dorsiflexion') === -1 &&
+        kbSrc500.indexOf('hip to lip') === -1 && kbSrc500.indexOf('Rip the hands apart') === -1 &&
+        appSrc500.indexOf('hip to lip') === -1 && appSrc500.indexOf('Rip the hands apart') === -1; })());
+
+  // --- Wicket mode: scoring bands ---
+  const wicketGood = { lean: 5, shinReach: 0.05, elbow: 90, kneeL: 95, kneeR: 100, crossing: 0, thighSep: 90 };
+  const wicketLean20 = Object.assign({}, wicketGood, { lean: 20 });
+  const wicketSc = W.TrackAI._test.scoreFrame('wicket-run', wicketGood);
+  const wicketBad = W.TrackAI._test.scoreFrame('wicket-run', wicketLean20);
+  const sprintSame = W.TrackAI._test.scoreFrame('sprint', Object.assign({}, wicketLean20, { thighSep: 90 }));
+  t('v3.50.0 wickets: good wicket frame scores high with tight-band labels',
+    wicketSc.score >= 90 && wicketSc.labels.join('|').indexOf('Trunk lean') >= 0 && !wicketSc.tripped,
+    JSON.stringify(wicketSc));
+  t('v3.50.0 wickets: lean 20° trips tallPosture and scores far below the loose sprint bands for the same frame',
+    wicketBad.tripped === 'tallPosture' && wicketBad.score < 70 && sprintSame.score > 90,
+    'wicket=' + JSON.stringify(wicketBad) + ' sprint=' + JSON.stringify(sprintSame));
+  t('v3.50.0 askip: lean 12° is good (0–15° band); lean 25° trips tallPosture',
+    (() => { const ok = W.TrackAI._test.scoreFrame('askip', Object.assign({}, wicketGood, { lean: 12 }));
+      const bad = W.TrackAI._test.scoreFrame('askip', Object.assign({}, wicketGood, { lean: 25 }));
+      return ok.score >= 90 && !ok.tripped && bad.tripped === 'tallPosture'; })());
+  t('v3.50.0 wickets: extractAI reports thighAngle (near-thigh angle from vertical)',
+    (() => { const f = W.TrackAIQuality.extractAI(photoLm());
+      return typeof f.thighAngle === 'number' && isFinite(f.thighAngle) && f.thighAngle > 0 && f.thighAngle < 90; })());
+
+  // --- Drill framework: mapping + inputs ---
+  t('v3.50.0 drills: sprint pattern renames to wicket-run in wickets mode, stays sprint with drills off',
+    (() => { try{
+      const baseF = { missing: [], hipX: 0.5, hipY: 0.6, kneeL: 170, kneeR: 170, lean: 10, torso: 0.3, wristLY: 0.35, wristRY: 0.65 };
+      W.TrackAI.setDrillMode('wickets');
+      let act = 'rest'; const h1 = [];
+      for(let i = 0; i < 6; i++) act = W.TrackAI._test.classify(Object.assign({}, baseF, { hipX: 0.3 + i * 0.15, wristLY: i % 2 ? 0.75 : 0.35, wristRY: i % 2 ? 0.35 : 0.75 }), h1);
+      const wicketAct = act;
+      W.TrackAI.setDrillMode(null);
+      let act2 = 'rest'; const h2 = [];
+      for(let i = 0; i < 6; i++) act2 = W.TrackAI._test.classify(Object.assign({}, baseF, { hipX: 0.3 + i * 0.15, wristLY: i % 2 ? 0.75 : 0.35, wristRY: i % 2 ? 0.35 : 0.75 }), h2);
+      return wicketAct === 'wicket-run' && act2 === 'sprint';
+    }catch(e){ return false; } })());
+  t('v3.50.0 drills: bouncing-hips pattern renames to askip in askip mode, stays drill with drills off',
+    (() => { try{
+      const baseF = { missing: [], hipX: 0.5, hipY: 0.6, kneeL: 170, kneeR: 170, lean: 10, torso: 0.3, wristLY: 0.35, wristRY: 0.65 };
+      W.TrackAI.setDrillMode('askip');
+      let act = 'rest'; const h1 = [];
+      for(let i = 0; i < 8; i++) act = W.TrackAI._test.classify(Object.assign({}, baseF, { hipY: i % 2 ? 0.68 : 0.55 }), h1);
+      const askipAct = act;
+      W.TrackAI.setDrillMode(null);
+      let act2 = 'rest'; const h2 = [];
+      for(let i = 0; i < 8; i++) act2 = W.TrackAI._test.classify(Object.assign({}, baseF, { hipY: i % 2 ? 0.68 : 0.55 }), h2);
+      return askipAct === 'askip' && act2 === 'drill';
+    }catch(e){ return false; } })());
+  t('v3.50.0 drills: a squat in wicket mode stays a squat (only sprint/drill are renamed)',
+    (() => { try{
+      const baseF = { missing: [], hipX: 0.5, hipY: 0.6, kneeL: 170, kneeR: 170, lean: 10, torso: 0.3, wristLY: 0.35, wristRY: 0.65 };
+      W.TrackAI.setDrillMode('wickets');
+      let act = 'rest'; const h = [];
+      [0.55, 0.55, 0.72, 0.72].forEach(function(y){ act = W.TrackAI._test.classify(Object.assign({}, baseF, { hipY: y }), h); });
+      W.TrackAI.setDrillMode(null);
+      return act === 'squat';
+    }catch(e){ return false; } })());
+  t('v3.50.0 drills: inputs round-trip; unknown mode becomes off; framework comment names the 4 add-a-drill steps',
+    (() => { W.TrackAI.setDrillInputs({ spacingM: 1.52, count: 12, heightCm: 20, side: 'R', effort: 70 });
+      const d = W.TrackAI.getDrill();
+      W.TrackAI.setDrillMode('bogus');
+      const off = W.TrackAI.getDrillMode();
+      W.TrackAI.setDrillMode('wickets');
+      const on = W.TrackAI.getDrillMode();
+      W.TrackAI.setDrillMode(null);
+      return d.spacingM === 1.52 && d.count === 12 && d.heightCm === 20 && d.side === 'R' && d.effort === 70 &&
+        off === null && on === 'wickets' &&
+        aiSrc500.indexOf('DRILL_MODES') >= 0 && aiSrc500.indexOf('Adding a drill means') >= 0; })());
+  t('v3.50.0 drills: panel HTML asks for spacing, count, height, side and effort (never guessed)',
+    html500.indexOf('id="drillPanel"') >= 0 && html500.indexOf('id="drillSpacing"') >= 0 &&
+    html500.indexOf('id="drillCount"') >= 0 && html500.indexOf('id="drillHeight"') >= 0 &&
+    html500.indexOf('id="drillHeightWarn"') >= 0 && html500.indexOf('id="drillAthleteHeight"') >= 0 &&
+    html500.indexOf('data-drill-mode="wickets"') >= 0 && html500.indexOf('data-drill-mode="askip"') >= 0 &&
+    html500.indexOf('cannot see the wickets') >= 0);
+
+  // --- Per-step breakdown (wicketSteps) ---
+  function wicketSamples(kind){
+    const out = [];
+    for(let ms = 0; ms <= 1200; ms += 40){
+      const s = { t: ms, lean: 5, shinReach: 0.05, thighSep: 30, thighAngle: 40, kneeNear: 60 };
+      if(kind === 'steps'){
+        if([200, 440, 680, 920].indexOf(ms) >= 0){ s.thighSep = 90; s.thighAngle = 80; }
+        else if([160, 240, 400, 480, 640, 720, 880, 960].indexOf(ms) >= 0){ s.thighSep = 70; }
+        if([320, 560, 800, 1040].indexOf(ms) >= 0) s.kneeNear = 35;
+      } else if(kind === 'cycles'){
+        s.thighSep = NaN;
+        if([200, 640, 1080].indexOf(ms) >= 0) s.thighAngle = 85;
+        else if([160, 240, 600, 680, 1040, 1120].indexOf(ms) >= 0) s.thighAngle = 70;
+        if([420, 860].indexOf(ms) >= 0) s.kneeNear = 35;
+      }
+      out.push(s);
+    }
+    return out;
+  }
+  t('v3.50.0 wickets: dense samples give per-step breakdown (3 steps, ~4.2 steps/s, steady rhythm)',
+    (() => { const w = W.TrackAI._test.wicketSteps(wicketSamples('steps'));
+      return !!w && w.source === 'steps' && w.steps.length === 3 &&
+        Math.abs(w.stepFreq - 4.2) < 0.05 && w.rhythmSpreadPct === 0 &&
+        w.steps[0].peakThigh === 80 && w.steps[0].tightKnee === 35; })());
+  t('v3.50.0 wickets: far leg hidden falls back to per-cycle breakdown, labelled cycles (frequency still measured)',
+    (() => { const w = W.TrackAI._test.wicketSteps(wicketSamples('cycles'));
+      return !!w && w.source === 'cycles' && w.cycles.length === 2 &&
+        Math.abs(w.stepFreq - 4.5) < 0.05 && w.rhythmSpreadPct === null; })());
+  t('v3.50.0 wickets: sparse live-rate samples give null, never a guessed breakdown',
+    (() => { const sparse = [];
+      for(let ms = 0; ms <= 1200; ms += 200) sparse.push({ t: ms, lean: 5, shinReach: 0.05, thighSep: ms % 400 ? 30 : 90, thighAngle: 40, kneeNear: 60 });
+      return W.TrackAI._test.wicketSteps(sparse) === null && W.TrackAI._test.wicketSteps([]) === null; })());
+
+  // --- Shared feedback builder (analyzer rework) ---
+  t('v3.50.0 feedback: one builder — wicket overstride comes from the wickets KB entry, in plain words',
+    (() => { const fb = W.TrackAI._test.feedbackFor('overstride', 'wicket-run');
+      return !!fb && fb.check === 'overstride' && !!fb.fault && !!fb.cue && !!fb.drill &&
+        fb.cue.indexOf('dorsiflexion') === -1; })());
+  t('v3.50.0 feedback: armHeight falls back to the local fault index; rearPush falls back to the classic coach table',
+    (() => { const a = W.TrackAI._test.feedbackFor('armHeight');
+      const r = W.TrackAI._test.feedbackFor('rearPush');
+      return !!a && a.fault === 'Hands staying low' && !!r && r.drill === '3 × 2 paused block clearances' &&
+        W.TrackAI._test.feedbackFor('no-such-check') === null; })());
+  t('v3.50.0 feedback: TrackFeedback exposes the builder + the photo-issue map (underHip → overstride)',
+    !!W.TrackFeedback && typeof W.TrackFeedback.feedbackFor === 'function' &&
+    W.TrackFeedback.photoCheck('underHip') === 'overstride' &&
+    W.TrackFeedback.photoCheck('sprintPosture') === 'tallPosture' &&
+    W.TrackFeedback.photoCheck('nope') === null);
+
+  // --- AI Photo wiring ---
+  t('v3.50.0 photo: a measurable set photo goes through the analyzer (measured, activity set, numeric score)',
+    (() => { try{ const ph = W.TrackAI.analyzePhoto(photoLm(), 'set');
+      return ph.measured === true && ph.activity === 'set' && typeof ph.score === 'number' && ph.score >= 0 && ph.score <= 100; }catch(e){ return false; } })());
+  t('v3.50.0 photo: a photo with the foot landing ahead trips overstride with the same feedback as live',
+    (() => { try{ const ph = W.TrackAI.analyzePhoto(photoLm({ 27: P(0.75, 0.72) }), 'sprint');
+      return ph.measured === true && ph.activity === 'sprint' && ph.tripped === 'overstride' &&
+        !!ph.feedback && ph.feedback.check === 'overstride' && !!ph.feedback.cue; }catch(e){ return false; } })());
+  t('v3.50.0 photo: hidden shoulders are named missing ("upper body"), never measured (0.58 bar)',
+    (() => { try{ const ph = W.TrackAI.analyzePhoto(photoLm({ 11: P(0.60, 0.46, 0.3), 12: P(0.62, 0.46, 0.3) }), 'sprint');
+      return ph.measured === false && ph.missing.indexOf('upper body') >= 0 && ph.features === null; }catch(e){ return false; } })());
+
+  // --- Pro-form comparison ---
+  t('v3.50.0 pro: verified pro videos only — Jordan Anthony (sprint) + Grant Holloway (hurdles); the Dylan Beard mix-up is gone',
+    W.TrackRunway.proVideos.sprint.id === 'iP4d4coKffs' && W.TrackRunway.proVideos.hurdles.id === 'RMldLl1bWGA' &&
+    aiSrc500.indexOf('0GpMicbRMvk') === -1 &&
+    html500.indexOf('embed/0GpMicbRMvk" title="Are We Starting 400 Hurdles Too Early?') >= 0 &&
+    html500.indexOf('embed/tiLX5xofdDw" title="U.S. Champ Dylan Beard | Hurdle Technique Workout') >= 0);
+  t('v3.50.0 pro: pro benchmarks are the research bands (lean 0–5°, thigh 70–125°, shin under 0.12), not made-up numbers',
+    aiSrc500.indexOf("lean: { min: 0, max: 5, label: '0–5°' }") >= 0 &&
+    aiSrc500.indexOf("thigh: { min: 70, max: 125, label: '70–125°' }") >= 0);
+  t('v3.50.0 pro: picker switches events and renders the matching verified video',
+    (() => { W.TrackRunway.setProEvent('hurdles');
+      const ok = W.TrackRunway.getProEvent() === 'hurdles' && ($('runwayProVideo').innerHTML || '').indexOf('RMldLl1bWGA') >= 0;
+      W.TrackRunway.setProEvent('sprint');
+      return ok && W.TrackRunway.getProEvent() === 'sprint' && ($('runwayProVideo').innerHTML || '').indexOf('iP4d4coKffs') >= 0; })());
+  t('v3.50.0 pro: your side comes from real photo landmarks; band text names the pro range; an unmeasured metric is left out',
+    (() => { try{
+      const ph = W.TrackAI.analyzePhoto(photoLm(), 'sprint');
+      if(!W.TrackRunway.setFromPhoto(ph.features)) return false;
+      const m = W.TrackRunway.getMeasured();
+      const txt = W.TrackRunway.bandText();
+      const ok = typeof m.lean === 'number' && txt.indexOf('Pro range: 0–5°') >= 0;
+      W.TrackRunway.setFromPhoto({ lean: 5, thighSep: NaN, shinReach: 0.05 });
+      const m2 = W.TrackRunway.getMeasured();
+      const txt2 = W.TrackRunway.bandText();
+      return ok && m2.thigh === null && txt2.indexOf('thigh split') === -1 && txt2.indexOf('trunk lean') >= 0;
+    }catch(e){ return false; } })());
+
+  // --- Guide video states (sweep fix) ---
+  t('v3.50.0 sweep: Guide video panel has idle/loading/video states; a session starts on loading and resets to idle with no clear rep',
+    (() => { try{
+      W.TrackAI._test.setGuideVideoState('loading');
+      const loading = $('videoIdle').hidden === true && $('videoLoading').hidden === false && $('videoList').hidden === true;
+      W.TrackAI._test.setGuideVideoState('idle');
+      const idle = $('videoIdle').hidden === false && $('videoLoading').hidden === true;
+      W.TrackAI._test.updateGuideVideo({ issue: 'projection' });
+      const video = $('videoList').hidden === false && ($('videoList').innerHTML || '').indexOf('youtube.com') >= 0;
+      W.TrackAI._test.setGuideVideoState('idle');
+      return loading && idle && video && aiSrc500.indexOf("setGuideVideoState('loading')") >= 0 && aiSrc500.indexOf("setGuideVideoState('idle')") >= 0;
+    }catch(e){ return false; } })());
+
+  // --- Lifts ---
+  t('v3.50.0 lifts: 80 lift cards (40 unique lifts, college list shared by D1/D2/D3)',
+    (html500.match(/class="panel workout-card lift-card"/g) || []).length === 80);
+  t('v3.50.0 lifts: every lift card has a video — 0 empty slots',
+    (() => { const cards = html500.match(/<article[^>]*class="panel workout-card lift-card"[^>]*>[\s\S]*?<\/article>/g) || [];
+      return cards.length === 80 && cards.every(c => c.indexOf('<iframe ') >= 0); })());
+  t('v3.50.0 lifts: all 24 distinct videos from the lifts research file are in the app',
+    (() => { try{
+      const home = require('os').homedir();
+      const res = fs.readFileSync(home + '/workspace/goals/track-and-field-analyzer/hidden_files/ta-20261207-lifts-research.md', 'utf8');
+      const ids = [...new Set([...res.matchAll(/youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})/g)].map(m => m[1]))];
+      return ids.length === 24 && ids.every(id => html500.indexOf(id) >= 0);
+    }catch(e){ return false; } })());
+  t('v3.50.0 lifts: the three caveat notes are on the cards; the shared-college note and the HS coach note are present',
+    (html500.match(/class="lift-note"/g) || []).length === 9 &&
+    html500.indexOf('weakest check in the set') >= 0 &&
+    html500.indexOf('video shows the barbell version') >= 0 &&
+    html500.indexOf('video shows the machine version') >= 0 &&
+    html500.indexOf('Same lifts for D1, D2 and D3') >= 0 &&
+    html500.indexOf('Lifts only with a coach watching') >= 0);
+  t('v3.50.0 lifts: build-single.py inlines blockstarts.js (and the other new modules)',
+    buildSrc500.indexOf('blockstarts.js') >= 0 && buildSrc500.indexOf('knowledge-library.js') >= 0 &&
+    buildSrc500.indexOf('search.js') >= 0);
+
+  // --- Simple language remainder ---
+  t('v3.50.0 language: no leftover "lactic acid", "mitochondria", "nervous-system reps" or "over-stride" in the cards',
+    html500.indexOf('lactic acid') === -1 && html500.indexOf('mitochondria') === -1 &&
+    html500.indexOf('nervous-system reps') === -1 && html500.indexOf('over-stride') === -1);
+  t('v3.50.0 language: "triple extension" appears once, with its plain explanation attached',
+    (html500.match(/triple extension/g) || []).length === 1 &&
+    html500.indexOf('hips, knees and ankles straightening together') >= 0);
+
+  // --- Times: save, persist, improvement ---
+  t('v3.50.0 times: improvement math is right for a time event (earliest vs latest vs best, wind-aided skipped)',
+    (() => { try{
+      storage.set('trackAnalyzer.times.v1', JSON.stringify([
+        { id: 't1', event: '100', date: '2026-03-01', mark: 12.00, timing: 'fat', wind: 0.5, indoor: false, meet: '' },
+        { id: 't2', event: '100', date: '2026-04-15', mark: 11.80, timing: 'fat', wind: 1.0, indoor: false, meet: '' },
+        { id: 't3', event: '100', date: '2026-06-15', mark: 11.55, timing: 'fat', wind: -0.5, indoor: false, meet: '' },
+        { id: 't4', event: '100', date: '2026-06-20', mark: 11.20, timing: 'fat', wind: 3.5, indoor: false, meet: '' }]));
+      storage.set('trackAnalyzer.times.event', JSON.stringify('100'));
+      reloadTimes500();
+      const imp = W.TrackTimes.improvement('100');
+      return imp.ready === true && Math.abs(imp.firstVal - 12.00) < 0.001 && Math.abs(imp.lastVal - 11.55) < 0.001 &&
+        Math.abs(imp.bestVal - 11.55) < 0.001 && Math.abs(imp.diff - 0.45) < 0.005 && imp.trend === 'better' &&
+        imp.skipped === 1 && imp.count === 3;
+    }catch(e){ return false; } })());
+  t('v3.50.0 times: improvement math is right for a distance event (farther is better)',
+    (() => { try{
+      storage.set('trackAnalyzer.times.v1', JSON.stringify([
+        { id: 'l1', event: 'LJ', date: '2026-03-01', mark: 5.80, timing: 'fat', wind: 0.5, indoor: false, meet: '' },
+        { id: 'l2', event: 'LJ', date: '2026-05-01', mark: 6.00, timing: 'fat', wind: 1.0, indoor: false, meet: '' },
+        { id: 'l3', event: 'LJ', date: '2026-06-15', mark: 6.20, timing: 'fat', wind: -0.5, indoor: false, meet: '' }]));
+      reloadTimes500();
+      const imp = W.TrackTimes.improvement('LJ');
+      return imp.ready === true && Math.abs(imp.diff - 0.40) < 0.005 && Math.abs(imp.bestDiff - 0.40) < 0.005 && imp.trend === 'better';
+    }catch(e){ return false; } })());
+  t('v3.50.0 times: one result is "log another race", none is "log races" (never invented)',
+    (() => { try{
+      storage.set('trackAnalyzer.times.v1', JSON.stringify([
+        { id: 'd1', event: '200', date: '2026-05-01', mark: 24.00, timing: 'fat', wind: 0.5, indoor: false, meet: '' }]));
+      reloadTimes500();
+      const one = W.TrackTimes.improvement('200');
+      const none = W.TrackTimes.improvement('400');
+      return one.ready === false && one.count === 1 && none.ready === false && none.count === 0;
+    }catch(e){ return false; } })());
+  t('v3.50.0 times: the improvement panel renders first/latest/best/difference from the athlete\'s own saved times',
+    (() => { try{
+      storage.set('trackAnalyzer.times.v1', JSON.stringify([
+        { id: 't1', event: '100', date: '2026-03-01', mark: 12.00, timing: 'fat', wind: 0.5, indoor: false, meet: '' },
+        { id: 't2', event: '100', date: '2026-06-15', mark: 11.55, timing: 'fat', wind: -0.5, indoor: false, meet: '' }]));
+      storage.set('trackAnalyzer.times.event', JSON.stringify('100'));
+      reloadTimes500();
+      const h = $('tmImprove').innerHTML || '';
+      return h.indexOf('First race') >= 0 && h.indexOf('Latest') >= 0 && h.indexOf('Best') >= 0 &&
+        h.indexOf('Improvement') >= 0 && h.indexOf('0.45 s') >= 0 && h.indexOf('faster') >= 0;
+    }catch(e){ return false; } })());
+  t('v3.50.0 times: saving persists across a reload for every event id (all 17)',
+    (() => { try{
+      reloadTimes500();
+      const ids = W.TrackTimes.events.map(e => e.id);
+      const seed = ids.map((id, i) => ({ id: 'p' + i, event: id, date: '2026-05-01',
+        mark: W.TrackTimes.events[i].kind === 'time' ? 10.00 : 5.00, timing: 'fat', wind: null, indoor: false, meet: '' }));
+      storage.set('trackAnalyzer.times.v1', JSON.stringify(seed));
+      reloadTimes500(); /* reload: the module re-reads localStorage */
+      return ids.length === 17 && ids.every(id => W.TrackTimes.bests(id).count === 1) &&
+        ids.every(id => W.TrackTimes.byEvent(id).length === 1);
+    }catch(e){ return false; } })());
+
+  // --- Block-start videos ---
+  t('v3.50.0 blockstarts: memory store round-trips (save/list/get/remove), ordered newest first',
+    (() => { const T = W.TrackBlockStarts._test;
+      T.memRemove('m1'); T.memRemove('m2');
+      T.memSave({ id: 'm1', date: '2026-12-01', label: 'First', mime: 'video/webm', size: 1000, blob: {}, topFix: 'Overstriding', score: 82 });
+      T.memSave({ id: 'm2', date: '2026-12-05', label: 'Second', mime: 'video/webm', size: 2000, blob: {}, topFix: null, score: null });
+      const list = T.memList();
+      const got = T.memGet('m1');
+      const ok = list.length === 2 && list[0].id === 'm2' && got && got.label === 'First' && got.topFix === 'Overstriding';
+      T.memRemove('m1'); T.memRemove('m2');
+      return ok && T.memList().length === 0; })());
+  t('v3.50.0 blockstarts: pickForCompare puts the earlier clip before and the later clip after',
+    (() => { const a = { id: 'a', date: '2026-12-01', label: 'A' }, b = { id: 'b', date: '2026-12-05', label: 'B' };
+      const fwd = W.TrackBlockStarts.pickForCompare(a, b);
+      const rev = W.TrackBlockStarts.pickForCompare(b, a);
+      return fwd.before.id === 'a' && fwd.after.id === 'b' && rev.before.id === 'a' && rev.after.id === 'b' &&
+        W.TrackBlockStarts.pickForCompare(a, null) === null; })());
+  t('v3.50.0 blockstarts: sizes read plainly; storage info says when the browser cannot estimate',
+    await (async () => { try{
+      const T = W.TrackBlockStarts._test;
+      const info = await W.TrackBlockStarts.storageInfo();
+      return T.fmtSize(500) === '500 B' && T.fmtSize(2048) === '2 KB' && T.fmtSize(2097152) === '2.0 MB' &&
+        info.supported === false;
+    }catch(e){ return false; } })());
+  t('v3.50.0 blockstarts: async save/list/remove work through the memory fallback (no IndexedDB in the harness)',
+    await (async () => { try{
+      const rec = { id: 'bs1', date: '2026-12-03', label: 'Block start', mime: 'video/webm', size: 1234, blob: { size: 1234, type: 'video/webm' }, topFix: null, score: null };
+      await W.TrackBlockStarts.save(rec);
+      const list = await W.TrackBlockStarts.list();
+      const got = await W.TrackBlockStarts.get('bs1');
+      await W.TrackBlockStarts.remove('bs1');
+      const after = await W.TrackBlockStarts.list();
+      return list.some(r => r.id === 'bs1') && got && got.label === 'Block start' && !after.some(r => r.id === 'bs1');
+    }catch(e){ return false; } })());
+  t('v3.50.0 blockstarts: panel HTML has save, add-file, label, list, compare area and the on-device-only copy',
+    html500.indexOf('id="aiBlockStartsPanel"') >= 0 && html500.indexOf('id="bsSaveBtn"') >= 0 &&
+    html500.indexOf('id="bsAddFile"') >= 0 && html500.indexOf('id="bsLabel"') >= 0 &&
+    html500.indexOf('id="bsList"') >= 0 && html500.indexOf('id="bsCompare"') >= 0 &&
+    html500.indexOf('id="bsBefore"') >= 0 && html500.indexOf('id="bsAfter"') >= 0 &&
+    html500.indexOf('id="bsStorageInfo"') >= 0 && html500.indexOf('Videos stay on this phone only') >= 0);
+
+  /* ================= v3.52.0: Weekly Plan ================= */
+  // A 12th tab ("Plan") following the Library pattern: nav-item +
+  // tab-item + view section + screenCopy entry + CSS display rule.
+  // Every day points at a real card by id, with sets/rest copied
+  // verbatim from that card — nothing invented.
+  t('v3.52.0 plan: module loads and exposes the plan API',
+    planLoaded && !!W.TrackPlan.PLANS && !!W.TrackPlan.setPlan && !!W.TrackPlan.jumpToCard, loadErr500);
+  t('v3.52.0 plan: tab wiring — nav-item + tab-item + view section + screenCopy + CSS rule',
+    html500.indexOf('data-view="plan"') >= 0 &&
+    html500.indexOf('class="view-section view-plan"') >= 0 &&
+    html500.indexOf('id="planDays"') >= 0 && html500.indexOf('id="planEvents"') >= 0 &&
+    html500.indexOf('id="planLevels"') >= 0 && html500.indexOf('id="planSummary"') >= 0 &&
+    appSrc500.indexOf("plan: ['Weekly Plan'") >= 0 &&
+    css500.indexOf('body[data-active-view="plan"] .view-plan') >= 0 &&
+    (html500.match(/class="tab-item"/g) || []).length === 12 &&
+    (html500.match(/class="nav-item"/g) || []).length === 12);
+  t('v3.52.0 plan: 5 events x 4 levels x 7 days; every day has content or an explicit rest',
+    planLoaded && (() => {
+      const P = W.TrackPlan.PLANS;
+      const evs = ['sprints', 'distance', 'throws', 'jumps', 'hurdles'];
+      const lvs = ['hs', 'd1', 'd2', 'd3'];
+      for(const e of evs) for(const l of lvs){
+        const w = P[e] && P[e][l];
+        if(!w || w.length !== 7) return false;
+        for(const d of w){
+          if(d.type === 'rest'){ if(d.refs) return false; continue; }
+          if(['key', 'strength', 'easy'].indexOf(d.type) === -1) return false;
+          if(!d.focus || !d.refs || d.refs.length < 1 || d.refs.length > 2) return false;
+        }
+      }
+      return true;
+    })());
+  t('v3.52.0 plan: every ref resolves to a real card id in index.html, with title/sets/rest verbatim from that card',
+    planLoaded && (() => {
+      const P = W.TrackPlan.PLANS;
+      for(const e of Object.keys(P)) for(const l of Object.keys(P[e])){
+        for(const d of P[e][l]){
+          for(const r of (d.refs || [])){
+            if(html500.indexOf('id="' + r.cardId + '"') === -1) return false;
+            if(html500.indexOf(r.title) === -1) return false;
+            if(html500.indexOf(r.sets) === -1) return false;
+            if(html500.indexOf(r.rest) === -1) return false;
+            if(r.view !== e || r.level !== l) return false;
+          }
+        }
+      }
+      return true;
+    })());
+  t('v3.52.0 plan: no video URL or link anywhere in plan.js (refs are card ids, not links)',
+    fs.readFileSync(ROOT + 'js/plan.js', 'utf8').toLowerCase().indexOf('youtube') === -1 &&
+    fs.readFileSync(ROOT + 'js/plan.js', 'utf8').indexOf('http') === -1);
+  t('v3.52.0 plan: every week renders — all 7 day names, rest days named, key/strength/easy/rest counted',
+    planLoaded && (() => {
+      const T = W.TrackPlan._test;
+      const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+      for(const e of W.TrackPlan.EVENTS) for(const l of W.TrackPlan.LEVELS){
+        const h = T.weekHtml(e, l);
+        if(!h) return false;
+        for(const d of DAYS) if(h.indexOf(d) === -1) return false;
+        const week = W.TrackPlan.PLANS[e][l];
+        const c = T.countTypes(week);
+        if(c.key < 2 || c.key > 3) return false;       // train-week: 2-3 key sessions
+        if(c.strength < 1 || c.strength > 2) return false; // train-week: 1-2 strength
+        if(c.rest < 1) return false;                    // at least 1 rest day
+        if(h.indexOf('Rest — no training') === -1) return false;
+        const s = T.summaryText(e, l, week);
+        if(s.indexOf('key session') === -1 || s.indexOf('rest day') === -1) return false;
+      }
+      return true;
+    })());
+  t('v3.52.0 plan: setPlan switches event + level and getPlan reflects it; bad combos refuse',
+    planLoaded && W.TrackPlan.setPlan('throws', 'd2') && W.TrackPlan.getPlan().event === 'throws' &&
+    W.TrackPlan.getPlan().level === 'd2' && W.TrackPlan.setPlan('sprints', 'hs') &&
+    W.TrackPlan.setPlan('nope', 'hs') === false && W.TrackPlan.setPlan('sprints', 'd9') === false);
+  t('v3.52.0 plan: build-single.py inlines plan.js after search.js',
+    buildSrc500.indexOf('"search.js", "plan.js"') >= 0);
+  t('v3.52.0 plan: rest-day text is grounded in the Library (train-rest-days / train-recovery)',
+    planLoaded && W.TrackPlan._test.REST_TEXT.indexOf('absorb the hard days') >= 0 &&
+    W.TrackPlan._test.REST_TEXT.indexOf('built between sessions') >= 0);
+
+  // --- Single-file build is inlined ---
+  t('v3.50.0 build: the single file exists and inlines every script (no src="js/ left)',
+    (() => { try{
+      const single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+      return single.indexOf('src="js/') === -1 && single.indexOf('blockstarts') >= 0 &&
+        single.indexOf('TrackBlockStarts') >= 0 && single.indexOf('TrackLibrary') >= 0 &&
+        single.indexOf('TrackPlan') >= 0;
+    }catch(e){ return false; } })());
 
   console.log('\n' + (results.length - failures) + '/' + results.length + ' PASS');
   process.exit(failures ? 1 : 0);

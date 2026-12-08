@@ -256,7 +256,55 @@ function renderSplits(){
   }
   box.innerHTML = html;
 }
-function renderAll(){ renderEventPicker(); renderSummary(); renderList(); drawChart(); }
+/* v3.50.0: improvement view — earliest vs latest vs best, from the
+ * same saved results the PR board and chart read (no second log).
+ * Wind-aided marks are left out of the math (the same rule as PRs)
+ * and noted as skipped; a single legal result is "log another race".
+ * Nothing is pre-filled and nothing is invented — only the athlete's
+ * own saved times. */
+function improvement(id){
+  var e = ev(id);
+  var all = byEvent(id);
+  var legal = all.filter(isWindLegal);
+  var skipped = all.length - legal.length;
+  if(legal.length < 2) return { event: e, count: legal.length, skipped: skipped, ready: false };
+  var first = legal[0], last = legal[legal.length - 1];
+  var best = bests(id).pr;
+  var fv = fatOf(first), lv = fatOf(last), bv = fatOf(best);
+  var diff = e.kind === 'time' ? fv - lv : lv - fv; /* positive = improved */
+  var bestDiff = e.kind === 'time' ? fv - bv : bv - fv;
+  var trend = 'flat';
+  if(diff > 0.005) trend = 'better';
+  else if(diff < -0.005) trend = 'slower';
+  return { event: e, count: legal.length, skipped: skipped, ready: true,
+    first: first, last: last, best: best,
+    firstVal: fv, lastVal: lv, bestVal: bv,
+    diff: diff, pct: Math.abs(diff) / fv * 100, bestDiff: bestDiff, trend: trend };
+}
+function fmtDiff(e, v){ return e.kind === 'time' ? v.toFixed(2) + ' s' : v.toFixed(2) + ' m'; }
+function renderImprove(){
+  var box = $('tmImprove'); if(!box) return;
+  var imp = improvement(current);
+  if(!imp.ready){
+    box.innerHTML = imp.count === 0
+      ? '<p class="tm-improve-note">Log races in this event to see how much you have improved — your first race becomes the starting point.</p>'
+      : '<p class="tm-improve-note">One legal race logged — log another race in this event to see your improvement.</p>';
+    return;
+  }
+  var e = imp.event, verb = e.kind === 'time' ? 'faster' : 'farther';
+  var dir = imp.trend === 'better' ? 'You are ' + fmtDiff(e, Math.abs(imp.diff)) + ' ' + verb + ' than your first race' :
+    imp.trend === 'slower' ? 'You are ' + fmtDiff(e, Math.abs(imp.diff)) + ' ' + (e.kind === 'time' ? 'slower' : 'shorter') + ' than your first race' :
+    'About the same as your first race';
+  box.innerHTML = '<div class="tm-kpis">' +
+    '<div class="tm-kpi"><span>First race</span><b>' + fmtMark(e, imp.firstVal) + '</b><em>' + esc(imp.first.date) + '</em></div>' +
+    '<div class="tm-kpi"><span>Latest</span><b>' + fmtMark(e, imp.lastVal) + '</b><em>' + esc(imp.last.date) + '</em></div>' +
+    '<div class="tm-kpi"><span>Best</span><b>' + fmtMark(e, imp.bestVal) + '</b><em>' + esc(imp.best.date) + '</em></div>' +
+    '<div class="tm-kpi"><span>Improvement</span><b>' + (imp.diff >= 0 ? '+' : '-') + fmtDiff(e, Math.abs(imp.diff)) + '</b><em>' + imp.pct.toFixed(1) + '% ' + verb + '</em></div>' +
+    '</div>' +
+    '<p class="tm-improve-note">' + dir + ' (' + esc(imp.first.date) + ' → ' + esc(imp.last.date) + '). Best is ' + fmtDiff(e, Math.abs(imp.bestDiff)) + ' ' + verb + ' than your first race.' +
+    (imp.skipped ? ' ' + imp.skipped + ' wind-aided result' + (imp.skipped === 1 ? '' : 's') + ' left out of this — they do not count for PRs.' : '') + '</p>';
+}
+function renderAll(){ renderEventPicker(); renderSummary(); renderList(); drawChart(); renderImprove(); }
 
 /* ---------- actions ---------- */
 function addResult(ev0){
@@ -319,6 +367,7 @@ function init(){
 }
 /* exposed for tests */
 window.TrackTimes = { parseTime:parseTime, parseDist:parseDist, fatOf:fatOf, isWindLegal:isWindLegal, bests:bests, localDateStr:localDateStr,
+  /* v3.50.0 */ improvement:improvement, renderImprove:renderImprove, byEvent:byEvent,
   /* v3.48.0: the event list, so the sprint-distance tests can check
    * the 55/60/300 flags directly instead of inferring them. */
   events: EVENTS };

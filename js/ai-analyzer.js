@@ -155,11 +155,19 @@ var AI = {
   deepReport: null, lastSession: null,
   frameAnnotations: {}, frameMarksHidden: {},
   gesture: { hands: null, handsFailed: false, lastCount: -1, holdKind: '', holdCount: 0, timer: null,
-    lastHands: null, handSeen: false, faceSeen: false }
+    lastHands: null, handSeen: false, faceSeen: false },
+  /* v3.50.0: drill mode (wickets / A-skip). Inputs persist across
+   * sessions like the Block Starts toggle — startAI must NOT reset
+   * them; only `clips` (counted after each run) resets per session.
+   * "Trained" here means rule-based feedback against published
+   * coaching bands (see the wickets / askip KB entries) — there is
+   * no learning model in the app, and nothing here implies one. */
+  drill: { mode: null, spacingM: null, count: 9, heightCm: 15, athleteHeightCm: null, side: 'L', effort: 85, clips: null }
 };
 var ACTIVITY_LABEL = {
   none: 'No athlete in frame', rest: 'Resting', set: 'Set position',
   'block-start': 'Block start', sprint: 'Sprint rep', drill: 'Drill (A-skip pattern)',
+  'wicket-run': 'Wicket run', 'askip': 'A-skip',
   squat: 'Squat', hinge: 'Hip hinge (clean / deadlift pattern)',
   bench: 'Bench-press pattern', moving: 'Moving',
   'arm-swing': 'Arm swings', 'sit-up': 'Sit-up'
@@ -168,12 +176,15 @@ var ACTIVITY_LABEL = {
 var ACTIVITY_KB = {
   'block-start': 'block-starts', sprint: 'sprint-100', drill: 'sprint-100',
   squat: 'squat', hinge: 'clean', bench: 'bench', set: 'block-starts', rest: 'warmup', moving: 'sprint-100',
-  'arm-swing': 'sprint-100', 'sit-up': 'core'
+  'arm-swing': 'sprint-100', 'sit-up': 'core',
+  'wicket-run': 'wickets', 'askip': 'askip'
 };
 function getDual(){
   try{ return window.TrackDual ? window.TrackDual.getState() : null; }catch(e){ return null; }
 }
 function kbFor(activity){
+  if(activity === 'wicket-run') return (window.TrackKB && window.TrackKB.byId('wickets')) || null;
+  if(activity === 'askip') return (window.TrackKB && window.TrackKB.byId('askip')) || null;
   if(AI.blockStarts) return (window.TrackKB && window.TrackKB.byId('block-starts')) || null;
   var id = ACTIVITY_KB[activity] || 'sprint-100';
   return (window.TrackKB && window.TrackKB.byId(id)) || null;
@@ -194,6 +205,38 @@ function setBlockStarts(on){
     : 'Block starts: off — auto-detecting.';
   if(window.TrackClassic) window.TrackClassic.setBlockStarts(AI.blockStarts);
 }
+/* v3.50.0: drill mode. One mode at a time; 'wickets' and 'askip' are
+ * the two drills the framework ships with. Adding a drill means: one
+ * activity label (ACTIVITY_LABEL), one KB id (ACTIVITY_KB), one
+ * scoreFrame branch, and one drillActivity() mapping line — the
+ * extract / classify / score / report pipeline is shared, so a new
+ * drill reuses all of it. */
+var DRILL_MODES = { wickets: 'wicket-run', askip: 'askip' };
+function setDrillMode(mode){
+  AI.drill.mode = (mode === 'wickets' || mode === 'askip') ? mode : null;
+  if(AI.drill.mode === null) AI.drill.clips = null;
+  var btns = document.querySelectorAll('[data-drill-mode]');
+  btns.forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.drillMode === (AI.drill.mode || 'off') ? 'true' : 'false'); });
+  var panel = $('drillWicketInputs'); if(panel) panel.hidden = AI.drill.mode !== 'wickets';
+  var note = $('drillModeNote');
+  if(note) note.textContent = AI.drill.mode === 'wickets'
+    ? 'Wicket runs: on — run the wickets in front of the camera. The app measures your form; it cannot see the wickets.'
+    : AI.drill.mode === 'askip'
+    ? 'A-skips: on — slow, in place or moving forward. The app measures knee lift, foot strike, posture and arms.'
+    : 'Drills: off — the analyzer auto-detects as before.';
+}
+function getDrillMode(){ return AI.drill.mode; }
+function setDrillInputs(inp){
+  inp = inp || {};
+  if(typeof inp.spacingM === 'number' && isFinite(inp.spacingM) && inp.spacingM > 0) AI.drill.spacingM = inp.spacingM;
+  if(typeof inp.count === 'number' && isFinite(inp.count)) AI.drill.count = Math.max(6, Math.min(21, Math.round(inp.count)));
+  if(typeof inp.heightCm === 'number' && isFinite(inp.heightCm) && inp.heightCm > 0) AI.drill.heightCm = inp.heightCm;
+  if(typeof inp.athleteHeightCm === 'number' && isFinite(inp.athleteHeightCm) && inp.athleteHeightCm > 0) AI.drill.athleteHeightCm = inp.athleteHeightCm;
+  if(inp.side === 'L' || inp.side === 'R') AI.drill.side = inp.side;
+  if(typeof inp.effort === 'number' && isFinite(inp.effort)) AI.drill.effort = Math.max(50, Math.min(100, Math.round(inp.effort)));
+  if(typeof inp.clips === 'number' && isFinite(inp.clips)) AI.drill.clips = Math.max(0, Math.round(inp.clips));
+}
+function getDrill(){ return { mode: AI.drill.mode, spacingM: AI.drill.spacingM, count: AI.drill.count, heightCm: AI.drill.heightCm, athleteHeightCm: AI.drill.athleteHeightCm, side: AI.drill.side, effort: AI.drill.effort, clips: AI.drill.clips }; }
 /* iOS Safari silences speechSynthesis when cancel() is followed at once
  * by speak() — and the first speak() after page load needs a real user
  * gesture to unlock audio at all. speakNow() resumes, and when
@@ -847,6 +890,12 @@ function extractAI(lm){
     torso: torso,
     hipLift: (1 - hip.y),
     thighSep: thighSep,
+    /* v3.50.0: near-thigh angle from vertical, in degrees — about
+     * 90° when the knee is up and the thigh is level with the ground,
+     * about 0° standing. The deep report reads the PEAK per step
+     * (wicketSteps), never a single frame: a thigh angle is cyclical,
+     * so scoring one frame would trip constantly. */
+    thighAngle: Math.atan2(Math.abs(lm[kneeI].x - hip.x), Math.max(0.02, lm[kneeI].y - hip.y)) * 180 / Math.PI,
     fwdThigh: ((lm[kneeI].x - hip.x) * facing) / torso,
     shinReach: ((lm[ankI].x - lm[kneeI].x) * facing) / torso,
     armSplit: bothWrists ? Math.abs(lm[15].y - lm[16].y) / torso : NaN,
@@ -865,6 +914,15 @@ function extractAI(lm){
     ankleY: lm[ankI].y,
     sideRatio: Math.abs(lm[11].x - lm[12].x) / (Math.abs(lm[11].y - lm[12].y) + 0.03)
   };
+}
+/* v3.50.0: the drill mapping — one place where a drill mode renames
+ * what the classifier saw. Wicket runs are sprints over wickets;
+ * A-skips are the 'drill' shape the classifier already finds. Every
+ * other branch is untouched: a squat in wicket mode is still a squat. */
+function drillActivity(base){
+  if(AI.drill.mode === 'wickets' && base === 'sprint') return 'wicket-run';
+  if(AI.drill.mode === 'askip' && base === 'drill') return 'askip';
+  return base;
 }
 function classify(f, hist, nowMs){
   if(!f || (f.missing && f.missing.length)) return 'none';
@@ -1190,7 +1248,7 @@ function classify(f, hist, nowMs){
    * one start into junk segments. Within 3s of a set, slow shapes
    * stay 'set' until the drive actually starts. */
   if(now - AI.lastSetT < 3000 && motion < 0.3) return 'set';
-  if(hipRangeY > 0.10 && Math.abs(velX) < 0.15) return turns >= 4 ? 'drill' : 'squat';
+  if(hipRangeY > 0.10 && Math.abs(velX) < 0.15) return turns >= 4 ? drillActivity('drill') : 'squat';
   /* v3.34.0: the old guard needed the wrists at DIFFERENT heights,
    * but both hands ride the same bar at the same height — a real
    * bench with any hip motion (leg drive) fell through to 'hinge'.
@@ -1198,7 +1256,7 @@ function classify(f, hist, nowMs){
    * (armExc), the same evidence the still-hip branch uses above. */
   if(last.lean > 60 && Math.abs(velX) < 0.15 && armExc > 0.3) return 'bench';
   if(last.lean > 45 && motion < 0.25) return 'hinge';
-  if(Math.abs(velX) > 0.25) return 'sprint';
+  if(Math.abs(velX) > 0.25) return drillActivity('sprint');
   if(armExc > 0.3) return 'arm-swing';
   return 'moving';
 }
@@ -1253,6 +1311,21 @@ function scoreFrame(activity, f){
     metrics = [floorS(AI.situp.curl, 40, 30), crossedArms ? null : band(f.elbow, 60, 120, 40),
       ceilS(Math.min(f.kneeL, f.kneeR), 120, 40)];
     labels = ['Trunk curl', 'Elbow angle', 'Knee bend'];
+  } else if(activity === 'wicket-run'){
+    /* v3.50.0: wicket runs use the tighter top-speed bands (Frontiers
+     * 2019 study via SprintVision: trunk lean 0–5° senior / 5–10°
+     * sub-elite; elbows about 90°) — NOT the loose sprint bands
+     * (8–25°) above. Per-frame: lean, foot strike, elbows. Knee lift
+     * and step frequency are per-step aggregates in the deep report
+     * (wicketSteps) — a single frame cannot show a peak. */
+    metrics = [band(f.lean, 0, 10, 5), ceilS(f.shinReach, 0.12, 0.35), band(f.elbow, 75, 115, 40)];
+    labels = ['Trunk lean', 'Foot strike', 'Elbow angle'];
+  } else if(activity === 'askip'){
+    /* v3.50.0: A-skips — same three per-frame metrics, a slightly
+     * wider posture band (0–15°) because the drill is done slow and
+     * in place; knee lift is a per-step aggregate (wicketSteps). */
+    metrics = [band(f.lean, 0, 15, 5), ceilS(f.shinReach, 0.12, 0.35), band(f.elbow, 75, 115, 40)];
+    labels = ['Posture', 'Foot strike', 'Elbow angle'];
   } else if(activity === 'arm-swing'){
     /* v2.2.0: arm practice. maxHand = how high the higher hand is,
      * in torso units above the shoulder (chin ≈ +0.25, hip ≈ −1).
@@ -1280,7 +1353,7 @@ function scoreFrame(activity, f){
    * hinge, bench and set frames fall through to their own faults
    * (squat depth, hinge back, knee tracking) or to no fault at all.
    * Arm-swing already had its own priority branch above (v2.2.0). */
-  var running = activity === 'sprint' || activity === 'drill' || activity === 'moving' || activity === 'block-start';
+  var running = activity === 'sprint' || activity === 'drill' || activity === 'moving' || activity === 'block-start' || activity === 'wicket-run' || activity === 'askip';
   if(activity === 'arm-swing'){
     var maxHandTrip = f.hipLift + Math.max(f.hipY - f.wristLY, f.hipY - f.wristRY) / f.torso;
     if(maxHandTrip < -0.35) tripped = 'armHeight';
@@ -1296,6 +1369,13 @@ function scoreFrame(activity, f){
    * trips here. */
   else if(f.crossing > 0.3 && !crossedArms) tripped = 'armCross';
   else if((f.elbow < 70 || f.elbow > 130) && !crossedArms) tripped = 'elbowShape';
+  /* v3.50.0: wicket / A-skip posture trips use the same tight bands
+   * as the metrics above (lean over 15° on wickets, over 20° on
+   * A-skips). Leaning BACK is not measured from this camera angle —
+   * the trunk angle is a size, not a direction — so it is not
+   * tripped here; the KB entry says so plainly. */
+  else if(activity === 'wicket-run' && f.lean > 15) tripped = 'tallPosture';
+  else if(activity === 'askip' && f.lean > 20) tripped = 'tallPosture';
   else if(activity === 'sprint' && f.lean > 30) tripped = 'tallPosture';
   else if(running && Math.min(f.kneeL, f.kneeR) > 105) tripped = 'footRecovery';
   else if(running && f.thighSep < 60) tripped = 'thighSep';
@@ -1327,10 +1407,10 @@ function scoreFrame(activity, f){
  *     Starts mode is on), the vocabulary locks to the start family:
  *     squat / hinge / bench / arm-swing labels can no longer appear
  *     inside a sprint clip at all. */
-var START_FAMILY = { 'block-start': 1, 'sprint': 1, 'set': 1, 'moving': 1 };
+var START_FAMILY = { 'block-start': 1, 'sprint': 1, 'set': 1, 'moving': 1, 'wicket-run': 1, 'askip': 1 };
 var LABEL_HOLD_MS = 450;
 function stabilizeLabel(raw, now){
-  if(raw === 'block-start' || raw === 'sprint' || AI.blockMode) AI.startLocked = true;
+  if(raw === 'block-start' || raw === 'sprint' || raw === 'wicket-run' || raw === 'askip' || AI.blockMode) AI.startLocked = true;
   if(AI.startLocked && raw !== 'none' && raw !== 'rest' && !START_FAMILY[raw]){
     raw = START_FAMILY[AI.state] ? AI.state : 'moving';
   }
@@ -1386,16 +1466,29 @@ function renderClassicMetrics(cr){
   box.innerHTML = html;
 }
 /* Keep the Guide tab's fix video in step with the live rep check. */
+/* v3.50.0 — Guide "Video for this fix" panel states. Before this,
+ * the panel never reset between sessions: a video from the last run
+ * stayed on screen through a new run until a different fault
+ * arrived, and the loading shimmer was never shown at all (nothing
+ * ever un-hid it). Now a new session shows the loading state while
+ * the analyzer works, a clear rep shows its video, and a session
+ * with no clear rep goes back to the idle prompt. */
+function setGuideVideoState(state){
+  var idle = $('videoIdle'), loading = $('videoLoading'), list = $('videoList');
+  if(!idle || !loading || !list) return;
+  idle.hidden = state !== 'idle';
+  loading.hidden = state !== 'loading';
+  list.hidden = state !== 'video';
+  if(state !== 'video') list.innerHTML = '';
+}
 function updateGuideVideo(cr){
   if(!cr || cr.issue === AI.lastGuideIssue) return;
   AI.lastGuideIssue = cr.issue;
   var v = window.TrackClassic && window.TrackClassic.fixVideos && window.TrackClassic.fixVideos[cr.issue];
-  var idle = $('videoIdle'), loading = $('videoLoading'), list = $('videoList');
-  if(!v || !idle || !list) return;
-  idle.hidden = true;
-  if(loading) loading.hidden = true;
+  var list = $('videoList');
+  if(!v || !list) return;
   list.innerHTML = '<a class="video" href="' + v[2] + '" target="_blank" rel="noopener"><div class="thumb"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></div><div><strong>Watch: how to fix this</strong><span>' + v[0] + ' · ' + v[1] + '</span></div></a>';
-  list.hidden = false;
+  setGuideVideoState('video');
 }
 /* v3.37.0: a rep-cycle phase change only commits when its
  * condition holds on TWO frames in a row. One glitched frame can
@@ -1607,7 +1700,7 @@ function onFrame(f, angle, nowMs){
   if(activity === 'set') AI.lastSetT = now;
   if(activity !== prev){
     AI.state = activity; AI.stateSince = now;
-    if(activity === 'sprint' || activity === 'block-start') AI.movingSince = now;
+    if(activity === 'sprint' || activity === 'block-start' || activity === 'wicket-run' || activity === 'askip') AI.movingSince = now;
     if(activity === 'set') AI.setSince = now;
     /* v3.34.0: an abandoned press (bar racked mid-descent, spotter
      * rescue) must not complete itself on the next set's first
@@ -1622,10 +1715,12 @@ function onFrame(f, angle, nowMs){
      * still counts — there is no 'rest' after an exit. The rep is
      * banked once the subject lock confirms the athlete is gone
      * (checked below, since the exit confirms ~0.75s later). */
-    if((prev === 'sprint' || prev === 'block-start') && activity === 'none') AI.pendingExitRep = prev;
+    if((prev === 'sprint' || prev === 'block-start' || prev === 'wicket-run' || prev === 'askip') && activity === 'none') AI.pendingExitRep = prev;
     // Rep completed: sprint/block-start ends back at rest.
     if(prev === 'sprint' && activity === 'rest' && now - AI.movingSince > 800) countRep('sprint');
     if(prev === 'block-start' && activity === 'rest') countRep('block-start');
+    if(prev === 'wicket-run' && activity === 'rest' && now - AI.movingSince > 800) countRep('wicket-run');
+    if(prev === 'askip' && activity === 'rest' && now - AI.movingSince > 800) countRep('askip');
     setText('aiSeeing', ACTIVITY_LABEL[activity] || activity);
     if(activity !== 'none' && activity !== 'rest') addBubble('<strong>Seeing:</strong> ' + (ACTIVITY_LABEL[activity] || activity));
   }
@@ -1671,7 +1766,7 @@ function onFrame(f, angle, nowMs){
      * doubled the rate. kneeL stays as stored (the deep report's
      * 'front knee' median reads it); kneeNear is the single-leg
      * signal the fallback needs. */
-    f: { lean: f.lean, kneeL: f.kneeFront, kneeNear: f.kneeNear, kneeR: f.kneeRear, elbow: f.elbow, thighSep: f.thighSep, shinReach: f.shinReach,
+    f: { lean: f.lean, kneeL: f.kneeFront, kneeNear: f.kneeNear, kneeR: f.kneeRear, elbow: f.elbow, thighSep: f.thighSep, shinReach: f.shinReach, thighAngle: f.thighAngle,
     /* v3.34.0: bar height rides along so the deep segmenter can split
      * a bench set into presses with the same bar-cycle rule the live
      * counter uses (see absorbFrame). */
@@ -1681,16 +1776,16 @@ function onFrame(f, angle, nowMs){
     barY: f.barY, hipY: f.hipY } });
   if(AI.deep.frames1.length > 900) AI.deep.frames1.shift();
   // Live callout every ~5s while moving: praise + one fix.
-  if((activity === 'sprint' || activity === 'block-start' || activity === 'squat' || activity === 'hinge' || activity === 'drill' || activity === 'bench' || activity === 'arm-swing' || activity === 'sit-up') && now - AI.lastCallout > 5000){
+  if((activity === 'sprint' || activity === 'block-start' || activity === 'squat' || activity === 'hinge' || activity === 'drill' || activity === 'bench' || activity === 'arm-swing' || activity === 'sit-up' || activity === 'wicket-run' || activity === 'askip') && now - AI.lastCallout > 5000){
     AI.lastCallout = now;
+    /* v3.50.0: one shared feedback builder (see feedbackFor) — the
+     * live panel, the deep report and the photo path all resolve a
+     * tripped check the same way: this activity's KB entry, then any
+     * KB entry, then the local fault index, then the classic coach's
+     * table. The general-cue fallback below still runs when there is
+     * no trip at all. */
+    var fix = scored.tripped ? feedbackFor(scored.tripped, activity) : null;
     var kb = kbFor(activity);
-    var fix = null;
-    if(scored.tripped && kb){
-      for(var i = 0; i < kb.faults.length; i++) if(kb.faults[i].check === scored.tripped){ fix = kb.faults[i]; break; }
-    }
-    /* v2.2.0: faults with no KB entry in this activity (e.g. armHeight
-     * during arm swings) still get a real cue from the fault index. */
-    if(!fix && scored.tripped) fix = findFault(scored.tripped) || LOCAL_FAULT[scored.tripped] || null;
     if(!fix && kb){
       var generals = kb.faults.filter(function(x){ return x.check === 'general'; });
       if(generals.length){ fix = generals[AI.cueIdx % generals.length]; AI.cueIdx++; }
@@ -1722,10 +1817,10 @@ function onFrame(f, angle, nowMs){
   // produced a Best frame either (the onFrame gate is the only place
   // that filters; maybeCaptureBest itself takes any activity).
   // v3.36.0: sit-ups capture too — a good curl can be a Best frame.
-  if(scored.score >= 70 && (activity === 'sprint' || activity === 'block-start' || activity === 'squat' || activity === 'arm-swing' || activity === 'bench' || activity === 'sit-up')){
+  if(scored.score >= 70 && (activity === 'sprint' || activity === 'block-start' || activity === 'squat' || activity === 'arm-swing' || activity === 'bench' || activity === 'sit-up' || activity === 'wicket-run' || activity === 'askip')){
     maybeCaptureBest(scored.score, activity, AI.lastLandmarks1);
   }
-  if(activity === 'sprint' || activity === 'block-start' || activity === 'squat' || activity === 'drill' || activity === 'hinge' || activity === 'bench' || activity === 'arm-swing' || activity === 'sit-up'){
+  if(activity === 'sprint' || activity === 'block-start' || activity === 'squat' || activity === 'drill' || activity === 'hinge' || activity === 'bench' || activity === 'arm-swing' || activity === 'sit-up' || activity === 'wicket-run' || activity === 'askip'){
     maybeCaptureWorst(scored.score, activity, AI.lastLandmarks1, scored.tripped);
   }
   /* v3.33.0: set-position capture — every still set frame refreshes
@@ -2074,15 +2169,26 @@ function clearLiveSkeleton(){
  * intelligence: posture/angle fixes show side-by-side (the difference is
  * the lesson); foot-recovery (and a clean run) shows Just me, bigger. */
 var RUNWAY_IDEAL = {
-  overstride: 'foot lands under the hips', earlyRise: 'stays low, rises gradually',
-  armCross: 'hands run on two straight rails', elbowShape: 'elbows drive hip to lip, loose shoulders',
-  tallPosture: 'tall through the hips, head quiet', footRecovery: 'heel zips tight under the hamstring',
+  overstride: 'foot lands under the hips', earlyRise: 'stays low, rises bit by bit',
+  armCross: 'hands on two straight lines, one on each side', elbowShape: 'elbows near 90°, hands from hip to chin, shoulders loose',
+  tallPosture: 'tall through the hips, head still', footRecovery: 'heel pulled up tight under the back of the leg',
   thighSep: 'thighs open wide — one knee forward, one leg pushing back',
-  squatDepth: 'deep, tall squat', hingeBack: 'flat back, hips back', squatKnee: 'knees track over the toes',
-  armSplit: 'hands rip apart at clearance'
+  squatDepth: 'deep, tall squat', hingeBack: 'flat back, hips back', squatKnee: 'knees stay over the toes',
+  armSplit: 'hands pull apart fast at clearance'
 };
+/* v3.50.0: the pro side is now sourced, not guessed. Lean 3° is the
+ * middle of the senior top-speed band (0–5°, Frontiers 2019 study
+ * via SprintVision, sprinters at 9.9 m/s); thigh 100 is the middle
+ * of the sprint good band (70–125°) and reads as a typical pro
+ * shape, not a measured pro; shin 0.05 sits inside the good band
+ * (0.12 or less), near the elite shin angle (about 5° past
+ * vertical). The callout shows the measured number against the pro
+ * range, and a metric the run could not measure is left out instead
+ * of guessed. */
+var PRO_BANDS = { lean: { min: 0, max: 5, label: '0–5°' }, thigh: { min: 70, max: 125, label: '70–125°' }, shin: { max: 0.12, label: 'under 0.12' } };
 var runway = { playing: false, phase: 0, raf: 0, lastT: 0, view: 'auto', hasRun: false,
-  your: { lean: 14, thigh: 80, shin: 0.18 }, pro: { lean: 12, thigh: 100, shin: 0.05 }, fix: null };
+  your: { lean: 14, thigh: 80, shin: 0.18 }, pro: { lean: 3, thigh: 100, shin: 0.05 }, fix: null,
+  measured: { lean: null, thigh: null, shin: null }, photoSet: false };
 /* Top fixes where watching YOUR OWN leg cycle alone reads clearest. Every
  * other top fix is a shape/angle comparison — side-by-side wins. */
 var RUNWAY_SOLO_CHECKS = ['footRecovery'];
@@ -2134,14 +2240,114 @@ function runwayMedians(){
   }
   return { lean: med('lean'), thigh: med('thighSep'), shin: med('shinReach') };
 }
+/* v3.50.0: measured-vs-band line for the runway callout. Only
+ * metrics actually measured (non-null in runway.measured) are shown;
+ * a metric the run or photo could not measure is left out, never
+ * guessed. The foot-strike number is in torso units, so it is shown
+ * as a plain under/ahead call, not a decimal. */
+function runwayBandText(){
+  var m = runway.measured || {};
+  var parts = [];
+  if(typeof m.lean === 'number') parts.push('Your trunk lean: ' + Math.round(m.lean) + '°. Pro range: ' + PRO_BANDS.lean.label + '.');
+  if(typeof m.thigh === 'number') parts.push('Your thigh split: ' + Math.round(m.thigh) + '°. Pro range: ' + PRO_BANDS.thigh.label + '.');
+  if(typeof m.shin === 'number') parts.push(m.shin > PRO_BANDS.shin.max
+    ? 'Your foot lands ahead of your hips. Pros land under the hips.'
+    : 'Your foot lands under your hips, like the pros.');
+  return parts.join(' ');
+}
+/* v3.50.0: the runway's "your" side from an actual photo, through
+ * the same extractAI features the analyzer scores — only measured
+ * values land. A photo sets photoSet, so the next renderRunway does
+ * not overwrite it with stale live-session medians; startAI clears
+ * the flag when a new live session begins. */
+function setRunwayFromPhoto(f){
+  if(!f || (f.missing && f.missing.length)) return false;
+  runway.measured = { lean: null, thigh: null, shin: null };
+  if(typeof f.lean === 'number' && isFinite(f.lean)){
+    runway.your.lean = Math.max(0, Math.min(60, f.lean)); runway.measured.lean = f.lean;
+  }
+  if(typeof f.thighSep === 'number' && isFinite(f.thighSep)){
+    runway.your.thigh = Math.max(20, Math.min(140, f.thighSep)); runway.measured.thigh = f.thighSep;
+  }
+  if(typeof f.shinReach === 'number' && isFinite(f.shinReach)){
+    runway.your.shin = Math.max(0, Math.min(0.5, f.shinReach)); runway.measured.shin = f.shinReach;
+  }
+  runway.photoSet = true;
+  return true;
+}
+/* v3.50.0: "Watch the run" — the pro side is a real, verified video
+ * of a real pro in the matching event, checked by opening the watch
+ * page on Dec 7, 2026 (never an invented ID or URL). Sprint: Jordan
+ * Anthony, two-time NCAA champion, 100m best 9.75 — "Jordan Anthony
+ * Sprint Workout | Future U.S. Champ!?" Hurdles: Grant Holloway,
+ * Olympic champion, 12.81 in the 110m hurdles semi-final at the 2021
+ * US Olympic Trials — "12.81! Grant Holloway nearly breaks 100m
+ * hurdles world record in trials semi | NBC Sports". The picker
+ * defaults to Sprint; the athlete picks Hurdles when the photo is a
+ * hurdle photo. */
+var PRO_VIDEOS = {
+  sprint: { id: 'iP4d4coKffs', title: 'Jordan Anthony Sprint Workout | Future U.S. Champ!?',
+    note: 'Two-time NCAA champion Jordan Anthony (100m best 9.75) — sprint endurance workout. Watch how tall and relaxed he stays at top speed.' },
+  hurdles: { id: 'RMldLl1bWGA', title: '12.81! Grant Holloway nearly breaks the 110m hurdles world record | NBC Sports',
+    note: 'Olympic champion Grant Holloway, 12.81 in the 110m hurdles semi-final at the 2021 US Olympic Trials. Watch the lead leg snap down fast and the hips stay level.' }
+};
+var runwayProEvent = 'sprint';
+function renderRunwayPro(){
+  var v = PRO_VIDEOS[runwayProEvent] || PRO_VIDEOS.sprint;
+  var box = $('runwayProVideo'); if(!box) return;
+  box.innerHTML = '<div class="workout-video"><iframe src="https://www.youtube.com/embed/' + v.id + '" title="' + escHtml(v.title) + '" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>' +
+    '<p class="ai-note">' + escHtml(v.note) + '</p>' +
+    '<p class="workout-video-link"><a href="https://www.youtube.com/watch?v=' + v.id + '" target="_blank" rel="noopener">Watch on YouTube: ' + escHtml(v.title) + '</a></p>';
+  document.querySelectorAll('[data-pro-event]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.proEvent === runwayProEvent ? 'true' : 'false'); });
+}
+function setRunwayProEvent(ev){ runwayProEvent = ev === 'hurdles' ? 'hurdles' : 'sprint'; renderRunwayPro(); }
+/* v3.50.0: drill panel wiring — mode buttons, spacing presets and
+ * inputs, camera side, effort. The panel lives in the AI intro; the
+ * mode buttons also exist as [data-drill-mode] for the harness. */
+function paintDrillInputs(){
+  document.querySelectorAll('[data-drill-side]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.drillSide === AI.drill.side ? 'true' : 'false'); });
+  document.querySelectorAll('[data-drill-effort]').forEach(function(b){ b.setAttribute('aria-pressed', String(AI.drill.effort) === b.dataset.drillEffort ? 'true' : 'false'); });
+}
+function bindDrillPanel(){
+  document.querySelectorAll('[data-drill-mode]').forEach(function(btn){
+    btn.addEventListener('click', function(){ setDrillMode(btn.dataset.drillMode === 'off' ? null : btn.dataset.drillMode); paintDrillInputs(); });
+  });
+  document.querySelectorAll('[data-drill-spacing]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var v = parseFloat(btn.dataset.drillSpacing);
+      if(isFinite(v)){ setDrillInputs({ spacingM: v }); var inp = $('drillSpacing'); if(inp) inp.value = v; }
+    });
+  });
+  var sp = $('drillSpacing'); if(sp) sp.addEventListener('change', function(){ var v = parseFloat(sp.value); if(isFinite(v) && v > 0) setDrillInputs({ spacingM: v }); });
+  var ct = $('drillCount'); if(ct) ct.addEventListener('change', function(){ var v = parseInt(ct.value, 10); if(isFinite(v)) setDrillInputs({ count: v }); });
+  var ht = $('drillHeight'); if(ht) ht.addEventListener('change', function(){
+    var v = parseFloat(ht.value);
+    if(isFinite(v) && v > 0){ setDrillInputs({ heightCm: v }); var w = $('drillHeightWarn'); if(w) w.hidden = v <= 20; }
+  });
+  var ah = $('drillAthleteHeight'); if(ah) ah.addEventListener('change', function(){ var v = parseFloat(ah.value); if(isFinite(v) && v > 0) setDrillInputs({ athleteHeightCm: v }); });
+  document.querySelectorAll('[data-drill-side]').forEach(function(btn){
+    btn.addEventListener('click', function(){ setDrillInputs({ side: btn.dataset.drillSide }); paintDrillInputs(); });
+  });
+  document.querySelectorAll('[data-drill-effort]').forEach(function(btn){
+    btn.addEventListener('click', function(){ var v = parseInt(btn.dataset.drillEffort, 10); if(isFinite(v)) setDrillInputs({ effort: v }); paintDrillInputs(); });
+  });
+  setDrillMode(null);
+  paintDrillInputs();
+}
 function renderRunway(){
   var canvas = $('runwayCanvas'), ph = $('runwayPlaceholder'), call = $('runwayCallout');
-  var m = runwayMedians();
-  if(m.lean !== null) runway.your.lean = Math.max(0, Math.min(60, m.lean));
-  if(m.thigh !== null) runway.your.thigh = Math.max(20, Math.min(140, m.thigh));
-  if(m.shin !== null) runway.your.shin = Math.max(0, Math.min(0.5, m.shin));
+  /* v3.50.0: a photo sets runway.your directly (setRunwayFromPhoto)
+   * — the live medians must not overwrite it with a stale earlier
+   * session. */
+  if(!runway.photoSet){
+    var m = runwayMedians();
+    runway.measured = { lean: m.lean, thigh: m.thigh, shin: m.shin };
+    if(m.lean !== null) runway.your.lean = Math.max(0, Math.min(60, m.lean));
+    if(m.thigh !== null) runway.your.thigh = Math.max(20, Math.min(140, m.thigh));
+    if(m.shin !== null) runway.your.shin = Math.max(0, Math.min(0.5, m.shin));
+  }
   var rep = AI.deepReport;
-  runway.fix = rep && rep.faultList && rep.faultList[0] ? rep.faultList[0] : null;
+  if(!runway.photoSet) runway.fix = rep && rep.faultList && rep.faultList[0] ? rep.faultList[0] : null;
   runway.hasRun = true;
   if(ph) ph.hidden = true;
   if(call){
@@ -2151,6 +2357,8 @@ function renderRunway(){
     } else {
       call.textContent = 'Your form looked clean this run — the pro shows the same tall, relaxed shape.';
     }
+    var bands = runwayBandText();
+    if(bands) call.textContent += ' ' + bands;
   }
   applyRunwayView();
   // 2D canvas shows right away (fallback); if Three.js loads, the 3D
@@ -2758,7 +2966,7 @@ function startCoachingFromWatch(){
 /* v3.2.0: 'moving' is locomotion, not a rep — it used to segment
  * into "Rep 1 (Moving)" junk in the deep check while the summary
  * counted 0, the self-contradiction in the owner's recording. */
-var REP_ACTIVITIES = ['block-start', 'sprint', 'drill', 'squat', 'hinge', 'bench', 'arm-swing', 'sit-up'];
+var REP_ACTIVITIES = ['block-start', 'sprint', 'drill', 'squat', 'hinge', 'bench', 'arm-swing', 'sit-up', 'wicket-run', 'askip'];
 function absorbFrame(state, fr){
   /* v3.34.0: the bench tick resets when the bench bout ends (see the
    * onFrame reset above) — an abandoned press never completes itself
@@ -2948,6 +3156,52 @@ function findFault(check){
   }
   return null;
 }
+function feedbackFor(check, activity){
+  /* v3.50.0: ONE shared feedback builder for every path that shows
+   * coaching — live panel, deep report, photo path, wicket mode.
+   * Resolution order (first hit wins): this activity's KB entry, any
+   * KB entry with this check, the local fault index, the classic
+   * engine's coach table (shared with the classic path), and null —
+   * callers fall back to their own general cue. Plain language
+   * throughout; check keys and drills unchanged. */
+  var kb = activity ? kbFor(activity) : null;
+  if(kb){
+    for(var i = 0; i < kb.faults.length; i++)
+      if(kb.faults[i].check === check) return { check: check, fault: kb.faults[i].fault, cue: kb.faults[i].cue, drill: kb.faults[i].drill, video: kb.faults[i].video || '' };
+  }
+  var any = findFault(check);
+  if(any) return { check: check, fault: any.fault, cue: any.cue, drill: any.drill, video: any.video || '' };
+  var local = LOCAL_FAULT[check];
+  if(local) return { check: check, fault: local.fault, cue: local.cue, drill: local.drill, video: '' };
+  if(window.TrackClassic && window.TrackClassic.coachFix && window.TrackClassic.coachFix[check]){
+    var cf = window.TrackClassic.coachFix[check];
+    var fv = (window.TrackClassic.fixVideos && window.TrackClassic.fixVideos[check]) || null;
+    return { check: check, fault: cf.fix || (CHECK_LABEL[check] || check), cue: cf.cue || '', drill: cf.drill || '', video: fv ? fv[2] : '' };
+  }
+  return null;
+}
+/* v3.50.0: the photo path, through the same analyzer the live camera
+ * uses — one working path, not a parallel engine. A photo's landmarks
+ * go through extractAI (the same 0.58 visibility gate: a half-hidden
+ * joint is excluded and named missing, never measured) and scoreFrame
+ * (phase 'set' scores as a set, anything else as a sprint). The
+ * feedback comes from feedbackFor, so a photo and a live frame with
+ * the same fault get the same words. Facing memory is reset first: a
+ * photo is a fresh view, and a stale facing from an earlier session
+ * would flip the foot-strike sign. Returns measured:false with the
+ * missing joints when the landmarks cannot be measured at all — the
+ * caller keeps the photo path's own assessment for that case. */
+var PHOTO_ISSUE_CHECK = { underHip: 'overstride', sprintPosture: 'tallPosture' };
+function analyzePhoto(lm, phase){
+  resetAIFacing();
+  var f = extractAI(lm);
+  if(!f || (f.missing && f.missing.length)) return { measured: false, missing: (f && f.missing) ? f.missing : ['landmarks'], features: null, activity: null, score: null, metrics: [], labels: [], tripped: null, feedback: null };
+  var activity = phase === 'set' ? 'set' : 'sprint';
+  var scored = scoreFrame(activity, f);
+  return { measured: true, missing: [], features: f, activity: activity,
+    score: scored.score, metrics: scored.metrics, labels: scored.labels,
+    tripped: scored.tripped, feedback: scored.tripped ? feedbackFor(scored.tripped, activity) : null };
+}
 function pickVideos(input){
   // ONLY videos the app already ships in the knowledge base — never invented.
   var out = [], seen = {};
@@ -3124,6 +3378,91 @@ function firstMovementMs(frames, rep){
   }
   return null;
 }
+/* v3.50.0: per-step breakdown for wicket runs and A-skips, from the
+ * rep's own stored frames — never from the wicket count (the app
+ * cannot see the wickets). Steps are split on thighSep peaks (one
+ * peak per foot strike; the same peak logic strideRate uses: 10°
+ * above the rep median, at least 120ms apart, held by an elevated
+ * neighbour within 150ms) and only when the samples are dense enough
+ * (median interval 100ms or less — a slowed clip; live camera at
+ * ~6.7 poses/s is too sparse and gets no breakdown, stated plainly
+ * in the render). Each step reports peak thigh angle (good 60–85°),
+ * tightest swing knee (good 40° or less), median lean and foot
+ * strike, and step time; step frequency and rhythm spread come from
+ * the step times. Fallback when the far leg is hidden (thighSep
+ * NaN): split on the near thigh's own peak — one per stride cycle,
+ * so knee lift is still measured per cycle and step frequency is
+ * cycles × 2 (labelled estimated), but rhythm steadiness cannot be
+ * measured from cycles and is left out. Too sparse or too few
+ * peaks → null, and no step is ever claimed. */
+function stepPeaks(samples, key, minGapMs){
+  var pts = (samples || []).filter(function(s){ return s && typeof s[key] === 'number' && isFinite(s[key]) && typeof s.t === 'number' && isFinite(s.t); })
+    .sort(function(a, b){ return a.t - b.t; });
+  if(pts.length < 4) return null;
+  var gaps = [];
+  for(var i = 1; i < pts.length; i++) gaps.push(pts[i].t - pts[i - 1].t);
+  if(median(gaps) > 100) return null;
+  var med = median(pts.map(function(p){ return p[key]; }));
+  var thresh = med + 10;
+  var peaks = [];
+  for(var i = 1; i < pts.length - 1; i++){
+    var p = pts[i];
+    if(p[key] < thresh) continue;
+    if(!(p[key] > pts[i - 1][key] && p[key] >= pts[i + 1][key])) continue;
+    var held = (p.t - pts[i - 1].t <= 150 && pts[i - 1][key] >= med + 5) ||
+      (pts[i + 1].t - p.t <= 150 && pts[i + 1][key] >= med + 5);
+    if(!held) continue;
+    if(peaks.length && p.t - peaks[peaks.length - 1].t < minGapMs) continue;
+    peaks.push(p);
+  }
+  return peaks.length >= 2 ? peaks : null;
+}
+function wicketSteps(samples){
+  function medOf(arr, key){
+    var vals = arr.map(function(s){ return s[key]; }).filter(function(v){ return typeof v === 'number' && isFinite(v); });
+    return vals.length ? median(vals) : null;
+  }
+  function maxOf(arr, key){
+    var vals = arr.map(function(s){ return s[key]; }).filter(function(v){ return typeof v === 'number' && isFinite(v); });
+    return vals.length ? Math.max.apply(null, vals) : null;
+  }
+  function minOf(arr, key){
+    var vals = arr.map(function(s){ return s[key]; }).filter(function(v){ return typeof v === 'number' && isFinite(v); });
+    return vals.length ? Math.min.apply(null, vals) : null;
+  }
+  function win(samples2, t0, t1){
+    return (samples2 || []).filter(function(s){ return s && typeof s.t === 'number' && s.t >= t0 && s.t <= t1; });
+  }
+  var peaks = stepPeaks(samples, 'thighSep', 120);
+  if(peaks && peaks.length >= 3){
+    var steps = [];
+    for(var i = 0; i < peaks.length - 1; i++){
+      var w = win(samples, peaks[i].t, peaks[i + 1].t);
+      steps.push({ n: i + 1, peakThigh: maxOf(w, 'thighAngle'), tightKnee: minOf(w, 'kneeNear'),
+        lean: medOf(w, 'lean'), shin: medOf(w, 'shinReach'),
+        secs: Math.round((peaks[i + 1].t - peaks[i].t) / 10) / 100 });
+    }
+    var times = steps.map(function(st){ return st.secs; }).filter(function(v){ return v > 0; });
+    var mean = times.length ? times.reduce(function(a, b){ return a + b; }, 0) / times.length : null;
+    var spread = (mean && times.length > 1) ? Math.round((Math.max.apply(null, times) - Math.min.apply(null, times)) / mean * 100) : null;
+    return { source: 'steps', steps: steps, cycles: null,
+      stepFreq: mean ? Math.round(10 / mean) / 10 : null, rhythmSpreadPct: spread };
+  }
+  var cyc = stepPeaks(samples, 'thighAngle', 200);
+  if(cyc && cyc.length >= 3){
+    var cycles = [];
+    for(var j = 0; j < cyc.length - 1; j++){
+      var cw = win(samples, cyc[j].t, cyc[j + 1].t);
+      cycles.push({ n: j + 1, peakThigh: maxOf(cw, 'thighAngle'), tightKnee: minOf(cw, 'kneeNear'),
+        secs: Math.round((cyc[j + 1].t - cyc[j].t) / 10) / 100 });
+    }
+    var ctimes = cycles.map(function(c){ return c.secs; }).filter(function(v){ return v > 0; });
+    var cmean = ctimes.length ? ctimes.reduce(function(a, b){ return a + b; }, 0) / ctimes.length : null;
+    return { source: 'cycles', steps: null, cycles: cycles,
+      stepFreq: cmean ? Math.round(20 / cmean) / 10 : null, rhythmSpreadPct: null };
+  }
+  return null;
+}
 function buildDeepReport(reps, frames2count, opts){
   opts = opts || {};
   var faultCounts = {}, activities = [];
@@ -3132,7 +3471,10 @@ function buildDeepReport(reps, frames2count, opts){
     Object.keys(r.tripCounts).forEach(function(k){ faultCounts[k] = (faultCounts[k] || 0) + r.tripCounts[k]; });
   });
   var faultList = Object.keys(faultCounts).map(function(check){
-    var kb = findFault(check) || LOCAL_FAULT[check] || null;
+    /* v3.50.0: the shared feedback builder (see feedbackFor) — the
+     * deep report resolves a fault the same way the live panel and
+     * the photo path do. */
+    var kb = feedbackFor(check) || null;
     var sev = faultCounts[check] * (1 + faultDeviation(check, reps));
     return { check: check, count: faultCounts[check], severity: Math.round(sev * 100) / 100,
       fault: kb ? kb.fault : (CHECK_LABEL[check] || check),
@@ -3159,7 +3501,7 @@ function buildDeepReport(reps, frames2count, opts){
      * shown only when the samples were dense enough to count
      * honestly (uploads slowed for pose); live sessions and short
      * or flat reps simply show no rate rather than a guessed one. */
-    if(r.activity === 'sprint'){
+    if(r.activity === 'sprint' || r.activity === 'wicket-run' || r.activity === 'askip'){
       var rate = strideRate(r.samples);
       if(rate !== null) line += ' · stride rate ~' + rate.toFixed(1) + ' steps/s (measured)';
     }
@@ -3181,6 +3523,19 @@ function buildDeepReport(reps, frames2count, opts){
     }
     return line;
   });
+  /* v3.50.0: per-step wicket breakdown — only for wicket-run /
+   * A-skip reps, and only when the samples are dense enough to count
+   * steps honestly (see wicketSteps). Never from the wicket count:
+   * the app cannot see the wickets. */
+  var wicketReps = reps.filter(function(r){ return r.activity === 'wicket-run' || r.activity === 'askip'; });
+  var wicket = null;
+  if(wicketReps.length){
+    var allSamples = [];
+    wicketReps.forEach(function(r){ allSamples = allSamples.concat(r.samples || []); });
+    wicket = { steps: wicketSteps(allSamples),
+      clips: (typeof AI.drill.clips === 'number') ? AI.drill.clips : null,
+      spacingM: AI.drill.spacingM, count: AI.drill.count, heightCm: AI.drill.heightCm };
+  }
   var span = reps.length ? Math.max(0, Math.round((reps[reps.length - 1].endT - reps[0].startT) / 1000)) : 0;
   /* v3.1.0: honest per-analysis quality summary. Says how much of
    * the clip was actually measurable, whether another person/object
@@ -3205,6 +3560,7 @@ function buildDeepReport(reps, frames2count, opts){
   }
   return {
     reps: reps, faultList: faultList, strengths: strengths, measurements: measurements,
+    wicket: wicket,
     qualityNote: qualityNote,
     totalReps: reps.length, spanSecs: span, ref: opts.ref || '',
     frames2count: frames2count || 0,
@@ -3358,6 +3714,42 @@ function renderDeepReport(report){
     html += '<p>' + report.totalReps + ' rep' + (report.totalReps === 1 ? '' : 's') + ' reviewed · ~' + report.spanSecs + 's of rep time.</p>';
     html += '<h5>Per-rep breakdown</h5><ul>' + report.measurements.map(function(m){ return '<li>' + escHtml(m) + '</li>'; }).join('') + '</ul>';
   }
+  /* v3.50.0: wicket / A-skip step breakdown. Steps are measured from
+   * the clip's own frames — never from the wicket count, because the
+   * app cannot see the wickets. */
+  if(report.wicket){
+    var w = report.wicket;
+    html += '<h5>Wicket steps</h5>';
+    if(w.spacingM) html += '<p>Wickets: ' + w.count + ' at ' + w.spacingM + ' m apart, ' + w.heightCm + ' cm high (your settings).</p>';
+    else html += '<p>Wickets: spacing not entered — add it in the drill panel so the setup is on the record.</p>';
+    var ws = w.steps;
+    if(ws && ws.source === 'steps' && ws.steps && ws.steps.length){
+      html += '<p>' + ws.steps.length + ' steps counted (measured from the clip).</p><ul>' + ws.steps.map(function(st){
+        var line = 'Step ' + st.n + ': ' + st.secs.toFixed(2) + 's';
+        if(st.peakThigh !== null) line += ' · knee lift ' + Math.round(st.peakThigh) + '° (good 60–85°)';
+        if(st.tightKnee !== null) line += ' · tightest knee ' + Math.round(st.tightKnee) + '° (good 40° or less)';
+        if(st.lean !== null) line += ' · lean ' + Math.round(st.lean) + '°';
+        return '<li>' + escHtml(line) + '</li>';
+      }).join('') + '</ul>';
+      if(ws.stepFreq !== null) html += '<p>Step frequency: ~' + ws.stepFreq.toFixed(1) + ' steps a second (measured).</p>';
+      if(ws.rhythmSpreadPct !== null) html += '<p>Rhythm: steps varied by ' + ws.rhythmSpreadPct + '% — ' + (ws.rhythmSpreadPct <= 10 ? 'steady.' : 'uneven — work on even steps.') + '</p>';
+      var worstSteps = ws.steps.filter(function(st){ return (st.peakThigh !== null && st.peakThigh < 60) || (st.tightKnee !== null && st.tightKnee > 40); });
+      if(worstSteps.length) html += '<p>Steps to fix first: ' + worstSteps.map(function(st){ return 'step ' + st.n; }).join(', ') + ' — low knee lift or a leg that stayed long.</p>';
+    } else if(ws && ws.source === 'cycles' && ws.cycles && ws.cycles.length){
+      html += '<p>Far leg was hidden in this clip, so steps are counted by stride cycle (one cycle = two steps).</p><ul>' + ws.cycles.map(function(c){
+        var line = 'Cycle ' + c.n + ': ' + c.secs.toFixed(2) + 's';
+        if(c.peakThigh !== null) line += ' · knee lift ' + Math.round(c.peakThigh) + '° (good 60–85°)';
+        if(c.tightKnee !== null) line += ' · tightest knee ' + Math.round(c.tightKnee) + '° (good 40° or less)';
+        return '<li>' + escHtml(line) + '</li>';
+      }).join('') + '</ul>';
+      if(ws.stepFreq !== null) html += '<p>Step frequency: ~' + ws.stepFreq.toFixed(1) + ' steps a second (estimated — far leg hidden, steps assumed even).</p>';
+      html += '<p>Rhythm: not measured — the far leg was hidden, so step-by-step timing is not honest from this clip.</p>';
+    } else {
+      html += '<p>Per-step breakdown needs a slowed clip — the live camera samples too slowly to count steps honestly. Film or upload the run as a clip and the steps will show here.</p>';
+    }
+    if(typeof w.clips === 'number') html += '<p>Wickets clipped: ' + w.clips + ' (you counted these — the camera cannot see the wickets).</p>';
+    else html += '<p>Wickets clipped: not entered — count them after the run, in the summary below.</p>';
+  }
   html += '<h5>What looked good</h5><ul>' + report.strengths.map(function(x){ return '<li>' + escHtml(x) + '</li>'; }).join('') + '</ul>';
   if(report.faultList.length){
     html += '<h5>Fixes, with cue + drill</h5><ul>' + report.faultList.map(function(f){
@@ -3505,6 +3897,10 @@ function stopAndAnalyze(){
   AI.keepClip = AI.clipMode || !!AI.recorder;
   stopAI();
   runDeepAnalysis().then(function(){
+    /* v3.50.0: no clear rep this session — the Guide video panel
+     * goes back to its idle prompt instead of sitting on "Finding
+     * the best video…" forever. */
+    if(!AI.lastGuideIssue) setGuideVideoState('idle');
     renderSessionSummary(AI.lastSession);
     showEl($('aiSummary'), true);
     showEl($('aiSoloDoubleCheck'), true);
@@ -3782,13 +4178,28 @@ function renderSessionSummary(s){
   var framesHtml = s.bestFrames.length
     ? '<div class="ai-best-frames">' + s.bestFrames.map(function(fr){ return '<figure><img src="' + fr.url + '" alt="Best frame"><figcaption>' + (ACTIVITY_LABEL[fr.activity] || fr.activity) + ' · ' + pct(fr.score) + '%</figcaption></figure>'; }).join('') + '</div>'
     : '<p>No best frames yet — finish a rep and they will show up here.</p>';
+  /* v3.50.0: wicket clips — the camera cannot see the wickets, so
+   * the athlete counts clipped wickets after the run. Entering a
+   * number stores it and refreshes the deep report's wicket line. */
+  var clipsHtml = '';
+  if(AI.drill.mode === 'wickets'){
+    clipsHtml = '<h4>Wickets clipped</h4><p>The camera cannot see the wickets — count them yourself after the run.</p>' +
+      '<label>How many wickets did you clip? <input id="drillClipsInput" type="number" inputmode="numeric" min="0" max="21" value="' +
+      (typeof AI.drill.clips === 'number' ? AI.drill.clips : '') + '" placeholder="0"></label>';
+  }
   var body = $('aiSummaryBody');
   if(body) body.innerHTML =
     '<p>Time: ' + Math.floor(secs / 60) + 'm ' + (secs % 60) + 's · Total reps: ' + totalReps(s) + '</p>' +
     '<h4>Reps</h4>' + repsHtml +
     '<h4>Top faults</h4>' + faultsHtml +
-    '<h4>Fixes given</h4>' + fixesHtml +
+    '<h4>Fixes given</h4>' + fixesHtml + clipsHtml +
     '<h4>Best frames</h4>' + framesHtml;
+  var clipsInput = $('drillClipsInput');
+  if(clipsInput) clipsInput.addEventListener('change', function(){
+    var n = parseInt(clipsInput.value, 10);
+    if(isFinite(n)) setDrillInputs({ clips: n });
+    if(AI.deepReport && AI.deepReport.wicket){ AI.deepReport.wicket.clips = AI.drill.clips; renderDeepReport(AI.deepReport); }
+  });
 }
 
 /* ================= Last session (v2.9.0) =================
@@ -3928,6 +4339,7 @@ function attachRecordedClip(mime){
   if(AI.lastSession && AI.lastSession !== AI.recSession) return;
   var blob = null;
   try{ blob = new Blob(AI.recChunks, { type: mime || 'video/webm' }); }catch(e){ return; }
+  AI.recordedMime = mime || 'video/webm'; /* v3.50.0: the block-starts save path rebuilds this blob */
   var url = null;
   try{ url = URL.createObjectURL(blob); }catch(e){ return; }
   if(!url) return;
@@ -3999,8 +4411,17 @@ function startAI(reuseStream, opts){
   AI.clipUrl = (opts && opts.clipUrl) || null;
   if(!AI.clipMode) showEl($('aiClipPlay'), false);
   AI.lastClassic = null; AI.lastTripped = null; AI.lastGuideIssue = '';
+  /* v3.50.0: the Guide video panel resets with the session — the
+   * last run's video must not linger through a new run. */
+  setGuideVideoState('loading');
   renderClassicMetrics(null);
   AI.session = { startedAt: Date.now(), reps: {}, faultCounts: {}, fixes: [], bestFrames: [] };
+  /* v3.50.0: a new session starts with no clipped-wicket count —
+   * the count belongs to the run just finished. The drill mode and
+   * its inputs (spacing, count, height, side, effort) are NOT reset
+   * here: they persist like the Block Starts toggle. */
+  AI.drill.clips = null;
+  runway.photoSet = false;
   AI.deep = { frames1: [], frames2: [], worst: null, worstStreak: 0, worstStreakAct: null, bestStreak: 0, bestStreakAct: null,
     /* v3.33.0: set-position capture (see the AI.deep literal above). */ setCandidate: null, setFrames: [], setCanvas: null };
   AI.deepReport = null;
@@ -4436,6 +4857,12 @@ function initAI(){
       applyRunwayView();
     });
   });
+  /* v3.50.0: drill panel + "Watch the run" pro picker. */
+  bindDrillPanel();
+  document.querySelectorAll('[data-pro-event]').forEach(function(btn){
+    btn.addEventListener('click', function(){ setRunwayProEvent(btn.dataset.proEvent); });
+  });
+  renderRunwayPro();
   var filter = $('aiKbFilter');
   if(filter) filter.addEventListener('change', renderKB);
   document.querySelectorAll('.nav-item,.tab-item').forEach(function(item){
@@ -4451,20 +4878,34 @@ window.TrackNotify = { notifyDone: notifyAnalysisDone, clear: function(which){ s
   has: function(which){ var els = badgeEls(which); return els.some(function(el){ return el && !el.hidden; }); },
   scanDone: notifyScanDone, paintToggle: paintNotifyToggle };
 window.TrackRunway = { render: renderRunway, draw: runwayDraw, start: runwayStart, pause: runwayPause, replay: runwayReplay,
+  setFromPhoto: setRunwayFromPhoto, getMeasured: function(){ return runway.measured; }, bandText: runwayBandText,
+  setProEvent: setRunwayProEvent, getProEvent: function(){ return runwayProEvent; }, proVideos: PRO_VIDEOS, renderPro: renderRunwayPro,
   getState: function(){ return { playing: runway.playing, phase: runway.phase, your: runway.your, fix: runway.fix }; },
   setView: function(v){ runway.view = v; applyRunwayView(); },
   setFix: function(f){ runway.fix = f || null; applyRunwayView(); },
   getView: function(){ return { view: runway.view, picked: runwayPickedView(), reason: runwayPickReason() }; },
   get3D: function(){ return { active: runway3d.active, failed: runway3d.failed }; } };
 window.TrackAI = { setBlockStarts: setBlockStarts, getBlockStarts: function(){ return AI.blockStarts; },
+  /* v3.50.0 */ setDrillMode: setDrillMode, getDrillMode: getDrillMode, setDrillInputs: setDrillInputs, getDrill: getDrill,
+  analyzePhoto: analyzePhoto,
   getLastClassic: function(){ return AI.lastClassic; }, announce: announce,
   stopNow: function(){ if(AI.running) stopAI(); },
   setCamera: setSingleCamera, switchCamera: switchSingleCamera,
   isCamOff: function(){ return AI.camOff; },
   startClip: function(url){ startAI(false, { clipUrl: url, announce: false }); },
   endClip: function(){ if(AI.running) stopAndAnalyze(); },
+  /* v3.50.0: the block-starts save path — the recorded clip as a Blob,
+   * rebuilt from the recorder chunks (they persist until the next
+   * session starts). Null when nothing was recorded. */
+  getRecordedBlob: function(){
+    if(!AI.recChunks || !AI.recChunks.length) return null;
+    try{ return new Blob(AI.recChunks, { type: AI.recordedMime || 'video/webm' }); }catch(e){ return null; }
+  },
+  getDeepReport: function(){ return AI.deepReport; },
   /* v2.2.0 test hooks (smoke tests only). */
   _test: { classify: classify, scoreFrame: scoreFrame, notifyScanDone: notifyScanDone,
+    /* v3.50.0 */ setGuideVideoState: setGuideVideoState, updateGuideVideo: updateGuideVideo,
+    /* v3.50.0 */ feedbackFor: feedbackFor, analyzePhoto: analyzePhoto, wicketSteps: wicketSteps, stepPeaks: stepPeaks,
     /* v2.9.0 */ storeLastSessionRecord: storeLastSessionRecord, loadLastSessions: loadLastSessions,
     renderLastSession: renderLastSession, lastSessionDelta: lastSessionDelta,
     /* v3.2.0 */ stabilizeLabel: stabilizeLabel, validateSegments: validateSegments,
@@ -4511,7 +4952,10 @@ window.TrackAIQuality = { extractAI: extractAI, gatePose: gatePose, poseHipTorso
   getGoneAt: function(){ return AI.subjectGoneAt; }, classify: classify };
 window.TrackAIDeep = { segmentReps: segmentReps, buildDeepReport: buildDeepReport, pickVideos: pickVideos, absorbFrame: absorbFrame,
   /* v3.23.0 */ strideRate: strideRate,
-  /* v3.31.0 */ firstMovementMs: firstMovementMs };
+  /* v3.31.0 */ firstMovementMs: firstMovementMs,
+  /* v3.50.0 */ wicketSteps: wicketSteps };
+window.TrackFeedback = { feedbackFor: feedbackFor,
+  photoCheck: function(issue){ return PHOTO_ISSUE_CHECK[issue] || null; } };
 window.TrackAISkeleton = { drawSkeleton: drawSkeleton, skelFaultJoints: skelFaultJoints, drawLiveSkeleton: drawLiveSkeleton, drawLiveSkeleton2: drawLiveSkeleton2,
   /* v3.31.0 */ drawSkelOnFrame: drawSkelOnFrame };
 /* v3.0.0: self-check + auto slow-mo (test hooks + honest logic, shared). */

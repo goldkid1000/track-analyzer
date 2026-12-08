@@ -1,11 +1,1 @@
-{
- "notes": [
-  "All five event tabs now have college workouts: 60 new workouts across NCAA Division I, II and III — 4 per level in each event — with the same sets, rest, coaching cues and a video to watch as the high-school workouts.",
-  "Four workouts have no video on purpose — no good verified video was found for them — so those slots say so plainly instead of linking to a video that does not match.",
-  "Each college level carries a build-toward warning and the NCAA countable-hours rules: 4 hours a day and 20 hours a week in season for all three divisions, with at least 1 day off a week, and the out-of-season limits for each division.",
-  "The colour theme is now emerald and black — emerald accents on black surfaces, replacing the red Redline theme."
- ],
- "notify": true,
- "updated": "2026-12-07",
- "version": "3.49.0"
-}
+{"notes":["The Weekly Plan tab sets your training by day, Monday to Sunday, for your event and level — tap any day to open the full workout or lift.","Every day in the plan points at a workout or lift already in the app, with the same sets and rest as the card — nothing new or made up.","Hard days come first, easy days sit around them, and Sunday is rest — the shape the Knowledge Library describes."],"notify":true,"updated":"2026-12-08","version":"3.52.0"}

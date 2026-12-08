@@ -100,12 +100,12 @@ var content={
         block:{title:'Block start cues',empty:'Ready for a block start',desc:'Set the phone square to your lane from the side. Include your set position and first two steps.',metrics:['Forward projection','Hand separation','Rear-leg extension'],cues:[
           ['Load the set position','Front knee near 90°, rear knee 120–135°, hips 3–6 inches above shoulders, shoulders over the hands, eyes down, and both feet loaded. Set the power foot about one lower-leg length from the line.'],
           ['Leave as one long line','Drive the hips forward—not up—with head, trunk, hips, and extended rear leg connected. Keep the lead arm long and high and the head down through early acceleration.'],
-          ['Run out, do not jump','Punch the rear leg through low and fast. Keep the first contacts under the hips with negative shin angles.']
+          ['Run out, do not jump','Drive the rear leg through low and fast. Keep the first contacts under the hips, with the foot landing behind the knee.']
         ],videos:[]},
         sprint:{title:'Sprint form cues',empty:'Ready for sprint form',desc:'Place the phone 10–15 feet away, landscape, and run across the full frame.',metrics:['Posture','Thigh position','Arm travel'],cues:[
           ['Push, then rise','Accelerate with a forward projection before moving to tall sprint posture.'],
           ['Attack under the hips','Think down and back; avoid reaching your foot in front.'],
-          ['Stay loose late','Drop the shoulders and unclench the jaw when fatigue arrives.']
+          ['Stay loose late','Let your shoulders drop and relax your jaw when you get tired.']
         ],videos:[
           ['Stay loose under speed','Sprint Relaxation','https://www.youtube.com/watch?v=hb1DoXHeXx8'],
           ['Use arms to hold rhythm','Aggressive Arm Action','https://www.youtube.com/watch?v=u4OHTWAevug'],
@@ -115,50 +115,50 @@ var content={
 
 var fixVideos={
         projection:['Falling starts for forward projection','Falling-start drill','https://www.youtube.com/results?search_query=sprint+falling+starts+drill+forward+projection'],
-        armSplit:['Arm separation out of the blocks','Rip-the-hands-apart drill','https://www.youtube.com/results?search_query=sprint+block+start+arm+action+rip+hands+apart'],
+        armSplit:['Arm separation out of the blocks','Pull-your-hands-apart drill','https://www.youtube.com/results?search_query=sprint+block+start+arm+action+rip+hands+apart'],
         rearPush:['Rear-leg extension from the blocks','Block push drill','https://www.youtube.com/results?search_query=sprint+block+start+rear+leg+extension+drill'],
-        kneeForward:['Knee drive forward with dorsiflexion','A-skip drill','https://www.youtube.com/results?search_query=sprint+a-skip+drill+knee+drive+dorsiflexion'],
+        kneeForward:['Knee drive forward with toes up','A-skip drill','https://www.youtube.com/results?search_query=sprint+a-skip+drill+knee+drive+dorsiflexion'],
         tallPosture:['Tall hips and stacked sprint posture','Wall posture drill','https://www.youtube.com/results?search_query=sprint+tall+posture+hips+drill'],
-        footRecovery:['Compact heel recovery under the hamstring','Dribble-run drill','https://www.youtube.com/results?search_query=sprint+heel+recovery+dribble+run+drill'],
+        footRecovery:['Compact heel recovery under the back of your leg','Dribble-run drill','https://www.youtube.com/results?search_query=sprint+heel+recovery+dribble+run+drill'],
         elbowShape:['Loose shoulder and changing elbow angle','Seated arm-action drill','https://www.youtube.com/results?search_query=sprint+arm+action+loose+shoulders+elbow+angle+drill'],
-        backDrive:['Drive the arms backward','Seated arm-action drill','https://www.youtube.com/results?search_query=sprint+arm+action+drive+arms+backward+drill'],
-        straightTrack:['Stop the arms crossing the midline','Railroad-track arm drill','https://www.youtube.com/results?search_query=sprint+arms+crossing+midline+drill'],
-        sprintPosture:['Hold tall hips at maximum velocity','Wicket drill','https://www.youtube.com/results?search_query=sprint+wicket+drill+tall+hips+posture'],
+        backDrive:['Drive the arms back','Seated arm-action drill','https://www.youtube.com/results?search_query=sprint+arm+action+drive+arms+backward+drill'],
+        straightTrack:['Stop the arms crossing the middle of your body','Straight-lines arm drill','https://www.youtube.com/results?search_query=sprint+arms+crossing+midline+drill'],
+        sprintPosture:['Hold tall hips at top speed','Wicket drill','https://www.youtube.com/results?search_query=sprint+wicket+drill+tall+hips+posture'],
         frontSide:['Strike under the hips without reaching','Wicket drill','https://www.youtube.com/results?search_query=sprint+overstriding+foot+strike+under+hips+wicket+drill'],
-        armRhythm:['Relaxed hip-to-lip arm rhythm','Arm-action drill','https://www.youtube.com/results?search_query=sprint+arm+action+hip+to+lip+drills'],
+        armRhythm:['Relaxed hip-to-chin arm rhythm','Arm-action drill','https://www.youtube.com/results?search_query=sprint+arm+action+hip+to+lip+drills'],
         earlyRise:['Gradual rise through acceleration','Falling-start drill','https://www.youtube.com/results?search_query=sprint+acceleration+gradual+rise+falling+starts+drill'],
         foldedHips:['Long body line at block clearance','Wall-drive drill','https://www.youtube.com/results?search_query=sprint+block+clearance+long+body+line+wall+drive+drill'],
-        shinAngle:['Negative shin angles in acceleration','Wall-switch drill','https://www.youtube.com/results?search_query=sprint+negative+shin+angle+acceleration+wall+switch+drill'],
+        shinAngle:['Foot landing behind the knee in acceleration','Wall-switch drill','https://www.youtube.com/results?search_query=sprint+negative+shin+angle+acceleration+wall+switch+drill'],
         frontKnee:['Front knee angle in block setup','Block setup drill','https://www.youtube.com/results?search_query=sprint+block+start+front+knee+angle'],
         rearKnee:['Rear knee angle in block setup','Block setup drill','https://www.youtube.com/results?search_query=sprint+block+start+rear+knee+angle+120+degrees'],
         hipHeight:['Hip height in set position','Set-position drill','https://www.youtube.com/results?search_query=sprint+block+start+hip+height+set+position'],
-        headLift:['Keep the head neutral in acceleration','Eyes-down falling start','https://www.youtube.com/results?search_query=sprint+acceleration+eyes+down+head+neutral+drill'],
+        headLift:['Keep your head level in acceleration','Eyes-down falling start','https://www.youtube.com/results?search_query=sprint+acceleration+eyes+down+head+neutral+drill'],
         thighSeparation:['Open thigh separation without reaching','Switch drill','https://www.youtube.com/results?search_query=sprint+thigh+separation+switch+drill'],
         underHip:['Foot strike under the hips','A-run drill','https://www.youtube.com/results?search_query=sprint+foot+strike+under+hips+a-run+drill']
       };
 
 var coachFix={
         projection:{fix:'You are coming up before you finish pushing back.',cue:'Push the track away and keep the line moving forward.',drill:'3 × 10 m falling starts'},
-        armSplit:{fix:'The hands are not separating enough at clearance.',cue:'Rip the hands apart.',drill:'2 × 10 seated arm punches, then 3 block exits'},
+        armSplit:{fix:'The hands are not separating enough at clearance.',cue:'Pull your hands apart fast.',drill:'2 × 10 seated arm punches, then 3 block exits'},
         rearPush:{fix:'The rear leg is leaving the block before it finishes the push.',cue:'Finish long through the back block.',drill:'3 × 2 paused block clearances'},
-        kneeForward:{fix:'The knee action is lifting instead of traveling forward.',cue:'Punch the knee forward with the toe up.',drill:'2 × 20 m A-skips'},
-        tallPosture:{fix:'The torso is losing its stack over the hips.',cue:'Stay tall through the hips and let the shoulders relax.',drill:'2 × 20 m wall-posture marches'},
-        footRecovery:{fix:'The swing leg is staying long behind the body.',cue:'Zip the heel tight under the hamstring.',drill:'2 × 20 m dribble runs'},
-        elbowShape:{fix:'The arm is holding one rigid elbow angle.',cue:'Swing from a loose shoulder—open back, close forward.',drill:'2 × 15 seconds seated arm action'},
-        backDrive:{fix:'The hands are cutting the stroke short.',cue:'Drive the arms backward, hip to lip.',drill:'2 × 15 seconds seated arm punches'},
-        straightTrack:{fix:'The hands are crossing the midline.',cue:'Run the hands on two straight rails.',drill:'2 × 20 m arm-action marches'},
-        sprintPosture:{fix:'The hips are dropping out of the tall sprint line.',cue:'Run tall through the hips; keep the head quiet.',drill:'3 × 20 m wicket runs'},
-        frontSide:{fix:'The foot is reaching ahead of the hips.',cue:'Quick feet under the hips.',drill:'3 × 20 m wickets at relaxed speed'},
-        armRhythm:{fix:'The arms are not giving the legs enough rhythm.',cue:'Drive arms backward with loose hands.',drill:'2 × 20 m fast-arm buildups'},
-        earlyRise:{fix:'The body is standing upright too early.',cue:'Gradual raise—earn your height.',drill:'3 × 10 m falling starts'},
-        foldedHips:{fix:'The body is folding at the hips on clearance.',cue:'Push the track away—long body line.',drill:'3 × 5 wall drives into a 10 m start'},
-        shinAngle:{fix:'The lower leg is reaching forward at touchdown.',cue:'Punch down and back with the shin angled behind you.',drill:'2 × 10 wall switches, then 3 starts'},
+        kneeForward:{fix:'Your knee is lifting up instead of driving forward.',cue:'Drive your knee forward, toes up.',drill:'2 × 20 m A-skips'},
+        tallPosture:{fix:'Your body is losing its tall line over your hips.',cue:'Stay tall through the hips and let the shoulders relax.',drill:'2 × 20 m wall-posture marches'},
+        footRecovery:{fix:'The swing leg is staying long behind the body.',cue:'Pull your heel up tight under the back of your leg.',drill:'2 × 20 m dribble runs'},
+        elbowShape:{fix:'Your arm is holding one stiff elbow angle.',cue:'Swing from a loose shoulder—open back, close forward.',drill:'2 × 15 seconds seated arm action'},
+        backDrive:{fix:'The hands are cutting the stroke short.',cue:'Drive your arms back, hands from hip to chin.',drill:'2 × 15 seconds seated arm punches'},
+        straightTrack:{fix:'Your hands are crossing the middle of your body.',cue:'Keep your hands on two straight lines, one on each side.',drill:'2 × 20 m arm-action marches'},
+        sprintPosture:{fix:'The hips are dropping out of the tall sprint line.',cue:'Stay tall through the hips; keep your head still.',drill:'3 × 20 m wicket runs'},
+        frontSide:{fix:'The foot is reaching ahead of the hips.',cue:'Quick feet down under your hips.',drill:'3 × 20 m wickets at relaxed speed'},
+        armRhythm:{fix:'The arms are not giving the legs enough rhythm.',cue:'Drive your arms back with loose hands.',drill:'2 × 20 m fast-arm buildups'},
+        earlyRise:{fix:'The body is standing upright too early.',cue:'Rise bit by bit — stay low, then stand tall.',drill:'3 × 10 m falling starts'},
+        foldedHips:{fix:'Your body is bending at the hips on clearance.',cue:'Push the track away—long body line.',drill:'3 × 5 wall drives into a 10 m start'},
+        shinAngle:{fix:'The lower leg is reaching forward at touchdown.',cue:'Push down and back, with your foot landing behind your knee.',drill:'2 × 10 wall switches, then 3 starts'},
         frontKnee:{fix:'The front knee is outside the useful set-position range near 90°.',cue:'Move the front block until the knee stacks near a right angle.',drill:'3 set-position holds with a partner check'},
         rearKnee:{fix:'The rear knee is outside the 120–135° set-position range.',cue:'Adjust the rear pedal, then load the full foot.',drill:'3 set-position holds into one clean exit'},
         hipHeight:{fix:'The hips are not sitting 3–6 inches above the shoulders in set.',cue:'Lift the hips without drifting the shoulders past the hands.',drill:'3 five-second set-position holds'},
-        headLift:{fix:'The head is lifting before the body earns height.',cue:'Eyes down, stay low.',drill:'3 × 10 m falling starts'},
-        thighSeparation:{fix:'The thighs are not separating enough through the stride.',cue:'Punch one knee forward while the other leg pushes back.',drill:'2 × 20 m switch runs'},
-        underHip:{fix:'The foot is landing ahead of the hip and creating a brake.',cue:'Quick feet under the hips.',drill:'3 × 20 m A-runs'}
+        headLift:{fix:'Your head is lifting before your body has risen bit by bit.',cue:'Eyes down, stay low.',drill:'3 × 10 m falling starts'},
+        thighSeparation:{fix:'The thighs are not separating enough through the stride.',cue:'Drive one knee forward while the other leg pushes back.',drill:'2 × 20 m switch runs'},
+        underHip:{fix:'The foot is landing ahead of the hip and creating a brake.',cue:'Quick feet down under your hips.',drill:'3 × 20 m A-runs'}
       };
 
 function extractFeatures(lm){
@@ -616,6 +616,17 @@ function handlePhotoResults(results,request){
           return;
         }
         var checks = assessment.checks, isSet = assessment.phase === 'set';
+        /* v3.50.0: the photo now goes through the AI analyzer itself
+         * (TrackAI.analyzePhoto) — the same extractAI / scoreFrame /
+         * feedbackFor path the live camera uses, not a parallel
+         * engine. When the analyzer measures the photo, its score and
+         * feedback lead the readout; when it cannot measure (joints
+         * hidden below the 0.58 bar), the photo path's own assessment
+         * stands and the missing joints are named. */
+        var aiPhoto = null;
+        if(window.TrackAI && window.TrackAI.analyzePhoto){
+          try{ aiPhoto = window.TrackAI.analyzePhoto(lm, isSet ? 'set' : 'sprint'); }catch(e){ aiPhoto = null; }
+        }
         /* v3.2.0: displayed angles are clamped to the physical
          * 0-180 range — a signed trunk value used to print as -10°. */
         var trunk = Math.max(0, Math.min(180, Math.round(f.trunk)));
@@ -695,6 +706,28 @@ function handlePhotoResults(results,request){
           '<strong>Work on:</strong><ul><li>' + fix.fix + ' <strong>Cue:</strong> “' + fix.cue + '” <strong>Drill:</strong> ' + fix.drill + '.</li></ul>' +
           unmarkedHtml + partialHtml +
           '<div class="angle-list"><span>Trunk '+trunk+'°</span><span>Knees '+fmtA(f.frontKnee)+' / '+fmtA(f.rearKnee)+'</span><span>Shins '+fmtA(f.shinL)+' / '+fmtA(f.shinR)+'</span><span>Arms '+fmtA(f.elbowL)+' / '+fmtA(f.elbowR)+'</span></div><a class="watch-fix" href="'+v[2]+'" target="_blank" rel="noopener">Watch: how to fix this</a>';
+        /* v3.50.0: analyzer score + feedback from the same engine as
+         * the live camera, and the runway's "your" side from this
+         * photo's landmarks. */
+        var aiHtml = '';
+        if(aiPhoto && aiPhoto.measured){
+          if(aiPhoto.feedback){
+            aiHtml = '<p><strong>Analyzer score: ' + aiPhoto.score + '% — measured from this photo.</strong> ' +
+              aiPhoto.feedback.fault + ' — cue: “' + aiPhoto.feedback.cue + '” Drill: ' + aiPhoto.feedback.drill + '.</p>';
+          } else {
+            aiHtml = '<p><strong>Analyzer score: ' + aiPhoto.score + '% — measured from this photo.</strong> No clear fault — your shape scored well.</p>';
+          }
+          if(window.TrackRunway && window.TrackRunway.setFromPhoto){
+            try{
+              window.TrackRunway.setFromPhoto(aiPhoto.features);
+              window.TrackRunway.setFix(aiPhoto.feedback || null);
+              window.TrackRunway.render();
+            }catch(e){}
+          }
+        } else if(aiPhoto){
+          aiHtml = '<p><strong>Analyzer could not measure this photo</strong> — ' + aiPhoto.missing.join(', ') + ' hidden. The checks above are from the photo path; retake with your full body in frame.</p>';
+        }
+        if(aiHtml) readout.innerHTML += aiHtml;
         drainPhotoQueue();
       }
 
@@ -861,7 +894,10 @@ var screenCopy = {
   distance: ['Distance', 'Distance workouts — easy runs, tempo, intervals, fartlek and long runs, each with a video'],
   throws: ['Throws', 'Throwing workouts — shot, discus, hammer and javelin, each with a video'],
   jumps: ['Jumps', 'Jump workouts — long jump, triple jump, high jump and pole vault, each with a video'],
-  hurdles: ['Hurdles', 'Hurdle workouts — lead leg, trail leg, rhythm and race modelling, each with a video']
+  hurdles: ['Hurdles', 'Hurdle workouts — lead leg, trail leg, rhythm and race modelling, each with a video'],
+  library: ['Knowledge Library', 'Plain-language reference — events, lifts, drills, and how training works'],
+  /* v3.52.0: Weekly Plan tab — one week of training, Monday to Sunday. */
+  plan: ['Weekly Plan', 'One week of training for your event and level — tap a day to open the workout or lift']
 };
 var viewSwitching = false, pendingView = null;
 function activateView(view){
@@ -887,7 +923,7 @@ function activateView(view){
   document.getElementById('screenTitle').textContent = screenCopy[view][0];
   document.getElementById('screenSubtitle').textContent = screenCopy[view][1];
   document.querySelectorAll('[data-view]').forEach(function(item){ item.setAttribute('aria-current', item.dataset.view === view ? 'page' : 'false'); });
-  /* v3.48.0: the phone tab bar scrolls sideways (room for ~10 tabs),
+  /* v3.52.0: the phone tab bar scrolls sideways (room for 12 tabs),
    * so keep the active tab in view after a switch. Guarded — the
    * stub DOM in the smoke harness has no scrollIntoView. */
   document.querySelectorAll('.tab-item[data-view="' + view + '"]').forEach(function(item){
@@ -934,8 +970,46 @@ function bindLevelSwitchers(){
   });
 }
 window.TrackLevels = { setEventLevel: setEventLevel, LEVELS: EVENT_LEVELS };
+/* v3.50.0: Knowledge Library view. Chips filter by the 11 groups; the
+ * list renders from window.TrackLibrary (js/knowledge-library.js,
+ * which loads after this file, so render on DOMContentLoaded).
+ * TrackLibraryUI.showEntry is the jump target for js/search.js. */
+function libEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+var libFilter = 'all';
+function renderLibrary(){
+  var chipsBox = document.getElementById('libChips'), listBox = document.getElementById('libList'), countEl = document.getElementById('libCount');
+  if(!chipsBox || !listBox || !window.TrackLibrary) return;
+  var lib = window.TrackLibrary, counts = lib.counts();
+  chipsBox.innerHTML = '<button type="button" class="lib-chip" data-group="all" aria-pressed="' + (libFilter==='all') + '">All (' + lib.entries.length + ')</button>' +
+    lib.groups.map(function(g){
+      return '<button type="button" class="lib-chip" data-group="' + g.id + '" aria-pressed="' + (libFilter===g.id) + '">' + libEsc(g.name) + ' (' + (counts[g.id]||0) + ')</button>';
+    }).join('');
+  var entries = libFilter === 'all' ? lib.entries : lib.entries.filter(function(e){ return e.group === libFilter; });
+  listBox.innerHTML = entries.map(function(e){
+    return '<article class="panel lib-entry" id="lib-' + e.id + '"><p class="lib-group">' + libEsc(lib.groupName(e.group)) + '</p><h3>' + libEsc(e.title) + '</h3><p>' + libEsc(e.body) + '</p></article>';
+  }).join('');
+  if(countEl) countEl.textContent = entries.length + ' of ' + lib.entries.length + ' entries' + (libFilter==='all' ? '' : ' · ' + lib.groupName(libFilter));
+  chipsBox.querySelectorAll('.lib-chip').forEach(function(chip){
+    chip.addEventListener('click', function(){ libFilter = chip.getAttribute('data-group'); renderLibrary(); });
+  });
+}
+window.TrackLibraryUI = {
+  showEntry: function(id, group){
+    libFilter = group || 'all';
+    renderLibrary();
+    var el = document.getElementById('lib-' + id);
+    if(el){
+      el.scrollIntoView({ behavior:'smooth', block:'center' });
+      el.classList.add('search-flash');
+      setTimeout(function(){ el.classList.remove('search-flash'); }, 2200);
+    }
+  },
+  setFilter: function(group){ libFilter = group || 'all'; renderLibrary(); },
+  _test: { renderLibrary: renderLibrary, getFilter: function(){ return libFilter; } }
+};
 function bindChrome(){
   bindLevelSwitchers();
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderLibrary); else renderLibrary();
   document.querySelectorAll('.nav-item,.tab-item').forEach(function(item){
     item.addEventListener('click', function(){ activateView(item.dataset.view); });
   });

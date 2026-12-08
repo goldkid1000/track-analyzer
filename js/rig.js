@@ -1,5 +1,15 @@
 /* Track Analyzer — rig engine (v2.2.0)
  *
+ * v3.51.0 (Dec 8: skeleton rig enhancement):
+ * - Side colours: left arm/leg bones draw blue, right bones orange,
+ *   torso stays white — in a sprint side view you can finally tell
+ *   which leg is which. A joint the analyzer flagged still draws red.
+ * - Live angles on the rig: hip and knee angles on both legs, plus
+ *   trunk lean from upright, drawn as small arcs with the degrees —
+ *   the same angles the AI feedback talks about, shown where they
+ *   happen. Angles come from the drawn landmarks in screen space.
+ * - Small left/right key in the corner of the camera view.
+ *
  * v2.2.0 (from Giel's Oct 17 video: rig tangled over the face on
  * close-up, rig floating on a black feed):
  * - Smooth rig: the draw loop interpolates between the last two
@@ -205,6 +215,53 @@ function headMarkerFromPoints(pts){
     if(d > spread) spread = d;
   }
   return { x: cx, y: cy, r: Math.max(0.02, Math.min(0.09, spread * 1.6)) };
+}
+/* v3.51.0: left/right side colours (see header). MediaPipe indices:
+ * left = 11,13,15,17,19,21 + 23,25,27,29,31; right = the even twins.
+ * A bone is one side when both ends are; anything crossing the
+ * midline (shoulders, hips, torso sides) is torso/white. */
+var SIDE_LEFT = [11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31];
+var SIDE_RIGHT = [12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32];
+var TORSO_JOINTS = [11, 12, 23, 24];
+var COLOR_LEFT = '#35d0ff';
+var COLOR_RIGHT = '#ff9f1c';
+var COLOR_TORSO = 'rgba(255,255,255,0.85)';
+var COLOR_JOINT_OK = '#3ddc97';
+function sideOf(idx){
+  if(SIDE_LEFT.indexOf(idx) !== -1) return 'L';
+  if(SIDE_RIGHT.indexOf(idx) !== -1) return 'R';
+  return 'C';
+}
+function boneSide(a, b){
+  /* The torso rectangle (shoulders 11/12, hips 23/24) is white even
+   * though its corners are left/right indices — 11-23 is the torso's
+   * left edge, not the left arm. */
+  if(TORSO_JOINTS.indexOf(a) !== -1 && TORSO_JOINTS.indexOf(b) !== -1) return 'C';
+  var sa = sideOf(a), sb = sideOf(b);
+  return sa === sb ? sa : 'C';
+}
+function boneColor(a, b){
+  var s = boneSide(a, b);
+  return s === 'L' ? COLOR_LEFT : (s === 'R' ? COLOR_RIGHT : COLOR_TORSO);
+}
+function jointColor(idx){
+  var s = sideOf(idx);
+  return s === 'L' ? COLOR_LEFT : (s === 'R' ? COLOR_RIGHT : COLOR_JOINT_OK);
+}
+/* v3.51.0: angle at joint b between a-b and c-b, in whole degrees,
+ * from screen-space points (already mapped, so the angle is true on
+ * screen, not stretched by the video's shape). Null when a limb has
+ * no length — never NaN on screen. */
+function jointAngleDeg(ax, ay, bx, by, cx, cy){
+  if(ax === undefined || ay === undefined || bx === undefined ||
+     by === undefined || cx === undefined || cy === undefined) return null;
+  var v1x = ax - bx, v1y = ay - by, v2x = cx - bx, v2y = cy - by;
+  var l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y);
+  if(l1 < 1 || l2 < 1) return null;
+  var cos = (v1x * v2x + v1y * v2y) / (l1 * l2);
+  if(cos > 1) cos = 1;
+  if(cos < -1) cos = -1;
+  return Math.round(Math.acos(cos) * 180 / Math.PI);
 }
 function fillPoseFromDict(store, dict){
   clearPoseStore(store);
@@ -621,11 +678,14 @@ function paintRig(rig){
     return 3;
   }
   // Pose bones (face bones skipped — the face is one head marker, below).
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineCap = 'round';
+  // v3.51.0: each bone draws in its side colour (left blue, right
+  // orange, torso white) so the two legs stay apart in a side view.
+  ctx.lineCap = 'round';
   for(i = 0; i < POSE_BONES.length; i++){
     a = POSE_BONES[i][0]; b = POSE_BONES[i][1];
     if(a < 11 && b < 11) continue;
     if(rig.poseDisplay.has[a] && rig.poseDisplay.has[b]){
+      ctx.strokeStyle = boneColor(a, b);
       ctx.globalAlpha = Math.min(jointAlpha(a), jointAlpha(b));
       ctx.lineWidth = boneWidth(a, b) * wf;
       ctx.beginPath();
@@ -645,12 +705,93 @@ function paintRig(rig){
     ctx.globalAlpha = jointAlpha(i);
     ctx.beginPath();
     ctx.arc(x1, y1, jr, 0, Math.PI * 2);
-    ctx.fillStyle = isFault ? '#ff5c5c' : '#3ddc97';
+    ctx.fillStyle = isFault ? '#ff5c5c' : jointColor(i);
     ctx.fill();
     if(isFault){ ctx.strokeStyle = '#ffd23d'; ctx.lineWidth = 2; ctx.stroke(); }
     else { ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.25; ctx.stroke(); }
   }
   ctx.globalAlpha = 1;
+  // v3.51.0: live joint angles on the rig — hip and knee on both legs,
+  // plus trunk lean. Angles come from the drawn landmarks in screen
+  // space, so they match what you see. An angle only draws when all
+  // three of its landmarks are actually seen.
+  function angleAt(a, b, c){
+    if(!rig.poseDisplay.has[a] || !rig.poseDisplay.has[b] || !rig.poseDisplay.has[c]) return null;
+    var deg = jointAngleDeg(MX(rig.poseDisplay.x[a]), MY(rig.poseDisplay.y[a]),
+      MX(rig.poseDisplay.x[b]), MY(rig.poseDisplay.y[b]),
+      MX(rig.poseDisplay.x[c]), MY(rig.poseDisplay.y[c]));
+    if(deg === null) return null;
+    return { deg: deg,
+      ax: MX(rig.poseDisplay.x[a]), ay: MY(rig.poseDisplay.y[a]),
+      bx: MX(rig.poseDisplay.x[b]), by: MY(rig.poseDisplay.y[b]),
+      cx: MX(rig.poseDisplay.x[c]), cy: MY(rig.poseDisplay.y[c]) };
+  }
+  function drawAngleArc(m){
+    if(!m) return;
+    var a1 = Math.atan2(m.ay - m.by, m.ax - m.bx);
+    var a2 = Math.atan2(m.cy - m.by, m.cx - m.bx);
+    var d = a2 - a1;
+    while(d > Math.PI) d -= 2 * Math.PI;
+    while(d < -Math.PI) d += 2 * Math.PI;
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(m.bx, m.by, 16, a1, a1 + d, d < 0);
+    ctx.stroke();
+    var mid = a1 + d / 2;
+    var tx = m.bx + Math.cos(mid) * 30, ty = m.by + Math.sin(mid) * 30;
+    ctx.font = 'bold 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.8)';
+    ctx.shadowBlur = 3;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(m.deg + '°', tx, ty);
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1;
+  }
+  drawAngleArc(angleAt(11, 23, 25));
+  drawAngleArc(angleAt(12, 24, 26));
+  drawAngleArc(angleAt(23, 25, 27));
+  drawAngleArc(angleAt(24, 26, 28));
+  // Trunk lean: angle of the mid-shoulder to mid-hip line from
+  // straight up, in degrees — 0 is upright. Shown beside the torso.
+  if(rig.poseDisplay.has[11] && rig.poseDisplay.has[12] &&
+     rig.poseDisplay.has[23] && rig.poseDisplay.has[24]){
+    var shx = (MX(rig.poseDisplay.x[11]) + MX(rig.poseDisplay.x[12])) / 2;
+    var shy = (MY(rig.poseDisplay.y[11]) + MY(rig.poseDisplay.y[12])) / 2;
+    var hpx = (MX(rig.poseDisplay.x[23]) + MX(rig.poseDisplay.x[24])) / 2;
+    var hpy = (MY(rig.poseDisplay.y[23]) + MY(rig.poseDisplay.y[24])) / 2;
+    var lean = jointAngleDeg(hpx, hpy - 100, hpx, hpy, shx, shy);
+    if(lean !== null){
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0,0,0,0.8)';
+      ctx.shadowBlur = 3;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('lean ' + lean + '°', (shx + hpx) / 2 + 14, (shy + hpy) / 2);
+      ctx.shadowBlur = 0;
+    }
+  }
+  // v3.51.0: side key in the corner — which colour is left, which right.
+  if((rig.poseDisplay.has[11] || rig.poseDisplay.has[12]) &&
+     (rig.poseDisplay.has[23] || rig.poseDisplay.has[24])){
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = COLOR_LEFT;
+    ctx.beginPath(); ctx.arc(12, 12, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('left', 20, 12);
+    ctx.fillStyle = COLOR_RIGHT;
+    ctx.beginPath(); ctx.arc(12, 28, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('right', 20, 28);
+    ctx.globalAlpha = 1;
+  }
   // One small head marker from the visible face joints (nose, eyes,
   // ears). No marker at all when the face is not seen (back view).
   var facePts = [];
@@ -1116,6 +1257,9 @@ window.TrackRig = {
     paintRig: paintRig,
     headMarkerFromPoints: headMarkerFromPoints,
     landmarkOK: landmarkOK,
+    jointAngleDeg: jointAngleDeg,
+    boneSide: boneSide,
+    sideOf: sideOf,
     contentMapFor: contentMapFor,
     smoothGestureCount: smoothGestureCount,
     handsInputWidth: HANDS_INPUT_WIDTH,
