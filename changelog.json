@@ -1,5 +1,13 @@
 [
  {
+  "version": "3.57.0",
+  "date": "2026-12-09",
+  "notify": true,
+  "notes": [
+   "Every workout and lift card now says which shoes to wear, right under the sets: spikes for fast work on the track — block starts, flying sprints, wickets, speed-endurance reps, hurdle reps and jump approaches — trainers for everything else, like easy runs, tempo runs, drills and throws, and flat-soled shoes for heavy barbell lifts so you stay steady under the bar. Javelin is the one throws exception: its approach and throws are done in spikes. The workout words are simpler too: shorter sentences, one idea at a time, with jargon explained the first time it appears. No sets, reps, rest times or videos changed — only the wording around them."
+  ]
+ },
+ {
   "version": "3.56.0",
   "date": "2026-12-08",
   "notes": [

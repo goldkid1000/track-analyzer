@@ -48,7 +48,7 @@ var PLANS = {
       "title": "Block Starts — 10m to 30m",
       "setsLabel": "Sets / distance:",
       "sets": "6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)",
-      "rest": "2–3 minutes between reps; walk back is not enough on its own, take the full rest"
+      "rest": "2–3 minutes between reps. Walking back is not enough rest on its own. Take the full rest."
      }
     ]
    },
@@ -106,7 +106,7 @@ var PLANS = {
       "title": "A-Skip and B-Skip — Sprint Drills",
       "setsLabel": "Sets / distance:",
       "sets": "3 x 20m A-skip + 3 x 20m B-skip, with a walk-back between each",
-      "rest": "Walk back to the start (about 30–60 seconds) — this is a drill, not a sprint"
+      "rest": "Walk back to the start (about 30–60 seconds). This is a drill, not a sprint."
      }
     ]
    },
@@ -148,7 +148,7 @@ var PLANS = {
       "title": "300m Repeats — Speed Endurance",
       "setsLabel": "Sets / distance:",
       "sets": "3 x 300m, then 2 x 150m",
-      "rest": "5 minutes between the 300s; 90 seconds between the 150s"
+      "rest": "5 minutes between the 300s. 90 seconds between the 150s."
      }
     ]
    },
@@ -211,7 +211,7 @@ var PLANS = {
       "title": "2x450m + 4x200m — 400m Special Endurance",
       "setsLabel": "Sets / distance:",
       "sets": "2 x 450m, then 4 x 200m. Build up to this from 2x350m + 3x150m over several weeks.",
-      "rest": "About 10 minutes between the 450s; 3–5 minutes between the 200s"
+      "rest": "About 10 minutes between the 450s. 3–5 minutes between the 200s."
      }
     ]
    },
@@ -319,7 +319,7 @@ var PLANS = {
       "title": "6x150m — Speed Endurance",
       "setsLabel": "Sets / distance:",
       "sets": "6 x 150m at 90–95% effort",
-      "rest": "6–8 minutes between reps (Hart's sessions use about 10 minutes for the longer reps — take the full rest, these are quality reps)"
+      "rest": "6–8 minutes between reps. Hart's sessions use about 10 minutes for the longer reps. Take the full rest. These are quality reps."
      }
     ]
    },
@@ -440,7 +440,7 @@ var PLANS = {
       "title": "3x200m + 2x100m — Speed Endurance",
       "setsLabel": "Sets / distance:",
       "sets": "3 x 200m at 90% effort, then 2 x 100m at 95% effort",
-      "rest": "4–5 minutes between the 200s; 3 minutes between the 100s"
+      "rest": "4–5 minutes between the 200s. 3 minutes between the 100s."
      }
     ]
    },
@@ -684,7 +684,7 @@ var PLANS = {
       "title": "12x400m VO2max — 5K Pace Intervals",
       "setsLabel": "Sets / distance:",
       "sets": "12 x 400m at 5K race pace",
-      "rest": "Half the rep time — if a rep takes 75 seconds, rest about 35–40 seconds"
+      "rest": "Half the rep time. If a rep takes 75 seconds, rest about 35–40 seconds."
      }
     ]
    },
@@ -968,7 +968,7 @@ var PLANS = {
       "title": "Standing Shot Put — Power Position",
       "setsLabel": "Sets / reps:",
       "sets": "3 sets x 4–6 standing throws (high quality, not tired throws)",
-      "rest": "1–2 minutes between sets; walk to get the shot back — that is part of the rest"
+      "rest": "1–2 minutes between sets. Walk to get the shot back. That is part of the rest."
      }
     ]
    },
@@ -1068,7 +1068,7 @@ var PLANS = {
       "title": "Rotational Shot Put — The Spin",
       "setsLabel": "Sets / reps:",
       "sets": "3 sets x 4 full throws (plus 4–6 stand throws first as a warm-up)",
-      "rest": "2 minutes between sets; take your time setting up each throw"
+      "rest": "2 minutes between sets. Take your time setting up each throw."
      }
     ]
    },
@@ -1089,7 +1089,7 @@ var PLANS = {
       "title": "Overweight and Underweight Shot Throws — Implement Variation",
       "setsLabel": "Sets / reps:",
       "sets": "3 x 4 standing throws with an overweight shot (1–2kg over competition weight), then 3 x 4 full throws with an underweight shot (1kg under competition weight)",
-      "rest": "2–3 minutes between sets; walk to collect the shot between throws"
+      "rest": "2–3 minutes between sets. Walk to collect the shot between throws."
      }
     ]
    },
@@ -1131,7 +1131,7 @@ var PLANS = {
       "title": "Full Glide Shot Put — Full Throws",
       "setsLabel": "Sets / reps:",
       "sets": "6–8 full glide throws at competition weight",
-      "rest": "2–3 minutes between throws; full rest between sets of 4"
+      "rest": "2–3 minutes between throws. Full rest between sets of 4."
      }
     ]
    },
@@ -1213,7 +1213,7 @@ var PLANS = {
       "title": "Back Squat 5x5 + Push Press — Lower-Body Strength Day",
       "setsLabel": "Sets / reps:",
       "sets": "Back squat 5 x 5 at 80–85% of the most you can lift once, then push press 4 x 5",
-      "rest": "3 minutes between squat sets; 2 minutes between push-press sets"
+      "rest": "3 minutes between squat sets. 2 minutes between push-press sets."
      }
     ]
    },
@@ -1229,7 +1229,7 @@ var PLANS = {
       "title": "Javelin Full Approach Throws — 5+5 Approach",
       "setsLabel": "Sets / reps:",
       "sets": "6–8 full-approach throws (5 running steps + 5 crossovers)",
-      "rest": "2–3 minutes between throws; this is a low-volume session on purpose — javelin throwers cap their weekly throws at about 50"
+      "rest": "2–3 minutes between throws. This is a low-volume session on purpose. Javelin throwers cap their weekly throws at about 50."
      }
     ]
    },
@@ -1295,7 +1295,7 @@ var PLANS = {
       "title": "Discus South African Drill — Entry and Drive",
       "setsLabel": "Sets / reps:",
       "sets": "3 x 8 South African throws, then 4 full throws to put it together",
-      "rest": "90 seconds between sets; 2–3 minutes between the full throws"
+      "rest": "90 seconds between sets. 2–3 minutes between the full throws."
      }
     ]
    },
@@ -1405,7 +1405,7 @@ var PLANS = {
       "title": "Plyometrics — Box Jumps and Depth Jumps",
       "setsLabel": "Sets / reps:",
       "sets": "3 sets x 5 box jumps (low box to start, 30–45 cm) + 3 sets x 5 depth jumps from a low box (step off, land, jump up straight away)",
-      "rest": "2 minutes between sets — plyometrics only work when you are fresh"
+      "rest": "2 minutes between sets. Plyometrics only work when you are fresh."
      }
     ]
    },
@@ -1447,7 +1447,7 @@ var PLANS = {
       "title": "Long Jump — Penultimate Step Drills",
       "setsLabel": "Sets / reps:",
       "sets": "5 drills x 4 reps each (take-off swing drill, alternate swing-leg drill, platform penultimate drill, platform gallop, platform take-off into the pit)",
-      "rest": "Walk back between reps; 2 minutes between drills"
+      "rest": "Walk back between reps. 2 minutes between drills."
      }
     ]
    },
@@ -1463,7 +1463,7 @@ var PLANS = {
       "title": "Pole Vault — Plant and Take-off Drills",
       "setsLabel": "Sets / reps:",
       "sets": "3 sets x 6 wall plants (on the ground, no vaulting) + 4 x short-approach take-offs (3–4 steps) with a coach",
-      "rest": "1–2 minutes between sets; full rest between take-offs"
+      "rest": "1–2 minutes between sets. Full rest between take-offs."
      }
     ]
    },
@@ -1526,7 +1526,7 @@ var PLANS = {
       "title": "Depth Jumps from 60cm + Hurdle Hops — Reactive Power",
       "setsLabel": "Sets / reps:",
       "sets": "4 x 5 depth jumps from a 60cm box, then 3 x 5 hurdle hops over low hurdles",
-      "rest": "2–3 minutes between sets — full recovery. These are power reps, not fitness work — you need to be fresh for every one."
+      "rest": "2–3 minutes between sets. Full recovery. These are power reps, not fitness work. You need to be fresh for every one."
      }
     ]
    },
@@ -1634,7 +1634,7 @@ var PLANS = {
       "title": "Single-Leg Hops + Bounding Series 3x60m — Elastic Strength",
       "setsLabel": "Sets / reps:",
       "sets": "3 x 60m single-leg hops (alternate legs each series), then 3 x 60m alternating bounds",
-      "rest": "2–3 minutes between series; walk back is part of the rest"
+      "rest": "2–3 minutes between series. Walk back is part of the rest."
      }
     ]
    },
@@ -1952,7 +1952,7 @@ var PLANS = {
       "title": "Race Modelling — Full Hurdle Technique Workout",
       "setsLabel": "Sets / reps:",
       "sets": "Warm-up (2 x 30m A-skips + high knees, 2 x 30m three-point starts, 3 x 30m wickets), then 1 x trail leg (5 steps, 7 hurdles), 1 x lead leg (5 steps, 7 hurdles), 2 x over the top (5 steps, 7 hurdles), 2 x 20m starts",
-      "rest": "Full recovery between hurdle runs — walk back and wait until you are ready to go fast again"
+      "rest": "Full recovery between hurdle runs. Walk back and wait until you are ready to go fast again."
      }
     ]
    },
@@ -2247,7 +2247,7 @@ var PLANS = {
       "title": "Dynamic Hurdle Mobility Circuit — Walkovers and Mobility",
       "setsLabel": "Sets / reps:",
       "sets": "2 rounds of: lead-leg walkovers over 8 hurdles + trail-leg walkovers over 8 hurdles + sideways walkovers over 8 hurdles",
-      "rest": "Walk back between rounds; this is a mobility circuit, not a sprint"
+      "rest": "Walk back between rounds. This is a mobility circuit, not a sprint."
      }
     ]
    },

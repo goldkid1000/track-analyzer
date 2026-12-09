@@ -1,0 +1,409 @@
+  // --- v3.57.0 Footwear line on every card ---
+  (function(){
+    var FW = null, fwLoadErr = '';
+    try{ load('js/footwear.js'); FW = W.TrackFootwear; }catch(e){ fwLoadErr = e && e.message; }
+    t('v3.57.0 footwear: js/footwear.js loads and exposes window.TrackFootwear',
+      !!FW && typeof FW.classifyFootwear === 'function' && typeof FW.refresh === 'function' &&
+      typeof FW.lineFor === 'function', fwLoadErr);
+    if(!FW) return;
+    var C = FW.classifyFootwear;
+    var L = FW.lineFor;
+    function fakeCard(id, isLift, title, sets){
+      var setsEl = sets === null ? null : { textContent: sets };
+      var h3El = { textContent: title };
+      return { id: id,
+        classList: { contains: function(c){ return c === 'lift-card' ? !!isLift : false; } },
+        querySelector: function(sel){
+          if(sel === '.workout-sets') return setsEl;
+          if(sel === 'h3') return h3El;
+          return null;
+        } };
+    }
+    function is(card, shoes, kind, line){
+      var r = C(card);
+      return r && r.shoes === shoes && r.kind === kind && r.line === line;
+    }
+    var BLOCKS = 'Shoes: Wear spikes — you push out of the blocks in spikes.';
+    var FLYING = 'Shoes: Wear spikes — flying sprints are run in spikes.';
+    var WICKETS = 'Shoes: Wear spikes — wicket runs are run in spikes.';
+    var SPEED = 'Shoes: Wear spikes — speed-endurance reps are run in spikes.';
+    var HURDLES = 'Shoes: Wear spikes — hurdle reps are run in spikes.';
+    var FLOAT = 'Shoes: Wear spikes — ins-and-outs are run in spikes.';
+    var JUMPS = 'Shoes: Wear spikes — jump approaches are run in spikes.';
+    var JAVELIN = 'Shoes: Wear spikes — javelin approaches and throws are done in spikes.';
+    var FLAT = 'Shoes: Wear flat-soled shoes — they keep you steady under a heavy bar.';
+    var EASY = 'Shoes: Wear trainers, not spikes — this is an easy run.';
+    var TEMPO = 'Shoes: Wear trainers, not spikes — tempo runs are run in trainers.';
+    var INTERVALS = 'Shoes: Wear trainers, not spikes — distance reps are run in trainers.';
+    var FARTLEK = 'Shoes: Wear trainers, not spikes — fartlek is run in trainers.';
+    var HILLS = 'Shoes: Wear trainers, not spikes — hill repeats are run in trainers.';
+    var DRILLS = 'Shoes: Wear trainers, not spikes — drills are done in trainers.';
+    var THROWS = 'Shoes: Wear trainers — throws from the circle are done in trainers, not spikes.';
+    var RESISTED = 'Shoes: Wear trainers, not spikes — sled pulls and hill sprints are done in trainers.';
+    var COMPLEX = 'Shoes: Wear trainers, not spikes — this is a strength session, not a track session.';
+    var LIFT = 'Shoes: Wear trainers.';
+
+    // --- spikes kinds ---
+    t('v3.57.0 footwear: blocks — block starts and blocks-over-hurdles get spikes',
+      is(fakeCard('card-sprints-hs-1', false, 'Block Starts — 10m to 30m',
+        'Sets / distance: 6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)'), 'spikes', 'blocks', BLOCKS) &&
+      is(fakeCard('card-sprints-d2-2', false, '4x60m Block Starts — Acceleration',
+        'Sets / distance: 4 x 60m from blocks'), 'spikes', 'blocks', BLOCKS) &&
+      is(fakeCard('card-hurdles-d2-1', false, 'Blocks over 1H–2H–3H Progression — Start to First Hurdles',
+        'Sets / reps: 3 x blocks over 1 hurdle, 3 x blocks over 2 hurdles, 3 x blocks over 3 hurdles'), 'spikes', 'blocks', BLOCKS));
+    t('v3.57.0 footwear: flying sprints get spikes',
+      is(fakeCard('card-sprints-hs-2', false, 'Flying 10s — Max Velocity',
+        'Sets / distance: 4 x flying 10m (20–30m build-up, then 10m flat-out, then coast out). Build to 4 x flying 30m over a few weeks.'), 'spikes', 'flying', FLYING) &&
+      is(fakeCard('card-sprints-d1-1', false, 'Flying 30s — Max Velocity',
+        'Sets / distance: 4–6 x flying 30m (30m build-up, 30m flat-out, then coast out)'), 'spikes', 'flying', FLYING));
+    t('v3.57.0 footwear: wicket runs get spikes',
+      is(fakeCard('card-sprints-d3-3', false, 'Wicket Runs — Max-Velocity Technique',
+        'Sets / distance: 6–8 x 30–40m over wickets (start with wickets 1.6m apart and widen them as you get faster)'), 'spikes', 'wickets', WICKETS));
+    t('v3.57.0 footwear: speed-endurance — 90%+ effort, an endurance title, or "as fast as possible" get spikes; 70–75% tempo does not',
+      is(fakeCard('card-sprints-d2-1', false, '6x150m — Speed Endurance',
+        'Sets / distance: 6 x 150m at 90–95% effort'), 'spikes', 'speed', SPEED) &&
+      is(fakeCard('card-sprints-d3-2', false, '3x200m + 2x100m — Speed Endurance',
+        'Sets / distance: 3 x 200m at 90% effort, then 2 x 100m at 95% effort'), 'spikes', 'speed', SPEED) &&
+      is(fakeCard('card-sprints-hs-3', false, '300m Repeats — Speed Endurance',
+        'Sets / distance: 3 x 300m, then 2 x 150m'), 'spikes', 'speed', SPEED) &&
+      is(fakeCard('card-sprints-hs-4', false, 'Sprint Endurance Combo — 110m + 110m + 300m',
+        'Sets / distance: 2 x 110m, then 1 x 300m'), 'spikes', 'speed', SPEED) &&
+      is(fakeCard('card-sprints-d1-2', false, '2x450m + 4x200m — 400m Special Endurance',
+        'Sets / distance: 2 x 450m, then 4 x 200m. Build up to this from 2x350m + 3x150m over several weeks.'), 'spikes', 'speed', SPEED) &&
+      is(fakeCard('card-sprints-d1-3', false, 'Split 800 — Broken 400m',
+        'Sets / distance: 2–3 x (600m at 800m pace, 45 seconds rest, 200m as fast as possible)'), 'spikes', 'speed', SPEED) &&
+      is(fakeCard('card-sprints-d2-4', false, 'Extensive Tempo 10x200m — Recovery Running',
+        'Sets / distance: 10 x 200m at 70–75% effort'), 'trainers', 'easy', EASY));
+    t('v3.57.0 footwear: hurdle reps at speed get spikes — race modelling, full flights, and short reps at lowered height',
+      is(fakeCard('card-hurdles-d1-3', false, '400H Race Modelling 2x300H + 1x200H — Rehearse the Race',
+        'Sets / reps: 2 x 300m over hurdles at race pace, then 1 x 200m over hurdles at race pace'), 'spikes', 'hurdles', HURDLES) &&
+      is(fakeCard('card-hurdles-d1-1', false, '8x10 Hurdles at 39" Discounted Spacing — Full Flights',
+        'Sets / reps: 8 x 10 hurdles at 39 inches, hurdles closer together than race spacing'), 'spikes', 'hurdles', HURDLES) &&
+      is(fakeCard('card-hurdles-d3-1', false, '5x3 Hurdles at Lowered Height — Short Technical Reps',
+        'Sets / reps: 5 x 3 hurdles at lowered height (27–30 inches)'), 'spikes', 'hurdles', HURDLES) &&
+      is(fakeCard('card-hurdles-hs-4', false, 'Three-Step Rhythm — Sprinting Between Hurdles',
+        'Sets / reps: 3 sets x 6 hurdles at low height (30 inches), hurdles pushed in 3 feet from normal spacing to start; build the height up to 36, then 39 inches over the session'), 'spikes', 'hurdles', HURDLES) &&
+      is(fakeCard('card-hurdles-hs-6', false, 'Race Modelling — Full Hurdle Technique Workout',
+        'Sets / reps: Warm-up (2 x 30m A-skips + high knees, 2 x 30m three-point starts, 3 x 30m wickets), then 1 x trail leg (5 steps, 7 hurdles), 1 x lead leg (5 steps, 7 hurdles), 2 x over the top (5 steps, 7 hurdles), 2 x 20m starts'), 'spikes', 'hurdles', HURDLES));
+    t('v3.57.0 footwear: sprint-float / ins-and-outs over hurdles get spikes',
+      is(fakeCard('card-hurdles-d3-2', false, 'Sprint-Float-Sprint / Ins-and-Outs over Hurdles — Speed Change',
+        'Sets / reps: 4–6 x 60–80m ins-and-outs over 2–3 hurdles (sprint 20m, float 10m, sprint 20m, float 10m, sprint to the line)'), 'spikes', 'float', FLOAT));
+    t('v3.57.0 footwear: jump approaches and full jumps get spikes — long, triple and high jump, short and full approach',
+      is(fakeCard('card-jumps-d1-2', false, 'Full-Approach Long Jump — Full Runway Jumps',
+        'Sets / reps: 6–8 full-approach jumps'), 'spikes', 'jumps', JUMPS) &&
+      is(fakeCard('card-jumps-hs-5', false, 'High Jump — J Approach and Fosbury Flop',
+        'Sets / reps: 6 x 5-step jumps at a low bar (well below your best), focusing on the curve and the take-off, not the height'), 'spikes', 'jumps', JUMPS) &&
+      is(fakeCard('card-jumps-hs-4', false, 'Triple Jump — Hop, Step, Jump',
+        'Sets / reps: 4 x standing triple jumps + 4 x short-approach triple jumps (6–8 steps)'), 'spikes', 'jumps', JUMPS) &&
+      is(fakeCard('card-jumps-d2-4', false, 'High Jump Takeoff Drills from Full Approach — Plant and Drive',
+        'Sets / reps: 6–8 takeoffs from your full approach — plant, drive the knee and arms, land on the mat (bar low or no bar)'), 'spikes', 'jumps', JUMPS));
+
+    // --- trainers kinds (workouts) ---
+    t('v3.57.0 footwear: easy and long runs get trainers',
+      is(fakeCard('card-distance-hs-1', false, 'Easy Base Run',
+        'Sets / distance: 30–45 minutes at a pace where you can talk in full sentences (about 70–80% of your weekly running should be this easy)'), 'trainers', 'easy', EASY) &&
+      is(fakeCard('card-distance-hs-7', false, 'Long Run — Long Slow Distance (LSD)',
+        'Sets / distance: 60–75 minutes easy for a high-school distance runner (build up slowly, about 10 minutes longer each week; do not jump up by a lot in one week). For a 10K goal, a long run of 60–90 minutes is a normal target.'), 'trainers', 'easy', EASY) &&
+      is(fakeCard('card-distance-hs-8', false, 'Recovery Run + Strides',
+        'Sets / distance: 20–30 minutes very easy, then 4–6 x 100m strides at about 80% speed'), 'trainers', 'easy', EASY));
+    t('v3.57.0 footwear: tempo runs get trainers, not the easy-run line',
+      is(fakeCard('card-distance-hs-2', false, 'Tempo Run — 20 Minutes, Comfortably Hard',
+        'Sets / distance: 1 x 20 minutes at tempo pace (about 20 seconds per mile slower than your 5K race pace; you can speak in short phrases, but not full sentences)'), 'trainers', 'tempo', TEMPO) &&
+      is(fakeCard('card-distance-d2-4', false, 'Broken Tempo 2x15 Minutes — Threshold in Two Halves',
+        'Sets / distance: 2 x 15 minutes at threshold pace'), 'trainers', 'tempo', TEMPO));
+    t('v3.57.0 footwear: distance intervals at race pace and threshold get trainers',
+      is(fakeCard('card-distance-hs-4', false, '400m Repeats — Interval Training',
+        'Sets / distance: 6 x 400m at 5K race pace (build from 5 reps to 10–12 over a few weeks)'), 'trainers', 'intervals', INTERVALS) &&
+      is(fakeCard('card-distance-hs-3', false, 'Cruise Intervals — 1000m Repeats at Threshold Pace',
+        'Sets / distance: 6 x 1000m at threshold pace (comfortably hard — you can talk in short phrases, not full sentences)'), 'trainers', 'intervals', INTERVALS) &&
+      is(fakeCard('card-distance-d3-4', false, '5x800m at 10K Pace — Controlled Intervals',
+        'Sets / distance: 5 x 800m at 10K race pace'), 'trainers', 'intervals', INTERVALS));
+    t('v3.57.0 footwear: fartlek gets trainers',
+      is(fakeCard('card-distance-hs-6', false, 'Fartlek — Speed Play',
+        'Sets / distance: 20–30 minutes total: after a 10-minute easy warm-up, alternate 1 minute hard with 2 minutes easy, 8–10 times (or pick landmarks — run hard to the next tree, jog to the one after)'), 'trainers', 'fartlek', FARTLEK) &&
+      is(fakeCard('card-distance-d3-2', false, 'Fartlek Ladder 1-2-3-4-3-2-1 Minutes — Speed Play',
+        'Sets / distance: 1 min hard, 2 min hard, 3 min hard, 4 min hard, 3 min hard, 2 min hard, 1 min hard (16 minutes of hard running)'), 'trainers', 'fartlek', FARTLEK));
+    t('v3.57.0 footwear: hill repeats get trainers',
+      is(fakeCard('card-distance-d2-3', false, 'Hill Repeats 8x60 Seconds — Strength and Power',
+        'Sets / distance: 8 x 60 seconds hard uphill (on a steady hill, about 6–8% gradient)'), 'trainers', 'hills', HILLS));
+    t('v3.57.0 footwear: drills get trainers — A/B-skips, hurdle walkovers, one-step drill, bounding, pole-vault drills',
+      is(fakeCard('card-sprints-hs-6', false, 'A-Skip and B-Skip — Sprint Drills',
+        'Sets / distance: 3 x 20m A-skip + 3 x 20m B-skip, with a walk-back between each'), 'trainers', 'drills', DRILLS) &&
+      is(fakeCard('card-hurdles-d3-4', false, 'Dynamic Hurdle Mobility Circuit — Walkovers and Mobility',
+        'Sets / reps: 2 rounds of: lead-leg walkovers over 8 hurdles + trail-leg walkovers over 8 hurdles + sideways walkovers over 8 hurdles'), 'trainers', 'drills', DRILLS) &&
+      is(fakeCard('card-hurdles-hs-3', false, 'One-Step Drill — Lead and Trail Leg Together',
+        'Sets / reps: 4 x 5 hurdles, one-step spacing (9 feet apart, low height to start)'), 'trainers', 'drills', DRILLS) &&
+      is(fakeCard('card-hurdles-hs-1', false, 'Lead Leg — Knee First, Then Snap Down',
+        'Sets / reps: 3 sets x 10 lead-leg drills each leg (wall drill, then walking lead-leg walkovers over low hurdles)'), 'trainers', 'drills', DRILLS) &&
+      is(fakeCard('card-jumps-hs-7', false, 'Bounding — Split Bound, Straight-Leg Bound, Power Bound, Penultimate Bound',
+        'Sets / reps: 3 sets x 20m of each bound (split bound, straight-leg bound, power bound, penultimate bound), on grass or the track'), 'trainers', 'drills', DRILLS) &&
+      is(fakeCard('card-jumps-hs-6', false, 'Pole Vault — Plant and Take-off Drills',
+        'Sets / reps: 3 sets x 6 wall plants (on the ground, no vaulting) + 4 x short-approach take-offs (3–4 steps) with a coach'), 'trainers', 'drills', DRILLS) &&
+      is(fakeCard('card-jumps-hs-2', false, 'Long Jump — Penultimate Step Drills',
+        'Sets / reps: 5 drills x 4 reps each (take-off swing drill, alternate swing-leg drill, platform penultimate drill, platform gallop, platform take-off into the pit)'), 'trainers', 'drills', DRILLS) &&
+      is(fakeCard('card-hurdles-d1-4', false, 'Hurdle-Specific Strength — Single-Leg Squat + Mobility Circuit',
+        'Sets / reps: Bulgarian split squat 3 x 8 each leg, then hurdle walkovers 2 x 8 each side (lead leg, then trail leg)'), 'trainers', 'drills', DRILLS));
+    t('v3.57.0 footwear: throws get trainers — standing, full and approach throws, and medicine-ball throws',
+      is(fakeCard('card-throws-hs-2', false, 'Standing Shot Put — Power Position',
+        'Sets / reps: 3 sets x 4–6 standing throws (high quality, not tired throws)'), 'trainers', 'throws', THROWS) &&
+      is(fakeCard('card-throws-hs-8', false, 'Medicine Ball Rotational Shot Put — Rotational Power',
+        'Sets / reps: 3 sets x 6 throws each side (use a light ball, 2–4 kg, so you can throw it fast)'), 'trainers', 'throws', THROWS) &&
+      is(fakeCard('card-throws-hs-5', false, 'Discus — 5-Point Drill (Positions and Rhythm)',
+        'Sets / reps: 3 sets x 5 slow 5-point drills (no release, or a light throw at the end), then 4 full throws'), 'trainers', 'throws', THROWS));
+    t('v3.57.0 footwear: javelin is the throws exception — approach and throws are done in spikes',
+      is(fakeCard('card-throws-d2-3', false, 'Javelin Full Approach Throws — 5+5 Approach',
+        'Sets / reps: 6–8 full-approach throws (5 running steps + 5 crossovers)'), 'spikes', 'javelin', JAVELIN) &&
+      is(fakeCard('card-throws-d3-4', false, 'Javelin 7-Step Approach Throws — Short Approach',
+        'Sets / reps: 6–8 throws from a 7-step approach'), 'spikes', 'javelin', JAVELIN) &&
+      is(fakeCard('card-throws-hs-7', false, 'Javelin — Crossover Approach (10 Drills)',
+        'Sets / reps: 3 sets x 6 crossover drills (walking crossovers, then bouncy crossovers, then running steps), then 4 x 3-step throws'), 'spikes', 'javelin', JAVELIN));
+    t('v3.57.0 footwear: sled pulls and hill sprints get trainers — including the sled-pull contrast',
+      is(fakeCard('card-sprints-hs-5', false, 'Sled Sprints and Hill Sprints — Acceleration Power',
+        'Sets / distance: 5 x 20m sled sprints (light sled, about 10–20% of your body weight) OR 6 x 30m hill sprints on a gentle hill'), 'trainers', 'resisted', RESISTED) &&
+      is(fakeCard('card-sprints-d2-3', false, 'Sled-Pull Contrast — Resisted Then Free Sprint',
+        'Sets / distance: 4 x (20m sled pull + 20m free sprint), light sled, about 10–20% of your body weight'), 'trainers', 'resisted', RESISTED));
+    t('v3.57.0 footwear: strength complexes (lift + sprint or jumps in one session) get trainers',
+      is(fakeCard('card-sprints-hs-7', false, 'Trap Bar Deadlift + Sprint — Strength Support (Contrast Training)',
+        'Sets / reps: 3 sets of: Trap bar deadlift x 3 reps, then 1 x 20m sprint. Rest 2–3 minutes between sets. Use a weight you can lift with perfect form — ask your coach to check it.'), 'trainers', 'complex', COMPLEX) &&
+      is(fakeCard('card-sprints-d1-4', false, 'Hang Clean + Depth Jump Complex — Power Pairing',
+        'Sets / reps: 4 x (3 hang cleans at 60–70% of the most you can lift once + 5 depth jumps from a low box)'), 'trainers', 'complex', COMPLEX) &&
+      is(fakeCard('card-sprints-d3-4', false, 'Back Squat + Box Jump Contrast — Strength and Power Pairing',
+        'Sets / reps: 4 x (5 back squats at 80–85% of the most you can lift once + 5 box jumps)'), 'trainers', 'complex', COMPLEX));
+
+    // --- flat shoes: pure barbell sessions on the Throws tab ---
+    t('v3.57.0 footwear: pure barbell sessions on the Throws tab get flat shoes; the bench-press session gets trainers',
+      is(fakeCard('card-throws-hs-1', false, 'Power Clean — Olympic Lift for Throwers',
+        'Sets / reps: 4 sets x 3 reps at 60–75% of your best (for speed); or 3 x 3 at 70–80% on a heavier day. Only lift weights your coach has approved.'), 'flat', 'flat', FLAT) &&
+      is(fakeCard('card-throws-d1-1', false, 'Hang Snatch + Pulls — Olympic Lifting for Throwers',
+        'Sets / reps: Hang snatch 5 x 3 at 60–70% of the most you can lift once, then snatch pulls 4 x 3 at 80–90% of the most you can lift once'), 'flat', 'flat', FLAT) &&
+      is(fakeCard('card-throws-d2-1', false, 'Back Squat 5x5 + Push Press — Lower-Body Strength Day',
+        'Sets / reps: Back squat 5 x 5 at 80–85% of the most you can lift once, then push press 4 x 5'), 'flat', 'flat', FLAT) &&
+      is(fakeCard('card-throws-d3-1', false, 'Bench Press + Incline + Rows — Upper-Body Strength Day',
+        'Sets / reps: Bench press 4 x 5, incline bench press 3 x 8, barbell or dumbbell rows 3 x 8'), 'trainers', 'lift', LIFT));
+
+    // --- lift rules ---
+    t('v3.57.0 footwear: heavy barbell lifts get flat shoes — squat, deadlift, clean, snatch and push press',
+      (function(){
+        var flat = [
+          ['Power Clean', 'Sets / reps: 5 sets of 3 reps · 65–75% of the most you can lift once'],
+          ['Hang Clean', 'Sets / reps: 3 sets of 5 reps · build toward 70–80% of the most you can clean once'],
+          ['Hang Clean — learn the move first', 'Sets / reps: 3 sets of 3 reps · empty bar or very light weight'],
+          ['Back Squat', 'Sets / reps: 4 sets of 5 reps · 80–85% of the most you can lift once'],
+          ['Front Squat', 'Sets / reps: 4 sets of 3 reps · 75–80% of the most you can lift once'],
+          ['Trap-Bar Deadlift', 'Sets / reps: 3 sets of 3 reps · 80–85% of the most you can lift once'],
+          ['Barbell Romanian Deadlift (RDL)', 'Sets / reps: 3 sets of 6 reps · 70% of the most you can lift once'],
+          ['Push Press', 'Sets / reps: 3 sets of 5 reps · 80–85% of the most you can lift once']
+        ];
+        for(var i = 0; i < flat.length; i++){
+          if(!is(fakeCard('card-x-' + i, true, flat[i][0], flat[i][1]), 'flat', 'flat', FLAT)) return false;
+        }
+        return true;
+      })());
+    t('v3.57.0 footwear: every other lift gets trainers — dumbbell, single-leg, machine, bench, core and plyo work',
+      (function(){
+        var tr = [
+          ['Goblet Squat', 'Sets / reps: 3 sets of 8–10 reps · one dumbbell or kettlebell at your chest, a weight you can control'],
+          ['Dumbbell Romanian Deadlift (RDL)', 'Sets / reps: 3 sets of 8 reps · light dumbbells'],
+          ['Bulgarian Split Squat — loaded', 'Sets / reps: 3 sets of 6–8 reps per leg · dumbbells in each hand'],
+          ['Bulgarian Split Squat — bodyweight', 'Sets / reps: 3 sets of 8 reps per leg · bodyweight'],
+          ['Single-Leg Romanian Deadlift (RDL) — loaded', 'Sets / reps: 3 sets of 6–8 reps per leg · dumbbells or a kettlebell, heavy enough that the last 1–2 reps are hard'],
+          ['Single-Leg Romanian Deadlift (RDL) — bodyweight first', 'Sets / reps: 3 sets of 8 reps per leg · bodyweight first, then one light dumbbell'],
+          ['Barbell Bench Press', 'Sets / reps: 4 sets of 5 reps · 80% of the most you can lift once'],
+          ['Dumbbell Bench Press', 'Sets / reps: 3 sets of 8–10 reps · dumbbells you can control for every rep, start light'],
+          ['Copenhagen Plank', 'Sets / reps: 3 sets of 15–30 seconds per side · bodyweight, knee on the bench to start'],
+          ['Pallof Press', 'Sets / reps: 3 sets of 10 reps per side · a cable or a band at chest height, start light'],
+          ['Cable Woodchop', 'Sets / reps: 3 sets of 10 reps per side · a cable weight you can control, start light'],
+          ['Medicine Ball Rotational Throw (against a wall)', 'Sets / reps: 3 sets of 5 reps per side · a medicine ball of 8–12 lb (about 4–5 kg)'],
+          ['Hip Thrust — glute bridge first, then barbell', 'Sets / reps: 3 sets of 8–12 reps · bodyweight first, then a barbell when your form is clean'],
+          ['Lateral Lunge — loaded', 'Sets / reps: 3 sets of 8–10 reps per side · bodyweight first, then dumbbells or a barbell'],
+          ['Nordic Hamstring Curl — assisted', 'Sets / reps: 3 sets of 3 slow lowers · bodyweight, with a band for help'],
+          ['Single-Leg Calf Raise', 'Sets / reps: 3 sets of 12–15 reps per leg · bodyweight'],
+          ['Standing Hip Flexion', 'Sets / reps: 3 sets of 10–12 reps per leg · a dumbbell on the foot, a cable, or a machine, start light'],
+          ['Seated Hip Flexor Raise — bodyweight, band to progress', 'Sets / reps: 3 sets of 10–15 reps per leg · bodyweight, then a light band around both feet'],
+          ['Side Plank with Hip Abduction', 'Sets / reps: 3 sets of 20–30 seconds per side · bodyweight']
+        ];
+        for(var i = 0; i < tr.length; i++){
+          if(!is(fakeCard('card-y-' + i, true, tr[i][0], tr[i][1]), 'trainers', 'lift', LIFT)) return false;
+        }
+        return true;
+      })());
+
+    // --- same kind, same answer ---
+    t('v3.57.0 footwear: same kind of work always gives the identical line',
+      (function(){
+        var a = C(fakeCard('card-sprints-hs-1', false, 'Block Starts — 10m to 30m',
+          'Sets / distance: 6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)'));
+        var b = C(fakeCard('card-sprints-d2-2', false, '4x60m Block Starts — Acceleration',
+          'Sets / distance: 4 x 60m from blocks'));
+        var c = C(fakeCard('card-sprints-d1-5', true, 'Power Clean',
+          'Sets / reps: 5 sets of 3 reps · 65–75% of the most you can lift once'));
+        var d = C(fakeCard('card-jumps-d1-6', true, 'Back Squat',
+          'Sets / reps: 3 sets of 4–8 reps · 75–80% of the most you can lift once'));
+        var e = C(fakeCard('card-distance-hs-1', false, 'Easy Base Run',
+          'Sets / distance: 30–45 minutes at a pace where you can talk in full sentences (about 70–80% of your weekly running should be this easy)'));
+        var f = C(fakeCard('card-distance-d1-1', false, 'Long Run 90–120 Minutes — Aerobic Base',
+          'Sets / distance: One continuous run, 90–120 minutes, at easy conversational pace'));
+        var g = C(fakeCard('card-sprints-hs-6', false, 'A-Skip and B-Skip — Sprint Drills',
+          'Sets / distance: 3 x 20m A-skip + 3 x 20m B-skip, with a walk-back between each'));
+        var h = C(fakeCard('card-jumps-hs-7', false, 'Bounding — Split Bound, Straight-Leg Bound, Power Bound, Penultimate Bound',
+          'Sets / reps: 3 sets x 20m of each bound (split bound, straight-leg bound, power bound, penultimate bound), on grass or the track'));
+        return a && b && a.line === b.line && a.line === BLOCKS &&
+          c && d && c.line === d.line && c.line === FLAT &&
+          e && f && e.line === f.line && e.line === EASY &&
+          g && h && g.line === h.line && g.line === DRILLS;
+      })());
+
+    // --- null only when the card cannot be read ---
+    t('v3.57.0 footwear: classifyFootwear returns null only for an unreadable card, never for a real one',
+      C(null) === null && C({}) === null &&
+      C(fakeCard('card-sprints-hs-1', false, 'Block Starts — 10m to 30m', null)) === null);
+
+    // --- line format ---
+    t('v3.57.0 footwear: every line starts with "Shoes: ", is one short sentence, and invents no numbers',
+      (function(){
+        var lines = FW._test.LINES;
+        var kinds = Object.keys(lines);
+        if(kinds.length !== 20) return false;
+        for(var i = 0; i < kinds.length; i++){
+          var line = lines[kinds[i]].line;
+          if(line.indexOf('Shoes: ') !== 0) return false;
+          if(line.charAt(line.length - 1) !== '.') return false;
+          if(line.indexOf('.', 0) !== line.length - 1) return false;
+          if(/[0-9]/.test(line)) return false;
+          if(line.length > 100) return false;
+          if(/undefined|null/.test(line)) return false;
+        }
+        return L('flat') === FLAT && L('lift') === LIFT && L('blocks') === BLOCKS &&
+          L('no-such-kind') === null && L('') === null;
+      })());
+
+    // --- no stopwatch markup, and view-change refresh wiring ---
+    t('v3.57.0 footwear: footwear.js adds no timer, input or button (no stopwatch markup)',
+      (function(){ var src = fs.readFileSync(ROOT + 'js/footwear.js', 'utf8');
+        return src.indexOf('<input') === -1 && src.indexOf('<button') === -1 &&
+          src.indexOf("createElement('input')") === -1 && src.indexOf('createElement("input")') === -1 &&
+          src.indexOf("createElement('button')") === -1 && src.indexOf('createElement("button")') === -1 &&
+          src.indexOf('setInterval') === -1 && src.indexOf('setTimeout') === -1 &&
+          src.indexOf('workout-shoes') >= 0; })());
+    t('v3.57.0 footwear: refresh re-runs on view change (MutationObserver on body[data-active-view])',
+      (function(){ var src = fs.readFileSync(ROOT + 'js/footwear.js', 'utf8');
+        return src.indexOf('MutationObserver') >= 0 && src.indexOf('data-active-view') >= 0 &&
+          src.indexOf('refresh()') >= 0; })());
+
+    // --- the CSS rule, same look as the target line ---
+    t('v3.57.0 footwear: .workout-shoes rule sits next to .workout-target with the same look',
+      css500.indexOf('.workout-shoes{margin:0 0 8px;font-size:15px;line-height:1.6;color:var(--muted)}') >= 0 &&
+      css500.indexOf('.workout-target{margin:0 0 8px;font-size:15px;line-height:1.6;color:var(--muted)}') >= 0 &&
+      css500.indexOf('.workout-shoes{') > css500.indexOf('.workout-target{'));
+
+    // --- full inventory: the real classifier over every real card ---
+    t('v3.57.0 footwear: inventory — all 177 cards classify non-null (97 workouts + 80 lifts): 34 spikes, 37 flat, 106 trainers, none left to the catch-all',
+      (function(){
+        /* The targets inventory regex (class="panel workout-card")
+         * misses lift cards, whose class is "panel workout-card
+         * lift-card" — the class attribute must be allowed to run
+         * on past the closing quote. */
+        var re = /<article[^>]*class="panel workout-card[^"]*"[^>]*>([\s\S]*?)<\/article>/g;
+        var counts = { spikes:0, flat:0, trainers:0 };
+        var kinds = {};
+        var total = 0, lifts = 0, m;
+        while((m = re.exec(html500)) !== null){
+          var block = m[0];
+          var idm = /id="(card-[a-z]+-[a-z0-9]+-\d+)"/.exec(block);
+          var isLift = /lift-card/.test(block);
+          var hm = /<h3[^>]*>([\s\S]*?)<\/h3>/.exec(block);
+          var sm = /class="workout-sets"[^>]*>([\s\S]*?)<\/p>/.exec(block);
+          if(!sm) return false;
+          var sets = sm[1].replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+          var title = hm ? hm[1].replace(/<[^>]+>/g, '').trim() : '';
+          var r = C(fakeCard(idm ? idm[1] : '', isLift, title, sets));
+          if(!r) return false;
+          counts[r.shoes]++;
+          kinds[r.kind] = (kinds[r.kind] || 0) + 1;
+          total++;
+          if(isLift) lifts++;
+        }
+        return total === 177 && lifts === 80 && total - lifts === 97 &&
+          counts.spikes === 34 && counts.flat === 37 && counts.trainers === 106 &&
+          (kinds.general || 0) === 0 &&
+          kinds.blocks === 3 && kinds.flying === 2 && kinds.wickets === 1 &&
+          kinds.speed === 6 && kinds.hurdles === 10 && kinds.float === 1 &&
+          kinds.jumps === 8 && kinds.javelin === 3 && kinds.flat === 37 && kinds.lift === 47 &&
+          kinds.easy === 8 && kinds.tempo === 4 && kinds.intervals === 7 &&
+          kinds.fartlek === 2 && kinds.hills === 1 && kinds.drills === 19 &&
+          kinds.throws === 13 && kinds.javelin === 3 && kinds.resisted === 2 && kinds.complex === 3;
+      })());
+
+    // --- refresh writes the lines onto cards ---
+    t('v3.57.0 footwear: refresh writes a Shoes line after the sets line, skips a card with no sets, and never stacks a second line',
+      (function(){
+        function fakeCardR(id, isLift, title, setsText){
+          var inserted = null, inserts = 0, shoesEl = null;
+          var setsEl = setsText === null ? null : { textContent: setsText,
+            insertAdjacentElement: function(pos, el){ inserted = el; inserts++; shoesEl = el; } };
+          var h3El = { textContent: title };
+          var card = { id: id,
+            classList: { contains: function(c){ return c === 'lift-card' ? !!isLift : false; } },
+            querySelector: function(sel){
+              if(sel === '.workout-sets') return setsEl;
+              if(sel === '.workout-shoes') return shoesEl;
+              if(sel === 'h3') return h3El;
+              return null;
+            },
+            appendChild: function(el){ inserted = el; inserts++; shoesEl = el; return el; }
+          };
+          return { card: card,
+            text: function(){ return inserted ? inserted.textContent : null; },
+            inserts: function(){ return inserts; },
+            armRemove: function(){ if(shoesEl) shoesEl.remove = function(){ shoesEl = null; }; } };
+        }
+        var a = fakeCardR('card-sprints-hs-1', false, 'Block Starts — 10m to 30m',
+          'Sets / distance: 6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)');
+        var b = fakeCardR('card-sprints-d1-5', true, 'Power Clean',
+          'Sets / reps: 5 sets of 3 reps · 65–75% of the most you can lift once');
+        var c = fakeCardR('card-sprints-hs-9', true, 'Goblet Squat', null);
+        var origQSA = W.document.querySelectorAll;
+        try{
+          W.document.querySelectorAll = function(sel){ return sel === '.workout-card' ? [a.card, b.card, c.card] : []; };
+          FW.refresh();
+          if(a.text() !== BLOCKS) return false;
+          if(b.text() !== FLAT) return false;
+          if(c.text() !== null || c.inserts() !== 0) return false;
+          // Second refresh removes the old line and writes one fresh line (no stacking).
+          a.armRemove(); b.armRemove();
+          FW.refresh();
+          return a.inserts() === 2 && b.inserts() === 2 &&
+            a.text() === BLOCKS && b.text() === FLAT;
+        }finally{ W.document.querySelectorAll = origQSA; }
+      })());
+    t('v3.57.0 footwear: refresh inserts straight after the sets line, so the card reads sets, shoes, then target',
+      (function(){
+        var shoesEl = null;
+        var setsEl = { textContent: 'Sets / distance: 6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)' };
+        var targetEl = { textContent: 'Target: 8.00 s per rep at 95% effort · Pace: 13.33 s per 100m — from your 60m best, 7.60 s (Dec 6 meet).' };
+        var children = [setsEl, targetEl];
+        setsEl.insertAdjacentElement = function(pos, el){
+          if(pos !== 'afterend') return null;
+          children.splice(children.indexOf(setsEl) + 1, 0, el);
+          shoesEl = el;
+          return el;
+        };
+        var card = { id: 'card-sprints-hs-1',
+          classList: { contains: function(){ return false; } },
+          querySelector: function(sel){
+            if(sel === '.workout-sets') return setsEl;
+            if(sel === '.workout-shoes') return shoesEl;
+            if(sel === 'h3') return { textContent: 'Block Starts — 10m to 30m' };
+            return null;
+          } };
+        var origQSA = W.document.querySelectorAll;
+        try{
+          W.document.querySelectorAll = function(sel){ return sel === '.workout-card' ? [card] : []; };
+          FW.refresh();
+          var order = children.map(function(el){
+            return el === setsEl ? 'sets' : el === shoesEl ? 'shoes' : el === targetEl ? 'target' : '?';
+          }).join(',');
+          return order === 'sets,shoes,target' && shoesEl && shoesEl.textContent === BLOCKS;
+        }finally{ W.document.querySelectorAll = origQSA; }
+      })());
+  })();

@@ -1654,3 +1654,6 @@ body[data-active-view="progress"] .view-progress{display:block}
 
 /* ---- v3.55.0: Target line on timed workout cards (worker A) ---- */
 .workout-target{margin:0 0 8px;font-size:15px;line-height:1.6;color:var(--muted)}
+
+/* ---- v3.57.0: Shoes line on every workout and lift card ---- */
+.workout-shoes{margin:0 0 8px;font-size:15px;line-height:1.6;color:var(--muted)}
