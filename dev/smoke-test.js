@@ -4300,13 +4300,13 @@ const W = sandbox;
   t('v3.47.0 css: reduced-motion guard still present',
     css470.indexOf('@media (prefers-reduced-motion:reduce)') >= 0);
   // Version stamps move together.
-  t('v3.55.0 stamps: version.json + update.js + index.html all read 3.55.0 (19 stamps: 1 CSS + 18 JS)',
+  t('v3.56.0 stamps: version.json + update.js + index.html all read 3.56.0 (19 stamps: 1 CSS + 18 JS)',
     (() => { try{
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      const n550 = (html470.match(/\?v=3\.55\.0/g) || []).length;
-      return v.version === '3.55.0' && upd.indexOf("var VERSION = '3.55.0'") >= 0 &&
-        n550 === 19 && html470.indexOf('?v=3.54.0') === -1;
+      const n560 = (html470.match(/\?v=3\.56\.0/g) || []).length;
+      return v.version === '3.56.0' && upd.indexOf("var VERSION = '3.56.0'") >= 0 &&
+        n560 === 19 && html470.indexOf('?v=3.55.0') === -1;
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 ================= */
@@ -4459,32 +4459,31 @@ const W = sandbox;
     }catch(e){ return false; } })());
   // Stamps: changelog + update.js fallback history top at 3.48.0 too,
   // and version.json carries the dated plain-language notes.
-  t('v3.55.0 stamps: changelog + update.js fallback history top at 3.55.0 with 2026-12-08 notes',
+  t('v3.56.0 stamps: changelog + update.js fallback history top at 3.56.0 with 2026-12-08 notes',
     (() => { try{
       const cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
-      return cl[0].version === '3.55.0' && cl[0].date === '2026-12-08' && cl[0].notify === true &&
-        cl[1].version === '3.54.0' &&
-        upd.indexOf('version: "3.55.0"') >= 0 &&
-        upd.indexOf('version: "3.55.0"') < upd.indexOf('version: "3.54.0"') &&
-        v.updated === '2026-12-08' && v.notes.length === 3 &&
-        v.notes.some(n => n.indexOf('Target') >= 0) &&
-        v.notes.some(n => n.indexOf('Progress') >= 0) &&
-        cl[0].notes.some(n => n.indexOf('Progress') >= 0) &&
-        upd.indexOf('Progress') >= 0;
+      return cl[0].version === '3.56.0' && cl[0].date === '2026-12-08' && cl[0].notify === true &&
+        cl[1].version === '3.55.0' &&
+        upd.indexOf('version: "3.56.0"') >= 0 &&
+        upd.indexOf('version: "3.56.0"') < upd.indexOf('version: "3.55.0"') &&
+        v.updated === '2026-12-08' && v.notes.length === 1 &&
+        v.notes.some(n => n.indexOf('pace') >= 0) &&
+        cl[0].notes.some(n => n.indexOf('pace') >= 0) &&
+        upd.indexOf('pace') >= 0;
     }catch(e){ return false; } })());
   // Stamps: no stale CURRENT-version stamp anywhere — the 3.48.0
   // entries in changelog.json / update.js fallback history are
   // history and stay; what must be gone is any ?v=3.48.0 asset tag
   // or VERSION pin still pointing at the old release.
-  t('v3.55.0 stamps: no stale v3.54.0 asset tag or VERSION pin left',
+  t('v3.56.0 stamps: no stale v3.55.0 asset tag or VERSION pin left',
     (() => { try{
       const idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      return idx.indexOf('?v=3.54.0') === -1 && idx.indexOf('?v=3.55.0') >= 0 &&
-        upd.indexOf("var VERSION = '3.54.0'") === -1 &&
-        upd.indexOf('version: "3.55.0"') < upd.indexOf('version: "3.54.0"');
+      return idx.indexOf('?v=3.55.0') === -1 && idx.indexOf('?v=3.56.0') >= 0 &&
+        upd.indexOf("var VERSION = '3.55.0'") === -1 &&
+        upd.indexOf('version: "3.56.0"') < upd.indexOf('version: "3.55.0"');
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 phase 2: event tabs ================= */
@@ -5217,7 +5216,7 @@ const W = sandbox;
       return h.indexOf('First race') >= 0 && h.indexOf('Latest') >= 0 && h.indexOf('Best') >= 0 &&
         h.indexOf('Improvement') >= 0 && h.indexOf('0.45 s') >= 0 && h.indexOf('faster') >= 0;
     }catch(e){ return false; } })());
-  t('v3.50.0 times: saving persists across a reload for every event id (all 17)',
+  t('v3.50.0 times: saving persists across a reload for every event id (all 24)',
     (() => { try{
       reloadTimes500();
       const ids = W.TrackTimes.events.map(e => e.id);
@@ -5225,7 +5224,7 @@ const W = sandbox;
         mark: W.TrackTimes.events[i].kind === 'time' ? 10.00 : 5.00, timing: 'fat', wind: null, indoor: false, meet: '' }));
       storage.set('trackAnalyzer.times.v1', JSON.stringify(seed));
       reloadTimes500(); /* reload: the module re-reads localStorage */
-      return ids.length === 17 && ids.every(id => W.TrackTimes.bests(id).count === 1) &&
+      return ids.length === 24 && ids.every(id => W.TrackTimes.bests(id).count === 1) &&
         ids.every(id => W.TrackTimes.byEvent(id).length === 1);
     }catch(e){ return false; } })());
 
@@ -5614,22 +5613,63 @@ const W = sandbox;
     t('v3.55.0 targets: parseSet reads "4–6 x 100m strides at about 80% speed" as 100m at 80%',
       (function(){ var p = P('20–30 minutes very easy, then 4–6 x 100m strides at about 80% speed');
         return p && p.distance === 100 && p.effort === 80 && p.effortLabel === '80%'; })());
-    t('v3.55.0 targets: parseSet skips distance-only lines (no effort %)',
+    t('v3.55.0 targets: parseSet skips distance-only lines when it has no view to work from (the bare-distance rule needs the tab)',
       P('3 x 300m, then 2 x 150m') === null &&
       P('6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)') === null &&
-      P('6 x 400m at 5K race pace (build from 5 reps to 10–12 over a few weeks)') === null &&
       P('2 x 110m, then 1 x 300m') === null);
-    t('v3.55.0 targets: parseSet skips percents that are not running effort (lifts, sled weight, jumps, 800m pace)',
+    t('v3.56.0 targets: parseSet reads the race-pace cards — 5K/10K, a named distance, and hurdles',
+      (function(){
+        var a = P('6 x 400m at 5K race pace (build from 5 reps to 10–12 over a few weeks)');
+        var b = P('3–4 x 1600m (1 mile) at 10K pace or a little slower');
+        var c = P('2–3 x (600m at 800m pace, 45 seconds rest, 200m as fast as possible)');
+        var d = P('2 x 300m over hurdles at race pace, then 1 x 200m over hurdles at race pace');
+        var e = P('3 x 200m over the last 5 hurdles at race pace');
+        var f = P('8 x 800m at 5K pace');
+        return a && a.kind === 'racepace' && a.rep === 400 && a.refEvent === '5000' && a.refLabel === '5K' && a.refDist === 5000 &&
+          b && b.kind === 'racepace' && b.rep === 1600 && b.refEvent === '10000' && b.refLabel === '10K' && b.refDist === 10000 &&
+          c && c.kind === 'racepace' && c.rep === 600 && c.refEvent === '800' && c.refLabel === '800m' && c.refDist === 800 &&
+          d && d.kind === 'racepace' && d.rep === 300 && d.refEvent === '300H' && d.refLabel === '300m hurdles' &&
+          e && e.kind === 'racepace' && e.rep === 200 && e.refEvent === '200H' && e.refLabel === '200m hurdles' &&
+          f && f.kind === 'racepace' && f.rep === 800 && f.refEvent === '5000';
+      })());
+    t('v3.56.0 targets: parseSet reads the tempo card from its own words (5K pace + 20 s per mile)',
+      (function(){ var p = P('1 x 20 minutes at tempo pace (about 20 seconds per mile slower than your 5K race pace; you can speak in short phrases, but not full sentences)');
+        return p && p.kind === 'tempo' && p.refEvent === '5000' && p.refLabel === '5K' && p.refDist === 5000 && p.plusPerMile === 20; })());
+    t('v3.56.0 targets: parseSet reads threshold reps as a race-pace reference for the rep distance',
+      (function(){ var p = P('6 x 1000m at threshold pace (comfortably hard — you can talk in short phrases, not full sentences)');
+        return p && p.kind === 'ref' && p.distance === 1000 && p.event === '1000' && p.label === '1000m'; })());
+    t('v3.56.0 targets: parseSet reads bare-distance reps on a known tab — first distance that is a race wins',
+      (function(){
+        var a = P('3 x 300m, then 2 x 150m', { view: 'sprints' });
+        var b = P('2 x 110m, then 1 x 300m', { view: 'sprints' });
+        var c = P('2 x 450m, then 4 x 200m', { view: 'sprints' });
+        var d = P('4 x 60m from blocks', { view: 'sprints' });
+        return a && a.kind === 'ref' && a.distance === 300 && a.event === '300' &&
+          b && b.kind === 'ref' && b.distance === 300 && b.event === '300' &&
+          c && c.kind === 'ref' && c.distance === 200 && c.event === '200' &&
+          d && d.kind === 'ref' && d.distance === 60 && d.event === '60' && d.raceSim === true;
+      })());
+    t('v3.56.0 targets: parseSet skips bare distances that are not races, jumps bounding, and sprint-float reps',
+      P('6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)', { view: 'sprints' }) === null &&
+      P('4 x flying 10m (20–30m build-up, then 10m flat-out, then coast out). Build to 4 x flying 30m over a few weeks.', { view: 'sprints' }) === null &&
+      P('3 x 60m single-leg hops (alternate legs each series), then 3 x 60m alternating bounds', { view: 'jumps' }) === null &&
+      P('4–6 x 60–80m ins-and-outs over 2–3 hurdles (sprint 20m, float 10m, sprint 20m, float 10m, sprint to the line)', { view: 'hurdles' }) === null);
+    t('v3.56.0 targets: parseSet reads a broken hurdles rep from the card title — and ignores non-races like 5H',
+      (function(){
+        var a = P('2–3 x (5 hurdles, 30–45 seconds rest, 3 hurdles to finish)', { view: 'hurdles', title: '300H Broken Intervals — Broken Hurdle Reps' });
+        var b = P('5 x 5 hurdles at 8.5m spacing (women: 8.0–7.5m)', { view: 'hurdles', title: 'Crowded Hurdles 5x5H at 8.5m — Jammed Hurdling' });
+        return a && a.kind === 'ref' && a.distance === 300 && a.event === '300H' && a.label === '300m hurdles' && b === null;
+      })());
+    t('v3.55.0 targets: parseSet skips percents that are not running effort (lifts, sled weight, jumps)',
       P('3 sets of 3 reps · 80–85% of the most you can lift once') === null &&
       P('5 x 20m sled sprints (light sled, about 10–20% of your body weight) OR 6 x 30m hill sprints on a gentle hill') === null &&
       P('6–8 jumps at 85–95% of your personal best, from your full approach') === null &&
-      P('2–3 x (600m at 800m pace, 45 seconds rest, 200m as fast as possible)') === null &&
       P('4 sets x 3 reps at 60–75% of your best (for speed); or 3 x 3 at 70–80% on a heavier day. Only lift weights your coach has approved.') === null);
-    t('v3.55.0 targets: parseSet skips time-based lines (minutes, threshold and tempo pace)',
-      P('6 x 1000m at threshold pace (comfortably hard — you can talk in short phrases, not full sentences)') === null &&
+    t('v3.55.0 targets: parseSet skips time-based lines with no distance (easy runs, fartleks, long runs)',
       P('30–45 minutes at a pace where you can talk in full sentences (about 70–80% of your weekly running should be this easy)') === null &&
-      P('1 x 20 minutes at tempo pace (about 20 seconds per mile slower than your 5K race pace; you can speak in short phrases, but not full sentences)') === null &&
-      P('8 x 800m at 5K race pace') === null);
+      P('20–30 minutes total: after a 10-minute easy warm-up, alternate 1 minute hard with 2 minutes easy, 8–10 times (or pick landmarks — run hard to the next tree, jog to the one after)') === null &&
+      P('One continuous run, 90–120 minutes, at easy conversational pace') === null &&
+      P('8 x 60 seconds hard uphill (on a steady hill, about 6–8% gradient)') === null);
     t('v3.55.0 targets: the five real timed sets lines are present verbatim in index.html',
       html500.indexOf('6 x 150m at 90–95% effort') >= 0 &&
       html500.indexOf('10 x 200m at 70–75% effort') >= 0 &&
@@ -5638,25 +5678,25 @@ const W = sandbox;
       html500.indexOf('4–6 x 100m strides at about 80% speed') >= 0);
 
     // --- target math ---
-    t('v3.55.0 targets: target math — 22.00 s best at 90% is 24.44 s',
+    t('v3.55.0 targets: target math — 22.00 s best at 90% is 24.44 s, pace 12.22 s per 100m',
       (function(){ resetTargets([ev200(22.00)]);
         var r = W.TrackTargets.targetFor(200, 90);
-        return r && r.hasBest && r.targetText === '24.44' && r.bestText === '22.00' &&
-          r.line === 'Target: 24.44 s at 90% effort — from your 200m best, 22.00 s.'; })());
-    t('v3.55.0 targets: seeded 60m best 7.60 s at 95% is 8.00 s, labelled Dec 6 meet',
+        return r && r.hasBest && r.targetText === '24.44' && r.bestText === '22.00' && r.paceText === '12.22' &&
+          r.line === 'Target: 24.44 s per rep at 90% effort · Pace: 12.22 s per 100m — from your 200m best, 22.00 s.'; })());
+    t('v3.55.0 targets: seeded 60m best 7.60 s at 95% is 8.00 s, pace 13.33 s per 100m, labelled Dec 6 meet',
       (function(){ resetTargets();
         var r = W.TrackTargets.targetFor(60, 95);
-        return r && r.hasBest && r.targetText === '8.00' &&
-          r.line === 'Target: 8.00 s at 95% effort — from your 60m best, 7.60 s (Dec 6 meet).'; })());
-    t('v3.55.0 targets: seeded 300m best 37.47 s at 90% is 41.63 s',
+        return r && r.hasBest && r.targetText === '8.00' && r.paceText === '13.33' &&
+          r.line === 'Target: 8.00 s per rep at 95% effort · Pace: 13.33 s per 100m — from your 60m best, 7.60 s (Dec 6 meet).'; })());
+    t('v3.55.0 targets: seeded 300m best 37.47 s at 90% is 41.63 s, pace 13.88 s per 100m',
       (function(){ resetTargets();
         var r = W.TrackTargets.targetFor(300, 90);
-        return r && r.hasBest && r.targetText === '41.63' &&
-          r.line === 'Target: 41.63 s at 90% effort — from your 300m best, 37.47 s (PR).'; })());
-    t('v3.55.0 targets: hand times convert to FAT before the target is worked out (22.00 hand → 22.24 → 24.71 s)',
+        return r && r.hasBest && r.targetText === '41.63' && r.paceText === '13.88' &&
+          r.line === 'Target: 41.63 s per rep at 90% effort · Pace: 13.88 s per 100m — from your 300m best, 37.47 s (PR).'; })());
+    t('v3.55.0 targets: hand times convert to FAT before the target is worked out (22.00 hand → 22.24 → 24.71 s, pace 12.36)',
       (function(){ resetTargets([ev200(22.00, { timing:'hand' })]);
         var r = W.TrackTargets.targetFor(200, 90);
-        return r && r.hasBest && r.bestText === '22.24' && r.targetText === '24.71'; })());
+        return r && r.hasBest && r.bestText === '22.24' && r.targetText === '24.71' && r.paceText === '12.36'; })());
     t('v3.55.0 targets: a wind-aided-only best does not count — card shows the log-a-best line',
       (function(){ resetTargets([ev200(21.00, { wind:3.0 })]);
         var r = W.TrackTargets.targetFor(200, 90);
@@ -5669,11 +5709,17 @@ const W = sandbox;
         var r100 = W.TrackTargets.targetFor(100, 95);
         return r200 && !r200.hasBest && r200.line === 'Log a 200m best in Times to see your target here.' &&
           r100 && !r100.hasBest && r100.line === 'Log a 100m best in Times to see your target here.'; })());
-    t('v3.55.0 targets: 150m has no Times event, so the card shows the log-a-best line (never a made-up best)',
+    t('v3.56.0 targets: 150m has a Times event now, so the card shows the log-a-best line until a best is logged — then the target works',
       (function(){ resetTargets();
-        var r = W.TrackTargets.targetFor(W.TrackTargets.parseSet('6 x 150m at 90–95% effort'));
-        return r && !r.hasBest && r.eventId === null &&
-          r.line === 'Log a 150m best in Times to see your target here.'; })());
+        var p = W.TrackTargets.parseSet('6 x 150m at 90–95% effort');
+        var r0 = W.TrackTargets.targetFor(p);
+        if(!r0 || r0.hasBest || r0.eventId !== '150' ||
+          r0.line !== 'Log a 150m best in Times to see your target here.') return false;
+        resetTargets([{ id:'t150', event:'150', mark:22.00, timing:'fat', wind:null, indoor:false, date:'2026-12-06', meet:'' }]);
+        var r1 = W.TrackTargets.targetFor(W.TrackTargets.parseSet('6 x 150m at 90–95% effort'));
+        return r1 && r1.hasBest && r1.targetText === '23.78' && r1.paceText === '15.86' &&
+          r1.line === 'Target: 23.78 s per rep at 90–95% effort · Pace: 15.86 s per 100m — from your 150m best, 22.00 s.';
+      })());
     t('v3.55.0 targets: fmtTime matches the Times tab (24.44, 8.00, 1:14.29)',
       (function(){ var f = W.TrackTargets._test.fmtTime;
         return f(24.4444) === '24.44' && f(8) === '8.00' && f(74.29) === '1:14.29' && f(60) === '1:00.00'; })());
@@ -5746,14 +5792,14 @@ const W = sandbox;
           W.document.querySelectorAll = function(sel){ return sel === '.workout-card' ? [a.card, b.card, c.card] : []; };
           W.TrackTargets.refresh();
           if(a.text() !== 'Log a 200m best in Times to see your target here.') return false;
-          if(b.text() !== 'Target: 8.00 s at 95% effort — from your 60m best, 7.60 s (Dec 6 meet).') return false;
+          if(b.text() !== 'Target: 8.00 s per rep at 95% effort · Pace: 13.33 s per 100m — from your 60m best, 7.60 s (Dec 6 meet).') return false;
           if(c.text() !== null || c.inserts() !== 0) return false;
           // Second refresh removes the old line and writes one fresh line (no stacking).
           a.armRemove(); b.armRemove();
           W.TrackTargets.refresh();
           return a.inserts() === 2 && b.inserts() === 2 &&
             a.text() === 'Log a 200m best in Times to see your target here.' &&
-            b.text() === 'Target: 8.00 s at 95% effort — from your 60m best, 7.60 s (Dec 6 meet).';
+            b.text() === 'Target: 8.00 s per rep at 95% effort · Pace: 13.33 s per 100m — from your 60m best, 7.60 s (Dec 6 meet).';
         }finally{ W.document.querySelectorAll = origQSA; }
       })());
 
@@ -5761,6 +5807,217 @@ const W = sandbox;
     t('v3.55.0 targets: test state is left clean (only the 60m + 300m seeds in the log)',
       (function(){ resetTargets();
         var all = stored();
+        return all.length === 2 && all.some(function(r){ return r.event === '60' && r.mark === 7.60; }) &&
+          all.some(function(r){ return r.event === '300' && r.mark === 37.47; }); })());
+  })();
+
+  // --- v3.56.0 Pace + target on every timed card ---
+  (function(){
+    function resetTargets56(entries){
+      W.localStorage.clear();
+      if(entries) W.localStorage.setItem('trackAnalyzer.times.v1', JSON.stringify(entries));
+      var origGCS = W.getComputedStyle;
+      W.getComputedStyle = function(){ return { getPropertyValue: function(){ return ''; } }; };
+      W.addEventListener = function(){};
+      try{ load('js/times.js'); }finally{
+        W.getComputedStyle = origGCS;
+        delete W.addEventListener;
+      }
+      load('js/targets.js');
+    }
+    function stored56(){ return JSON.parse(W.localStorage.getItem('trackAnalyzer.times.v1') || '[]'); }
+    function mk(event, mark, extra){
+      var r = { id:'t-' + event, event:event, mark:mark, timing:'fat', wind:null, indoor:false, date:'2026-12-06', meet:'' };
+      if(extra) for(var k in extra) r[k] = extra[k];
+      return r;
+    }
+    var P56 = W.TrackTargets.parseSet;
+
+    // --- race-pace target math ---
+    t('v3.56.0 targets: 5K best 20:00 gives a 400m rep target of 1:36.00, pace 24.00 s per 100m',
+      (function(){ resetTargets56([mk('5000', 1200.00)]);
+        var r = W.TrackTargets.targetFor(P56('6 x 400m at 5K race pace'));
+        return r && r.hasBest && r.targetText === '1:36.00' && r.paceText === '24.00' &&
+          r.line === 'Target: 1:36.00 s per 400m at your 5K pace · Pace: 24.00 s per 100m — from your 5K best, 20:00.00 s.'; })());
+    t('v3.56.0 targets: 10K best 40:00 gives a 1600m rep target of 6:24.00, pace 24.00 s per 100m',
+      (function(){ resetTargets56([mk('10000', 2400.00)]);
+        var r = W.TrackTargets.targetFor(P56('3–4 x 1600m (1 mile) at 10K pace or a little slower'));
+        return r && r.hasBest && r.targetText === '6:24.00' && r.paceText === '24.00' &&
+          r.line === 'Target: 6:24.00 s per 1600m at your 10K pace · Pace: 24.00 s per 100m — from your 10K best, 40:00.00 s.'; })());
+    t('v3.56.0 targets: 800m best 2:00 gives a 600m rep target of 1:30.00, pace 15.00 s per 100m',
+      (function(){ resetTargets56([mk('800', 120.00)]);
+        var r = W.TrackTargets.targetFor(P56('2–3 x (600m at 800m pace, 45 seconds rest, 200m as fast as possible)'));
+        return r && r.hasBest && r.targetText === '1:30.00' && r.paceText === '15.00' &&
+          r.line === 'Target: 1:30.00 s per 600m at your 800m pace · Pace: 15.00 s per 100m — from your 800m best, 2:00.00 s.'; })());
+    t('v3.56.0 targets: 300m hurdles best 42.00 gives a 300m hurdles rep target of 42.00 s, pace 14.00 s per 100m',
+      (function(){ resetTargets56([mk('300H', 42.00)]);
+        var r = W.TrackTargets.targetFor(P56('2 x 300m over hurdles at race pace, then 1 x 200m over hurdles at race pace'));
+        return r && r.hasBest && r.targetText === '42.00' && r.paceText === '14.00' &&
+          r.line === 'Target: 42.00 s per 300m at your 300m hurdles pace · Pace: 14.00 s per 100m — from your 300m hurdles best, 42.00 s.'; })());
+    t('v3.56.0 targets: no 5K best — the 400m card says "Log a 5K best in Times to see your target here."',
+      (function(){ resetTargets56();
+        var r = W.TrackTargets.targetFor(P56('6 x 400m at 5K race pace'));
+        return r && !r.hasBest && r.eventId === '5000' &&
+          r.line === 'Log a 5K best in Times to see your target here.'; })());
+
+    // --- tempo math ---
+    t('v3.56.0 targets: 5K best 20:00 gives a tempo pace of 6:46.24 per mile (25.24 s per 100m)',
+      (function(){ resetTargets56([mk('5000', 1200.00)]);
+        var r = W.TrackTargets.targetFor(P56('1 x 20 minutes at tempo pace (about 20 seconds per mile slower than your 5K race pace; you can speak in short phrases, but not full sentences)'));
+        return r && r.hasBest && r.targetText === '6:46.24' && r.paceText === '25.24' &&
+          r.line === 'Tempo pace: 6:46.24 per mile (25.24 s per 100m) — 5K pace + 20 s per mile, from your 5K best, 20:00.00 s.'; })());
+    t('v3.56.0 targets: no 5K best — the tempo card says "Log a 5K best in Times to see your tempo pace here."',
+      (function(){ resetTargets56();
+        var r = W.TrackTargets.targetFor(P56('1 x 20 minutes at tempo pace (about 20 seconds per mile slower than your 5K race pace)'));
+        return r && !r.hasBest &&
+          r.line === 'Log a 5K best in Times to see your tempo pace here.'; })());
+
+    // --- race-pace reference math ---
+    t('v3.56.0 targets: seeded 300m best gives the race-pace line — 37.47 s per rep, 12.49 s per 100m, reps slower than race pace',
+      (function(){ resetTargets56();
+        var r = W.TrackTargets.targetFor(P56('3 x 300m, then 2 x 150m', { view: 'sprints' }));
+        return r && r.hasBest && r.targetText === '37.47' && r.paceText === '12.49' &&
+          r.line === 'Race pace for 300m: 37.47 s per rep — 12.49 s per 100m. Run your reps slower than race pace.'; })());
+    t('v3.56.0 targets: seeded 60m best on a block-start card gives the race-time line (training reps usually a little slower)',
+      (function(){ resetTargets56();
+        var r = W.TrackTargets.targetFor(P56('4 x 60m from blocks', { view: 'sprints' }));
+        return r && r.hasBest && r.targetText === '7.60' && r.paceText === '12.67' &&
+          r.line === 'Race pace for 60m: 7.60 s per rep — 12.67 s per 100m. This is your 60m race time — training reps usually run a little slower than this.'; })());
+    t('v3.56.0 targets: 1000m best 2:45.00 gives the race-pace line, 16.50 s per 100m',
+      (function(){ resetTargets56([mk('1000', 165.00)]);
+        var r = W.TrackTargets.targetFor(P56('6 x 1000m at threshold pace', { view: 'distance' }));
+        return r && r.hasBest && r.targetText === '2:45.00' && r.paceText === '16.50' &&
+          r.line === 'Race pace for 1000m: 2:45.00 s per rep — 16.50 s per 100m. Run your reps slower than race pace.'; })());
+    t('v3.56.0 targets: 1000m hand time converts to FAT first (2:45.00 hand → 2:45.14, pace 16.51)',
+      (function(){ resetTargets56([mk('1000', 165.00, { timing: 'hand' })]);
+        var r = W.TrackTargets.targetFor(P56('6 x 1000m at threshold pace', { view: 'distance' }));
+        return r && r.hasBest && r.bestText === '2:45.14' && r.paceText === '16.51' &&
+          r.line === 'Race pace for 1000m: 2:45.14 s per rep — 16.51 s per 100m. Run your reps slower than race pace.'; })());
+    t('v3.56.0 targets: a wind-aided-only 200m hurdles best does not count — the card shows the log-a-best line',
+      (function(){ resetTargets56([mk('200H', 26.00, { wind: 3.0 })]);
+        var r = W.TrackTargets.targetFor(P56('3 x 200m over the last 5 hurdles at race pace'));
+        return r && !r.hasBest &&
+          r.line === 'Log a 200m hurdles best in Times to see your target here.'; })());
+    t('v3.56.0 targets: no 1000m best — the threshold card says "Log a 1000m best in Times to see your race pace here."',
+      (function(){ resetTargets56();
+        var r = W.TrackTargets.targetFor(P56('6 x 1000m at threshold pace', { view: 'distance' }));
+        return r && !r.hasBest &&
+          r.line === 'Log a 1000m best in Times to see your race pace here.'; })());
+    t('v3.56.0 targets: no 300m hurdles best — the broken-intervals card says "Log a 300m hurdles best in Times to see your race pace here."',
+      (function(){ resetTargets56();
+        var r = W.TrackTargets.targetFor(P56('2–3 x (5 hurdles, 30–45 seconds rest, 3 hurdles to finish)', { view: 'hurdles', title: '300H Broken Intervals — Broken Hurdle Reps' }));
+        return r && !r.hasBest && r.eventId === '300H' &&
+          r.line === 'Log a 300m hurdles best in Times to see your race pace here.'; })());
+
+    // --- the new Times events ---
+    t('v3.56.0 times: the seven new events exist — 150, 1000, 1200, 2000, 5000, 10000, 200H — 24 events total, 1600 is the mile',
+      (function(){ resetTargets56();
+        var evs = W.TrackTimes.events || [];
+        var get = function(id){ return evs.filter(function(e){ return e.id === id; })[0]; };
+        var e150 = get('150'), e1000 = get('1000'), e1200 = get('1200'), e2000 = get('2000'),
+          e5000 = get('5000'), e10000 = get('10000'), e200H = get('200H');
+        return evs.length === 24 && !!e150 && !!e1000 && !!e1200 && !!e2000 && !!e5000 && !!e10000 && !!e200H &&
+          !get('mile') &&
+          e150.wind === true && e150.long === false &&
+          e1000.wind === false && e1000.long === true &&
+          e1200.wind === false && e1200.long === true &&
+          e2000.wind === false && e2000.long === true &&
+          e5000.wind === false && e5000.long === true &&
+          e10000.wind === false && e10000.long === true &&
+          e200H.wind === true && e200H.long === false;
+      })());
+    t('v3.56.0 times: hand times convert +0.14 s for the long new events, wind counts for 150 and 200H, unknown events still fall back to 200',
+      (function(){ resetTargets56();
+        var F = W.TrackTimes.fatOf, L = W.TrackTimes.isWindLegal;
+        return F({ event:'1000', mark:165.00, timing:'hand' }) === 165.14 &&
+          F({ event:'5000', mark:1200.00, timing:'hand' }) === 1200.14 &&
+          F({ event:'150', mark:16.00, timing:'hand' }) === 16.24 &&
+          F({ event:'unknown-event', mark:10.00, timing:'hand' }) === 10.24 &&
+          L({ event:'150', wind:3.0, indoor:false }) === false &&
+          L({ event:'200H', wind:2.1, indoor:false }) === false &&
+          L({ event:'1000', wind:5.0, indoor:false }) === true;
+      })());
+
+    // --- the new timed sets lines are in the app, verbatim ---
+    t('v3.56.0 targets: the race-pace, tempo, threshold and bare-distance sets lines are present verbatim in index.html',
+      html500.indexOf('6 x 400m at 5K race pace') >= 0 &&
+      html500.indexOf('12 x 400m at 5K race pace') >= 0 &&
+      html500.indexOf('8 x 800m at 5K race pace') >= 0 &&
+      html500.indexOf('5 x 800m at 10K race pace') >= 0 &&
+      html500.indexOf('3–4 x 1600m (1 mile) at 10K pace') >= 0 &&
+      html500.indexOf('600m at 800m pace') >= 0 &&
+      html500.indexOf('2 x 300m over hurdles at race pace') >= 0 &&
+      html500.indexOf('3 x 200m over the last 5 hurdles at race pace') >= 0 &&
+      html500.indexOf('about 20 seconds per mile slower than your 5K race pace') >= 0 &&
+      html500.indexOf('6 x 1000m at threshold pace') >= 0 &&
+      html500.indexOf('5 x 2000m at threshold pace') >= 0 &&
+      html500.indexOf('4 x 1200m at threshold pace') >= 0 &&
+      html500.indexOf('3 x 300m, then 2 x 150m') >= 0 &&
+      html500.indexOf('4 x 60m from blocks') >= 0 &&
+      html500.indexOf('300H Broken Intervals') >= 0);
+
+    // --- full inventory: the real parser over every real workout card ---
+    t('v3.56.0 targets: inventory — all 97 workout cards in index.html give 5 effort + 8 race pace + 1 tempo + 8 race-pace reference = 22 lines, 75 cards plain',
+      (function(){
+        resetTargets56();
+        var P = W.TrackTargets.parseSet;
+        var re = /<article[^>]*class="panel workout-card"[^>]*>([\s\S]*?)<\/article>/g;
+        var counts = { effort:0, racepace:0, tempo:0, ref:0, none:0 };
+        var total = 0, m;
+        while((m = re.exec(html500)) !== null){
+          var block = m[0];
+          var idm = /id="(card-[a-z]+-[a-z0-9]+-\d+)"/.exec(block);
+          var view = idm ? idm[1].split('-')[1] : '';
+          var hm = /<h3[^>]*>([\s\S]*?)<\/h3>/.exec(block);
+          var sm = /class="workout-sets"[^>]*>([\s\S]*?)<\/p>/.exec(block);
+          if(!sm) return false;
+          var sets = sm[1].replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+          var title = hm ? hm[1].replace(/<[^>]+>/g, '').trim() : '';
+          var p = P(sets, { view: view, title: title });
+          counts[p ? p.kind : 'none']++;
+          total++;
+        }
+        return total === 97 && counts.effort === 5 && counts.racepace === 8 &&
+          counts.tempo === 1 && counts.ref === 8 && counts.none === 75;
+      })());
+
+    // --- refresh writes the new lines onto real-shaped cards ---
+    t('v3.56.0 targets: refresh writes a race-pace line on a 300m card and a log-a-best line on a 300H card (view + title reach the parser)',
+      (function(){
+        resetTargets56();
+        function fakeCard2(id, title, setsText){
+          var inserted = null, inserts = 0, targetEl = null;
+          var setsEl = { textContent: setsText,
+            insertAdjacentElement: function(pos, el){ inserted = el; inserts++; targetEl = el; } };
+          var h3El = { textContent: title };
+          var card = { id: id,
+            querySelector: function(sel){
+              if(sel === '.workout-sets') return setsEl;
+              if(sel === '.workout-target') return targetEl;
+              if(sel === 'h3') return h3El;
+              return null;
+            },
+            appendChild: function(el){ inserted = el; inserts++; targetEl = el; return el; }
+          };
+          return { card: card, text: function(){ return inserted ? inserted.textContent : null; } };
+        }
+        var a = fakeCard2('card-sprints-hs-3', '300m Repeats — Speed Endurance', '3 x 300m, then 2 x 150m');
+        var b = fakeCard2('card-hurdles-d2-3', '300H Broken Intervals — Broken Hurdle Reps', '2–3 x (5 hurdles, 30–45 seconds rest, 3 hurdles to finish)');
+        var c = fakeCard2('card-jumps-d2-1', 'Single-Leg Hops + Bounding Series 3x60m — Elastic Strength', '3 x 60m single-leg hops (alternate legs each series), then 3 x 60m alternating bounds');
+        var origQSA = W.document.querySelectorAll;
+        try{
+          W.document.querySelectorAll = function(sel){ return sel === '.workout-card' ? [a.card, b.card, c.card] : []; };
+          W.TrackTargets.refresh();
+          return a.text() === 'Race pace for 300m: 37.47 s per rep — 12.49 s per 100m. Run your reps slower than race pace.' &&
+            b.text() === 'Log a 300m hurdles best in Times to see your race pace here.' &&
+            c.text() === null;
+        }finally{ W.document.querySelectorAll = origQSA; }
+      })());
+
+    // Leave the log clean: only the two seeds, as on a fresh first run.
+    t('v3.56.0 targets: test state is left clean (only the 60m + 300m seeds in the log)',
+      (function(){ resetTargets56();
+        var all = stored56();
         return all.length === 2 && all.some(function(r){ return r.event === '60' && r.mark === 7.60; }) &&
           all.some(function(r){ return r.event === '300' && r.mark === 37.47; }); })());
   })();

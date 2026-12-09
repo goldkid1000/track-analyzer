@@ -29,22 +29,43 @@ var EVENTS = [
   { id:'55',    name:'55 m',      kind:'time', wind:false, long:false },
   { id:'60',    name:'60 m',      kind:'time', wind:false, long:false },
   { id:'100',   name:'100 m',     kind:'time', wind:true,  long:false },
+  /* v3.56.0: distances that timed workout cards use but Times could
+   * not log yet. 150 m is a sprint rep distance; 1000/1200/2000 m
+   * are the threshold-rep distances; 5000/10000 m are the race-pace
+   * references the distance cards name ("at 5K race pace",
+   * "at 10K pace"); 200 m hurdles is the hurdles rep distance.
+   * 1200/2000 m are rep distances, not standard races, but the
+   * cards run reps at those distances, so the athlete needs a
+   * place to log a best for them. 1600 m is already here and is
+   * the mile the cards mean — no separate mile event. */
+  { id:'150',   name:'150 m',     kind:'time', wind:true,  long:false },
   { id:'200',   name:'200 m',     kind:'time', wind:true,  long:false },
   { id:'300',   name:'300 m',     kind:'time', wind:false, long:false },
   { id:'400',   name:'400 m',     kind:'time', wind:false, long:true  },
   { id:'800',   name:'800 m',     kind:'time', wind:false, long:true  },
+  { id:'1000',  name:'1000 m',    kind:'time', wind:false, long:true  },
+  { id:'1200',  name:'1200 m',    kind:'time', wind:false, long:true  },
   { id:'1600',  name:'1600 m',    kind:'time', wind:false, long:true  },
+  { id:'2000',  name:'2000 m',    kind:'time', wind:false, long:true  },
+  { id:'5000',  name:'5000 m',    kind:'time', wind:false, long:true  },
+  { id:'10000', name:'10000 m',   kind:'time', wind:false, long:true  },
   { id:'55H',   name:'55 m hurdles', kind:'time', wind:false, long:false },
   { id:'60H',   name:'60 m hurdles', kind:'time', wind:false, long:false },
   { id:'100H',  name:'100 m hurdles', kind:'time', wind:true, long:false },
   { id:'110H',  name:'110 m hurdles', kind:'time', wind:true, long:false },
+  { id:'200H',  name:'200 m hurdles', kind:'time', wind:true, long:false },
   { id:'300H',  name:'300 m hurdles', kind:'time', wind:false, long:false },
   { id:'400H',  name:'400 m hurdles', kind:'time', wind:false, long:true },
   { id:'LJ',    name:'Long jump', kind:'dist', wind:true,  long:false },
   { id:'TJ',    name:'Triple jump', kind:'dist', wind:true, long:false },
   { id:'HJ',    name:'High jump', kind:'dist', wind:false, long:false }
 ];
-function ev(id){ for(var i=0;i<EVENTS.length;i++) if(EVENTS[i].id===id) return EVENTS[i]; return EVENTS[3]; }
+/* v3.56.0: the fallback is the 200 m event by id, not by position —
+ * the list grows, so an index would drift the next time an event
+ * is added above it. */
+function ev(id){ for(var i=0;i<EVENTS.length;i++) if(EVENTS[i].id===id) return EVENTS[i];
+  for(var j=0;j<EVENTS.length;j++) if(EVENTS[j].id==='200') return EVENTS[j];
+  return EVENTS[0]; }
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function load(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }

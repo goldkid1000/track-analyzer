@@ -1,5 +1,13 @@
 [
  {
+  "version": "3.56.0",
+  "date": "2026-12-08",
+  "notes": [
+   "Every timed workout now shows the pace to hit as well as the target time: each card shows the target time for each rep and the pace in seconds per 100 m, so you can check both on your own stopwatch. Cards that name a race pace — 5K pace, 10K pace, or 800 m pace — work the target out from your best for that race. Cards with no pace named, like 300 m repeats or threshold intervals, show your race pace for that distance instead, plainly labelled, with the note that reps run slower than race pace. The Times tab can now log 150 m, 1000 m, 1200 m, 2000 m, 5000 m, 10000 m and 200 m hurdles, so every card's prompt can be answered — the 150 m card finally has somewhere to log its best. Nothing is guessed: if you have no best for a distance, the card says so and points you to Times."
+  ],
+  "notify": true
+ },
+ {
   "version": "3.55.0",
   "date": "2026-12-08",
   "notes": [
