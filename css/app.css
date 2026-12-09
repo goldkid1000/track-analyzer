@@ -1657,3 +1657,19 @@ body[data-active-view="progress"] .view-progress{display:block}
 
 /* ---- v3.57.0: Shoes line on every workout and lift card ---- */
 .workout-shoes{margin:0 0 8px;font-size:15px;line-height:1.6;color:var(--muted)}
+
+/* ---- v3.58.0: Indoor and at-home alternatives on every card ---- */
+.workout-alts{margin:0 0 8px}
+.workout-alts-head{margin:0 0 4px;font-size:15px;line-height:1.6;color:var(--ink)}
+.workout-alt{margin:0 0 4px;font-size:15px;line-height:1.6;color:var(--muted)}
+.workout-alt:last-child{margin-bottom:0}
+.workout-alt strong{color:var(--ink)}
+
+/* ---- v3.59.0: Day line and warmup section on every card ---- */
+.workout-day{margin:0 0 8px;font-size:15px;line-height:1.6;color:var(--muted)}
+.workout-warmup{margin:0 0 8px}
+.workout-warmup-head{margin:0 0 4px;font-size:15px;line-height:1.6;color:var(--ink)}
+.workout-warmup-head strong{color:var(--ink)}
+.workout-warmup-steps{margin:0;padding-left:20px;font-size:15px;line-height:1.6;color:var(--muted)}
+.workout-warmup-steps li{margin:0 0 4px}
+.workout-warmup-steps li:last-child{margin-bottom:0}

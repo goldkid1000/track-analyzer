@@ -1,5 +1,23 @@
 [
  {
+  "version": "3.59.0",
+  "date": "2026-12-09",
+  "notify": true,
+  "notes": [
+   "Every workout and lift card now says which day of the Weekly Plan it is on, right under the sets: 'Do this on Mondays.' for a card in the plan, and 'Not in the weekly plan — pick a day that fits.' for the 30 cards the plan does not use — a day is never invented. Lift cards get the same line, since lifts are plan days too.",
+   "Every card now has a short warmup to do first, matched to the kind of work: sprint, lifting, easy run, hard run, throws, javelin, jumps, hurdles or drills. Each warmup is 4 to 6 short steps — an easy jog, leg swings, 30 seconds of high knees in place 3 times, then a few easy build-ups for the session itself. No sets, reps, rest times or videos changed — only the new lines on each card."
+  ]
+ },
+ {
+  "version": "3.58.0",
+  "date": "2026-12-09",
+  "notify": true,
+  "notes": [
+   "Every workout and lift card now has indoor and at-home alternatives. Easy runs, tempo runs, intervals, fartlek and hill repeats get a treadmill version at a 1% incline, at the pace on your Target line when there is one; fast work has no treadmill version and says so plainly — block starts, flying sprints, wicket runs, sprinting at 90% effort or more, hurdle reps, jump approaches and throws — with bike intervals for fitness instead. The bike version is only ever for fitness, and every lift gets a bodyweight substitute for the same sets and reps.",
+   "Lift cards show only the home version, under 'No weights at home?', because a lift has no treadmill or bike version. No sets, reps, rest times or videos changed — only the new section on each card."
+  ]
+ },
+ {
   "version": "3.57.0",
   "date": "2026-12-09",
   "notify": true,

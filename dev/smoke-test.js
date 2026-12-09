@@ -4300,13 +4300,13 @@ const W = sandbox;
   t('v3.47.0 css: reduced-motion guard still present',
     css470.indexOf('@media (prefers-reduced-motion:reduce)') >= 0);
   // Version stamps move together.
-  t('v3.57.0 stamps: version.json + update.js + index.html all read 3.57.0 (20 stamps: 1 CSS + 19 JS)',
+  t('v3.59.0 stamps: version.json + update.js + index.html all read 3.59.0 (22 stamps: 1 CSS + 21 JS)',
     (() => { try{
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      const n570 = (html470.match(/\?v=3\.57\.0/g) || []).length;
-      return v.version === '3.57.0' && upd.indexOf("var VERSION = '3.57.0'") >= 0 &&
-        n570 === 20 && html470.indexOf('?v=3.56.0') === -1;
+      const n590 = (html470.match(/\?v=3\.59\.0/g) || []).length;
+      return v.version === '3.59.0' && upd.indexOf("var VERSION = '3.59.0'") >= 0 &&
+        n590 === 22 && html470.indexOf('?v=3.58.0') === -1;
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 ================= */
@@ -4459,31 +4459,33 @@ const W = sandbox;
     }catch(e){ return false; } })());
   // Stamps: changelog + update.js fallback history top at 3.48.0 too,
   // and version.json carries the dated plain-language notes.
-  t('v3.57.0 stamps: changelog + update.js fallback history top at 3.57.0 with 2026-12-09 notes',
+  t('v3.59.0 stamps: changelog + update.js fallback history top at 3.59.0 with 2026-12-09 notes',
     (() => { try{
       const cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
-      return cl[0].version === '3.57.0' && cl[0].date === '2026-12-09' && cl[0].notify === true &&
-        cl[1].version === '3.56.0' &&
-        upd.indexOf('version: "3.57.0"') >= 0 &&
-        upd.indexOf('version: "3.57.0"') < upd.indexOf('version: "3.56.0"') &&
-        v.updated === '2026-12-09' && v.notes.length === 1 &&
-        v.notes.some(n => n.indexOf('shoes') >= 0) &&
-        cl[0].notes.some(n => n.indexOf('shoes') >= 0) &&
-        upd.indexOf('shoes') >= 0;
+      return cl[0].version === '3.59.0' && cl[0].date === '2026-12-09' && cl[0].notify === true &&
+        cl[1].version === '3.58.0' &&
+        upd.indexOf('version: "3.59.0"') >= 0 &&
+        upd.indexOf('version: "3.59.0"') < upd.indexOf('version: "3.58.0"') &&
+        v.updated === '2026-12-09' && v.notes.length === 2 &&
+        v.notes.some(n => n.indexOf('Mondays') >= 0) &&
+        v.notes.some(n => n.indexOf('warmup') >= 0) &&
+        cl[0].notes.some(n => n.indexOf('Mondays') >= 0) &&
+        cl[0].notes.some(n => n.indexOf('warmup') >= 0) &&
+        upd.indexOf('warmup') >= 0;
     }catch(e){ return false; } })());
   // Stamps: no stale CURRENT-version stamp anywhere — the 3.48.0
   // entries in changelog.json / update.js fallback history are
   // history and stay; what must be gone is any ?v=3.48.0 asset tag
   // or VERSION pin still pointing at the old release.
-  t('v3.57.0 stamps: no stale v3.56.0 asset tag or VERSION pin left',
+  t('v3.59.0 stamps: no stale v3.58.0 asset tag or VERSION pin left',
     (() => { try{
       const idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      return idx.indexOf('?v=3.56.0') === -1 && idx.indexOf('?v=3.57.0') >= 0 &&
-        upd.indexOf("var VERSION = '3.56.0'") === -1 &&
-        upd.indexOf('version: "3.57.0"') < upd.indexOf('version: "3.56.0"');
+      return idx.indexOf('?v=3.58.0') === -1 && idx.indexOf('?v=3.59.0') >= 0 &&
+        upd.indexOf("var VERSION = '3.58.0'") === -1 &&
+        upd.indexOf('version: "3.59.0"') < upd.indexOf('version: "3.58.0"');
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 phase 2: event tabs ================= */
@@ -6613,12 +6615,1387 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       })());
   })();
 
+  // --- v3.58.0 Indoor and at-home alternatives on every card ---
+  (function(){
+    var ALT = null, altLoadErr = '';
+    try{ load('js/alternatives.js'); ALT = W.TrackAlternatives; }catch(e){ altLoadErr = e && e.message; }
+    t('v3.58.0 alternatives: js/alternatives.js loads and exposes window.TrackAlternatives',
+      !!ALT && typeof ALT.classifyAlternatives === 'function' && typeof ALT.refresh === 'function' &&
+      typeof ALT.classifyKind === 'function' && typeof ALT.treadmillFor === 'function' &&
+      typeof ALT.bikeFor === 'function' && typeof ALT.homeFor === 'function' &&
+      typeof ALT.homeForLift === 'function', altLoadErr);
+    if(!ALT) return;
+    var C = ALT.classifyAlternatives;
+    /* hasTarget is whether targets.js would have put a Target line
+     * on the card (it runs first, so the line is there when this
+     * file runs). Only easy, tempo and intervals treadmill lines
+     * read it; every other kind ignores it. */
+    function fakeCard(id, isLift, title, sets, hasTarget){
+      var setsEl = sets === null ? null : { textContent: sets };
+      var h3El = { textContent: title };
+      return { id: id,
+        classList: { contains: function(c){ return c === 'lift-card' ? !!isLift : false; } },
+        querySelector: function(sel){
+          if(sel === '.workout-sets') return setsEl;
+          if(sel === 'h3') return h3El;
+          if(sel === '.workout-target') return hasTarget ? {} : null;
+          return null;
+        } };
+    }
+    /* isW: a workout card — treadmill available or not, bike and
+     * home always available. isL: a lift card — home only, the
+     * treadmill and bike options are empty. */
+    function isW(card, kind, tmAvail, tm, bike, home){
+      var r = C(card);
+      return r && r.kind === kind && r.isLift === false &&
+        r.treadmill.available === tmAvail && r.treadmill.line === tm &&
+        r.bike.available === true && r.bike.line === bike &&
+        r.home.available === true && r.home.line === home;
+    }
+    function isL(card, kind, home){
+      var r = C(card);
+      return r && r.kind === kind && r.isLift === true &&
+        r.treadmill.available === false && r.treadmill.line === '' &&
+        r.bike.available === false && r.bike.line === '' &&
+        r.home.available === true && r.home.line === home;
+    }
+    var TM_BLOCKS = 'Treadmill: There is no treadmill version of block starts. A treadmill cannot do real starts, so do bike intervals for fitness instead.';
+    var TM_FLYING = 'Treadmill: There is no treadmill version of flying sprints. A treadmill cannot do real max-velocity sprinting, so do bike intervals for fitness instead.';
+    var TM_WICKETS = 'Treadmill: There is no treadmill version of wicket runs. A treadmill cannot do real max-velocity sprinting, so do bike intervals for fitness instead.';
+    var TM_SPEED = 'Treadmill: There is no treadmill version of this workout. A treadmill cannot do real sprinting at this effort, so do bike intervals for fitness instead.';
+    var TM_DRILLS = 'Treadmill: There is no treadmill version of drills. Drills on a moving belt are unsafe, so do them in place indoors instead.';
+    var TM_COMPLEX = 'Treadmill: There is no treadmill version of this session. A treadmill cannot do a real sprint after a lift, so do bike intervals for fitness instead.';
+    var TM_HURDLES = 'Treadmill: There is no treadmill version of hurdle reps at speed. A treadmill cannot do real hurdling, so do bike intervals for fitness instead.';
+    var TM_FLOAT = 'Treadmill: There is no treadmill version of ins-and-outs over hurdles. A treadmill cannot do real hurdling, so do bike intervals for fitness instead.';
+    var TM_JUMPS = 'Treadmill: There is no treadmill version of jump approaches and full jumps. A treadmill cannot do real jumping, so practise standing jumps and bounds indoors instead.';
+    var TM_JAVELIN = 'Treadmill: There is no treadmill version of javelin throws. A treadmill cannot do a real javelin approach, so practise the crossover steps in place indoors instead.';
+    var TM_THROWS = 'Treadmill: There is no treadmill version of throwing. A treadmill cannot do real throws, so practise the positions without throwing indoors instead.';
+    var TM_SLED = 'Treadmill: There is no treadmill version of sled pulls. A treadmill cannot do real resisted sprinting, so do bike intervals for fitness instead.';
+    var TM_SLED_HILL = 'Treadmill: There is no treadmill version of a sled pull. Do the hill sprints on the treadmill with the incline raised instead, at the same effort.';
+    var TM_EASY = 'Treadmill: Run the same minutes at the same easy effort on the treadmill, at a 1% incline. You should still be able to talk in full sentences.';
+    var TM_EASY_TARGET_EFFORT = 'Treadmill: Run the same reps at the same easy effort on the treadmill, at a 1% incline. Run at the pace on your Target line.';
+    var TM_EASY_TARGET = 'Treadmill: Run the same reps at the same effort on the treadmill, at a 1% incline. Run at the pace on your Target line.';
+    var TM_EASY_CORE = 'Treadmill: Run the same 100m reps at the same effort on the treadmill, at a 1% incline, and do the core circuit as written. Run at the pace on your Target line.';
+    var TM_EASY_STRIDES = 'Treadmill: Run the same minutes at the same easy effort on the treadmill, at a 1% incline. Run the strides at the pace on your Target line.';
+    var TM_EASY_DOUBLE = 'Treadmill: Run both runs at the same easy effort on the treadmill, at a 1% incline, with the same break between them. You should still be able to talk in full sentences.';
+    var TM_TEMPO_TARGET = 'Treadmill: Run the same time at the same tempo effort on the treadmill, at a 1% incline. Run at the pace on your Target line.';
+    var TM_TEMPO = 'Treadmill: Run the same minutes at the same tempo effort on the treadmill, at a 1% incline. Hold the same comfortably hard effort you would outside.';
+    var TM_TEMPO_PROG = 'Treadmill: Run the same minutes on the treadmill, at a 1% incline, and speed up for the last part just like the card. Hold the same comfortably hard effort you would outside.';
+    var TM_INTERVALS = 'Treadmill: Run the same reps at the same effort on the treadmill, at a 1% incline. Run at the pace on your Target line.';
+    var TM_FARTLEK = 'Treadmill: Run the same minutes on the treadmill, at a 1% incline, and switch between hard and easy by time just like the card.';
+    var TM_HILLS = 'Treadmill: Run the same hard uphill efforts on the treadmill with the incline raised, at the same effort, and take the same rest as the card.';
+    var BIKE_BLOCKS = 'Bike: Ride hard, short intervals with full rest, for fitness. This is for fitness only — cycling doesn\'t train starts.';
+    var BIKE_FLYING = 'Bike: Ride hard, short intervals with full rest, for fitness. This is for fitness only — cycling doesn\'t train top-speed running.';
+    var BIKE_SPEED = 'Bike: Ride the same number of hard intervals with the same rest as the card, at the same effort. This is for fitness only — cycling doesn\'t train sprinting.';
+    var BIKE_RESISTED = 'Bike: Ride hard, short efforts with full rest, for fitness. This is for fitness only — cycling doesn\'t train acceleration.';
+    var BIKE_COMPLEX = 'Bike: Ride hard, short efforts with full rest, for fitness. This is for fitness only — cycling doesn\'t train the lift or the sprint.';
+    var BIKE_DRILLS = 'Bike: Ride for fitness at an easy effort. This is for fitness only — cycling doesn\'t train drill form.';
+    var BIKE_THROWS = 'Bike: Ride for fitness at an easy effort. This is for fitness only — cycling doesn\'t train throwing.';
+    var BIKE_JUMPS = 'Bike: Ride for fitness at an easy effort. This is for fitness only — cycling doesn\'t train jumping.';
+    var BIKE_HURDLES = 'Bike: Ride hard intervals with the same rest as the card, for fitness. This is for fitness only — cycling doesn\'t train hurdling.';
+    var BIKE_INTERVALS = 'Bike: Ride hard and easy in the same pattern as the reps, for the same total time. This is for fitness only — cycling doesn\'t train running form.';
+    var BIKE_FARTLEK = 'Bike: Ride the same minutes and switch between hard and easy by time just like the card. This is for fitness only — cycling doesn\'t train running form.';
+    var BIKE_HILLS = 'Bike: Ride hard uphill efforts with the resistance raised, for the same total time. This is for fitness only — cycling doesn\'t train running form.';
+    var BIKE_EASY = 'Bike: Ride for the same time at the same easy effort. This is for fitness only — cycling doesn\'t train running form.';
+    var BIKE_EASY_CORE = 'Bike: Ride easy for the same total time, then do the core circuit as written. This is for fitness only — cycling doesn\'t train running form.';
+    var BIKE_TEMPO = 'Bike: Ride for the same time at the same comfortably hard effort. This is for fitness only — cycling doesn\'t train running form.';
+    var BIKE_TEMPO_PROG = 'Bike: Ride for the same time and speed up for the last part just like the card. This is for fitness only — cycling doesn\'t train running form.';
+    var HOME_BLOCKS = 'At home: Practise the start shape in place — wall drives and explosive squat jumps. This is preparation, not the block start itself.';
+    var HOME_BLOCKS_HURDLES = 'At home: Practise the start shape in place — wall drives and explosive squat jumps — and walk through the lead-leg and trail-leg drills. This is preparation, not the block start itself.';
+    var HOME_FLYING = 'At home: Do tall, fast high knees in place and bounds, for the same number of reps as the card. This is preparation, not top-speed sprinting.';
+    var HOME_WICKETS = 'At home: Do the same number of reps as high knees and A-skips in place, in a clear room. This is preparation, not the wicket run itself.';
+    var HOME_SPEED = 'At home: Do a bodyweight circuit at a hard effort for about the same time — burpees, high knees and mountain climbers. This is conditioning, not the sprint workout itself.';
+    var HOME_EASY = 'At home: Do a bodyweight circuit at an easy effort for about the same time — high knees, jumping jacks and mountain climbers, moving slowly. This is conditioning, not the run itself.';
+    var HOME_EASY_CORE = 'At home: Do the core circuit as written, and do fast high knees in place for the 100m reps. This is conditioning, not the run itself.';
+    var HOME_EASY_STRIDES = 'At home: Do a bodyweight circuit at an easy effort for about the same time, moving slowly, then fast high knees in place for the strides. This is conditioning, not the run itself.';
+    var HOME_TEMPO = 'At home: Do a bodyweight circuit at a comfortably hard effort for about the same time — high knees, burpees and mountain climbers, with short rests. This is conditioning, not the run itself.';
+    var HOME_TEMPO_PROG = 'At home: Do a bodyweight circuit at an easy effort, then a harder effort for the last part, for about the same time. This is conditioning, not the run itself.';
+    var HOME_INTERVALS = 'At home: Do a bodyweight circuit at a hard effort for about the same time — burpees, high knees and mountain climbers, with short rests between rounds. This is conditioning, not the run itself.';
+    var HOME_FARTLEK = 'At home: Do a bodyweight circuit for the same minutes — burpees and high knees for the hard parts, slow marching for the easy parts. This is conditioning, not the run itself.';
+    var HOME_HILLS = 'At home: Do jump squats, split lunges and high knees at a hard effort, for about the same total time. This is conditioning, not the hill run itself.';
+    var HOME_HURDLES = 'At home: Do the lead-leg and trail-leg drills in place, for the same number of reps as the card. This is preparation, not hurdling at speed.';
+    var HOME_HURDLES_RACE = 'At home: Do the lead-leg and trail-leg drills in place, and walk through the hurdle positions without hurdles. This is preparation, not the hurdle workout itself.';
+    var HOME_HURDLES_STRIDE = 'At home: Walk through your stride pattern in place, counting the steps, for the same number of reps as the card. This is preparation, not hurdling.';
+    var HOME_FLOAT = 'At home: Do the lead-leg and trail-leg drills in place, and practise sprinting then floating in place with fast high knees. This is preparation, not hurdling at speed.';
+    var HOME_JAVELIN = 'At home: Do the crossover steps in place, and throw a soft ball against a wall if you have one. This practises the steps, not the full throw.';
+    var HOME_LIFT_POWER = 'At home: Do jump squats and broad jumps for the same sets and reps as the card. This is a power substitute, not the same lift.';
+    var HOME_LIFT_SQUAT = 'At home: Do bodyweight squats for the same sets and reps as the card, and fill a backpack with books and hold it at your chest if you want extra weight. This is a substitute, not the same lift.';
+    var HOME_LIFT_RDL = 'At home: Do single-leg Romanian deadlifts with no weight, for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.';
+    var HOME_LIFT_ASWRITTEN = 'At home: Do it as written — this lift is already bodyweight, so you need no equipment.';
+
+    // --- fast work: no treadmill version, bike for fitness only ---
+    t('v3.58.0 alternatives: blocks — block starts and blocks-over-hurdles get no treadmill version',
+      isW(fakeCard('card-sprints-hs-1', false, 'Block Starts — 10m to 30m',
+        '6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)'),
+        'blocks', false, TM_BLOCKS, BIKE_BLOCKS, HOME_BLOCKS) &&
+      isW(fakeCard('card-hurdles-d2-1', false, 'Blocks over 1H–2H–3H Progression — Start to First Hurdles',
+        '3 x blocks over 1 hurdle, 3 x blocks over 2 hurdles, 3 x blocks over 3 hurdles'),
+        'blocks', false, TM_BLOCKS, BIKE_BLOCKS, HOME_BLOCKS_HURDLES));
+    t('v3.58.0 alternatives: flying sprints get no treadmill version',
+      isW(fakeCard('card-sprints-hs-2', false, 'Flying 10s — Max Velocity',
+        '4 x flying 10m (20–30m build-up, then 10m flat-out, then coast out). Build to 4 x flying 30m over a few weeks.'),
+        'flying', false, TM_FLYING, BIKE_FLYING, HOME_FLYING) &&
+      isW(fakeCard('card-sprints-d1-1', false, 'Flying 30s — Max Velocity',
+        '4–6 x flying 30m (30m build-up, 30m flat-out, then coast out)'),
+        'flying', false, TM_FLYING, BIKE_FLYING, HOME_FLYING));
+    t('v3.58.0 alternatives: wicket runs get no treadmill version',
+      isW(fakeCard('card-sprints-d3-3', false, 'Wicket Runs — Max-Velocity Technique',
+        '6–8 x 30–40m over wickets (start with wickets 1.6m apart and widen them as you get faster)'),
+        'wickets', false, TM_WICKETS, BIKE_FLYING, HOME_WICKETS));
+    t('v3.58.0 alternatives: speed-endurance — 90%+ effort, an endurance title, or "as fast as possible" get no treadmill version; 70–75% tempo does not',
+      isW(fakeCard('card-sprints-d2-1', false, '6x150m — Speed Endurance',
+        '6 x 150m at 90–95% effort'),
+        'speed', false, TM_SPEED, BIKE_SPEED, HOME_SPEED) &&
+      isW(fakeCard('card-sprints-d3-2', false, '3x200m + 2x100m — Speed Endurance',
+        '3 x 200m at 90% effort, then 2 x 100m at 95% effort'),
+        'speed', false, TM_SPEED, BIKE_SPEED, HOME_SPEED) &&
+      isW(fakeCard('card-sprints-hs-3', false, '300m Repeats — Speed Endurance',
+        '3 x 300m, then 2 x 150m'),
+        'speed', false, TM_SPEED, BIKE_SPEED, HOME_SPEED) &&
+      isW(fakeCard('card-sprints-hs-4', false, 'Sprint Endurance Combo — 110m + 110m + 300m',
+        '2 x 110m, then 1 x 300m'),
+        'speed', false, TM_SPEED, BIKE_SPEED, HOME_SPEED) &&
+      isW(fakeCard('card-sprints-d1-2', false, '2x450m + 4x200m — 400m Special Endurance',
+        '2 x 450m, then 4 x 200m. Build up to this from 2x350m + 3x150m over several weeks.'),
+        'speed', false, TM_SPEED, BIKE_SPEED, HOME_SPEED) &&
+      isW(fakeCard('card-sprints-d1-3', false, 'Split 800 — Broken 400m',
+        '2–3 x (600m at 800m pace, 45 seconds rest, 200m as fast as possible)'),
+        'speed', false, TM_SPEED, BIKE_SPEED, HOME_SPEED) &&
+      isW(fakeCard('card-sprints-d2-4', false, 'Extensive Tempo 10x200m — Recovery Running',
+        '10 x 200m at 70–75% effort', true),
+        'easy', true, TM_EASY_TARGET_EFFORT, BIKE_EASY, HOME_EASY));
+    t('v3.58.0 alternatives: hurdle reps at speed get no treadmill version — race modelling, full flights, and short reps at lowered height',
+      isW(fakeCard('card-hurdles-d1-3', false, '400H Race Modelling 2x300H + 1x200H — Rehearse the Race',
+        '2 x 300m over hurdles at race pace, then 1 x 200m over hurdles at race pace'),
+        'hurdles', false, TM_HURDLES, BIKE_HURDLES, HOME_HURDLES_RACE) &&
+      isW(fakeCard('card-hurdles-d1-1', false, '8x10 Hurdles at 39" Discounted Spacing — Full Flights',
+        '8 x 10 hurdles at 39 inches, hurdles closer together than race spacing'),
+        'hurdles', false, TM_HURDLES, BIKE_HURDLES, HOME_HURDLES) &&
+      isW(fakeCard('card-hurdles-d3-1', false, '5x3 Hurdles at Lowered Height — Short Technical Reps',
+        '5 x 3 hurdles at lowered height (27–30 inches)'),
+        'hurdles', false, TM_HURDLES, BIKE_HURDLES, HOME_HURDLES) &&
+      isW(fakeCard('card-hurdles-hs-4', false, 'Three-Step Rhythm — Sprinting Between Hurdles',
+        '3 sets x 6 hurdles at low height (30 inches), hurdles pushed in 3 feet from normal spacing to start; build the height up to 36, then 39 inches over the session'),
+        'hurdles', false, TM_HURDLES, BIKE_HURDLES, HOME_HURDLES) &&
+      isW(fakeCard('card-hurdles-hs-7', false, '400m Hurdles — Stride Patterns (13 / 14 / 16 Steps)',
+        '4 x 3 hurdles at shorter spacing (hurdles set closer together than in a race), practising your chosen stride pattern (for example 14 steps, then 15 steps late in the race)'),
+        'hurdles', false, TM_HURDLES, BIKE_HURDLES, HOME_HURDLES_STRIDE) &&
+      isW(fakeCard('card-hurdles-hs-6', false, 'Race Modelling — Full Hurdle Technique Workout',
+        'Warm-up (2 x 30m A-skips + high knees, 2 x 30m three-point starts, 3 x 30m wickets), then 1 x trail leg (5 steps, 7 hurdles), 1 x lead leg (5 steps, 7 hurdles), 2 x over the top (5 steps, 7 hurdles), 2 x 20m starts'),
+        'hurdles', false, TM_HURDLES, BIKE_HURDLES, HOME_HURDLES_RACE));
+    t('v3.58.0 alternatives: sprint-float / ins-and-outs over hurdles get no treadmill version',
+      isW(fakeCard('card-hurdles-d3-2', false, 'Sprint-Float-Sprint / Ins-and-Outs over Hurdles — Speed Change',
+        '4–6 x 60–80m ins-and-outs over 2–3 hurdles (sprint 20m, float 10m, sprint 20m, float 10m, sprint to the line)'),
+        'float', false, TM_FLOAT, BIKE_HURDLES, HOME_FLOAT));
+    t('v3.58.0 alternatives: jump approaches and full jumps get no treadmill version — long, triple and high jump, short and full approach',
+      isW(fakeCard('card-jumps-d1-2', false, 'Full-Approach Long Jump — Full Runway Jumps',
+        '6–8 full-approach jumps'),
+        'jumps', false, TM_JUMPS, BIKE_JUMPS, 'At home: Do standing jumps and bounds in place, for the same number of jumps as the card. This is preparation, not the full jump itself.') &&
+      isW(fakeCard('card-jumps-hs-5', false, 'High Jump — J Approach and Fosbury Flop',
+        '6 x 5-step jumps at a low bar (well below your best), focusing on the curve and the take-off, not the height'),
+        'jumps', false, TM_JUMPS, BIKE_JUMPS, 'At home: Walk the curve and practise the take-off steps in place, without a bar. This is preparation, not the jump itself.') &&
+      isW(fakeCard('card-jumps-hs-4', false, 'Triple Jump — Hop, Step, Jump',
+        '4 x standing triple jumps + 4 x short-approach triple jumps (6–8 steps)'),
+        'jumps', false, TM_JUMPS, BIKE_JUMPS, 'At home: Do standing triple jumps in place, for the same number of jumps as the card. This is preparation, not the full jump itself.') &&
+      isW(fakeCard('card-jumps-d2-4', false, 'High Jump Takeoff Drills from Full Approach — Plant and Drive',
+        '6–8 takeoffs from your full approach — plant, drive the knee and arms, land on the mat (bar low or no bar)'),
+        'jumps', false, TM_JUMPS, BIKE_JUMPS, 'At home: Practise the plant and the knee drive in place, without a bar. This is preparation, not the jump itself.'));
+    t('v3.58.0 alternatives: javelin throws get no treadmill version',
+      isW(fakeCard('card-throws-d2-3', false, 'Javelin Full Approach Throws — 5+5 Approach',
+        '6–8 full-approach throws (5 running steps + 5 crossovers)'),
+        'javelin', false, TM_JAVELIN, BIKE_THROWS, HOME_JAVELIN) &&
+      isW(fakeCard('card-throws-d3-4', false, 'Javelin 7-Step Approach Throws — Short Approach',
+        '6–8 throws from a 7-step approach'),
+        'javelin', false, TM_JAVELIN, BIKE_THROWS, HOME_JAVELIN) &&
+      isW(fakeCard('card-throws-hs-7', false, 'Javelin — Crossover Approach (10 Drills)',
+        '3 sets x 6 crossover drills (walking crossovers, then bouncy crossovers, then running steps), then 4 x 3-step throws'),
+        'javelin', false, TM_JAVELIN, BIKE_THROWS, HOME_JAVELIN));
+
+    // --- distance kinds: the treadmill is honest here ---
+    t('v3.58.0 alternatives: easy and long runs get a treadmill version — core circuit, strides and double days each keep their own shape',
+      isW(fakeCard('card-distance-hs-1', false, 'Easy Base Run',
+        '30–45 minutes at a pace where you can talk in full sentences (about 70–80% of your weekly running should be this easy)'),
+        'easy', true, TM_EASY, BIKE_EASY, HOME_EASY) &&
+      isW(fakeCard('card-distance-hs-7', false, 'Long Run — Long Slow Distance (LSD)',
+        '60–75 minutes easy for a high-school distance runner (build up slowly, about 10 minutes longer each week; do not jump up by a lot in one week). For a 10K goal, a long run of 60–90 minutes is a normal target.'),
+        'easy', true, TM_EASY, BIKE_EASY, HOME_EASY) &&
+      isW(fakeCard('card-distance-hs-8', false, 'Recovery Run + Strides',
+        '20–30 minutes very easy, then 4–6 x 100m strides at about 80% speed', true),
+        'easy', true, TM_EASY_STRIDES, BIKE_EASY, HOME_EASY_STRIDES) &&
+      isW(fakeCard('card-distance-d1-1', false, 'Long Run 90–120 Minutes — Aerobic Base',
+        'One continuous run, 90–120 minutes, at easy conversational pace'),
+        'easy', true, TM_EASY, BIKE_EASY, HOME_EASY) &&
+      isW(fakeCard('card-distance-d1-4', false, 'Double Day — Morning + Evening Runs',
+        'Morning: 45–60 minutes easy. Evening: 25–35 minutes very easy. Total day: 70–95 minutes.'),
+        'easy', true, TM_EASY_DOUBLE, BIKE_EASY, HOME_EASY) &&
+      isW(fakeCard('card-sprints-d3-1', false, '5x100m Tempo + Core Circuit — Easy Speed Day',
+        '5 x 100m at 70–75% effort, then a core circuit (plank 30 seconds, side plank 20 seconds each side, dead bug 10 each side) x 3 rounds', true),
+        'easy', true, TM_EASY_CORE, BIKE_EASY_CORE, HOME_EASY_CORE));
+    t('v3.58.0 alternatives: tempo runs get a treadmill version — a Target line is pointed at when there is one, and a run that speeds up keeps its last part',
+      isW(fakeCard('card-distance-hs-2', false, 'Tempo Run — 20 Minutes, Comfortably Hard',
+        '1 x 20 minutes at tempo pace (about 20 seconds per mile slower than your 5K race pace; you can speak in short phrases, but not full sentences)', true),
+        'tempo', true, TM_TEMPO_TARGET, BIKE_TEMPO, HOME_TEMPO) &&
+      isW(fakeCard('card-distance-d2-4', false, 'Broken Tempo 2x15 Minutes — Threshold in Two Halves',
+        '2 x 15 minutes at threshold pace'),
+        'tempo', true, TM_TEMPO, BIKE_TEMPO, HOME_TEMPO) &&
+      isW(fakeCard('card-distance-d2-1', false, 'Progression Long Run 75–90 Minutes — Finish Fast',
+        'One run, 75–90 minutes: first half easy, second half steady, last 20–30 minutes at tempo pace'),
+        'tempo', true, TM_TEMPO_PROG, BIKE_TEMPO_PROG, HOME_TEMPO_PROG) &&
+      isW(fakeCard('card-distance-d3-3', false, 'Fast-Finish Long Run 80 Minutes — Durability',
+        'One run, 80 minutes: first 60 minutes easy, last 15–20 minutes at tempo pace'),
+        'tempo', true, TM_TEMPO_PROG, BIKE_TEMPO_PROG, HOME_TEMPO_PROG));
+    t('v3.58.0 alternatives: distance intervals at race pace and threshold get a treadmill version at the pace on the Target line',
+      isW(fakeCard('card-distance-hs-3', false, 'Cruise Intervals — 1000m Repeats at Threshold Pace',
+        '6 x 1000m at threshold pace (comfortably hard — you can talk in short phrases, not full sentences)', true),
+        'intervals', true, TM_INTERVALS, BIKE_INTERVALS, HOME_INTERVALS) &&
+      isW(fakeCard('card-distance-hs-4', false, '400m Repeats — Interval Training',
+        '6 x 400m at 5K race pace (build from 5 reps to 10–12 over a few weeks)', true),
+        'intervals', true, TM_INTERVALS, BIKE_INTERVALS, HOME_INTERVALS) &&
+      isW(fakeCard('card-distance-d1-2', false, '5x2000m Threshold — Lactate Threshold',
+        '5 x 2000m at threshold pace (about your 10-mile to half-marathon race pace)', true),
+        'intervals', true, TM_INTERVALS, BIKE_INTERVALS, HOME_INTERVALS));
+    t('v3.58.0 alternatives: fartlek gets a treadmill version that switches hard and easy by time',
+      isW(fakeCard('card-distance-hs-6', false, 'Fartlek — Speed Play',
+        '20–30 minutes total: after a 10-minute easy warm-up, alternate 1 minute hard with 2 minutes easy, 8–10 times (or pick landmarks — run hard to the next tree, jog to the one after)'),
+        'fartlek', true, TM_FARTLEK, BIKE_FARTLEK, HOME_FARTLEK) &&
+      isW(fakeCard('card-distance-d3-2', false, 'Fartlek Ladder 1-2-3-4-3-2-1 Minutes — Speed Play',
+        '1 min hard, 2 min hard, 3 min hard, 4 min hard, 3 min hard, 2 min hard, 1 min hard (16 minutes of hard running)'),
+        'fartlek', true, TM_FARTLEK, BIKE_FARTLEK, HOME_FARTLEK));
+    t('v3.58.0 alternatives: hill repeats get a treadmill version with the incline raised',
+      isW(fakeCard('card-distance-d2-3', false, 'Hill Repeats 8x60 Seconds — Strength and Power',
+        '8 x 60 seconds hard uphill (on a steady hill, about 6–8% gradient)'),
+        'hills', true, TM_HILLS, BIKE_HILLS, HOME_HILLS));
+
+    // --- drills, throws, resisted, complexes ---
+    t('v3.58.0 alternatives: drills get no treadmill version — A/B-skips, hurdle walkovers, one-step drill, bounding, pole-vault drills',
+      isW(fakeCard('card-sprints-hs-6', false, 'A-Skip and B-Skip — Sprint Drills',
+        '3 x 20m A-skip + 3 x 20m B-skip, with a walk-back between each'),
+        'drills', false, TM_DRILLS, BIKE_DRILLS, 'At home: Do the A-skips and B-skips in place, for the same number of reps as the card. Drills can be done in place.') &&
+      isW(fakeCard('card-hurdles-d3-4', false, 'Dynamic Hurdle Mobility Circuit — Walkovers and Mobility',
+        '2 rounds of: lead-leg walkovers over 8 hurdles + trail-leg walkovers over 8 hurdles + sideways walkovers over 8 hurdles'),
+        'drills', false, TM_DRILLS, BIKE_DRILLS, 'At home: Do the walkovers over a low, sturdy object, for the same number of reps as the card. This is the same drill, at a lower height.') &&
+      isW(fakeCard('card-hurdles-hs-3', false, 'One-Step Drill — Lead and Trail Leg Together',
+        '4 x 5 hurdles, one-step spacing (9 feet apart, low height to start)'),
+        'drills', false, TM_DRILLS, BIKE_DRILLS, 'At home: Do the lead-leg and trail-leg drills in place, for the same number of reps as the card. Drills can be done in place.') &&
+      isW(fakeCard('card-hurdles-hs-1', false, 'Lead Leg — Knee First, Then Snap Down',
+        '3 sets x 10 lead-leg drills each leg (wall drill, then walking lead-leg walkovers over low hurdles)'),
+        'drills', false, TM_DRILLS, BIKE_DRILLS, 'At home: Do the lead-leg drills in place, for the same number of reps as the card. Drills can be done in place.') &&
+      isW(fakeCard('card-hurdles-hs-2', false, 'Trail Leg — Knee to Armpit, Flat and Fast',
+        '3 sets x 10 trail-leg drills each leg (2 stationary drills, then a walking drill, then a side-walking drill)'),
+        'drills', false, TM_DRILLS, BIKE_DRILLS, 'At home: Do the trail-leg drills in place, for the same number of reps as the card. Drills can be done in place.') &&
+      isW(fakeCard('card-jumps-hs-7', false, 'Bounding — Split Bound, Straight-Leg Bound, Power Bound, Penultimate Bound',
+        '3 sets x 20m of each bound (split bound, straight-leg bound, power bound, penultimate bound), on grass or the track'),
+        'drills', false, TM_DRILLS, BIKE_DRILLS, 'At home: Do small bounds in place, landing soft, for the same number of reps as the card. This is preparation, not the full bounding run.') &&
+      isW(fakeCard('card-jumps-hs-6', false, 'Pole Vault — Plant and Take-off Drills',
+        '3 sets x 6 wall plants (on the ground, no vaulting) + 4 x short-approach take-offs (3–4 steps) with a coach'),
+        'drills', false, TM_DRILLS, BIKE_DRILLS, 'At home: Do the wall plants against a wall, as written. This needs no equipment.') &&
+      isW(fakeCard('card-jumps-hs-2', false, 'Long Jump — Penultimate Step Drills',
+        '5 drills x 4 reps each (take-off swing drill, alternate swing-leg drill, platform penultimate drill, platform gallop, platform take-off into the pit)'),
+        'drills', false, TM_DRILLS, BIKE_DRILLS, 'At home: Practise the penultimate step and the take-off swing in place, without a pit. This is preparation, not the jump itself.') &&
+      isW(fakeCard('card-hurdles-d1-4', false, 'Hurdle-Specific Strength — Single-Leg Squat + Mobility Circuit',
+        'Bulgarian split squat 3 x 8 each leg, then hurdle walkovers 2 x 8 each side (lead leg, then trail leg)'),
+        'drills', false, TM_DRILLS, BIKE_DRILLS, 'At home: Do the split squats and the walkovers at home, as written. This needs no equipment.') &&
+      isW(fakeCard('card-jumps-hs-1', false, 'Plyometrics — Box Jumps and Depth Jumps',
+        '3 sets x 5 box jumps (low box to start, 30–45 cm) + 3 sets x 5 depth jumps from a low box (step off, land, jump up straight away)'),
+        'drills', false, TM_DRILLS, BIKE_DRILLS, 'At home: Do squat jumps and tuck jumps in place, for the same number of jumps as the card. This is the same kind of jumping, without a box.') &&
+      isW(fakeCard('card-jumps-d1-1', false, 'Depth Jumps from 60cm + Hurdle Hops — Reactive Power',
+        '4 x 5 depth jumps from a 60cm box, then 3 x 5 hurdle hops over low hurdles'),
+        'drills', false, TM_DRILLS, BIKE_DRILLS, 'At home: Do tuck jumps and small hops in place, for the same number of jumps as the card. This is the same kind of jumping, without a box or hurdles.') &&
+      isW(fakeCard('card-jumps-d3-1', false, 'Multi-Jump Circuit — Standing LJ + Standing TJ + Vertical Jump',
+        '3 rounds of: 3 standing long jumps + 3 standing triple jumps + 5 vertical jumps'),
+        'drills', false, TM_DRILLS, BIKE_DRILLS, 'At home: Do standing long jumps, standing triple jumps and vertical jumps in place, for the same number of jumps as the card. This is the same jumping, without a runway.'));
+    t('v3.58.0 alternatives: throws get no treadmill version — standing, full and approach throws, and medicine-ball throws',
+      isW(fakeCard('card-throws-hs-2', false, 'Standing Shot Put — Power Position',
+        '3 sets x 4–6 standing throws (high quality, not tired throws)'),
+        'throws', false, TM_THROWS, BIKE_THROWS, 'At home: Practise the power position without a shot, for the same number of throws as the card. This is preparation, not the throw itself.') &&
+      isW(fakeCard('card-throws-hs-8', false, 'Medicine Ball Rotational Shot Put — Rotational Power',
+        '3 sets x 6 throws each side (use a light ball, 2–4 kg, so you can throw it fast)'),
+        'throws', false, TM_THROWS, BIKE_THROWS, 'At home: Throw a soft ball against a wall, for the same number of throws as the card. This is the same drill, with a lighter ball.') &&
+      isW(fakeCard('card-throws-hs-5', false, 'Discus — 5-Point Drill (Positions and Rhythm)',
+        '3 sets x 5 slow 5-point drills (no release, or a light throw at the end), then 4 full throws'),
+        'throws', false, TM_THROWS, BIKE_THROWS, 'At home: Do the five positions slowly without a discus, for the same number of reps as the card. This is preparation, not the throw itself.') &&
+      isW(fakeCard('card-throws-hs-3', false, 'Rotational Shot Put — The Spin',
+        '3 sets x 4 full throws (plus 4–6 stand throws first as a warm-up)'),
+        'throws', false, TM_THROWS, BIKE_THROWS, 'At home: Walk through the spin slowly without a shot, for the same number of throws as the card. This is preparation, not the throw itself.') &&
+      isW(fakeCard('card-throws-hs-6', false, 'Hammer — Winds and Turns',
+        '3 sets x 4 turns practice (winds + 1 turn, then winds + 2 turns), then 4 full throws with 3 turns if your coach says you are ready'),
+        'throws', false, TM_THROWS, BIKE_THROWS, 'At home: Practise the winds and turns slowly without a hammer, for the same number of reps as the card. This is preparation, not the throw itself.') &&
+      isW(fakeCard('card-throws-d1-2', false, 'Overweight and Underweight Shot Throws — Implement Variation',
+        '3 x 4 standing throws with an overweight shot (1–2kg over competition weight), then 3 x 4 full throws with an underweight shot (1kg under competition weight)'),
+        'throws', false, TM_THROWS, BIKE_THROWS, 'At home: Practise the standing and full-throw positions without a shot, for the same number of throws as the card. This is preparation, not the throw itself.') &&
+      isW(fakeCard('card-throws-d3-2', false, 'Discus South African Drill — Entry and Drive',
+        '3 x 8 South African throws, then 4 full throws to put it together'),
+        'throws', false, TM_THROWS, BIKE_THROWS, 'At home: Walk through the South African steps slowly without a discus, for the same number of reps as the card. This is preparation, not the throw itself.') &&
+      isW(fakeCard('card-throws-d3-3', false, 'Standing Throws Circuit — Shot + Discus + Medicine Ball',
+        '3 rounds of: 4 shot standing throws + 4 discus standing throws + 6 medicine-ball throws'),
+        'throws', false, TM_THROWS, BIKE_THROWS, 'At home: Practise the standing positions for shot and discus without an implement, and throw a soft ball against a wall for the medicine-ball part. This is preparation, not the throws themselves.'));
+    t('v3.58.0 alternatives: sled pulls get no treadmill version — and the sled-or-hill card is half and half: no sled pull, but the hill half runs on a treadmill',
+      isW(fakeCard('card-sprints-hs-5', false, 'Sled Sprints and Hill Sprints — Acceleration Power',
+        '5 x 20m sled sprints (light sled, about 10–20% of your body weight) OR 6 x 30m hill sprints on a gentle hill'),
+        'resisted', false, TM_SLED_HILL, BIKE_RESISTED, 'At home: Do explosive squat jumps and split lunges, for the same number of reps as the card. This is preparation, not the sled or hill sprint itself.') &&
+      isW(fakeCard('card-sprints-d2-3', false, 'Sled-Pull Contrast — Resisted Then Free Sprint',
+        '4 x (20m sled pull + 20m free sprint), light sled, about 10–20% of your body weight'),
+        'resisted', false, TM_SLED, BIKE_RESISTED, 'At home: Do explosive squat jumps and bounds, for the same number of reps as the card. This is preparation, not the sled sprint itself.'));
+    t('v3.58.0 alternatives: strength complexes (lift + sprint or jumps in one session) get no treadmill version',
+      isW(fakeCard('card-sprints-hs-7', false, 'Trap Bar Deadlift + Sprint — Strength Support (Contrast Training)',
+        '3 sets of: Trap bar deadlift x 3 reps, then 1 x 20m sprint. Rest 2–3 minutes between sets. Use a weight you can lift with perfect form — ask your coach to check it.'),
+        'complex', false, TM_COMPLEX, BIKE_COMPLEX, 'At home: Do bodyweight squats, then jump squats, for the same number of sets as the card. This is a substitute, not the same lift and sprint.') &&
+      isW(fakeCard('card-sprints-d1-4', false, 'Hang Clean + Depth Jump Complex — Power Pairing',
+        '4 x (3 hang cleans at 60–70% of the most you can lift once + 5 depth jumps from a low box)'),
+        'complex', false, TM_COMPLEX, BIKE_COMPLEX, 'At home: Do jump squats, then tuck jumps, for the same number of sets as the card. This is a power substitute, not the same lift and jumps.') &&
+      isW(fakeCard('card-sprints-d3-4', false, 'Back Squat + Box Jump Contrast — Strength and Power Pairing',
+        '4 x (5 back squats at 80–85% of the most you can lift once + 5 box jumps)'),
+        'complex', false, TM_COMPLEX, BIKE_COMPLEX, 'At home: Do bodyweight squats, then squat jumps, for the same number of sets as the card. This is a substitute, not the same lift and jumps.'));
+
+    // --- pure lifting sessions on the Throws tab ---
+    t('v3.58.0 alternatives: pure barbell sessions on the Throws tab get the lift treatment — home line only, worked out from the lifts named in the title',
+      isL(fakeCard('card-throws-hs-1', false, 'Power Clean — Olympic Lift for Throwers',
+        '4 sets x 3 reps at 60–75% of your best (for speed); or 3 x 3 at 70–80% on a heavier day. Only lift weights your coach has approved.'),
+        'flat', 'At home: Do jump squats and broad jumps, for the same sets and reps as the card. This is a power substitute, not the same lift.') &&
+      isL(fakeCard('card-throws-d1-1', false, 'Hang Snatch + Pulls — Olympic Lifting for Throwers',
+        'Hang snatch 5 x 3 at 60–70% of the most you can lift once, then snatch pulls 4 x 3 at 80–90% of the most you can lift once'),
+        'flat', 'At home: Do jump squats and broad jumps, for the same sets and reps as the card. This is a power substitute, not the same lifts.') &&
+      isL(fakeCard('card-throws-d2-1', false, 'Back Squat 5x5 + Push Press — Lower-Body Strength Day',
+        'Back squat 5 x 5 at 80–85% of the most you can lift once, then push press 4 x 5'),
+        'flat', 'At home: Do bodyweight squats, then pike push-ups, for the same sets and reps as the card. This is a substitute, not the same lifts.') &&
+      isL(fakeCard('card-throws-d3-1', false, 'Bench Press + Incline + Rows — Upper-Body Strength Day',
+        'Bench press 4 x 5, incline bench press 3 x 8, barbell or dumbbell rows 3 x 8'),
+        'lift', 'At home: Do push-ups, then pull your chest to a sturdy table, for the same sets and reps as the card. This is a substitute, not the same lifts.'));
+
+    // --- same kind, same answer ---
+    t('v3.58.0 alternatives: same kind of work always gives the identical lines',
+      (function(){
+        var a = C(fakeCard('card-sprints-hs-1', false, 'Block Starts — 10m to 30m',
+          '6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)'));
+        var b = C(fakeCard('card-sprints-d2-2', false, '4x60m Block Starts — Acceleration',
+          '4 x 60m from blocks'));
+        var c = C(fakeCard('card-sprints-d1-5', true, 'Power Clean',
+          '5 sets of 3 reps · 65–75% of the most you can lift once'));
+        var d = C(fakeCard('card-sprints-d2-5', true, 'Power Clean',
+          '5 sets of 3 reps · 65–75% of the most you can lift once'));
+        var e = C(fakeCard('card-distance-hs-1', false, 'Easy Base Run',
+          '30–45 minutes at a pace where you can talk in full sentences (about 70–80% of your weekly running should be this easy)'));
+        var f = C(fakeCard('card-distance-d1-1', false, 'Long Run 90–120 Minutes — Aerobic Base',
+          'One continuous run, 90–120 minutes, at easy conversational pace'));
+        var g = C(fakeCard('card-sprints-hs-6', false, 'A-Skip and B-Skip — Sprint Drills',
+          '3 x 20m A-skip + 3 x 20m B-skip, with a walk-back between each'));
+        var h = C(fakeCard('card-jumps-hs-7', false, 'Bounding — Split Bound, Straight-Leg Bound, Power Bound, Penultimate Bound',
+          '3 sets x 20m of each bound (split bound, straight-leg bound, power bound, penultimate bound), on grass or the track'));
+        return a && b && a.treadmill.line === b.treadmill.line && a.treadmill.line === TM_BLOCKS &&
+          a.bike.line === b.bike.line && a.home.line === b.home.line &&
+          c && d && c.home.line === d.home.line && c.home.line === HOME_LIFT_POWER &&
+          e && f && e.treadmill.line === f.treadmill.line && e.treadmill.line === TM_EASY &&
+          g && h && g.treadmill.line === h.treadmill.line && g.treadmill.line === TM_DRILLS;
+      })());
+
+    // --- the three cases fixed by rule in v3.58.0 ---
+    t('v3.58.0 alternatives: easy reps with a Target line say "at the same easy effort" only when the sets name an effort percent',
+      (function(){
+        var withEffort = C(fakeCard('card-sprints-d2-4', false, 'Extensive Tempo 10x200m — Recovery Running',
+          '10 x 200m at 70–75% effort', true));
+        var racePace = C(fakeCard('card-distance-hs-5', false, 'Mile Repeats — 1600m Repeats',
+          '3–4 x 1600m (1 mile) at 10K pace or a little slower', true));
+        var noTarget = C(fakeCard('card-distance-hs-1', false, 'Easy Base Run',
+          '30–45 minutes at a pace where you can talk in full sentences (about 70–80% of your weekly running should be this easy)'));
+        return withEffort && withEffort.treadmill.line === TM_EASY_TARGET_EFFORT &&
+          racePace && racePace.treadmill.line === TM_EASY_TARGET &&
+          racePace.treadmill.line.indexOf('easy effort') === -1 &&
+          noTarget && noTarget.treadmill.line === TM_EASY &&
+          noTarget.treadmill.line.indexOf('Target line') === -1;
+      })());
+    t('v3.58.0 alternatives: the medicine-ball lift card says "for the same sets and reps as the card" while the throws-workout medicine-ball card says "for the same number of throws"',
+      (function(){
+        var lift = C(fakeCard('card-throws-hs-11', true, 'Medicine Ball Rotational Throw (against a wall)',
+          '3 sets of 5 reps per side · a medicine ball of 8–12 lb (about 4–5 kg)'));
+        var workout = C(fakeCard('card-throws-hs-8', false, 'Medicine Ball Rotational Shot Put — Rotational Power',
+          '3 sets x 6 throws each side (use a light ball, 2–4 kg, so you can throw it fast)'));
+        return lift && lift.isLift === true &&
+          lift.home.line === 'At home: Throw a soft ball against a wall, for the same sets and reps as the card. This is the same drill, with a lighter ball.' &&
+          workout && workout.isLift === false && workout.kind === 'throws' &&
+          workout.home.line === 'At home: Throw a soft ball against a wall, for the same number of throws as the card. This is the same drill, with a lighter ball.';
+      })());
+    t('v3.58.0 alternatives: the One-Step Drill with "Lead and Trail Leg Together" classifies as drills, not hurdles',
+      (function(){
+        var r = C(fakeCard('card-hurdles-hs-3', false, 'One-Step Drill — Lead and Trail Leg Together',
+          '4 x 5 hurdles, one-step spacing (9 feet apart, low height to start)'));
+        return r && r.kind === 'drills' && r.treadmill.line === TM_DRILLS &&
+          r.home.line === 'At home: Do the lead-leg and trail-leg drills in place, for the same number of reps as the card. Drills can be done in place.';
+      })());
+
+    // --- lift rules: all 27 unique lifts ---
+    t('v3.58.0 alternatives: all 27 unique lifts get a home bodyweight substitute, and no treadmill or bike option',
+      (function(){
+        var lifts = [
+          ['Power Clean', '5 sets of 3 reps · 65–75% of the most you can lift once', 'flat', HOME_LIFT_POWER],
+          ['Hang Clean', '3 sets of 5 reps · build toward 70–80% of the most you can clean once', 'flat', HOME_LIFT_POWER],
+          ['Hang Clean — learn the move first', '3 sets of 3 reps · empty bar or very light weight', 'flat', HOME_LIFT_POWER],
+          ['Back Squat', '4 sets of 5 reps · 80–85% of the most you can lift once', 'flat', HOME_LIFT_SQUAT],
+          ['Front Squat', '4 sets of 3 reps · 75–80% of the most you can lift once', 'flat', HOME_LIFT_SQUAT],
+          ['Trap-Bar Deadlift', '3 sets of 3 reps · 80–85% of the most you can lift once', 'flat', HOME_LIFT_RDL],
+          ['Barbell Romanian Deadlift (RDL)', '3 sets of 6 reps · 70% of the most you can lift once', 'flat', HOME_LIFT_RDL],
+          ['Push Press', '3 sets of 5 reps · 80–85% of the most you can lift once', 'flat', 'At home: Do pike push-ups for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.'],
+          ['Goblet Squat', '3 sets of 8–10 reps · one dumbbell or kettlebell at your chest, a weight you can control', 'lift', HOME_LIFT_SQUAT],
+          ['Dumbbell Romanian Deadlift (RDL)', '3 sets of 8 reps · light dumbbells', 'lift', HOME_LIFT_RDL],
+          ['Bulgarian Split Squat — loaded', '3 sets of 6–8 reps per leg · dumbbells in each hand', 'lift', 'At home: Do it as written with no weight, or fill a backpack with books and hold it at your chest for extra weight. This is a substitute, not the same lift.'],
+          ['Bulgarian Split Squat — bodyweight', '3 sets of 8 reps per leg · bodyweight', 'lift', HOME_LIFT_ASWRITTEN],
+          ['Single-Leg Romanian Deadlift (RDL) — loaded', '3 sets of 6–8 reps per leg · dumbbells or a kettlebell, heavy enough that the last 1–2 reps are hard', 'lift', HOME_LIFT_RDL],
+          ['Single-Leg Romanian Deadlift (RDL) — bodyweight first', '3 sets of 8 reps per leg · bodyweight first, then one light dumbbell', 'lift', HOME_LIFT_ASWRITTEN],
+          ['Barbell Bench Press', '4 sets of 5 reps · 80% of the most you can lift once', 'lift', 'At home: Do push-ups for the same sets and reps as the card, and fill a backpack with books and wear it on your back if you want extra weight. This is a substitute, not the same lift.'],
+          ['Dumbbell Bench Press', '3 sets of 8–10 reps · dumbbells you can control for every rep, start light', 'lift', 'At home: Do push-ups for the same sets and reps as the card. This is a substitute, not the same lift.'],
+          ['Copenhagen Plank', '3 sets of 15–30 seconds per side · bodyweight, knee on the bench to start', 'lift', HOME_LIFT_ASWRITTEN],
+          ['Pallof Press', '3 sets of 10 reps per side · a cable or a band at chest height, start light', 'lift', 'At home: Lie on your back and do dead bugs — one arm and the opposite leg out slowly — for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.'],
+          ['Cable Woodchop', '3 sets of 10 reps per side · a cable weight you can control, start light', 'lift', 'At home: Hold a backpack filled with books and twist slowly from side to side, for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.'],
+          ['Medicine Ball Rotational Throw (against a wall)', '3 sets of 5 reps per side · a medicine ball of 8–12 lb (about 4–5 kg)', 'lift', 'At home: Throw a soft ball against a wall, for the same sets and reps as the card. This is the same drill, with a lighter ball.'],
+          ['Hip Thrust — glute bridge first, then barbell', '3 sets of 8–12 reps · bodyweight first, then a barbell when your form is clean', 'lift', 'At home: Do glute bridges for the same sets and reps as the card. This is the bodyweight version of the same move.'],
+          ['Lateral Lunge — loaded', '3 sets of 8–10 reps per side · bodyweight first, then dumbbells or a barbell', 'lift', 'At home: Do side lunges with no weight, for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.'],
+          ['Nordic Hamstring Curl — assisted', '3 sets of 3 slow lowers · bodyweight, with a band for help', 'lift', 'At home: Do it as written — this lift is already bodyweight, so you need no equipment. Anchor your feet under a heavy piece of furniture.'],
+          ['Single-Leg Calf Raise', '3 sets of 12–15 reps per leg · bodyweight', 'lift', HOME_LIFT_ASWRITTEN],
+          ['Standing Hip Flexion', '3 sets of 10–12 reps per leg · a dumbbell on the foot, a cable, or a machine, start light', 'lift', 'At home: Stand and lift one knee up slowly, for the same sets and reps as the card. This is the same move, with no weight.'],
+          ['Seated Hip Flexor Raise — bodyweight, band to progress', '3 sets of 10–15 reps per leg · bodyweight, then a light band around both feet', 'lift', HOME_LIFT_ASWRITTEN],
+          ['Side Plank with Hip Abduction', '3 sets of 20–30 seconds per side · bodyweight', 'lift', HOME_LIFT_ASWRITTEN]
+        ];
+        if(lifts.length !== 27) return false;
+        for(var i = 0; i < lifts.length; i++){
+          if(!isL(fakeCard('card-lift-' + i, true, lifts[i][0], lifts[i][1]), lifts[i][2], lifts[i][3])) return false;
+        }
+        return true;
+      })());
+
+    // --- null only when the card cannot be read ---
+    t('v3.58.0 alternatives: classifyAlternatives returns null only for an unreadable card, never for a real one',
+      C(null) === null && C({}) === null &&
+      C(fakeCard('card-sprints-hs-1', false, 'Block Starts — 10m to 30m', null)) === null);
+
+    // --- honesty: no treadmill version where there is none ---
+    t('v3.58.0 alternatives: max-velocity, blocks, wickets, speed-endurance, hurdle reps, jumps, throws, drills and sled pulls all say plainly there is no treadmill version, and every bike line says cycling does not train the work',
+      (function(){
+        var cards = [
+          ['card-sprints-hs-1', false, 'Block Starts — 10m to 30m', '6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)'],
+          ['card-sprints-hs-2', false, 'Flying 10s — Max Velocity', '4 x flying 10m (20–30m build-up, then 10m flat-out, then coast out). Build to 4 x flying 30m over a few weeks.'],
+          ['card-sprints-d3-3', false, 'Wicket Runs — Max-Velocity Technique', '6–8 x 30–40m over wickets (start with wickets 1.6m apart and widen them as you get faster)'],
+          ['card-sprints-d2-1', false, '6x150m — Speed Endurance', '6 x 150m at 90–95% effort'],
+          ['card-hurdles-d1-3', false, '400H Race Modelling 2x300H + 1x200H — Rehearse the Race', '2 x 300m over hurdles at race pace, then 1 x 200m over hurdles at race pace'],
+          ['card-hurdles-d3-2', false, 'Sprint-Float-Sprint / Ins-and-Outs over Hurdles — Speed Change', '4–6 x 60–80m ins-and-outs over 2–3 hurdles (sprint 20m, float 10m, sprint 20m, float 10m, sprint to the line)'],
+          ['card-jumps-d1-2', false, 'Full-Approach Long Jump — Full Runway Jumps', '6–8 full-approach jumps'],
+          ['card-throws-d2-3', false, 'Javelin Full Approach Throws — 5+5 Approach', '6–8 full-approach throws (5 running steps + 5 crossovers)'],
+          ['card-throws-hs-2', false, 'Standing Shot Put — Power Position', '3 sets x 4–6 standing throws (high quality, not tired throws)'],
+          ['card-sprints-hs-6', false, 'A-Skip and B-Skip — Sprint Drills', '3 x 20m A-skip + 3 x 20m B-skip, with a walk-back between each'],
+          ['card-sprints-d2-3', false, 'Sled-Pull Contrast — Resisted Then Free Sprint', '4 x (20m sled pull + 20m free sprint), light sled, about 10–20% of your body weight'],
+          ['card-sprints-hs-7', false, 'Trap Bar Deadlift + Sprint — Strength Support (Contrast Training)', '3 sets of: Trap bar deadlift x 3 reps, then 1 x 20m sprint. Rest 2–3 minutes between sets. Use a weight you can lift with perfect form — ask your coach to check it.']
+        ];
+        for(var i = 0; i < cards.length; i++){
+          var r = C(fakeCard(cards[i][0], cards[i][1], cards[i][2], cards[i][3]));
+          if(!r) return false;
+          if(r.treadmill.available !== false) return false;
+          if(r.treadmill.line.indexOf('Treadmill: There is no treadmill version') !== 0) return false;
+          if(r.bike.available !== true) return false;
+          if(r.bike.line.indexOf('cycling doesn\'t train') === -1) return false;
+        }
+        return true;
+      })());
+
+    // --- line format ---
+    t('v3.58.0 alternatives: every line starts with its label, is one or two short sentences, stays under 200 characters, and invents no numbers beyond the 1% incline',
+      (function(){
+        function lineOk(line, label, sets){
+          if(line.indexOf(label) !== 0) return false;
+          if(line.length > 200) return false;
+          if(line.charAt(line.length - 1) !== '.') return false;
+          var parts = line.split('. ');
+          if(parts.length < 1 || parts.length > 2) return false;
+          if(/undefined|null/.test(line)) return false;
+          var digits = line.replace(/1%/g, '').match(/\d+/g) || [];
+          for(var i = 0; i < digits.length; i++){
+            if(sets.indexOf(digits[i]) === -1) return false;
+          }
+          return true;
+        }
+        var cases = [
+          ['card-sprints-hs-1', false, 'Block Starts — 10m to 30m', '6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)'],
+          ['card-sprints-d2-4', false, 'Extensive Tempo 10x200m — Recovery Running', '10 x 200m at 70–75% effort'],
+          ['card-sprints-d3-1', false, '5x100m Tempo + Core Circuit — Easy Speed Day', '5 x 100m at 70–75% effort, then a core circuit (plank 30 seconds, side plank 20 seconds each side, dead bug 10 each side) x 3 rounds'],
+          ['card-distance-hs-2', false, 'Tempo Run — 20 Minutes, Comfortably Hard', '1 x 20 minutes at tempo pace (about 20 seconds per mile slower than your 5K race pace; you can speak in short phrases, but not full sentences)'],
+          ['card-distance-d2-3', false, 'Hill Repeats 8x60 Seconds — Strength and Power', '8 x 60 seconds hard uphill (on a steady hill, about 6–8% gradient)'],
+          ['card-sprints-hs-5', false, 'Sled Sprints and Hill Sprints — Acceleration Power', '5 x 20m sled sprints (light sled, about 10–20% of your body weight) OR 6 x 30m hill sprints on a gentle hill'],
+          ['card-throws-d3-3', false, 'Standing Throws Circuit — Shot + Discus + Medicine Ball', '3 rounds of: 4 shot standing throws + 4 discus standing throws + 6 medicine-ball throws'],
+          ['card-sprints-d1-5', true, 'Power Clean', '5 sets of 3 reps · 65–75% of the most you can lift once'],
+          ['card-distance-hs-11', true, 'Side Plank with Hip Abduction', '3 sets of 20–30 seconds per side · bodyweight']
+        ];
+        for(var i = 0; i < cases.length; i++){
+          var cc = cases[i];
+          var r = C(fakeCard(cc[0], cc[1], cc[2], cc[3], true));
+          if(!r) return false;
+          if(r.treadmill.line && !lineOk(r.treadmill.line, 'Treadmill: ', cc[3])) return false;
+          if(r.bike.line && !lineOk(r.bike.line, 'Bike: ', cc[3])) return false;
+          if(!lineOk(r.home.line, 'At home: ', cc[3])) return false;
+        }
+        return true;
+      })());
+
+    // --- no stopwatch markup, and view-change refresh wiring ---
+    t('v3.58.0 alternatives: alternatives.js adds no timer, input or button, and saves nothing (no stopwatch markup, no localStorage)',
+      (function(){ var src = fs.readFileSync(ROOT + 'js/alternatives.js', 'utf8');
+        return src.indexOf('<input') === -1 && src.indexOf('<button') === -1 &&
+          src.indexOf("createElement('input')") === -1 && src.indexOf('createElement("input")') === -1 &&
+          src.indexOf("createElement('button')") === -1 && src.indexOf('createElement("button")') === -1 &&
+          src.indexOf('setInterval') === -1 && src.indexOf('setTimeout') === -1 &&
+          src.indexOf('localStorage') === -1 &&
+          src.indexOf('workout-alts') >= 0; })());
+    t('v3.58.0 alternatives: refresh re-runs on view change (MutationObserver on body[data-active-view])',
+      (function(){ var src = fs.readFileSync(ROOT + 'js/alternatives.js', 'utf8');
+        return src.indexOf('MutationObserver') >= 0 && src.indexOf('data-active-view') >= 0 &&
+          src.indexOf('refresh()') >= 0; })());
+
+    // --- the CSS rules, same look as the shoes and target lines ---
+    t('v3.58.0 alternatives: .workout-alts rules sit after .workout-shoes with the same look as the target and shoes lines',
+      css500.indexOf('.workout-alts{margin:0 0 8px}') >= 0 &&
+      css500.indexOf('.workout-alts-head{margin:0 0 4px;font-size:15px;line-height:1.6;color:var(--ink)}') >= 0 &&
+      css500.indexOf('.workout-alt{margin:0 0 4px;font-size:15px;line-height:1.6;color:var(--muted)}') >= 0 &&
+      css500.indexOf('.workout-alt:last-child{margin-bottom:0}') >= 0 &&
+      css500.indexOf('.workout-alt strong{color:var(--ink)}') >= 0 &&
+      css500.indexOf('.workout-alts{') > css500.indexOf('.workout-shoes{'));
+
+    // --- wired in: build list and script tag, after footwear.js ---
+    t('v3.58.0 alternatives: build-single.py inlines alternatives.js after footwear.js, and index.html loads it after footwear.js',
+      (function(){
+        var build = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
+        return build.indexOf('"alternatives.js"') > 0 &&
+          build.indexOf('"alternatives.js"') > build.indexOf('"footwear.js"') &&
+          html500.indexOf('js/alternatives.js?v=') > 0 &&
+          html500.indexOf('js/alternatives.js?v=') > html500.indexOf('js/footwear.js?v=');
+      })());
+
+    // --- full inventory: the real classifier over every real card ---
+    t('v3.58.0 alternatives: inventory — all 177 cards classify non-null (97 workouts + 80 lifts): 22 treadmill versions, 71 "no treadmill version" lines, 93 bike versions, 177 home versions, 80 lift cards home-only plus the 4 Throws-tab strength sessions',
+      (function(){
+        if(!W.TrackTargets){ try{ load('js/targets.js'); }catch(e){ return false; } }
+        if(!W.TrackTargets) return false;
+        var parseSet = W.TrackTargets.parseSet;
+        var targetFor = W.TrackTargets.targetFor;
+        /* The targets inventory regex (class="panel workout-card")
+         * misses lift cards, whose class is "panel workout-card
+         * lift-card" — the class attribute must be allowed to run
+         * on past the closing quote. */
+        var re = /<article[^>]*class="panel workout-card[^"]*"[^>]*>([\s\S]*?)<\/article>/g;
+        var counts = { tmAvail:0, tmNo:0, bikeAvail:0, homeAvail:0, lifts:0, homeOnly:0 };
+        var kinds = {};
+        var total = 0, m;
+        function lineOk(line, label, sets){
+          if(line.indexOf(label) !== 0) return false;
+          if(line.length > 200) return false;
+          if(line.charAt(line.length - 1) !== '.') return false;
+          var parts = line.split('. ');
+          if(parts.length < 1 || parts.length > 2) return false;
+          if(/undefined|null/.test(line)) return false;
+          var digits = line.replace(/1%/g, '').match(/\d+/g) || [];
+          for(var i = 0; i < digits.length; i++){
+            if(sets.indexOf(digits[i]) === -1) return false;
+          }
+          return true;
+        }
+        while((m = re.exec(html500)) !== null){
+          var block = m[0];
+          var idm = /id="(card-[a-z]+-[a-z0-9]+-\d+)"/.exec(block);
+          var isLift = /lift-card/.test(block);
+          var hm = /<h3[^>]*>([\s\S]*?)<\/h3>/.exec(block);
+          var sm = /class="workout-sets"[^>]*>([\s\S]*?)<\/p>/.exec(block);
+          if(!sm) return false;
+          var sets = sm[1].replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+          var title = hm ? hm[1].replace(/<[^>]+>/g, '').trim() : '';
+          var id = idm ? idm[1] : '';
+          var view = (/^card-([a-z]+)-/.exec(id) || [])[1] || '';
+          /* Whether targets.js would have put a Target line on
+           * this card — the treadmill line reads it. */
+          var parsed = parseSet(sets, { view: view, title: title });
+          var hasTarget = !!(parsed && targetFor(parsed));
+          var r = C(fakeCard(id, isLift, title, sets, hasTarget));
+          if(!r) return false;
+          kinds[r.kind] = (kinds[r.kind] || 0) + 1;
+          total++;
+          if(isLift) counts.lifts++;
+          if(r.isLift) counts.homeOnly++;
+          if(r.treadmill.available) counts.tmAvail++;
+          if(r.treadmill.line.indexOf('There is no treadmill version') >= 0) counts.tmNo++;
+          if(r.bike.available) counts.bikeAvail++;
+          if(r.home.available) counts.homeAvail++;
+          if(r.treadmill.line && !lineOk(r.treadmill.line, 'Treadmill: ', sets)) return false;
+          if(r.bike.line && !lineOk(r.bike.line, 'Bike: ', sets)) return false;
+          if(!lineOk(r.home.line, 'At home: ', sets)) return false;
+          /* A lift card, or a Throws-tab strength session, gets a
+           * home-only section: no treadmill or bike line at all. */
+          if(r.isLift && (r.treadmill.line !== '' || r.bike.line !== '')) return false;
+          if(!r.isLift && r.bike.line === '') return false;
+        }
+        return total === 177 && counts.lifts === 80 && total - counts.lifts === 97 &&
+          counts.tmAvail === 22 && counts.tmNo === 71 &&
+          counts.bikeAvail === 93 && counts.homeAvail === 177 &&
+          counts.homeOnly === 84 &&
+          (kinds.general || 0) === 0 &&
+          kinds.blocks === 3 && kinds.flying === 2 && kinds.wickets === 1 &&
+          kinds.speed === 6 && kinds.hurdles === 10 && kinds.float === 1 &&
+          kinds.jumps === 8 && kinds.javelin === 3 && kinds.flat === 37 && kinds.lift === 47 &&
+          kinds.easy === 8 && kinds.tempo === 4 && kinds.intervals === 7 &&
+          kinds.fartlek === 2 && kinds.hills === 1 && kinds.drills === 19 &&
+          kinds.throws === 13 && kinds.resisted === 2 && kinds.complex === 3;
+      })());
+
+    // --- refresh writes the sections onto cards ---
+    function fakeDoc(){
+      function makeText(s){ return { nodeType: 3, textContent: String(s) }; }
+      function makeEl(tag){
+        var el = { tagName: String(tag || 'div').toUpperCase(), children: [], _text: '',
+          className: '', _removed: false, _owner: null,
+          classList: { contains: function(){ return false; } },
+          appendChild: function(c){ el.children.push(c); return c; },
+          remove: function(){ el._removed = true;
+            if(el._owner){ var i = el._owner.indexOf(el); if(i >= 0) el._owner.splice(i, 1); } },
+          insertAdjacentElement: function(){ return null; } };
+        Object.defineProperty(el, 'textContent', {
+          get: function(){
+            if(el.children.length) return el.children.map(function(c){ return c.textContent || ''; }).join('');
+            return el._text; },
+          set: function(v){ el._text = String(v); el.children = []; } });
+        return el;
+      }
+      return { createElement: makeEl, createTextNode: makeText };
+    }
+    function fakeCardR(doc, id, isLift, title, setsText, opts){
+      opts = opts || {};
+      var children = [];
+      var setsEl = setsText === null ? null : doc.createElement('p');
+      if(setsEl){ setsEl.className = 'workout-sets'; setsEl.textContent = setsText; }
+      var shoesEl = opts.shoes ? doc.createElement('p') : null;
+      if(shoesEl){ shoesEl.className = 'workout-shoes'; shoesEl.textContent = 'Shoes: Wear trainers.'; }
+      var targetEl = opts.target ? doc.createElement('p') : null;
+      if(targetEl){ targetEl.className = 'workout-target'; targetEl.textContent = 'Target: 8.00 s per rep.'; }
+      var altsEl = null;
+      function insertAfter(anchor, node){
+        var i = children.indexOf(anchor);
+        if(i >= 0) children.splice(i + 1, 0, node); else children.push(node);
+        node._owner = children;
+        if(node.className === 'workout-alts') altsEl = node;
+        return node;
+      }
+      [setsEl, shoesEl, targetEl].forEach(function(a){
+        if(a) a.insertAdjacentElement = function(pos, node){
+          if(pos === 'afterend') return insertAfter(a, node);
+          return null; };
+      });
+      if(setsEl) children.push(setsEl);
+      if(shoesEl) children.push(shoesEl);
+      if(targetEl) children.push(targetEl);
+      var card = { id: id,
+        classList: { contains: function(c){ return c === 'lift-card' ? !!isLift : false; } },
+        querySelector: function(sel){
+          if(sel === '.workout-sets') return setsEl;
+          if(sel === 'h3') return { textContent: title };
+          if(sel === '.workout-shoes') return shoesEl;
+          if(sel === '.workout-target') return targetEl;
+          if(sel === '.workout-alts') return (altsEl && !altsEl._removed) ? altsEl : null;
+          return null;
+        } };
+      return { card: card, children: children,
+        order: function(){ return children.map(function(el){
+          if(el === setsEl) return 'sets';
+          if(el === shoesEl) return 'shoes';
+          if(el === targetEl) return 'target';
+          if(el.className === 'workout-alts') return 'alts';
+          return '?'; }).join(','); },
+        alts: function(){ return altsEl; },
+        altsCount: function(){ var n = 0;
+          children.forEach(function(el){ if(el.className === 'workout-alts') n++; });
+          return n; } };
+    }
+    t('v3.58.0 alternatives: refresh writes a "Can\'t get outside?" section on a workout card and a "No weights at home?" section on a lift card, skips a card with no sets, and never stacks a second section',
+      (function(){
+        var doc = fakeDoc();
+        var a = fakeCardR(doc, 'card-sprints-hs-1', false, 'Block Starts — 10m to 30m',
+          '6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)',
+          { shoes: true, target: true });
+        var b = fakeCardR(doc, 'card-sprints-d1-5', true, 'Power Clean',
+          '5 sets of 3 reps · 65–75% of the most you can lift once', { shoes: true });
+        var c = fakeCardR(doc, 'card-sprints-hs-9', true, 'Goblet Squat', null, {});
+        var origCE = W.document.createElement, origCTN = W.document.createTextNode,
+          origQSA = W.document.querySelectorAll;
+        try{
+          W.document.createElement = doc.createElement;
+          W.document.createTextNode = doc.createTextNode;
+          W.document.querySelectorAll = function(sel){ return sel === '.workout-card' ? [a.card, b.card, c.card] : []; };
+          ALT.refresh();
+          var secA = a.alts(), secB = b.alts();
+          if(!secA || !secB) return false;
+          if(a.altsCount() !== 1 || b.altsCount() !== 1 || c.altsCount() !== 0) return false;
+          if(a.order() !== 'sets,shoes,target,alts') return false;
+          if(b.order() !== 'sets,shoes,alts') return false;
+          if(secA.children.length !== 4 || secB.children.length !== 2) return false;
+          if(secA.children[0].textContent !== 'Can\'t get outside?') return false;
+          if(secB.children[0].textContent !== 'No weights at home?') return false;
+          if(secA.children[1].textContent !== TM_BLOCKS) return false;
+          if(secA.children[2].textContent !== BIKE_BLOCKS) return false;
+          if(secA.children[3].textContent !== HOME_BLOCKS) return false;
+          if(secB.children[1].textContent !== HOME_LIFT_POWER) return false;
+          // Second refresh removes the old section and writes one fresh section (no stacking).
+          ALT.refresh();
+          return a.altsCount() === 1 && b.altsCount() === 1 &&
+            a.order() === 'sets,shoes,target,alts' && b.order() === 'sets,shoes,alts' &&
+            a.alts().children[1].textContent === TM_BLOCKS &&
+            b.alts().children[1].textContent === HOME_LIFT_POWER;
+        }finally{
+          W.document.createElement = origCE;
+          if(origCTN === undefined) delete W.document.createTextNode;
+          else W.document.createTextNode = origCTN;
+          W.document.querySelectorAll = origQSA;
+        }
+      })());
+    t('v3.58.0 alternatives: refresh inserts straight after the sets line when there is no shoes or target line, so a bare lift card reads sets, alternatives',
+      (function(){
+        var doc = fakeDoc();
+        var a = fakeCardR(doc, 'card-sprints-d1-6', true, 'Back Squat',
+          '4 sets of 5 reps · 80–85% of the most you can lift once', {});
+        var origCE = W.document.createElement, origCTN = W.document.createTextNode,
+          origQSA = W.document.querySelectorAll;
+        try{
+          W.document.createElement = doc.createElement;
+          W.document.createTextNode = doc.createTextNode;
+          W.document.querySelectorAll = function(sel){ return sel === '.workout-card' ? [a.card] : []; };
+          ALT.refresh();
+          return a.order() === 'sets,alts' && a.alts() &&
+            a.alts().children[0].textContent === 'No weights at home?' &&
+            a.alts().children[1].textContent === HOME_LIFT_SQUAT;
+        }finally{
+          W.document.createElement = origCE;
+          if(origCTN === undefined) delete W.document.createTextNode;
+          else W.document.createTextNode = origCTN;
+          W.document.querySelectorAll = origQSA;
+        }
+      })());
+    t('v3.58.0 alternatives: the treadmill line points at the pace on the Target line only when the card has one',
+      (function(){
+        var doc = fakeDoc();
+        var withTarget = fakeCardR(doc, 'card-distance-hs-2', false, 'Tempo Run — 20 Minutes, Comfortably Hard',
+          '1 x 20 minutes at tempo pace (about 20 seconds per mile slower than your 5K race pace; you can speak in short phrases, but not full sentences)',
+          { shoes: true, target: true });
+        var withoutTarget = fakeCardR(doc, 'card-distance-hs-2', false, 'Tempo Run — 20 Minutes, Comfortably Hard',
+          '1 x 20 minutes at tempo pace (about 20 seconds per mile slower than your 5K race pace; you can speak in short phrases, but not full sentences)',
+          { shoes: true });
+        var origCE = W.document.createElement, origCTN = W.document.createTextNode,
+          origQSA = W.document.querySelectorAll;
+        try{
+          W.document.createElement = doc.createElement;
+          W.document.createTextNode = doc.createTextNode;
+          W.document.querySelectorAll = function(sel){ return sel === '.workout-card' ? [withTarget.card, withoutTarget.card] : []; };
+          ALT.refresh();
+          var x = withTarget.alts(), y = withoutTarget.alts();
+          return x && y &&
+            x.children[1].textContent === TM_TEMPO_TARGET &&
+            y.children[1].textContent === TM_TEMPO;
+        }finally{
+          W.document.createElement = origCE;
+          if(origCTN === undefined) delete W.document.createTextNode;
+          else W.document.createTextNode = origCTN;
+          W.document.querySelectorAll = origQSA;
+        }
+      })());
+  })();
+
+  // --- v3.59.0 Day line + warmup section on every card ---
+  (function(){
+    var WARM = null, warmLoadErr = '';
+    try{
+      if(!W.TrackPlan) load('js/plan.js');
+      if(!W.TrackAlternatives) load('js/alternatives.js');
+      load('js/warmup.js'); WARM = W.TrackWarmup;
+    }catch(e){ warmLoadErr = e && e.message; }
+    t('v3.59.0 warmup: js/warmup.js loads and exposes window.TrackWarmup',
+      !!WARM && typeof WARM.classifyWarmup === 'function' && typeof WARM.refresh === 'function' &&
+      typeof WARM.dayLineFor === 'function' && typeof WARM.daysForCard === 'function' &&
+      typeof WARM.warmupFor === 'function' && !!WARM._test && !!WARM._test.ROUTINES, warmLoadErr);
+    if(!WARM) return;
+    var C = WARM.classifyWarmup;
+    var UNPLANNED = 'Not in the weekly plan — pick a day that fits.';
+    /* The ten routines, step for step, as the design doc writes
+     * them. The tests below pin the exact wording. */
+    var R_SPRINT = [
+      'Jog easily for 5 minutes to get warm.',
+      'Swing each leg forward and back 10 times, then side to side 10 times.',
+      'Do 30 seconds of high knees in place, 3 times.',
+      'Take 10 walking lunge steps on each leg.',
+      'Run 3 x 60m build-ups: start slow and finish fast, with a walk back between each.',
+      'Finish with 2 short runs at about half the speed of the session, with full rest between them.'];
+    var R_POWER = [
+      'Jog easily for 5 minutes to get warm.',
+      'Swing each leg forward and back 10 times, then side to side 10 times.',
+      'Do 30 seconds of high knees in place, 3 times.',
+      'Do 2 light sets of the first lift with an empty bar or a very light weight, 5 easy reps each.',
+      'Add weight in small steps until you reach the weight on the card.',
+      'Run 2 x 60m build-ups: start slow and finish fast, with a walk back between each.'];
+    var R_LIFTING = [
+      'Move easily for 5 minutes — a slow jog or an easy bike — to get warm.',
+      'Swing each leg forward and back 10 times, then circle your arms 10 times each way.',
+      'Do 30 seconds of high knees in place, 3 times.',
+      'Do 2 light sets of the first lift with an empty bar or a very light weight, 5 easy reps each.',
+      'If the lift uses no weight, do 2 easy sets of the easiest version of the move instead.',
+      'Add weight in small steps until you reach the weight on the card.'];
+    var R_LIGHT_RUN = [
+      'Jog easily for 5 minutes to get warm.',
+      'Swing each leg forward and back 10 times, then side to side 10 times.',
+      'Do 30 seconds of high knees in place, 3 times.',
+      'Run 2 x 100m easy strides — build up speed smoothly, hold it for a few seconds, then slow down gently.'];
+    var R_HARD_RUN = [
+      'Jog easily for 10 minutes to get warm.',
+      'Swing each leg forward and back 10 times, then side to side 10 times.',
+      'Do 30 seconds of high knees in place, 3 times.',
+      'Take 10 walking lunge steps on each leg.',
+      'Run 4 x 100m strides, building up to the pace of the session, with a walk back between each.'];
+    var R_THROWS = [
+      'Jog easily for 5 minutes to get warm.',
+      'Circle your arms 10 times each way, then swing each leg forward and back 10 times.',
+      'Do 30 seconds of high knees in place, 3 times.',
+      'Take 6 easy throws at half effort.',
+      'Take 4 more throws, building up to full effort.'];
+    var R_JAVELIN = [
+      'Jog easily for 5 minutes to get warm.',
+      'Circle your arms 10 times each way, then swing each leg forward and back 10 times.',
+      'Do 30 seconds of high knees in place, 3 times.',
+      'Take 6 easy throws at half effort with a light ball.',
+      'Take 4 throws from a short approach, building up to full speed.'];
+    var R_JUMPS = [
+      'Jog easily for 5 minutes to get warm.',
+      'Swing each leg forward and back 10 times, then side to side 10 times.',
+      'Do 30 seconds of high knees in place, 3 times.',
+      'Do 3 x 20m easy bounds — long, springy steps — at half effort.',
+      'Take 3 jumps from a short approach, building up to full speed.'];
+    var R_HURDLES = [
+      'Jog easily for 5 minutes to get warm.',
+      'Swing each leg forward and back 10 times, then side to side 10 times.',
+      'Do 30 seconds of high knees in place, 3 times.',
+      'Walk over 4 hurdles set low, one leg at a time, slow and tall.',
+      'Run over 4 low hurdles 3 times, a little faster each time.'];
+    var R_DRILLS = [
+      'Jog easily for 5 minutes to get warm.',
+      'Swing each leg forward and back 10 times, then side to side 10 times.',
+      'Do 30 seconds of high knees in place, 3 times.',
+      'Do the first drill on the card at half effort, 2 times.'];
+    function sameSteps(a, b){ return JSON.stringify(a) === JSON.stringify(b); }
+    function fakeCard(id, isLift, title, sets){
+      var setsEl = sets === null ? null : { textContent: sets };
+      var h3El = { textContent: title };
+      return { id: id,
+        classList: { contains: function(c){ return c === 'lift-card' ? !!isLift : false; } },
+        querySelector: function(sel){
+          if(sel === '.workout-sets') return setsEl;
+          if(sel === 'h3') return h3El;
+          return null;
+        } };
+    }
+    function isKind(card, kind, routine, steps){
+      var r = C(card);
+      return r && r.kind === kind && r.routine === routine && sameSteps(r.steps, steps);
+    }
+
+    // --- the day line, from the plan data ---
+    t('v3.59.0 warmup: dayLineFor — a planned workout and a planned lift name their day, in plural',
+      WARM.dayLineFor('card-sprints-hs-1') === 'Do this on Mondays.' &&
+      WARM.dayLineFor('card-sprints-hs-2') === 'Do this on Wednesdays.' &&
+      WARM.dayLineFor('card-sprints-hs-8') === 'Do this on Tuesdays.' &&
+      WARM.dayLineFor('card-sprints-hs-10') === 'Do this on Fridays.');
+    t('v3.59.0 warmup: dayLineFor — an unplanned workout and an unplanned lift get the not-in-the-plan line, never an invented day',
+      WARM.dayLineFor('card-sprints-hs-4') === UNPLANNED &&
+      WARM.dayLineFor('card-distance-hs-1') === UNPLANNED &&
+      WARM.dayLineFor('card-throws-d2-5') === UNPLANNED &&
+      WARM.dayLineFor('card-hurdles-d1-4') === UNPLANNED);
+    t('v3.59.0 warmup: dayLineFor — two days join with "and", three days with commas and "and", no Oxford comma',
+      (function(){
+        var saved = W.TrackPlan;
+        var stub = { PLANS: { sprints: { hs: [
+          { refs: [{ cardId: 'card-test-1' }] }, { refs: [] }, { refs: [{ cardId: 'card-test-2' }] },
+          { refs: [] }, { refs: [{ cardId: 'card-test-1' }, { cardId: 'card-test-2' }] },
+          { refs: [{ cardId: 'card-test-2' }] }, { refs: [] } ] } } };
+        try{
+          W.TrackPlan = stub;
+          return WARM.dayLineFor('card-test-1') === 'Do this on Mondays and Fridays.' &&
+            WARM.dayLineFor('card-test-2') === 'Do this on Wednesdays, Fridays and Saturdays.';
+        }finally{ W.TrackPlan = saved; }
+      })());
+    t('v3.59.0 warmup: dayLineFor — with no plan data at all it returns null instead of crashing',
+      (function(){
+        try{
+          vm.runInContext('var __savedPlan3590 = window.TrackPlan; delete window.TrackPlan;', ctx);
+          var r = WARM.dayLineFor('card-sprints-hs-1');
+          return r === null;
+        }finally{
+          vm.runInContext('window.TrackPlan = __savedPlan3590;', ctx);
+        }
+      })());
+    t('v3.59.0 warmup: daysForCard — Monday is index 0 and a card is on exactly one day of its week',
+      (function(){
+        var d1 = WARM.daysForCard('card-sprints-hs-1');
+        var d8 = WARM.daysForCard('card-sprints-hs-8');
+        var d4 = WARM.daysForCard('card-sprints-hs-4');
+        return JSON.stringify(d1) === '[0]' && JSON.stringify(d8) === '[1]' &&
+          JSON.stringify(d4) === '[]';
+      })());
+
+    // --- the warmup routines, exact step text ---
+    t('v3.59.0 warmup: warmupFor — sprint routine is the 6-step sprint warmup',
+      sameSteps(WARM.warmupFor('blocks'), R_SPRINT) && sameSteps(WARM.warmupFor('flying'), R_SPRINT) &&
+      sameSteps(WARM.warmupFor('speed'), R_SPRINT) && sameSteps(WARM.warmupFor('wickets'), R_SPRINT) &&
+      sameSteps(WARM.warmupFor('float'), R_SPRINT) && sameSteps(WARM.warmupFor('resisted'), R_SPRINT));
+    t('v3.59.0 warmup: warmupFor — complex gets the power warmup (lift first, then build-ups)',
+      sameSteps(WARM.warmupFor('complex'), R_POWER));
+    t('v3.59.0 warmup: warmupFor — flat and lift kinds get the lifting warmup',
+      sameSteps(WARM.warmupFor('flat'), R_LIFTING) && sameSteps(WARM.warmupFor('lift'), R_LIFTING));
+    t('v3.59.0 warmup: warmupFor — easy runs get the 4-step light-run warmup',
+      sameSteps(WARM.warmupFor('easy'), R_LIGHT_RUN));
+    t('v3.59.0 warmup: warmupFor — tempo, intervals, fartlek and hills get the hard-run warmup',
+      sameSteps(WARM.warmupFor('tempo'), R_HARD_RUN) && sameSteps(WARM.warmupFor('intervals'), R_HARD_RUN) &&
+      sameSteps(WARM.warmupFor('fartlek'), R_HARD_RUN) && sameSteps(WARM.warmupFor('hills'), R_HARD_RUN));
+    t('v3.59.0 warmup: warmupFor — throws and javelin get their own throwing warmups',
+      sameSteps(WARM.warmupFor('throws'), R_THROWS) && sameSteps(WARM.warmupFor('javelin'), R_JAVELIN));
+    t('v3.59.0 warmup: warmupFor — jumps and hurdles get their own warmups',
+      sameSteps(WARM.warmupFor('jumps'), R_JUMPS) && sameSteps(WARM.warmupFor('hurdles'), R_HURDLES));
+    t('v3.59.0 warmup: warmupFor — drills get the 4-step drills warmup',
+      sameSteps(WARM.warmupFor('drills'), R_DRILLS));
+    t('v3.59.0 warmup: warmupFor — the step lists are copies, so a caller cannot change the shared routine',
+      (function(){
+        var a = WARM.warmupFor('blocks');
+        a.push('bogus step');
+        return WARM.warmupFor('blocks').length === 6;
+      })());
+
+    // --- the classifier, on real cards ---
+    t('v3.59.0 warmup: classifyWarmup — sprint kinds (blocks, flying, speed, wickets) get the sprint warmup',
+      isKind(fakeCard('card-sprints-hs-1', false, 'Block Starts — 10m to 30m',
+        '6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)'),
+        'blocks', 'sprint', R_SPRINT) &&
+      isKind(fakeCard('card-sprints-hs-2', false, 'Flying 10s — Max Velocity',
+        '4 x flying 10m (20–30m build-up, then 10m flat-out, then coast out). Build to 4 x flying 30m over a few weeks.'),
+        'flying', 'sprint', R_SPRINT) &&
+      isKind(fakeCard('card-sprints-d2-1', false, '6x150m — Speed Endurance',
+        '6 x 150m at 90–95% effort'),
+        'speed', 'sprint', R_SPRINT) &&
+      isKind(fakeCard('card-sprints-d3-3', false, 'Wicket Runs — Max-Velocity Technique',
+        '6–8 x 30–40m over wickets (start with wickets 1.6m apart and widen them as you get faster)'),
+        'wickets', 'sprint', R_SPRINT));
+    t('v3.59.0 warmup: classifyWarmup — the contrast session gets the power warmup, the drills card gets the drills warmup',
+      isKind(fakeCard('card-sprints-hs-7', false, 'Trap Bar Deadlift + Sprint — Strength Support (Contrast Training)',
+        '3 sets of: Trap bar deadlift x 3 reps, then 1 x 20m sprint. Rest 2–3 minutes between sets. Use a weight you can lift with perfect form — ask your coach to check it.'),
+        'complex', 'power', R_POWER) &&
+      isKind(fakeCard('card-sprints-hs-6', false, 'A-Skip and B-Skip — Sprint Drills',
+        '3 x 20m A-skip + 3 x 20m B-skip, with a walk-back between each'),
+        'drills', 'drills', R_DRILLS));
+    t('v3.59.0 warmup: classifyWarmup — lift cards get the lifting warmup, heavy barbell or not',
+      isKind(fakeCard('card-sprints-d1-5', true, 'Power Clean',
+        '5 sets of 3 reps · 65–75% of the most you can lift once'),
+        'flat', 'lifting', R_LIFTING) &&
+      isKind(fakeCard('card-sprints-hs-9', true, 'Goblet Squat',
+        '4 sets of 8 reps'),
+        'lift', 'lifting', R_LIFTING) &&
+      isKind(fakeCard('card-throws-d2-5', true, 'Hang Clean',
+        '3 sets of 5 reps · build toward 70–80% of the most you can clean once'),
+        'flat', 'lifting', R_LIFTING));
+    t('v3.59.0 warmup: classifyWarmup — the four Throws-tab strength sessions are workout cards but get the lifting warmup',
+      isKind(fakeCard('card-throws-hs-1', false, 'Power Clean — Olympic Lift for Throwers',
+        '4 sets x 3 reps at 60–75% of your best (for speed); or 3 x 3 at 70–80% on a heavier day. Only lift weights your coach has approved.'),
+        'flat', 'lifting', R_LIFTING) &&
+      isKind(fakeCard('card-throws-d1-1', false, 'Hang Snatch + Pulls — Olympic Lifting for Throwers',
+        'Hang snatch 5 x 3 at 60–70% of the most you can lift once, then snatch pulls 4 x 3 at 80–90% of the most you can lift once'),
+        'flat', 'lifting', R_LIFTING) &&
+      isKind(fakeCard('card-throws-d2-1', false, 'Back Squat 5x5 + Push Press — Lower-Body Strength Day',
+        'Back squat 5 x 5 at 80–85% of the most you can lift once, then push press 4 x 5'),
+        'flat', 'lifting', R_LIFTING) &&
+      isKind(fakeCard('card-throws-d3-1', false, 'Bench Press + Incline + Rows — Upper-Body Strength Day',
+        'Bench press 4 x 5, incline bench press 3 x 8, barbell or dumbbell rows 3 x 8'),
+        'lift', 'lifting', R_LIFTING));
+    t('v3.59.0 warmup: classifyWarmup — distance kinds (easy, tempo) get the run warmups',
+      isKind(fakeCard('card-distance-hs-1', false, 'Easy Base Run',
+        '30–45 minutes at a pace where you can talk in full sentences (about 70–80% of your weekly running should be this easy)'),
+        'easy', 'lightRun', R_LIGHT_RUN) &&
+      isKind(fakeCard('card-distance-hs-2', false, 'Tempo Run — 20 Minutes, Comfortably Hard',
+        '1 x 20 minutes at tempo pace (about 20 seconds per mile slower than your 5K race pace; you can speak in short phrases, but not full sentences)'),
+        'tempo', 'hardRun', R_HARD_RUN));
+    t('v3.59.0 warmup: classifyWarmup — throws, jumps and hurdles cards get their own warmups',
+      isKind(fakeCard('card-throws-hs-2', false, 'Standing Shot Put — Power Position',
+        '3 sets x 4–6 standing throws (high quality, not tired throws)'),
+        'throws', 'throws', R_THROWS) &&
+      isKind(fakeCard('card-jumps-hs-1', false, 'Plyometrics — Box Jumps and Depth Jumps',
+        '3 sets x 5 box jumps (low box to start, 30–45 cm) + 3 sets x 5 depth jumps from a low box (step off, land, jump up straight away)'),
+        'drills', 'drills', R_DRILLS) &&
+      isKind(fakeCard('card-hurdles-hs-1', false, 'Lead Leg — Knee First, Then Snap Down',
+        '3 sets x 10 lead-leg drills each leg (wall drill, then walking lead-leg walkovers over low hurdles)'),
+        'drills', 'drills', R_DRILLS));
+    t('v3.59.0 warmup: classifyWarmup — a card with no sets line classifies to null, never a guess',
+      C(fakeCard('card-sprints-hs-9', true, 'Goblet Squat', null)) === null &&
+      C(null) === null);
+    t('v3.59.0 warmup: classifyWarmup — the same kind always gets the same warmup (pairs)',
+      (function(){
+        var a = C(fakeCard('card-sprints-hs-1', false, 'Block Starts — 10m to 30m', '6 x 20m from blocks'));
+        var b = C(fakeCard('card-hurdles-d2-1', false, 'Blocks over 1H–2H–3H Progression — Start to First Hurdles',
+          '3 x blocks over 1 hurdle, 3 x blocks over 2 hurdles, 3 x blocks over 3 hurdles'));
+        var c = C(fakeCard('card-distance-hs-1', false, 'Easy Base Run', '30–45 minutes at a pace where you can talk in full sentences'));
+        var d = C(fakeCard('card-distance-d1-4', false, 'Double Day — Morning + Evening Runs',
+          'Morning: 45–60 minutes easy. Evening: 25–35 minutes very easy. Total day: 70–95 minutes.'));
+        var e = C(fakeCard('card-sprints-hs-9', true, 'Goblet Squat', '4 sets of 8 reps'));
+        var f = C(fakeCard('card-sprints-d1-5', true, 'Power Clean', '5 sets of 3 reps · 65–75% of the most you can lift once'));
+        return a && b && a.kind === b.kind && sameSteps(a.steps, b.steps) &&
+          c && d && c.kind === 'easy' && sameSteps(c.steps, d.steps) &&
+          e && f && sameSteps(e.steps, f.steps) && e.routine === 'lifting' && f.routine === 'lifting';
+      })());
+    t('v3.59.0 warmup: classifier fallback — with TrackAlternatives hidden, the ported rules give the same kinds',
+      (function(){
+        var samples = [
+          ['card-sprints-hs-1', false, 'Block Starts — 10m to 30m', '6 x 20m from blocks', 'blocks'],
+          ['card-sprints-hs-6', false, 'A-Skip and B-Skip — Sprint Drills', '3 x 20m A-skip + 3 x 20m B-skip', 'drills'],
+          ['card-sprints-d1-5', true, 'Power Clean', '5 sets of 3 reps', 'flat'],
+          ['card-throws-d2-1', false, 'Back Squat 5x5 + Push Press — Lower-Body Strength Day', 'Back squat 5 x 5', 'flat'],
+          ['card-distance-hs-2', false, 'Tempo Run — 20 Minutes, Comfortably Hard', '1 x 20 minutes at tempo pace', 'tempo'],
+          ['card-distance-hs-1', false, 'Easy Base Run', '30–45 minutes easy', 'easy'],
+          ['card-sprints-hs-7', false, 'Trap Bar Deadlift + Sprint — Strength Support (Contrast Training)', 'Trap bar deadlift x 3 reps, then 1 x 20m sprint', 'complex']];
+        try{
+          vm.runInContext('var __savedAlt3590 = window.TrackAlternatives; delete window.TrackAlternatives;', ctx);
+          for(var i=0;i<samples.length;i++){
+            var s = samples[i];
+            var r = C(fakeCard(s[0], s[1], s[2], s[3]));
+            if(!r || r.kind !== s[4]) return false;
+          }
+          return true;
+        }finally{
+          vm.runInContext('window.TrackAlternatives = __savedAlt3590;', ctx);
+        }
+      })());
+
+    // --- refresh writes the lines onto cards ---
+    function fakeDoc(){
+      /* insertHook lets a fake card track nodes the module inserts
+       * through a module-created element's own
+       * insertAdjacentElement (the day line, when it is the
+       * warmup anchor) — a real element always has a working
+       * insertAdjacentElement, so the fake must too. */
+      var insertHook = null;
+      function makeText(s){ return { nodeType: 3, textContent: String(s) }; }
+      function makeEl(tag){
+        var el = { tagName: String(tag || 'div').toUpperCase(), children: [], _text: '',
+          className: '', _removed: false, _owner: null,
+          classList: { contains: function(){ return false; } },
+          appendChild: function(c){ el.children.push(c); return c; },
+          remove: function(){ el._removed = true;
+            if(el._owner){ var i = el._owner.indexOf(el); if(i >= 0) el._owner.splice(i, 1); } },
+          insertAdjacentElement: function(pos, node){
+            if(pos === 'afterend' && el._owner){
+              var i = el._owner.indexOf(el);
+              if(i >= 0){
+                el._owner.splice(i + 1, 0, node);
+                node._owner = el._owner;
+                if(insertHook) insertHook(node);
+                return node;
+              }
+            }
+            return null; } };
+        Object.defineProperty(el, 'textContent', {
+          get: function(){
+            if(el.children.length) return el.children.map(function(c){ return c.textContent || ''; }).join('');
+            return el._text; },
+          set: function(v){ el._text = String(v); el.children = []; } });
+        return el;
+      }
+      return { createElement: makeEl, createTextNode: makeText,
+        setInsertHook: function(fn){ insertHook = fn; } };
+    }
+    function fakeCardW(doc, id, isLift, title, setsText, opts){
+      opts = opts || {};
+      var children = [];
+      var setsEl = setsText === null ? null : doc.createElement('p');
+      if(setsEl){ setsEl.className = 'workout-sets'; setsEl.textContent = setsText; }
+      var shoesEl = opts.shoes ? doc.createElement('p') : null;
+      if(shoesEl){ shoesEl.className = 'workout-shoes'; shoesEl.textContent = 'Shoes: Wear trainers.'; }
+      var targetEl = opts.target ? doc.createElement('p') : null;
+      if(targetEl){ targetEl.className = 'workout-target'; targetEl.textContent = 'Target: 8.00 s per rep.'; }
+      var altsEl = opts.alts ? doc.createElement('div') : null;
+      if(altsEl){ altsEl.className = 'workout-alts'; altsEl.textContent = 'Can\'t get outside?'; }
+      var dayEl = null, warmEl = null;
+      function trackInsert(node){
+        if(node.className === 'workout-day') dayEl = node;
+        if(node.className === 'workout-warmup') warmEl = node;
+      }
+      if(doc.setInsertHook) doc.setInsertHook(trackInsert);
+      function insertAfter(anchor, node){
+        var i = children.indexOf(anchor);
+        if(i >= 0) children.splice(i + 1, 0, node); else children.push(node);
+        node._owner = children;
+        trackInsert(node);
+        return node;
+      }
+      [setsEl, shoesEl, targetEl, altsEl].forEach(function(a){
+        if(a) a.insertAdjacentElement = function(pos, node){
+          if(pos === 'afterend') return insertAfter(a, node);
+          return null; };
+      });
+      if(setsEl) children.push(setsEl);
+      if(shoesEl) children.push(shoesEl);
+      if(targetEl) children.push(targetEl);
+      if(altsEl) children.push(altsEl);
+      var card = { id: id,
+        classList: { contains: function(c){ return c === 'lift-card' ? !!isLift : false; } },
+        querySelector: function(sel){
+          if(sel === '.workout-sets') return setsEl;
+          if(sel === 'h3') return { textContent: title };
+          if(sel === '.workout-shoes') return shoesEl;
+          if(sel === '.workout-target') return targetEl;
+          if(sel === '.workout-alts') return (altsEl && !altsEl._removed) ? altsEl : null;
+          if(sel === '.workout-day') return (dayEl && !dayEl._removed) ? dayEl : null;
+          if(sel === '.workout-warmup') return (warmEl && !warmEl._removed) ? warmEl : null;
+          return null;
+        } };
+      function countCls(cls){ var n = 0;
+        children.forEach(function(el){ if(el.className === cls) n++; });
+        return n; }
+      return { card: card, children: children,
+        order: function(){ return children.map(function(el){
+          if(el === setsEl) return 'sets';
+          if(el === shoesEl) return 'shoes';
+          if(el === targetEl) return 'target';
+          if(el === altsEl) return 'alts';
+          if(el.className === 'workout-day') return 'day';
+          if(el.className === 'workout-warmup') return 'warmup';
+          return '?'; }).join(','); },
+        day: function(){ return (dayEl && !dayEl._removed) ? dayEl.textContent : null; },
+        dayCount: function(){ return countCls('workout-day'); },
+        warm: function(){ return (warmEl && !warmEl._removed) ? warmEl : null; },
+        warmCount: function(){ return countCls('workout-warmup'); },
+        warmSteps: function(){ var w = (warmEl && !warmEl._removed) ? warmEl : null;
+          if(!w || w.children.length < 2) return null;
+          return w.children[1].children.map(function(li){ return li.textContent; }); },
+        warmHead: function(){ var w = (warmEl && !warmEl._removed) ? warmEl : null;
+          return w && w.children.length ? w.children[0].textContent : null; } };
+    }
+    function withFakeDoc(doc, cards, fn){
+      var origCE = W.document.createElement, origQSA = W.document.querySelectorAll;
+      try{
+        W.document.createElement = doc.createElement;
+        W.document.querySelectorAll = function(sel){ return sel === '.workout-card' ? cards : []; };
+        return fn(doc);
+      }finally{
+        W.document.createElement = origCE;
+        W.document.querySelectorAll = origQSA;
+      }
+    }
+    t('v3.59.0 warmup: refresh writes a day line and a warmup section on a workout card and on a lift card, in the right order, and never stacks a second one',
+      (function(){
+        var doc = fakeDoc();
+        var a = fakeCardW(doc, 'card-sprints-hs-1', false, 'Block Starts — 10m to 30m',
+          '6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)',
+          { shoes: true, target: true, alts: true });
+        var b = fakeCardW(doc, 'card-sprints-d1-5', true, 'Power Clean',
+          '5 sets of 3 reps · 65–75% of the most you can lift once', { shoes: true, alts: true });
+        var c = fakeCardW(doc, 'card-sprints-hs-9', true, 'Goblet Squat', null, {});
+        return withFakeDoc(doc, [a.card, b.card, c.card], function(){
+          WARM.refresh();
+          if(!a.day() || !a.warm() || !b.day() || !b.warm()) return false;
+          if(a.dayCount() !== 1 || b.dayCount() !== 1 || c.dayCount() !== 0) return false;
+          if(a.warmCount() !== 1 || b.warmCount() !== 1 || c.warmCount() !== 0) return false;
+          if(a.order() !== 'sets,day,shoes,target,alts,warmup') return false;
+          if(b.order() !== 'sets,day,shoes,alts,warmup') return false;
+          if(a.day() !== 'Do this on Mondays.') return false;
+          if(b.day() !== 'Do this on Tuesdays.') return false;
+          if(a.warmHead() !== 'Warm up first:') return false;
+          if(!sameSteps(a.warmSteps(), R_SPRINT)) return false;
+          if(!sameSteps(b.warmSteps(), R_LIFTING)) return false;
+          // Second refresh removes the old lines and writes one fresh pair (no stacking).
+          WARM.refresh();
+          return a.dayCount() === 1 && b.dayCount() === 1 &&
+            a.warmCount() === 1 && b.warmCount() === 1 &&
+            a.order() === 'sets,day,shoes,target,alts,warmup' &&
+            b.order() === 'sets,day,shoes,alts,warmup' &&
+            a.day() === 'Do this on Mondays.' &&
+            sameSteps(a.warmSteps(), R_SPRINT) &&
+            sameSteps(b.warmSteps(), R_LIFTING);
+        });
+      })());
+    t('v3.59.0 warmup: refresh on a bare card with no shoes, target or alternatives still reads sets, day, warmup',
+      (function(){
+        var doc = fakeDoc();
+        var a = fakeCardW(doc, 'card-distance-hs-2', false, 'Tempo Run — 20 Minutes, Comfortably Hard',
+          '1 x 20 minutes at tempo pace', {});
+        return withFakeDoc(doc, [a.card], function(){
+          WARM.refresh();
+          return a.order() === 'sets,day,warmup' && a.day() === 'Do this on Mondays.' &&
+            sameSteps(a.warmSteps(), R_HARD_RUN);
+        });
+      })());
+    t('v3.59.0 warmup: refresh on an unplanned card writes the not-in-the-plan line and still warms up',
+      (function(){
+        var doc = fakeDoc();
+        var a = fakeCardW(doc, 'card-sprints-hs-4', false, 'Sprint Endurance Combo — 110m + 110m + 300m',
+          '1 x 110m + 1 x 110m + 1 x 300m', { shoes: true, alts: true });
+        return withFakeDoc(doc, [a.card], function(){
+          WARM.refresh();
+          return a.order() === 'sets,day,shoes,alts,warmup' && a.day() === UNPLANNED &&
+            sameSteps(a.warmSteps(), R_SPRINT);
+        });
+      })());
+    t('v3.59.0 warmup: refresh with no plan data writes the warmup but no day line, and does not crash',
+      (function(){
+        var doc = fakeDoc();
+        var a = fakeCardW(doc, 'card-sprints-hs-1', false, 'Block Starts — 10m to 30m',
+          '6 x 20m from blocks', { shoes: true, alts: true });
+        try{
+          vm.runInContext('var __savedPlan3590b = window.TrackPlan; delete window.TrackPlan;', ctx);
+          return withFakeDoc(doc, [a.card], function(){
+            WARM.refresh();
+            return a.dayCount() === 0 && a.day() === null && a.warmCount() === 1 &&
+              a.order() === 'sets,shoes,alts,warmup' && sameSteps(a.warmSteps(), R_SPRINT);
+          });
+        }finally{
+          vm.runInContext('window.TrackPlan = __savedPlan3590b;', ctx);
+        }
+      })());
+
+    // --- the full 177-card run, against the real cards and the real plan data ---
+    function decodeEnt(s){ return s.replace(/&amp;/g, '&').replace(/&#x27;/g, "'").replace(/&rsquo;/g, "'")
+      .replace(/&lsquo;/g, "'").replace(/&ndash;/g, '–').replace(/&mdash;/g, '—').replace(/&quot;/g, '"'); }
+    function stripTags(s){ return decodeEnt(s.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim(); }
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    var allCards = [];
+    var artRe = /<article id="(card-[a-z0-9-]+)" class="([^"]*)">([\s\S]*?)<\/article>/g;
+    var am;
+    while((am = artRe.exec(idxHtml))){
+      var tM = /<h3>([^<]*)<\/h3>/.exec(am[3]);
+      var sM = /<p class="workout-sets">([\s\S]*?)<\/p>/.exec(am[3]);
+      allCards.push({ id: am[1], isLift: am[2].indexOf('lift-card') >= 0,
+        title: tM ? decodeEnt(tM[1]).trim() : '', sets: sM ? stripTags(sM[1]) : '' });
+    }
+    /* The expected day line, worked out straight from PLANS here
+     * in the test — not through the module — so the module's
+     * lookup is checked against the data itself. */
+    function expectedDays(cardId){
+      var P = W.TrackPlan.PLANS, out = [];
+      var order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+      for(var e in P) for(var l in P[e]){
+        var week = P[e][l];
+        for(var d = 0; d < 7; d++){
+          var refs = week[d] && week[d].refs;
+          if(refs) for(var r = 0; r < refs.length; r++)
+            if(refs[r].cardId === cardId) out.push(order[d]);
+        }
+      }
+      return out;
+    }
+    function expectedDayLine(cardId){
+      var days = expectedDays(cardId);
+      if(days.length === 0) return UNPLANNED;
+      var names = days.map(function(d){ return d + 's'; });
+      if(names.length === 1) return 'Do this on ' + names[0] + '.';
+      if(names.length === 2) return 'Do this on ' + names[0] + ' and ' + names[1] + '.';
+      return 'Do this on ' + names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] + '.';
+    }
+    var run177 = (function(){
+      var doc = fakeDoc();
+      var fakes = allCards.map(function(c){
+        return fakeCardW(doc, c.id, c.isLift, c.title, c.sets,
+          { shoes: true, target: !c.isLift, alts: true });
+      });
+      var res = withFakeDoc(doc, fakes.map(function(f){ return f.card; }), function(){
+        WARM.refresh();
+        var out = { dayLines: 0, unplanned: 0, warmups: 0, lifting: 0,
+          orderBad: [], dayBad: [], warmBad: [], kindBad: [], allWarmText: '' };
+        var byKind = {};
+        for(var i = 0; i < fakes.length; i++){
+          var f = fakes[i], c = allCards[i];
+          var expOrder = c.isLift ? 'sets,day,shoes,alts,warmup' : 'sets,day,shoes,target,alts,warmup';
+          if(f.order() !== expOrder) out.orderBad.push(c.id + ' got ' + f.order());
+          if(f.dayCount() !== 1) out.dayBad.push(c.id + ': dayCount=' + f.dayCount());
+          else{
+            out.dayLines++;
+            if(f.day() === UNPLANNED) out.unplanned++;
+            if(f.day() !== expectedDayLine(c.id))
+              out.dayBad.push(c.id + ': "' + f.day() + '" expected "' + expectedDayLine(c.id) + '"');
+          }
+          if(f.warmCount() !== 1) out.warmBad.push(c.id + ': warmCount=' + f.warmCount());
+          else{
+            out.warmups++;
+            var steps = f.warmSteps();
+            out.allWarmText += steps.join(' ') + ' ';
+            var r = WARM.classifyWarmup(f.card);
+            if(!r) out.warmBad.push(c.id + ': classifyWarmup null');
+            else{
+              if(r.routine === 'lifting') out.lifting++;
+              if(!sameSteps(steps, WARM.warmupFor(r.kind)))
+                out.warmBad.push(c.id + ': steps do not match warmupFor(' + r.kind + ')');
+              var alt = W.TrackAlternatives.classifyKind(
+                c.title.toLowerCase(), c.sets.toLowerCase(),
+                (c.title + ' ' + c.sets).toLowerCase(),
+                /^card-([a-z]+)-/.exec(c.id)[1], c.isLift);
+              if(r.kind !== alt) out.kindBad.push(c.id + ': kind ' + r.kind + ' vs alternatives ' + alt);
+              if(!byKind[r.kind]) byKind[r.kind] = steps;
+              else if(!sameSteps(byKind[r.kind], steps))
+                out.warmBad.push(c.id + ': same kind ' + r.kind + ' got different steps');
+            }
+          }
+        }
+        // Second refresh: still exactly one day line and one warmup per card.
+        WARM.refresh();
+        for(var j = 0; j < fakes.length; j++){
+          if(fakes[j].dayCount() !== 1 || fakes[j].warmCount() !== 1)
+            out.warmBad.push(allCards[j].id + ': stacked after second refresh');
+        }
+        out.byKind = byKind;
+        return out;
+      });
+      return res;
+    })();
+    t('v3.59.0 warmup: all 177 real cards parse out of index.html (97 workouts, 80 lifts)',
+      allCards.length === 177 &&
+      allCards.filter(function(c){ return c.isLift; }).length === 80 &&
+      allCards.filter(function(c){ return !c.isLift; }).length === 97);
+    t('v3.59.0 warmup: every one of the 177 cards gets a day line and a warmup section, in the right order — 147 with a day, 30 not in the plan',
+      run177.dayLines === 177 && run177.unplanned === 30 && run177.warmups === 177 &&
+      run177.orderBad.length === 0, 'orderBad=' + run177.orderBad.slice(0, 3).join('; '));
+    t('v3.59.0 warmup: every day line matches the Weekly Plan data (checked straight from PLANS)',
+      run177.dayBad.length === 0, 'dayBad=' + run177.dayBad.slice(0, 3).join('; '));
+    t('v3.59.0 warmup: every warmup matches its kind, the same kind always gets the same steps, and the kind matches the alternatives classifier',
+      run177.warmBad.length === 0 && run177.kindBad.length === 0,
+      'warmBad=' + run177.warmBad.slice(0, 3).join('; ') + ' kindBad=' + run177.kindBad.slice(0, 3).join('; '));
+    t('v3.59.0 warmup: the lifting warmup covers all 80 lift cards plus the 4 Throws-tab strength sessions (84)',
+      run177.lifting === 84 &&
+      ['card-throws-hs-1', 'card-throws-d1-1', 'card-throws-d2-1', 'card-throws-d3-1'].every(function(id){
+        var i = allCards.findIndex(function(c){ return c.id === id; });
+        return i >= 0 && WARM.classifyWarmup(
+          fakeCard(allCards[i].id, false, allCards[i].title, allCards[i].sets)).routine === 'lifting';
+      }));
+    t('v3.59.0 warmup: no rendered warmup text anywhere mentions the two drills the user cannot do',
+      /a-skip|b-skip/i.test(run177.allWarmText) === false);
+
+    // --- source, CSS and wiring guards ---
+    t('v3.59.0 warmup: the module source never mentions the two drills the user cannot do, and has no timer or saved-data code',
+      (() => { try{
+        var src = fs.readFileSync(ROOT + 'js/warmup.js', 'utf8');
+        return /a-skip|b-skip/i.test(src) === false &&
+          /stopwatch/i.test(src) === false && src.indexOf('localStorage') === -1;
+      }catch(e){ return false; } })());
+    t('v3.59.0 warmup: CSS has the day-line and warmup rules, matching the shoes and alternatives blocks',
+      (() => { try{
+        var css = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
+        return css.indexOf('.workout-day{margin:0 0 8px;font-size:15px;line-height:1.6;color:var(--muted)}') >= 0 &&
+          css.indexOf('.workout-warmup{margin:0 0 8px}') >= 0 &&
+          css.indexOf('.workout-warmup-head{margin:0 0 4px;font-size:15px;line-height:1.6;color:var(--ink)}') >= 0 &&
+          css.indexOf('.workout-warmup-steps{margin:0;padding-left:20px;font-size:15px;line-height:1.6;color:var(--muted)}') >= 0;
+      }catch(e){ return false; } })());
+    t('v3.59.0 warmup: wiring — warmup.js is the last script tag in index.html (after progress.js) and the last entry in build-single.py',
+      (() => { try{
+        var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
+        var bs = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
+        return idx.indexOf('<script src="js/warmup.js?v=3.59.0"></script>') >= 0 &&
+          idx.indexOf('js/progress.js?v=3.59.0') < idx.indexOf('js/warmup.js?v=3.59.0') &&
+          bs.indexOf('"progress.js", "warmup.js"') >= 0;
+      }catch(e){ return false; } })());
+  })();
+
   t('v3.50.0 build: the single file exists and inlines every script (no src="js/ left)',
     (() => { try{
       const single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
       return single.indexOf('src="js/') === -1 && single.indexOf('blockstarts') >= 0 &&
         single.indexOf('TrackBlockStarts') >= 0 && single.indexOf('TrackLibrary') >= 0 &&
-        single.indexOf('TrackPlan') >= 0;
+        single.indexOf('TrackPlan') >= 0 && single.indexOf('TrackWarmup') >= 0;
     }catch(e){ return false; } })());
 
   console.log('\n' + (results.length - failures) + '/' + results.length + ' PASS');
