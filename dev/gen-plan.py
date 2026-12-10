@@ -115,9 +115,16 @@ def main():
                 fail(f"bad day type {dtype!r} in {where}")
             refs = day.get("refs") or []
             # Coach strength days carry the whole Lift 1 / Lift 2
-            # session (14 cards); every other day carries 1-2 refs.
-            max_refs = 14 if (day.get("focus") or "").startswith(
-                "Strength day — Coach Willy") else 2
+            # session (14 cards). A combined strength day — a lift
+            # day whose focus says "then" (v3.65.0 Fridays: 2 lifts,
+            # then 1 short workout) — carries 3 refs. Every other
+            # day carries 1-2 refs.
+            if (day.get("focus") or "").startswith("Strength day — Coach Willy"):
+                max_refs = 14
+            elif day.get("type") == "strength" and "then" in (day.get("focus") or ""):
+                max_refs = 3
+            else:
+                max_refs = 2
             if not 1 <= len(refs) <= max_refs:
                 fail(f"day in {where} must have 1-{max_refs} refs, got {len(refs)}")
             if not day.get("focus"):

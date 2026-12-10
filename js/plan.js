@@ -31,12 +31,14 @@ var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 
  * train-recovery ("Fitness is not built during a session. It is built
  * in the hours and days after"). */
 var REST_TEXT = 'Rest days let your body absorb the hard days. Fitness is built between sessions, not during them.';
-/* College levels hold only 4 workouts in the app, so Thursday is a
- * second rest day there — said plainly in the summary, not hidden.
- * v3.63.0: Sprints and Jumps college weeks put Coach Willy's lifts on
- * Tuesdays and Thursdays, so the note no longer fires for them; it
- * still fires for Distance, Throws and Hurdles college weeks, where
- * Thursday is still rest. */
+/* College levels once held only 4 workouts in the app, so Thursday
+ * was a second rest day there — said plainly in the summary, not
+ * hidden. v3.63.0: Sprints and Jumps college weeks put Coach Willy's
+ * lifts on Tuesdays and Thursdays. v3.65.0: the remaining Thursday
+ * rest days (Distance, Throws, Hurdles college) got a real workout
+ * day, so the note no longer fires for any week. The constant and
+ * the conditional stay, so the note comes back on its own if a
+ * Thursday ever goes rest again. */
 var COLLEGE_NOTE = 'This level has only 4 workouts in the app, so Thursday is a second rest day. More workouts will be added over time.';
 /* __PLAN_DATA_START__ */
 var PLANS = {
@@ -118,7 +120,7 @@ var PLANS = {
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a short run",
     "refs": [
      {
       "cardId": "card-sprints-hs-10",
@@ -139,6 +141,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 3 slow lowers · bodyweight, with a band for help",
       "rest": "2 minutes between sets."
+     },
+     {
+      "cardId": "card-sprints-hs-12",
+      "view": "sprints",
+      "level": "hs",
+      "kind": "workout",
+      "title": "Strides — 6 x 100m Build-Ups",
+      "setsLabel": "Sets / distance:",
+      "sets": "6 x 100m strides at about 85% speed. Start slow, build up smoothly, hold it for a few seconds, then slow down gently. Walk back between each.",
+      "rest": "Walk back between each stride. Full rest — these are for form, not fitness."
      }
     ]
    },
@@ -489,7 +501,7 @@ var PLANS = {
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a short run",
     "refs": [
      {
       "cardId": "card-sprints-d1-7",
@@ -510,6 +522,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 6 reps · 70% of the most you can lift once",
       "rest": "2 minutes between sets."
+     },
+     {
+      "cardId": "card-sprints-d1-9",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Tempo Run — 10 x 100m at 70% effort",
+      "setsLabel": "Sets / distance:",
+      "sets": "10 x 100m at 70% effort, with a 100m walk between reps. Run on grass or a soft surface if you can.",
+      "rest": "Walk 100m between reps. About 45–60 seconds."
      }
     ]
    },
@@ -860,7 +882,7 @@ var PLANS = {
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a short run",
     "refs": [
      {
       "cardId": "card-sprints-d2-7",
@@ -881,6 +903,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 6 reps · 70% of the most you can lift once",
       "rest": "2 minutes between sets."
+     },
+     {
+      "cardId": "card-sprints-d2-4",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Extensive Tempo 10x200m — Recovery Running",
+      "setsLabel": "Sets / distance:",
+      "sets": "10 x 200m at 70–75% effort",
+      "rest": "60–90 seconds easy jog or walk between reps"
      }
     ]
    },
@@ -1231,7 +1263,7 @@ var PLANS = {
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a short run",
     "refs": [
      {
       "cardId": "card-sprints-d3-7",
@@ -1252,6 +1284,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 6 reps · 70% of the most you can lift once",
       "rest": "2 minutes between sets."
+     },
+     {
+      "cardId": "card-sprints-d3-1",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "workout",
+      "title": "5x100m Tempo + Core Circuit — Easy Speed Day",
+      "setsLabel": "Sets / distance:",
+      "sets": "5 x 100m at 70–75% effort, then a core circuit (plank 30 seconds, side plank 20 seconds each side, dead bug 10 each side) x 3 rounds",
+      "rest": "Walk back between the 100s (about 60 seconds); 60 seconds between core rounds"
      }
     ]
    },
@@ -1354,7 +1396,7 @@ var PLANS = {
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a short run",
     "refs": [
      {
       "cardId": "card-distance-hs-11",
@@ -1375,6 +1417,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 12–15 reps per leg · bodyweight",
       "rest": "60 seconds between sets."
+     },
+     {
+      "cardId": "card-distance-hs-1",
+      "view": "distance",
+      "level": "hs",
+      "kind": "workout",
+      "title": "Easy Base Run",
+      "setsLabel": "Sets / distance:",
+      "sets": "30–45 minutes at a pace where you can talk in full sentences (about 70–80% of your weekly running should be this easy)",
+      "rest": "This is the easy day itself. No rest inside the run. Take the next day easy too if you are tired."
      }
     ]
    },
@@ -1458,11 +1510,24 @@ var PLANS = {
     ]
    },
    {
-    "type": "rest"
+    "type": "easy",
+    "focus": "Easy day — slow recovery run",
+    "refs": [
+     {
+      "cardId": "card-distance-d1-9",
+      "view": "distance",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Recovery Run — 20 Minutes, Very Easy",
+      "setsLabel": "Sets / distance:",
+      "sets": "20 minutes very easy — slow enough to talk in full sentences the whole way. If you feel good, stay slow anyway. This run is for recovery, not fitness.",
+      "rest": "No timed rest — this is one easy run. Walk for a few minutes at the end if your legs feel stiff."
+     }
+    ]
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a short run",
     "refs": [
      {
       "cardId": "card-distance-d1-7",
@@ -1483,6 +1548,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 10 reps per side · a cable or a band at chest height, start light",
       "rest": "60 seconds between sets."
+     },
+     {
+      "cardId": "card-distance-d1-10",
+      "view": "distance",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Short Hill Sprints — 6 x 10 Seconds",
+      "setsLabel": "Sets / distance:",
+      "sets": "6 x 10-second sprints up a steep hill (about 6–10% slope) at full effort, from a standing start. Walk back down between each.",
+      "rest": "Walk back down and rest about 2 minutes between each. Stop if your speed drops."
      }
     ]
    },
@@ -1566,11 +1641,24 @@ var PLANS = {
     ]
    },
    {
-    "type": "rest"
+    "type": "easy",
+    "focus": "Easy day — easy run, then strides",
+    "refs": [
+     {
+      "cardId": "card-distance-d2-9",
+      "view": "distance",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Easy Run + Strides — 25 Minutes Easy",
+      "setsLabel": "Sets / distance:",
+      "sets": "25 minutes easy, then 4 x 100m strides at about 80% speed, with a walk back between each",
+      "rest": "Walk back between strides. No other rest — the run itself is easy."
+     }
+    ]
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a short run",
     "refs": [
      {
       "cardId": "card-distance-d2-7",
@@ -1591,6 +1679,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 10 reps per side · a cable or a band at chest height, start light",
       "rest": "60 seconds between sets."
+     },
+     {
+      "cardId": "card-distance-d2-10",
+      "view": "distance",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Fartlek — 8 x 1 Minute Hard, 1 Minute Easy",
+      "setsLabel": "Sets / distance:",
+      "sets": "8 x 1 minute hard (about 5K effort), 1 minute easy jog between. Run by feel — the hard parts are hard but controlled.",
+      "rest": "1 minute easy jog between each hard minute. Keep moving — no standing rest."
      }
     ]
    },
@@ -1674,11 +1772,24 @@ var PLANS = {
     ]
    },
    {
-    "type": "rest"
+    "type": "easy",
+    "focus": "Easy day — easy run and drills",
+    "refs": [
+     {
+      "cardId": "card-distance-d3-9",
+      "view": "distance",
+      "level": "d3",
+      "kind": "workout",
+      "title": "Easy Run and Drills — 20 Minutes",
+      "setsLabel": "Sets / distance:",
+      "sets": "20 minutes easy, then 2 x 20m high knees, 2 x 20m butt kicks, 2 x 20m carioca each way",
+      "rest": "Walk back between drills. No other rest — the run itself is easy."
+     }
+    ]
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a short run",
     "refs": [
      {
       "cardId": "card-distance-d3-7",
@@ -1699,6 +1810,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 10 reps per side · a cable or a band at chest height, start light",
       "rest": "60 seconds between sets."
+     },
+     {
+      "cardId": "card-distance-d3-2",
+      "view": "distance",
+      "level": "d3",
+      "kind": "workout",
+      "title": "Fartlek Ladder 1-2-3-4-3-2-1 Minutes — Speed Play",
+      "setsLabel": "Sets / distance:",
+      "sets": "1 min hard, 2 min hard, 3 min hard, 4 min hard, 3 min hard, 2 min hard, 1 min hard (16 minutes of hard running)",
+      "rest": "Equal easy jog after each effort (1 min jog after the 1 min effort, 2 min jog after the 2 min effort, and so on)"
      }
     ]
    },
@@ -1801,7 +1922,7 @@ var PLANS = {
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a few throws",
     "refs": [
      {
       "cardId": "card-throws-hs-11",
@@ -1822,6 +1943,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 8–10 reps · dumbbells you can control for every rep, start light",
       "rest": "90 seconds between sets."
+     },
+     {
+      "cardId": "card-throws-hs-6",
+      "view": "throws",
+      "level": "hs",
+      "kind": "workout",
+      "title": "Hammer — Winds and Turns",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets x 4 turns practice (winds + 1 turn, then winds + 2 turns), then 4 full throws with 3 turns if your coach says you are ready",
+      "rest": "2 minutes between sets. The hammer is tiring. Take the rest."
      }
     ]
    },
@@ -1905,11 +2036,24 @@ var PLANS = {
     ]
    },
    {
-    "type": "rest"
+    "type": "strength",
+    "focus": "Strength day — Olympic lifts for throwers",
+    "refs": [
+     {
+      "cardId": "card-throws-d1-1",
+      "view": "throws",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Hang Snatch + Pulls — Olympic Lifting for Throwers",
+      "setsLabel": "Sets / reps:",
+      "sets": "Hang snatch 5 x 3 at 60–70% of the most you can lift once, then snatch pulls 4 x 3 at 80–90% of the most you can lift once",
+      "rest": "2–3 minutes between sets"
+     }
+    ]
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a few throws",
     "refs": [
      {
       "cardId": "card-throws-d1-7",
@@ -1930,6 +2074,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 10 reps per side · a cable weight you can control, start light",
       "rest": "60 seconds between sets."
+     },
+     {
+      "cardId": "card-throws-d1-9",
+      "view": "throws",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Medicine Ball Rotational Throws — 3 x 5 Each Side",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets x 5 rotational throws each side, against a wall, with a light ball (2–4 kg). Throw it fast — power, not tired arms.",
+      "rest": "60–90 seconds between sets."
      }
     ]
    },
@@ -2003,11 +2157,24 @@ var PLANS = {
     ]
    },
    {
-    "type": "rest"
+    "type": "easy",
+    "focus": "Technique day — standing throws, light and slow",
+    "refs": [
+     {
+      "cardId": "card-throws-d2-9",
+      "view": "throws",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Standing Shot Put — Light Technique Throws",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets x 4–6 standing throws at half effort, from the power position. High quality, not tired throws.",
+      "rest": "Full rest between sets — walk to get the shot and set up again. About 1–2 minutes."
+     }
+    ]
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a few throws",
     "refs": [
      {
       "cardId": "card-throws-d2-7",
@@ -2028,6 +2195,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 10 reps per side · a cable weight you can control, start light",
       "rest": "60 seconds between sets."
+     },
+     {
+      "cardId": "card-throws-d2-10",
+      "view": "throws",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Medicine Ball Chest Pass — 4 x 5",
+      "setsLabel": "Sets / reps:",
+      "sets": "4 sets x 5 chest passes against a wall, with a light ball (2–4 kg). Push the ball as fast as you can, step forward as you throw.",
+      "rest": "90 seconds between sets."
      }
     ]
    },
@@ -2111,11 +2288,24 @@ var PLANS = {
     ]
    },
    {
-    "type": "rest"
+    "type": "strength",
+    "focus": "Strength day — upper body",
+    "refs": [
+     {
+      "cardId": "card-throws-d3-1",
+      "view": "throws",
+      "level": "d3",
+      "kind": "workout",
+      "title": "Bench Press + Incline + Rows — Upper-Body Strength Day",
+      "setsLabel": "Sets / reps:",
+      "sets": "Bench press 4 x 5, incline bench press 3 x 8, barbell or dumbbell rows 3 x 8",
+      "rest": "2–3 minutes between bench sets. 90 seconds between incline and row sets."
+     }
+    ]
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a few throws",
     "refs": [
      {
       "cardId": "card-throws-d3-7",
@@ -2136,6 +2326,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 10 reps per side · a cable weight you can control, start light",
       "rest": "60 seconds between sets."
+     },
+     {
+      "cardId": "card-throws-d3-9",
+      "view": "throws",
+      "level": "d3",
+      "kind": "workout",
+      "title": "Standing Discus Throws — Light Technique",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets x 4–5 standing discus throws at half effort, from a wide, balanced stance. Long arm, hips first, finish tall.",
+      "rest": "Full rest between sets — walk to get the discus and set up again. About 1–2 minutes."
      }
     ]
    },
@@ -2238,7 +2438,7 @@ var PLANS = {
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a few jumps",
     "refs": [
      {
       "cardId": "card-jumps-hs-10",
@@ -2259,6 +2459,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 8–12 reps · bodyweight first, then a barbell when your form is clean",
       "rest": "90 seconds between sets."
+     },
+     {
+      "cardId": "card-jumps-hs-3",
+      "view": "jumps",
+      "level": "hs",
+      "kind": "workout",
+      "title": "Long Jump — The Four Phases (Approach, Take-off, Flight, Landing)",
+      "setsLabel": "Sets / reps:",
+      "sets": "6 x short approach jumps (6–8 steps) into the pit, focusing on one phase at a time",
+      "rest": "2–3 minutes between jumps. Full recovery, so each jump is good quality."
      }
     ]
    },
@@ -2609,7 +2819,7 @@ var PLANS = {
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a few jumps",
     "refs": [
      {
       "cardId": "card-jumps-d1-7",
@@ -2630,6 +2840,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 6 reps · 75–80% of the most you can lift once",
       "rest": "2 minutes between sets."
+     },
+     {
+      "cardId": "card-jumps-d1-9",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Pogo Hops — 3 x 20, Low and Quick",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets x 20 pogo hops in place. Bounce from your ankles only, knees almost straight, quick off the ground. Low hops, not high jumps.",
+      "rest": "60 seconds between sets."
      }
     ]
    },
@@ -2980,7 +3200,7 @@ var PLANS = {
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a few jumps",
     "refs": [
      {
       "cardId": "card-jumps-d2-7",
@@ -3001,6 +3221,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 6 reps · 75–80% of the most you can lift once",
       "rest": "2 minutes between sets."
+     },
+     {
+      "cardId": "card-jumps-d2-2",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Pole Vault Swing-Up / Rockback Drills — Getting Upside Down",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 x 5 long hang pull-overs on a high bar, then 3 x 5 swinging Bubkas",
+      "rest": "90 seconds to 2 minutes between sets"
      }
     ]
    },
@@ -3351,7 +3581,7 @@ var PLANS = {
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a few jumps",
     "refs": [
      {
       "cardId": "card-jumps-d3-7",
@@ -3372,6 +3602,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 6 reps · 75–80% of the most you can lift once",
       "rest": "2 minutes between sets."
+     },
+     {
+      "cardId": "card-jumps-d3-2",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "workout",
+      "title": "Hurdle Hops + Lateral Bounds Plyo Circuit — Quick Contacts",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 rounds of: 8 hurdle hops over low hurdles + 8 lateral bounds each side",
+      "rest": "90 seconds to 2 minutes between rounds"
      }
     ]
    },
@@ -3474,7 +3714,7 @@ var PLANS = {
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a few drills",
     "refs": [
      {
       "cardId": "card-hurdles-hs-10",
@@ -3495,6 +3735,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 10–15 reps per leg · bodyweight, then a light band around both feet",
       "rest": "45–60 seconds between sets."
+     },
+     {
+      "cardId": "card-hurdles-hs-3",
+      "view": "hurdles",
+      "level": "hs",
+      "kind": "workout",
+      "title": "One-Step Drill — Lead and Trail Leg Together",
+      "setsLabel": "Sets / reps:",
+      "sets": "4 x 5 hurdles, one-step spacing (9 feet apart, low height to start)",
+      "rest": "Jog back to the start between reps. 2–3 minutes between sets."
      }
     ]
    },
@@ -3578,11 +3828,24 @@ var PLANS = {
     ]
    },
    {
-    "type": "rest"
+    "type": "easy",
+    "focus": "Easy day — strength and mobility, slow and controlled",
+    "refs": [
+     {
+      "cardId": "card-hurdles-d1-4",
+      "view": "hurdles",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Hurdle-Specific Strength — Single-Leg Squat + Mobility Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Bulgarian split squat 3 x 8 each leg, then hurdle walkovers 2 x 8 each side (lead leg, then trail leg)",
+      "rest": "90 seconds between sets"
+     }
+    ]
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a few drills",
     "refs": [
      {
       "cardId": "card-hurdles-d1-7",
@@ -3603,6 +3866,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 10–12 reps per leg · a dumbbell on the foot, a cable, or a machine, start light",
       "rest": "60 seconds between sets."
+     },
+     {
+      "cardId": "card-hurdles-d1-9",
+      "view": "hurdles",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Hurdle Walkovers — 3 Passes over 6 Hurdles",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 passes over 6 low hurdles at the lowest setting, slow and tall: lead-leg walkovers first, then trail-leg walkovers, then full walkovers.",
+      "rest": "Walk back between passes. No timed rest — this is slow technique work."
      }
     ]
    },
@@ -3686,11 +3959,24 @@ var PLANS = {
     ]
    },
    {
-    "type": "rest"
+    "type": "easy",
+    "focus": "Easy day — wall drills, slow and controlled",
+    "refs": [
+     {
+      "cardId": "card-hurdles-d2-4",
+      "view": "hurdles",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Band-Resisted Trail/Lead-Leg Wall-Drill Circuit — Resistance Drills",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 x 10 each leg trail-leg wall drill with band, then 3 x 10 each leg lead-leg wall drill with band",
+      "rest": "60 seconds between sets"
+     }
+    ]
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a few drills",
     "refs": [
      {
       "cardId": "card-hurdles-d2-7",
@@ -3711,6 +3997,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 10–12 reps per leg · a dumbbell on the foot, a cable, or a machine, start light",
       "rest": "60 seconds between sets."
+     },
+     {
+      "cardId": "card-hurdles-d2-9",
+      "view": "hurdles",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Lead-Leg Wall Drills — 3 x 8 Each Leg",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets x 8 lead-leg drives each leg, facing a wall. Knee up first, then snap the lower leg down, toe up.",
+      "rest": "Rest as long as you need between sets — about 1 minute."
      }
     ]
    },
@@ -3811,7 +4107,7 @@ var PLANS = {
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a few drills",
     "refs": [
      {
       "cardId": "card-hurdles-d3-7",
@@ -3832,6 +4128,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 10–12 reps per leg · a dumbbell on the foot, a cable, or a machine, start light",
       "rest": "60 seconds between sets."
+     },
+     {
+      "cardId": "card-hurdles-d3-9",
+      "view": "hurdles",
+      "level": "d3",
+      "kind": "workout",
+      "title": "Trail-Leg Wall Drills — 3 x 8 Each Leg",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets x 8 trail-leg drives each leg, facing a wall. Knee up and around, toe up and out, finish the knee in front.",
+      "rest": "Rest as long as you need between sets — about 1 minute."
      }
     ]
    },

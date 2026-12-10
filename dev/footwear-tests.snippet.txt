@@ -297,7 +297,7 @@
       css500.indexOf('.workout-shoes{') > css500.indexOf('.workout-target{'));
 
     // --- full inventory: the real classifier over every real card ---
-    t('v3.57.0 footwear: inventory — all 553 cards classify non-null (113 workouts + 440 lifts): 40 spikes, 109 flat, 404 trainers, none left to the catch-all',
+    t('v3.57.0 footwear: inventory — all 568 cards classify non-null (128 workouts + 440 lifts): 40 spikes, 109 flat, 419 trainers, none left to the catch-all',
       (function(){
         /* The targets inventory regex (class="panel workout-card")
          * misses lift cards, whose class is "panel workout-card
@@ -323,15 +323,15 @@
           total++;
           if(isLift) lifts++;
         }
-        return total === 553 && lifts === 440 && total - lifts === 113 &&
-          counts.spikes === 40 && counts.flat === 109 && counts.trainers === 404 &&
+        return total === 568 && lifts === 440 && total - lifts === 128 &&
+          counts.spikes === 40 && counts.flat === 109 && counts.trainers === 419 &&
           (kinds.general || 0) === 0 &&
           kinds.blocks === 3 && kinds.flying === 4 && kinds.wickets === 1 &&
           kinds.speed === 10 && kinds.hurdles === 10 && kinds.float === 1 &&
           kinds.jumps === 8 && kinds.javelin === 3 && kinds.flat === 109 && kinds.lift === 335 &&
-          kinds.easy === 14 && kinds.tempo === 4 && kinds.intervals === 7 &&
-          kinds.fartlek === 2 && kinds.hills === 1 && kinds.drills === 21 &&
-          kinds.throws === 13 && kinds.javelin === 3 && kinds.resisted === 4 && kinds.complex === 3;
+          kinds.easy === 19 && kinds.tempo === 4 && kinds.intervals === 7 &&
+          kinds.fartlek === 3 && kinds.hills === 2 && kinds.drills === 25 &&
+          kinds.throws === 17 && kinds.javelin === 3 && kinds.resisted === 4 && kinds.complex === 3;
       })());
 
     // --- refresh writes the lines onto cards ---

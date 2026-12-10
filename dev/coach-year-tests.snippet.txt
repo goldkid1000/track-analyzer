@@ -48,17 +48,25 @@
         }
         return true;
       })());
-    t('v3.63.0 coach-year: Friday refs unchanged, HS and the other events unchanged',
+    t('v3.63.0 coach-year: Friday refs — v3.65.0 adds a short workout after the two lifts in every week, Tuesdays and the other days unchanged',
       (function(){
         var P = W.TrackPlan.PLANS;
         function titles(e, l, d){ return P[e][l][d].refs.map(function(r){ return r.title; }); }
+        var friThird = {
+          'sprints/d1': 'Tempo Run — 10 x 100m at 70% effort',
+          'sprints/d2': 'Extensive Tempo 10x200m — Recovery Running',
+          'sprints/d3': '5x100m Tempo + Core Circuit — Easy Speed Day',
+          'jumps/d1': 'Pogo Hops — 3 x 20, Low and Quick',
+          'jumps/d2': 'Pole Vault Swing-Up / Rockback Drills — Getting Upside Down',
+          'jumps/d3': 'Hurdle Hops + Lateral Bounds Plyo Circuit — Quick Contacts' };
         for(var i = 0; i < EV6.length; i++){
           var e = EV6[i][0], l = EV6[i][1];
           var fri = titles(e, l, 4);
           var wantFri = e === 'sprints'
-            ? ['Trap-Bar Deadlift', 'Barbell Romanian Deadlift (RDL)']
-            : ['Bulgarian Split Squat — loaded', 'Barbell Romanian Deadlift (RDL)'];
+            ? ['Trap-Bar Deadlift', 'Barbell Romanian Deadlift (RDL)', friThird[e + '/' + l]]
+            : ['Bulgarian Split Squat — loaded', 'Barbell Romanian Deadlift (RDL)', friThird[e + '/' + l]];
           if(JSON.stringify(fri) !== JSON.stringify(wantFri)) return false;
+          if(P[e][l][4].focus.indexOf('then') === -1) return false;
         }
         if(JSON.stringify(titles('sprints', 'hs', 1)) !==
           JSON.stringify(['Hang Clean — learn the move first', 'Goblet Squat'])) return false;
@@ -66,7 +74,10 @@
           JSON.stringify(['Goblet Squat', 'Bulgarian Split Squat — bodyweight'])) return false;
         if(JSON.stringify(titles('hurdles', 'd1', 1)) !==
           JSON.stringify(['Front Squat', 'Power Clean'])) return false;
-        if(P.distance.d1[3].type !== 'rest' || P.throws.d2[3].type !== 'rest') return false;
+        if(P.distance.d1[3].type !== 'easy' || P.distance.d2[3].type !== 'easy' ||
+          P.distance.d3[3].type !== 'easy' || P.hurdles.d1[3].type !== 'easy' ||
+          P.hurdles.d2[3].type !== 'easy' || P.throws.d1[3].type !== 'strength' ||
+          P.throws.d2[3].type !== 'easy' || P.throws.d3[3].type !== 'strength') return false;
         if(P.hurdles.d3[3].type !== 'easy') return false;
         return true;
       })());
@@ -113,20 +124,25 @@
         }
         return tue === 84 && thu === 84 && brk === 4 && unp === 188;
       })());
-    t('v3.63.0 coach-year: the 14 displaced non-coach cards — 12 now unplanned, 2 break-only, hurdles Power Clean still Tuesdays',
+    t('v3.63.0 coach-year: the 14 displaced non-coach cards — 10 still unplanned, 2 now on Fridays, 2 break-only, hurdles Power Clean still Tuesdays',
       (function(){
         var unplanned = ['card-jumps-d1-5', 'card-jumps-d1-6', 'card-jumps-d2-5', 'card-jumps-d2-6',
           'card-jumps-d3-5', 'card-jumps-d3-6', 'card-sprints-d1-5', 'card-sprints-d1-6',
-          'card-sprints-d2-4', 'card-sprints-d2-5', 'card-sprints-d2-6', 'card-sprints-d3-1'];
+          'card-sprints-d2-5', 'card-sprints-d2-6'];
         for(var i = 0; i < unplanned.length; i++)
           if(WARM.dayLineFor(unplanned[i]) !== UNPLANNED) return false;
+        // v3.65.0 places two of the displaced cards on Fridays:
+        // Extensive Tempo (sprints D2) and the 5x100m Tempo + Core
+        // Circuit (sprints D3).
+        if(WARM.dayLineFor('card-sprints-d2-4') !== 'Do this on Fridays.') return false;
+        if(WARM.dayLineFor('card-sprints-d3-1') !== 'Do this on Fridays.') return false;
         if(WARM.dayLineFor('card-sprints-d3-5') !== 'Break Week 2 — Friday.') return false;
         if(WARM.dayLineFor('card-sprints-d3-6') !== 'Break Week 2 — Tuesday.') return false;
         return WARM.dayLineFor('card-hurdles-d1-6') === 'Do this on Tuesdays.' &&
           WARM.dayLineFor('card-hurdles-d2-6') === 'Do this on Tuesdays.' &&
           WARM.dayLineFor('card-hurdles-d3-6') === 'Do this on Tuesdays.';
       })());
-    t('v3.63.0 coach-year: the college note no longer fires for Sprints/Jumps college but still fires for Distance/Throws/Hurdles college',
+    t('v3.63.0 coach-year: the college note no longer fires for any week — v3.65.0 filled the last Thursday rest days',
       (function(){
         var P = W.TrackPlan.PLANS;
         if(W.TrackPlan._test.COLLEGE_NOTE !==
@@ -136,8 +152,7 @@
         ['sprints', 'distance', 'throws', 'jumps', 'hurdles'].forEach(function(e){
           ['hs', 'd1', 'd2', 'd3'].forEach(function(l){ if(fires(e, l)) got.push(e + '/' + l); });
         });
-        return got.join(',') ===
-          'distance/d1,distance/d2,distance/d3,throws/d1,throws/d2,throws/d3,hurdles/d1,hurdles/d2';
+        return got.length === 0;
       })());
     t('v3.63.0 coach-year: plan summaries — all 6 weeks are 3 key sessions, 3 strength days, 1 rest day',
       (function(){
@@ -152,7 +167,7 @@
           T.summaryText('jumps', 'd3', P.jumps.d3) ===
           'Jumps · College D3 — 3 key sessions · 3 strength days · 1 rest day';
       })());
-    t('v3.63.0 coach-year: gen-plan counts — PLANS 301 refs, 323 cards used, 230 unused of 553',
+    t('v3.63.0 coach-year: gen-plan counts — PLANS 329 refs, 351 cards used, 217 unused of 568',
       (function(){
         var P = W.TrackPlan.PLANS, B = W.TrackPlan.BREAK_PLANS, refs = 0, used = {};
         for(var e in P) for(var l in P[e]) for(var d = 0; d < P[e][l].length; d++)
@@ -161,8 +176,8 @@
         for(var w in B.weeks) for(var d2 = 0; d2 < B.weeks[w].length; d2++)
           (B.weeks[w][d2].refs || []).forEach(function(r){ brefs++; used[r.cardId] = true; });
         var arts = (idxHtml.match(/<article id="card-/g) || []).length;
-        return refs === 301 && brefs === 32 && arts === 553 &&
-          Object.keys(used).length === 323 && arts - Object.keys(used).length === 230;
+        return refs === 329 && brefs === 32 && arts === 568 &&
+          Object.keys(used).length === 351 && arts - Object.keys(used).length === 217;
       })());
     t('v3.63.0 coach-year: the Plan tab renders the long Tuesday/Thursday — 14 refs each, Open buttons to the exact cards, duplicate titles shown twice',
       (function(){
@@ -445,25 +460,25 @@
         return bs.indexOf('"progress.js", "warmup.js"') >= 0 &&
           bs.indexOf('coach') === -1;
       })());
-    t('v3.64.0 coach-year: version guards — version.json, changelog, update.js and the single file read 3.64.0, with the progress-bar notes',
+    t('v3.65.0 coach-year: version guards — version.json, changelog, update.js and the single file read 3.65.0, with the v3.65.0 notes',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        if(v.version !== '3.64.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.64.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.63.0') return false;
-        if(upd.indexOf("var VERSION = '3.64.0'") === -1) return false;
-        if(upd.indexOf('version: "3.64.0"') === -1 ||
-           upd.indexOf('version: "3.64.0"') > upd.indexOf('version: "3.63.0"')) return false;
+        if(v.version !== '3.65.0' || v.updated !== '2026-12-10') return false;
+        if(cl[0].version !== '3.65.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.64.0') return false;
+        if(upd.indexOf("var VERSION = '3.65.0'") === -1) return false;
+        if(upd.indexOf('version: "3.65.0"') === -1 ||
+           upd.indexOf('version: "3.65.0"') > upd.indexOf('version: "3.64.0"')) return false;
         if(v.notes.length !== 2) return false;
-        if(v.notes[0].indexOf('progress bar') === -1) return false;
-        if(v.notes[1].indexOf('reduced motion') === -1) return false;
-        if((idxHtml.match(/\?v=3\.64\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.63.0') >= 0) return false;
+        if(v.notes[0].indexOf('Fifteen new workouts') === -1) return false;
+        if(v.notes[1].indexOf('Weekly Plan now fills Thursday and Friday') === -1) return false;
+        if((idxHtml.match(/\?v=3\.65\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.64.0') >= 0) return false;
         return single.indexOf('src="js/') === -1 &&
-          single.indexOf("var VERSION = '3.64.0'") >= 0 &&
-          single.indexOf("var VERSION = '3.63.0'") === -1 &&
+          single.indexOf("var VERSION = '3.65.0'") >= 0 &&
+          single.indexOf("var VERSION = '3.64.0'") === -1 &&
           single.indexOf('class="coach-year-switcher"') >= 0 &&
           single.indexOf('data-coach-year="1"') >= 0 &&
           single.indexOf('Strength day — Coach Willy Lift 1') >= 0;

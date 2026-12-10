@@ -1,0 +1,423 @@
+  // --- v3.65.0 plan fill: 15 new workouts, Thursday + Friday filled ---
+  (function(){
+    var PL = null, WARM = null, FW = null, ALT = null, TGT = null, loadErr = '';
+    try{
+      if(!W.TrackPlan) load('js/plan.js');
+      if(!W.TrackWarmup) load('js/warmup.js');
+      if(!W.TrackFootwear) load('js/footwear.js');
+      if(!W.TrackAlternatives) load('js/alternatives.js');
+      if(!W.TrackTimes){
+        var origGCS = W.getComputedStyle;
+        W.getComputedStyle = function(){ return { getPropertyValue: function(){ return ''; } }; };
+        W.addEventListener = function(){};
+        try{ load('js/times.js'); }finally{
+          W.getComputedStyle = origGCS;
+          delete W.addEventListener;
+        }
+      }
+      if(!W.TrackTargets) load('js/targets.js');
+      PL = W.TrackPlan; WARM = W.TrackWarmup; FW = W.TrackFootwear;
+      ALT = W.TrackAlternatives; TGT = W.TrackTargets;
+    }catch(e){ loadErr = e && e.message; }
+    t('v3.65.0 plan-fill: modules load — plan, warmup, footwear, alternatives, times, targets',
+      !!PL && !!WARM && !!FW && !!ALT && !!TGT, loadErr);
+    if(!PL || !WARM || !FW || !ALT || !TGT) return;
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    var UNPLANNED = 'Not in the weekly plan — pick a day that fits.';
+    function clean(s){ return (s || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); }
+    function cardBlock(id){ var at = idxHtml.indexOf('id="' + id + '"'); if(at === -1) return null;
+      return idxHtml.slice(at, idxHtml.indexOf('</article>', at)); }
+    function cardFields(id){ var b = cardBlock(id); if(!b) return null;
+      var hm = /<h3[^>]*>([\s\S]*?)<\/h3>/.exec(b);
+      var sm = /class="workout-sets"[^>]*>([\s\S]*?)<\/p>/.exec(b);
+      var rm = /class="workout-rest"[^>]*>([\s\S]*?)<\/p>/.exec(b);
+      var vm = /youtube\.com\/embed\/([A-Za-z0-9_-]+)/.exec(b);
+      var lm = /youtube\.com\/watch\?v=([A-Za-z0-9_-]+)/.exec(b);
+      var bm = /class="level-badge">([^<]+)<\/span>/.exec(b);
+      return { block: b, title: hm ? clean(hm[1]) : '', sets: sm ? clean(sm[1]) : '',
+        rest: rm ? clean(rm[1]) : '', video: vm ? vm[1] : null, link: lm ? lm[1] : null,
+        badge: bm ? bm[1].trim() : '' }; }
+    function fakeCard(id, isLift, title, sets, hasTarget){
+      var setsEl = sets === null ? null : { textContent: sets };
+      var h3El = { textContent: title };
+      return { id: id,
+        classList: { contains: function(c){ return c === 'lift-card' ? !!isLift : false; } },
+        querySelector: function(sel){
+          if(sel === '.workout-sets') return setsEl;
+          if(sel === 'h3') return h3El;
+          if(sel === '.workout-target') return hasTarget ? {} : null;
+          return null;
+        } };
+    }
+
+    // --- the 15 new cards, exact text pinned from index.html ---
+    // [id, title, sets, rest, video, badge]
+    var NEW15 = [
+      ['card-sprints-hs-12', 'Strides — 6 x 100m Build-Ups', 'Sets / distance: 6 x 100m strides at about 85% speed. Start slow, build up smoothly, hold it for a few seconds, then slow down gently. Walk back between each.', 'Rest: Walk back between each stride. Full rest — these are for form, not fitness.', '1i2ZPpXtuOk', 'HS · Development'],
+      ['card-sprints-d1-9', 'Tempo Run — 10 x 100m at 70% effort', 'Sets / distance: 10 x 100m at 70% effort, with a 100m walk between reps. Run on grass or a soft surface if you can.', 'Rest: Walk 100m between reps. About 45–60 seconds.', '-wbyIsHrE7g', 'D1 · College'],
+      ['card-distance-d1-9', 'Recovery Run — 20 Minutes, Very Easy', 'Sets / distance: 20 minutes very easy — slow enough to talk in full sentences the whole way. If you feel good, stay slow anyway. This run is for recovery, not fitness.', 'Rest: No timed rest — this is one easy run. Walk for a few minutes at the end if your legs feel stiff.', 'LU869IX1gyM', 'D1 · College'],
+      ['card-distance-d1-10', 'Short Hill Sprints — 6 x 10 Seconds', 'Sets / distance: 6 x 10-second sprints up a steep hill (about 6–10% slope) at full effort, from a standing start. Walk back down between each.', 'Rest: Walk back down and rest about 2 minutes between each. Stop if your speed drops.', 'mv-jj3uTPok', 'D1 · College'],
+      ['card-distance-d2-9', 'Easy Run + Strides — 25 Minutes Easy', 'Sets / distance: 25 minutes easy, then 4 x 100m strides at about 80% speed, with a walk back between each', 'Rest: Walk back between strides. No other rest — the run itself is easy.', 'LnNzVcFRc30', 'D2 · College'],
+      ['card-distance-d2-10', 'Fartlek — 8 x 1 Minute Hard, 1 Minute Easy', 'Sets / distance: 8 x 1 minute hard (about 5K effort), 1 minute easy jog between. Run by feel — the hard parts are hard but controlled.', 'Rest: 1 minute easy jog between each hard minute. Keep moving — no standing rest.', 'fnevYyyE8Bo', 'D2 · College'],
+      ['card-distance-d3-9', 'Easy Run and Drills — 20 Minutes', 'Sets / distance: 20 minutes easy, then 2 x 20m high knees, 2 x 20m butt kicks, 2 x 20m carioca each way', 'Rest: Walk back between drills. No other rest — the run itself is easy.', 'd0QZoavQqW0', 'D3 · College'],
+      ['card-throws-d1-9', 'Medicine Ball Rotational Throws — 3 x 5 Each Side', 'Sets / reps: 3 sets x 5 rotational throws each side, against a wall, with a light ball (2–4 kg). Throw it fast — power, not tired arms.', 'Rest: 60–90 seconds between sets.', 'EXV9UhUMTiY', 'D1 · College'],
+      ['card-throws-d2-9', 'Standing Shot Put — Light Technique Throws', 'Sets / reps: 3 sets x 4–6 standing throws at half effort, from the power position. High quality, not tired throws.', 'Rest: Full rest between sets — walk to get the shot and set up again. About 1–2 minutes.', 'nv79Uxmeg7g', 'D2 · College'],
+      ['card-throws-d2-10', 'Medicine Ball Chest Pass — 4 x 5', 'Sets / reps: 4 sets x 5 chest passes against a wall, with a light ball (2–4 kg). Push the ball as fast as you can, step forward as you throw.', 'Rest: 90 seconds between sets.', 'U1uXbG-j1NI', 'D2 · College'],
+      ['card-throws-d3-9', 'Standing Discus Throws — Light Technique', 'Sets / reps: 3 sets x 4–5 standing discus throws at half effort, from a wide, balanced stance. Long arm, hips first, finish tall.', 'Rest: Full rest between sets — walk to get the discus and set up again. About 1–2 minutes.', 't1AxTcip3NA', 'D3 · College'],
+      ['card-jumps-d1-9', 'Pogo Hops — 3 x 20, Low and Quick', 'Sets / reps: 3 sets x 20 pogo hops in place. Bounce from your ankles only, knees almost straight, quick off the ground. Low hops, not high jumps.', 'Rest: 60 seconds between sets.', '4feAUZ_sfFk', 'D1 · College'],
+      ['card-hurdles-d1-9', 'Hurdle Walkovers — 3 Passes over 6 Hurdles', 'Sets / reps: 3 passes over 6 low hurdles at the lowest setting, slow and tall: lead-leg walkovers first, then trail-leg walkovers, then full walkovers.', 'Rest: Walk back between passes. No timed rest — this is slow technique work.', 'GXxovLy8JjI', 'D1 · College'],
+      ['card-hurdles-d2-9', 'Lead-Leg Wall Drills — 3 x 8 Each Leg', 'Sets / reps: 3 sets x 8 lead-leg drives each leg, facing a wall. Knee up first, then snap the lower leg down, toe up.', 'Rest: Rest as long as you need between sets — about 1 minute.', 'RH6GKmR8d_I', 'D2 · College'],
+      ['card-hurdles-d3-9', 'Trail-Leg Wall Drills — 3 x 8 Each Leg', 'Sets / reps: 3 sets x 8 trail-leg drives each leg, facing a wall. Knee up and around, toe up and out, finish the knee in front.', 'Rest: Rest as long as you need between sets — about 1 minute.', 'tqCkXXAG61Q', 'D3 · College']
+    ];
+    t('v3.65.0 plan-fill: all 15 new workout cards exist with the exact title, sets, rest, video and level badge',
+      (function(){
+        for(var i = 0; i < NEW15.length; i++){
+          var c = NEW15[i], f = cardFields(c[0]);
+          if(!f) return false;
+          if(f.title !== c[1] || f.sets !== c[2] || f.rest !== c[3]) return false;
+          if(f.video !== c[4] || f.link !== c[4]) return false;
+          if(f.badge !== c[5]) return false;
+        }
+        return NEW15.length === 15;
+      })());
+    t('v3.65.0 plan-fill: no new card tells the athlete to do A-skips or B-skips — the two videos that show them carry the high-knees warning instead',
+      (function(){
+        for(var i = 0; i < NEW15.length; i++){
+          var f = cardFields(NEW15[i][0]);
+          if(!f) return false;
+          if(/stopwatch/i.test(f.block)) return false;
+          // The card's own words (everything but the video box) never
+          // name the two drills. The video link line may name them
+          // only as a warning that says to do high knees instead.
+          var own = f.block.replace(/<div class="workout-video">[\s\S]*?<\/div>/, '')
+            .replace(/<p class="workout-video-link">[\s\S]*?<\/p>/, '');
+          if(/a-skip|b-skip/i.test(own)) return false;
+        }
+        var warn1 = cardFields('card-distance-d2-9'), warn2 = cardFields('card-distance-d3-9');
+        if(!warn1 || !warn2) return false;
+        var warnText = "the video’s drills include A-skips and B-skips; do 30 seconds of high knees in place, 3 times, instead";
+        return warn1.block.indexOf(warnText) >= 0 && warn2.block.indexOf(warnText) >= 0;
+      })());
+    t('v3.65.0 plan-fill: every new card has the four coaching cues and the "what it trains" line',
+      (function(){
+        for(var i = 0; i < NEW15.length; i++){
+          var b = cardBlock(NEW15[i][0]);
+          if(!b) return false;
+          if(b.indexOf('What it trains:') === -1) return false;
+          if((b.match(/<li>/g) || []).length !== 4) return false;
+        }
+        return true;
+      })());
+
+    // --- runtime lines for the 15 new cards ---
+    // [id, target kind, footwear kind, alternatives kind, warmup routine, day line]
+    var RUNTIME = [
+      ['card-sprints-hs-12', 'effort', 'easy', 'easy', 'lightRun', 'Do this on Fridays.'],
+      ['card-sprints-d1-9', 'effort', 'easy', 'easy', 'lightRun', 'Do this on Fridays.'],
+      ['card-distance-d1-9', 'plain', 'easy', 'easy', 'lightRun', 'Do this on Thursdays.'],
+      ['card-distance-d1-10', 'plain', 'hills', 'hills', 'hardRun', 'Do this on Fridays.'],
+      ['card-distance-d2-9', 'effort', 'easy', 'easy', 'lightRun', 'Do this on Thursdays.'],
+      ['card-distance-d2-10', 'plain', 'fartlek', 'fartlek', 'hardRun', 'Do this on Fridays.'],
+      ['card-distance-d3-9', 'plain', 'easy', 'easy', 'lightRun', 'Do this on Thursdays.'],
+      ['card-throws-d1-9', 'plain', 'throws', 'throws', 'throws', 'Do this on Fridays.'],
+      ['card-throws-d2-9', 'plain', 'throws', 'throws', 'throws', 'Do this on Thursdays.'],
+      ['card-throws-d2-10', 'plain', 'throws', 'throws', 'throws', 'Do this on Fridays.'],
+      ['card-throws-d3-9', 'plain', 'throws', 'throws', 'throws', 'Do this on Fridays.'],
+      ['card-jumps-d1-9', 'plain', 'drills', 'drills', 'drills', 'Do this on Fridays.'],
+      ['card-hurdles-d1-9', 'plain', 'drills', 'drills', 'drills', 'Do this on Fridays.'],
+      ['card-hurdles-d2-9', 'plain', 'drills', 'drills', 'drills', 'Do this on Fridays.'],
+      ['card-hurdles-d3-9', 'plain', 'drills', 'drills', 'drills', 'Do this on Fridays.']
+    ];
+    t('v3.65.0 plan-fill: each new card gets the right footwear, alternatives, warmup and day line from the real modules',
+      (function(){
+        for(var i = 0; i < RUNTIME.length; i++){
+          var r = RUNTIME[i], f = cardFields(r[0]);
+          if(!f) return false;
+          var view = r[0].split('-')[1];
+          var parsed = TGT.parseSet(f.sets, { view: view, title: f.title });
+          var targetKind = parsed ? parsed.kind : 'plain';
+          if(targetKind !== r[1]) return false;
+          var fw = FW.classifyFootwear(fakeCard(r[0], false, f.title, f.sets));
+          if(!fw || fw.kind !== r[2]) return false;
+          var hasTarget = !!(parsed && TGT.targetFor(parsed));
+          var al = ALT._test.classifyAlternatives(fakeCard(r[0], false, f.title, f.sets, hasTarget));
+          if(!al || al.kind !== r[3]) return false;
+          var wm = WARM.classifyWarmup(fakeCard(r[0], false, f.title, f.sets));
+          if(!wm || wm.routine !== r[4]) return false;
+          if(WARM.dayLineFor(r[0]) !== r[5]) return false;
+        }
+        return true;
+      })());
+    t('v3.65.0 plan-fill: the three effort cards get an effort target line, the other twelve stay plain — no invented pace',
+      (function(){
+        for(var i = 0; i < RUNTIME.length; i++){
+          var r = RUNTIME[i], f = cardFields(r[0]);
+          if(!f) return false;
+          var view = r[0].split('-')[1];
+          var parsed = TGT.parseSet(f.sets, { view: view, title: f.title });
+          var lineObj = parsed ? TGT.targetFor(parsed) : null;
+          var line = lineObj ? lineObj.line : null;
+          if(r[1] === 'effort'){
+            // With a best logged the line gives the target with the
+            // effort %; with no best yet it honestly says to log one.
+            if(!lineObj || lineObj.kind !== 'effort' || !line) return false;
+            if(line.indexOf('%') === -1 && line.indexOf('Log a') !== 0) return false;
+          }else{
+            if(line !== null) return false;
+          }
+        }
+        return true;
+      })());
+    t('v3.65.0 plan-fill: every new card warms up with the 30-seconds-high-knees substitute, never the two drills',
+      (function(){
+        for(var i = 0; i < RUNTIME.length; i++){
+          var r = RUNTIME[i], f = cardFields(r[0]);
+          if(!f) return false;
+          var wm = WARM.classifyWarmup(fakeCard(r[0], false, f.title, f.sets));
+          if(!wm || !wm.steps || wm.steps.length === 0) return false;
+          var text = wm.steps.join(' ');
+          if(/a-skip|b-skip/i.test(text)) return false;
+          if(text.indexOf('30 seconds of high knees in place, 3 times') === -1) return false;
+        }
+        return true;
+      })());
+
+    // --- Thursday: no second rest day anywhere ---
+    // [event, level, type, focus, ref title] for the 8 filled Thursdays
+    var THU = [
+      ['distance', 'd1', 'easy', 'Easy day — slow recovery run', 'Recovery Run — 20 Minutes, Very Easy'],
+      ['distance', 'd2', 'easy', 'Easy day — easy run, then strides', 'Easy Run + Strides — 25 Minutes Easy'],
+      ['distance', 'd3', 'easy', 'Easy day — easy run and drills', 'Easy Run and Drills — 20 Minutes'],
+      ['hurdles', 'd1', 'easy', 'Easy day — strength and mobility, slow and controlled', 'Hurdle-Specific Strength — Single-Leg Squat + Mobility Circuit'],
+      ['hurdles', 'd2', 'easy', 'Easy day — wall drills, slow and controlled', 'Band-Resisted Trail/Lead-Leg Wall-Drill Circuit — Resistance Drills'],
+      ['throws', 'd1', 'strength', 'Strength day — Olympic lifts for throwers', 'Hang Snatch + Pulls — Olympic Lifting for Throwers'],
+      ['throws', 'd2', 'easy', 'Technique day — standing throws, light and slow', 'Standing Shot Put — Light Technique Throws'],
+      ['throws', 'd3', 'strength', 'Strength day — upper body', 'Bench Press + Incline + Rows — Upper-Body Strength Day']
+    ];
+    t('v3.65.0 plan-fill: Thursday is a real training day in all 20 weeks — no Thursday rest day left',
+      (function(){
+        var evs = ['sprints', 'distance', 'throws', 'jumps', 'hurdles'];
+        var lvs = ['hs', 'd1', 'd2', 'd3'];
+        for(var i = 0; i < evs.length; i++) for(var j = 0; j < lvs.length; j++){
+          var w = PL.PLANS[evs[i]][lvs[j]];
+          if(!w || w.length !== 7) return false;
+          if(w[3].type === 'rest') return false;
+        }
+        return true;
+      })());
+    t('v3.65.0 plan-fill: the 8 filled Thursdays carry the right workout, type and focus',
+      (function(){
+        for(var i = 0; i < THU.length; i++){
+          var t = THU[i], d = PL.PLANS[t[0]][t[1]][3];
+          if(d.type !== t[2]) return false;
+          if(d.focus !== t[3]) return false;
+          if(d.refs.length !== 1) return false;
+          if(d.refs[0].title !== t[4]) return false;
+        }
+        return true;
+      })());
+    t('v3.65.0 plan-fill: Sunday is still a rest day in every week — exactly one rest day per week',
+      (function(){
+        var evs = ['sprints', 'distance', 'throws', 'jumps', 'hurdles'];
+        var lvs = ['hs', 'd1', 'd2', 'd3'];
+        for(var i = 0; i < evs.length; i++) for(var j = 0; j < lvs.length; j++){
+          var w = PL.PLANS[evs[i]][lvs[j]];
+          var rest = 0;
+          for(var d = 0; d < 7; d++) if(w[d].type === 'rest') rest++;
+          if(rest !== 1) return false;
+          if(w[6].type !== 'rest') return false;
+        }
+        return true;
+      })());
+
+    // --- Friday: lift, then a short workout, in all 20 weeks ---
+    // [event, level, third-ref title]
+    var FRI = [
+      ['sprints', 'hs', 'Strides — 6 x 100m Build-Ups'],
+      ['sprints', 'd1', 'Tempo Run — 10 x 100m at 70% effort'],
+      ['sprints', 'd2', 'Extensive Tempo 10x200m — Recovery Running'],
+      ['sprints', 'd3', '5x100m Tempo + Core Circuit — Easy Speed Day'],
+      ['distance', 'hs', 'Easy Base Run'],
+      ['distance', 'd1', 'Short Hill Sprints — 6 x 10 Seconds'],
+      ['distance', 'd2', 'Fartlek — 8 x 1 Minute Hard, 1 Minute Easy'],
+      ['distance', 'd3', 'Fartlek Ladder 1-2-3-4-3-2-1 Minutes — Speed Play'],
+      ['throws', 'hs', 'Hammer — Winds and Turns'],
+      ['throws', 'd1', 'Medicine Ball Rotational Throws — 3 x 5 Each Side'],
+      ['throws', 'd2', 'Medicine Ball Chest Pass — 4 x 5'],
+      ['throws', 'd3', 'Standing Discus Throws — Light Technique'],
+      ['jumps', 'hs', 'Long Jump — The Four Phases (Approach, Take-off, Flight, Landing)'],
+      ['jumps', 'd1', 'Pogo Hops — 3 x 20, Low and Quick'],
+      ['jumps', 'd2', 'Pole Vault Swing-Up / Rockback Drills — Getting Upside Down'],
+      ['jumps', 'd3', 'Hurdle Hops + Lateral Bounds Plyo Circuit — Quick Contacts'],
+      ['hurdles', 'hs', 'One-Step Drill — Lead and Trail Leg Together'],
+      ['hurdles', 'd1', 'Hurdle Walkovers — 3 Passes over 6 Hurdles'],
+      ['hurdles', 'd2', 'Lead-Leg Wall Drills — 3 x 8 Each Leg'],
+      ['hurdles', 'd3', 'Trail-Leg Wall Drills — 3 x 8 Each Leg']
+    ];
+    t('v3.65.0 plan-fill: every Friday keeps both lifts and gains one short workout as a third ref',
+      (function(){
+        for(var i = 0; i < FRI.length; i++){
+          var f = FRI[i], d = PL.PLANS[f[0]][f[1]][4];
+          if(d.type !== 'strength') return false;
+          if(d.focus.indexOf('then') === -1) return false;
+          if(d.refs.length !== 3) return false;
+          if(d.refs[0].kind !== 'lift' || d.refs[1].kind !== 'lift') return false;
+          if(d.refs[2].kind !== 'workout') return false;
+          if(d.refs[2].title !== f[2]) return false;
+        }
+        return true;
+      })());
+    t('v3.65.0 plan-fill: no other non-coach day carries 3 refs — the cap only opens on combined strength days',
+      (function(){
+        var evs = ['sprints', 'distance', 'throws', 'jumps', 'hurdles'];
+        var lvs = ['hs', 'd1', 'd2', 'd3'];
+        for(var i = 0; i < evs.length; i++) for(var j = 0; j < lvs.length; j++){
+          var w = PL.PLANS[evs[i]][lvs[j]];
+          for(var d = 0; d < 7; d++){
+            var day = w[d];
+            var n = (day.refs || []).length;
+            if(day.focus && day.focus.indexOf('Coach Willy') >= 0){ if(n !== 14) return false; continue; }
+            if(d === 4){ if(n !== 3) return false; continue; }
+            if(n > 2) return false;
+          }
+        }
+        return true;
+      })());
+    t('v3.65.0 plan-fill: gen-plan.py carries the 3-ref combined-strength-day cap (focus says "then")',
+      (function(){
+        var src = fs.readFileSync(ROOT + 'dev/gen-plan.py', 'utf8');
+        return src.indexOf('elif day.get("type") == "strength" and "then" in (day.get("focus") or ""):') >= 0 &&
+          src.indexOf('max_refs = 3') >= 0;
+      })());
+
+    // --- placed and still-unplanned cards ---
+    // [id, day line]
+    var PLACED = [
+      ['card-hurdles-d1-4', 'Do this on Thursdays.'],
+      ['card-hurdles-d2-4', 'Do this on Thursdays.'],
+      ['card-throws-d1-1', 'Do this on Thursdays.'],
+      ['card-throws-d3-1', 'Do this on Thursdays.'],
+      ['card-sprints-d2-4', 'Do this on Fridays.'],
+      ['card-sprints-d3-1', 'Do this on Fridays.'],
+      ['card-distance-hs-1', 'Do this on Fridays.'],
+      ['card-distance-d3-2', 'Do this on Fridays.'],
+      ['card-throws-hs-6', 'Do this on Fridays.'],
+      ['card-jumps-hs-3', 'Do this on Fridays.'],
+      ['card-jumps-d2-2', 'Do this on Fridays.'],
+      ['card-jumps-d3-2', 'Do this on Fridays.'],
+      ['card-hurdles-hs-3', 'Do this on Fridays.']
+    ];
+    t('v3.65.0 plan-fill: the 13 placed unplanned cards now name their Thursday or Friday',
+      (function(){
+        for(var i = 0; i < PLACED.length; i++)
+          if(WARM.dayLineFor(PLACED[i][0]) !== PLACED[i][1]) return false;
+        return PLACED.length === 13;
+      })());
+    t('v3.65.0 plan-fill: the 17 workouts that would double up a hard day stay honestly unplanned',
+      (function(){
+        var ids = ['card-sprints-hs-4', 'card-sprints-hs-5', 'card-sprints-hs-7', 'card-sprints-d1-3', 'card-distance-hs-4', 'card-distance-hs-5', 'card-distance-hs-6', 'card-distance-d1-4', 'card-distance-d2-3', 'card-throws-hs-1', 'card-throws-hs-7', 'card-throws-hs-8', 'card-jumps-hs-5', 'card-jumps-hs-7', 'card-jumps-d1-3', 'card-hurdles-hs-4', 'card-hurdles-hs-7'];
+        for(var i = 0; i < ids.length; i++)
+          if(WARM.dayLineFor(ids[i]) !== UNPLANNED) return false;
+        return ids.length === 17;
+      })());
+    t('v3.65.0 plan-fill: the college note fires nowhere — Thursday is no longer a rest day in any week',
+      (function(){
+        if(PL._test.COLLEGE_NOTE !==
+          'This level has only 4 workouts in the app, so Thursday is a second rest day. More workouts will be added over time.') return false;
+        var evs = ['sprints', 'distance', 'throws', 'jumps', 'hurdles'];
+        var lvs = ['hs', 'd1', 'd2', 'd3'];
+        for(var i = 0; i < evs.length; i++) for(var j = 0; j < lvs.length; j++)
+          if(PL.PLANS[evs[i]][lvs[j]][3].type === 'rest') return false;
+        return true;
+      })());
+
+    // --- counts, version, single file, untouched tabs ---
+    t('v3.65.0 plan-fill: plan counts — 329 refs, 351 cards used, 217 unused of 568',
+      (function(){
+        var P = PL.PLANS, B = PL.BREAK_PLANS, refs = 0, used = {};
+        for(var e in P) for(var l in P[e]) for(var d = 0; d < P[e][l].length; d++)
+          (P[e][l][d].refs || []).forEach(function(r){ refs++; used[r.cardId] = true; });
+        var brefs = 0;
+        for(var w in B.weeks) for(var d2 = 0; d2 < B.weeks[w].length; d2++)
+          (B.weeks[w][d2].refs || []).forEach(function(r){ brefs++; used[r.cardId] = true; });
+        var arts = (idxHtml.match(/<article id="card-/g) || []).length;
+        return refs === 329 && brefs === 32 && arts === 568 &&
+          Object.keys(used).length === 351 && arts - Object.keys(used).length === 217;
+      })());
+    // [event, level, count text] for the 12 panels whose count changed
+    var COUNTS = [
+      ['sprints', 'hs', '8 workouts — high-school level'],
+      ['sprints', 'd1', '5 workouts — NCAA Division I'],
+      ['distance', 'd1', '6 workouts — NCAA Division I'],
+      ['distance', 'd2', '6 workouts — NCAA Division II'],
+      ['distance', 'd3', '5 workouts — NCAA Division III'],
+      ['throws', 'd1', '5 workouts — NCAA Division I'],
+      ['throws', 'd2', '6 workouts — NCAA Division II'],
+      ['throws', 'd3', '5 workouts — NCAA Division III'],
+      ['jumps', 'd1', '5 workouts — NCAA Division I'],
+      ['hurdles', 'd1', '5 workouts — NCAA Division I'],
+      ['hurdles', 'd2', '5 workouts — NCAA Division II'],
+      ['hurdles', 'd3', '5 workouts — NCAA Division III']
+    ];
+    t('v3.65.0 plan-fill: the 12 panel count lines name the new workout totals',
+      (function(){
+        for(var i = 0; i < COUNTS.length; i++){
+          var c = COUNTS[i];
+          var start = idxHtml.indexOf('class="view-section view-' + c[0] + '"');
+          if(start === -1) return false;
+          var next = idxHtml.indexOf('class="view-section', start + 1);
+          var sec = next === -1 ? idxHtml.slice(start) : idxHtml.slice(start, next);
+          var at = sec.indexOf('data-level-panel="' + c[1] + '"');
+          if(at === -1) return false;
+          var panel = sec.slice(at, at + 400);
+          if(panel.indexOf(c[2]) === -1) return false;
+        }
+        return true;
+      })());
+    t('v3.65.0 plan-fill: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.65.0, no stale 3.64.0 stamp',
+      (function(){
+        var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        if(v.version !== '3.65.0' || v.updated !== '2026-12-10') return false;
+        if(cl[0].version !== '3.65.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.64.0') return false;
+        if(upd.indexOf("var VERSION = '3.65.0'") === -1) return false;
+        if(upd.indexOf('version: "3.65.0"') === -1 ||
+           upd.indexOf('version: "3.65.0"') > upd.indexOf('version: "3.64.0"')) return false;
+        if(v.notes.length !== 2) return false;
+        if(v.notes[0].indexOf('Fifteen new workouts') === -1) return false;
+        if(v.notes[1].indexOf('Weekly Plan now fills Thursday and Friday') === -1) return false;
+        if((idxHtml.match(/\?v=3\.65\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.64.0') >= 0) return false;
+        return true;
+      })());
+    t('v3.65.0 plan-fill: the single file is rebuilt — it inlines every script, carries all 15 new cards and version 3.65.0',
+      (function(){
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        if(single.indexOf('src="js/') !== -1) return false;
+        if(single.indexOf("var VERSION = '3.65.0'") === -1) return false;
+        if(single.indexOf("var VERSION = '3.64.0'") !== -1) return false;
+        for(var i = 0; i < NEW15.length; i++)
+          if(single.indexOf('id="' + NEW15[i][0] + '"') === -1) return false;
+        return true;
+      })());
+    t('v3.65.0 plan-fill: Break tab and Coach Willy cards untouched — 16 break cards, 360 coach cards, 32 break refs, 14-ref coach Tue/Thu days',
+      (function(){
+        var brk = (idxHtml.match(/<article id="card-break-/g) || []).length;
+        var coach = (idxHtml.match(/-coach-/g) || []).length;
+        if(brk !== 16 || coach < 360) return false;
+        var B = PL.BREAK_PLANS, brefs = 0;
+        for(var w in B.weeks) for(var d = 0; d < B.weeks[w].length; d++)
+          brefs += (B.weeks[w][d].refs || []).length;
+        if(brefs !== 32) return false;
+        var EV6 = [['sprints', 'd1'], ['sprints', 'd2'], ['sprints', 'd3'],
+                   ['jumps', 'd1'], ['jumps', 'd2'], ['jumps', 'd3']];
+        for(var i = 0; i < EV6.length; i++){
+          var week = PL.PLANS[EV6[i][0]][EV6[i][1]];
+          if(week[1].refs.length !== 14 || week[3].refs.length !== 14) return false;
+          if(week[1].focus !== 'Strength day — Coach Willy Lift 1') return false;
+          if(week[3].focus !== 'Strength day — Coach Willy Lift 2') return false;
+        }
+        return true;
+      })());
+  })();

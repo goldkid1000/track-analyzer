@@ -1,5 +1,14 @@
 [
  {
+  "version": "3.65.0",
+  "date": "2026-12-10",
+  "notify": true,
+  "notes": [
+   "Fifteen new workouts join the app, college levels first: recovery runs, easy runs with strides and drills, extensive tempo, short hill sprints, fartlek, medicine-ball throws, standing throws, pogo hops, and hurdle walkovers and wall drills. Every new workout has a real, checked video.",
+   "The Weekly Plan now fills Thursday and Friday in every week: Thursday is a real training day in all 20 weeks, so there is no second rest day — Sunday is still rest. Friday keeps its lifts and adds one short workout after them. Thirteen workouts that were in no week are now in the plan too."
+  ]
+ },
+ {
   "version": "3.64.0",
   "date": "2026-12-10",
   "notify": true,

@@ -101,9 +101,9 @@
       WARM.dayLineFor('card-sprints-hs-10') === 'Do this on Fridays.');
     t('v3.59.0 warmup: dayLineFor — an unplanned workout and an unplanned lift get the not-in-the-plan line, never an invented day',
       WARM.dayLineFor('card-sprints-hs-4') === UNPLANNED &&
-      WARM.dayLineFor('card-distance-hs-1') === UNPLANNED &&
+      WARM.dayLineFor('card-sprints-d1-3') === UNPLANNED &&
       WARM.dayLineFor('card-throws-d2-5') === UNPLANNED &&
-      WARM.dayLineFor('card-hurdles-d1-4') === UNPLANNED);
+      WARM.dayLineFor('card-jumps-hs-7') === UNPLANNED);
     t('v3.59.0 warmup: dayLineFor — two days join with "and", three days with commas and "and", no Oxford comma',
       (function(){
         var saved = W.TrackPlan;
@@ -566,12 +566,12 @@
       });
       return res;
     })();
-    t('v3.59.0 warmup: all 553 real cards parse out of index.html (113 workouts, 440 lifts)',
-      allCards.length === 553 &&
+    t('v3.59.0 warmup: all 568 real cards parse out of index.html (128 workouts, 440 lifts)',
+      allCards.length === 568 &&
       allCards.filter(function(c){ return c.isLift; }).length === 440 &&
-      allCards.filter(function(c){ return !c.isLift; }).length === 113);
-    t('v3.59.0 warmup: every one of the 553 cards gets a day line and a warmup section, in the right order — 323 with a day, 230 not in the plan',
-      run177.dayLines === 553 && run177.unplanned === 230 && run177.warmups === 553 &&
+      allCards.filter(function(c){ return !c.isLift; }).length === 128);
+    t('v3.59.0 warmup: every one of the 568 cards gets a day line and a warmup section, in the right order — 351 with a day, 217 not in the plan',
+      run177.dayLines === 568 && run177.unplanned === 217 && run177.warmups === 568 &&
       run177.orderBad.length === 0, 'orderBad=' + run177.orderBad.slice(0, 3).join('; '));
     t('v3.59.0 warmup: every day line matches the Weekly Plan data (checked straight from PLANS)',
       run177.dayBad.length === 0, 'dayBad=' + run177.dayBad.slice(0, 3).join('; '));
@@ -607,8 +607,8 @@
       (() => { try{
         var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
         var bs = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
-        return idx.indexOf('<script src="js/warmup.js?v=3.64.0"></script>') >= 0 &&
-          idx.indexOf('js/progress.js?v=3.64.0') < idx.indexOf('js/warmup.js?v=3.64.0') &&
+        return idx.indexOf('<script src="js/warmup.js?v=3.65.0"></script>') >= 0 &&
+          idx.indexOf('js/progress.js?v=3.65.0') < idx.indexOf('js/warmup.js?v=3.65.0') &&
           bs.indexOf('"progress.js", "warmup.js"') >= 0;
       }catch(e){ return false; } })());
   })();

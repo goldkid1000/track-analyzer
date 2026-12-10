@@ -1,9 +1,9 @@
 {
- "version": "3.64.0",
+ "version": "3.65.0",
  "updated": "2026-12-10",
  "notify": true,
  "notes": [
-  "The Progress tab now shows a progress bar for each lift: the bar fills to your latest logged weight against your best (heaviest) weight, with both numbers written out in plain words. A lift with nothing logged yet shows an empty bar that says so honestly, and the bar fills in as soon as you log a set — no need to reload the page.",
-  "The bar respects reduced motion: if your phone is set to reduce motion, the bar fills instantly instead of sliding."
+  "Fifteen new workouts join the app, college levels first: recovery runs, easy runs with strides and drills, extensive tempo, short hill sprints, fartlek, medicine-ball throws, standing throws, pogo hops, and hurdle walkovers and wall drills. Every new workout has a real, checked video.",
+  "The Weekly Plan now fills Thursday and Friday in every week: Thursday is a real training day in all 20 weeks, so there is no second rest day — Sunday is still rest. Friday keeps its lifts and adds one short workout after them. Thirteen workouts that were in no week are now in the plan too."
  ]
 }
