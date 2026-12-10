@@ -385,7 +385,7 @@
         var a = fakeCardW(doc, 'card-sprints-hs-1', false, 'Block Starts — 10m to 30m',
           '6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)',
           { shoes: true, target: true, alts: true });
-        var b = fakeCardW(doc, 'card-sprints-d1-5', true, 'Power Clean',
+        var b = fakeCardW(doc, 'card-hurdles-d1-6', true, 'Power Clean',
           '5 sets of 3 reps · 65–75% of the most you can lift once', { shoes: true, alts: true });
         var c = fakeCardW(doc, 'card-sprints-hs-9', true, 'Goblet Squat', null, {});
         return withFakeDoc(doc, [a.card, b.card, c.card], function(){
@@ -456,7 +456,7 @@
     function stripTags(s){ return decodeEnt(s.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim(); }
     var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
     var allCards = [];
-    var artRe = /<article id="(card-[a-z0-9-]+)" class="([^"]*)">([\s\S]*?)<\/article>/g;
+    var artRe = /<article id="(card-[a-z0-9-]+)" class="([^"]*)"[^>]*>([\s\S]*?)<\/article>/g;
     var am;
     while((am = artRe.exec(idxHtml))){
       var tM = /<h3>([^<]*)<\/h3>/.exec(am[3]);
@@ -570,8 +570,8 @@
       allCards.length === 553 &&
       allCards.filter(function(c){ return c.isLift; }).length === 440 &&
       allCards.filter(function(c){ return !c.isLift; }).length === 113);
-    t('v3.59.0 warmup: every one of the 553 cards gets a day line and a warmup section, in the right order — 174 with a day, 379 not in the plan',
-      run177.dayLines === 553 && run177.unplanned === 379 && run177.warmups === 553 &&
+    t('v3.59.0 warmup: every one of the 553 cards gets a day line and a warmup section, in the right order — 323 with a day, 230 not in the plan',
+      run177.dayLines === 553 && run177.unplanned === 230 && run177.warmups === 553 &&
       run177.orderBad.length === 0, 'orderBad=' + run177.orderBad.slice(0, 3).join('; '));
     t('v3.59.0 warmup: every day line matches the Weekly Plan data (checked straight from PLANS)',
       run177.dayBad.length === 0, 'dayBad=' + run177.dayBad.slice(0, 3).join('; '));
@@ -607,8 +607,8 @@
       (() => { try{
         var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
         var bs = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
-        return idx.indexOf('<script src="js/warmup.js?v=3.62.0"></script>') >= 0 &&
-          idx.indexOf('js/progress.js?v=3.62.0') < idx.indexOf('js/warmup.js?v=3.62.0') &&
+        return idx.indexOf('<script src="js/warmup.js?v=3.63.0"></script>') >= 0 &&
+          idx.indexOf('js/progress.js?v=3.63.0') < idx.indexOf('js/warmup.js?v=3.63.0') &&
           bs.indexOf('"progress.js", "warmup.js"') >= 0;
       }catch(e){ return false; } })());
   })();

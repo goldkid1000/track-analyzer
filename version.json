@@ -1,9 +1,9 @@
 {
- "version": "3.62.0",
- "updated": "2026-12-09",
+ "version": "3.63.0",
+ "updated": "2026-12-10",
  "notify": true,
  "notes": [
-  "A new Break tab holds a 4-week training block for a break away from campus — 16 new workouts, one for each hard day, from easy tempo and hill starts in week 1 to a timed 60m and 150m test on the last Saturday. Lift days use lifts already in the app, with barbell loads capped at bar + 10s (65 lbs) or bar + 20s (85 lbs) — the plates you have.",
-  "Every break workout says which day of the break it is on, which shoes to wear, and — where a time can be worked out — the target time from your own best in Times. The 300m tempo shows a target today (49.96 s per rep at 75%); the others say to log a best in Times first. No block starts, no wickets, no hurdle reps — the block says plainly what it cannot do."
+  "Coach Willy's lifts are now in the Weekly Plan: in the Sprints and Jumps tabs, Tuesdays are Lift 1 and Thursdays are Lift 2, for D1, D2 and D3 — the same 14 lifts each day, with the coach's own sets and rest. Lift 3 and the Block 2 lifts are not in the plan yet, so those cards still say so honestly.",
+  "The coach's lifts now have Year 1 and Year 2 tabs: Year 1 shows the First Year column, Year 2 shows the Sophomore, Junior and Senior column. The tabs sit right above the coach's lifts in each college panel, and jumping to a lift from the Plan tab or search opens the right year for it."
  ]
 }

@@ -9,6 +9,12 @@ dev/plan-spec.json and the real cards in index.html.
   cards, the one that is not a coach card wins (Coach Willy's cards
   repeat titles across panels, e.g. Romanian Deadlift in Sprints D3,
   and the Weekly Plan always means the card already in the app).
+  A Weekly Plan ref may also be a {"cardId": "..."} dict, resolved
+  directly by id — that is how Coach Willy's Lift 1 / Lift 2 days
+  name their 14 cards, because titles repeat within a panel (e.g.
+  Romanian Deadlift is both cell 1 and cell 15) and a title lookup
+  would pick the wrong card. Coach strength days carry up to 14 refs;
+  every other day carries 1-2.
 - Each Break Plan spec ref is a card ID; it is resolved directly, so
   the same title in two panels is never ambiguous.
 - Sets/rest wording is copied verbatim from the card (never retyped),
@@ -46,7 +52,7 @@ def main():
     by_id = {}
     by_title = {}
     for m in re.finditer(
-        r'<article id="(card-[^"]+)" class="panel (workout-card[^"]*)">(.*?)</article>',
+        r'<article id="(card-[^"]+)" class="panel (workout-card[^"]*)"[^>]*>(.*?)</article>',
         html, re.S,
     ):
         cid, cls, body = m.group(1), m.group(2), m.group(3)
@@ -108,8 +114,12 @@ def main():
             if dtype not in ("key", "strength", "easy"):
                 fail(f"bad day type {dtype!r} in {where}")
             refs = day.get("refs") or []
-            if not 1 <= len(refs) <= 2:
-                fail(f"day in {where} must have 1-2 refs, got {len(refs)}")
+            # Coach strength days carry the whole Lift 1 / Lift 2
+            # session (14 cards); every other day carries 1-2 refs.
+            max_refs = 14 if (day.get("focus") or "").startswith(
+                "Strength day — Coach Willy") else 2
+            if not 1 <= len(refs) <= max_refs:
+                fail(f"day in {where} must have 1-{max_refs} refs, got {len(refs)}")
             if not day.get("focus"):
                 fail(f"day in {where} is missing its focus line")
             out_refs = []
@@ -131,6 +141,17 @@ def main():
             week = spec[event].get(level)
 
             def resolve_title_here(ref, event=event, level=level):
+                # A {"cardId": ...} dict names the card directly
+                # (Coach Willy days); a plain string is a title
+                # looked up in this panel.
+                if isinstance(ref, dict) and ref.get("cardId"):
+                    cid = ref["cardId"]
+                    if cid not in by_id:
+                        fail(f"no card with id {cid!r} in {event}/{level}")
+                    card = by_id[cid]
+                    if card["view"] != event or card["level"] != level:
+                        fail(f"card {cid} is not in {event}/{level}")
+                    return card
                 return resolve_title(event, level, ref)
 
             out_days = build_week(week, f"{event}/{level}", resolve_title_here)

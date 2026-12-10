@@ -6,7 +6,7 @@
  * the card, never retyped. Nothing here is new or made up: no new
  * workout, lift, video or number. The shape follows the Knowledge
  * Library (train-week: two or three key sessions, hard sessions first,
- * easy days around them, one or two strength sessions; train-rest-days:
+ * easy days around them, one to three strength sessions; train-rest-days:
  * two hard days a week is typical, easy days let the body absorb the
  * hard days). Rest is a real rest day.
  *
@@ -32,7 +32,11 @@ var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 
  * in the hours and days after"). */
 var REST_TEXT = 'Rest days let your body absorb the hard days. Fitness is built between sessions, not during them.';
 /* College levels hold only 4 workouts in the app, so Thursday is a
- * second rest day there — said plainly in the summary, not hidden. */
+ * second rest day there — said plainly in the summary, not hidden.
+ * v3.63.0: Sprints and Jumps college weeks put Coach Willy's lifts on
+ * Tuesdays and Thursdays, so the note no longer fires for them; it
+ * still fires for Distance, Throws and Hurdles college weeks, where
+ * Thursday is still rest. */
 var COLLEGE_NOTE = 'This level has only 4 workouts in the app, so Thursday is a second rest day. More workouts will be added over time.';
 /* __PLAN_DATA_START__ */
 var PLANS = {
@@ -177,27 +181,147 @@ var PLANS = {
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — Coach Willy Lift 1",
     "refs": [
      {
-      "cardId": "card-sprints-d1-5",
+      "cardId": "card-sprints-d1-coach-1",
       "view": "sprints",
       "level": "d1",
       "kind": "lift",
-      "title": "Power Clean",
+      "title": "Romanian Deadlift",
       "setsLabel": "Sets / reps:",
-      "sets": "5 sets of 3 reps · 65–75% of the most you can lift once",
-      "rest": "2–3 minutes between sets."
+      "sets": "3 sets of 6 reps. Barbell or dumbbell — the coach's sheet just says RDL.",
+      "rest": "1 minute between sets."
      },
      {
-      "cardId": "card-sprints-d1-6",
+      "cardId": "card-sprints-d1-coach-2",
       "view": "sprints",
       "level": "d1",
       "kind": "lift",
-      "title": "Back Squat",
+      "title": "Goblet Squat",
       "setsLabel": "Sets / reps:",
-      "sets": "4 sets of 5 reps · 80–85% of the most you can lift once",
+      "sets": "3 sets of 6 reps. Hold one dumbbell or kettlebell at your chest.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-3",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Push-up Retraction",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 to 10 reps. Part of a superset with the Dumbbell Row and Eagles below — do all three back to back, then rest, then repeat.",
+      "rest": "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-4",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Dumbbell Row",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. Part of the same superset.",
+      "rest": "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-5",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Eagles",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 10 reps in total. Part of the same superset.",
+      "rest": "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-6",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Crab, Pike and Plank Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Crab 10, pike 10, plank 15 seconds, heel and toe raises 30. The coach lists no rounds for this circuit.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-13",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Push Press",
+      "setsLabel": "Sets / reps:",
+      "sets": "5 sets of 3 reps. Barbell. Dip your legs, then drive the bar overhead.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-14",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Squat Jump",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 2 reps each side. From a quarter squat, jump up. The coach wrote \"SSQTJMP quarter to up!\" — \"each side\" is kept as written.",
       "rest": "3 minutes between sets."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-15",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Romanian Deadlift",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps. Barbell or dumbbell.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-16",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Two-Hand Pull-up Hold",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of a 5 to 10 second hold. Hang from a bar with both hands and hold.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-17",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Weighted Push-up",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 to 8 reps. Push-ups with weight on your back.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-18",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "TRX Single-Leg Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 5 reps each side. Hold the suspension-trainer straps. 1-1-1 tempo: 1 second down, 1 second hold, 1 second up.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-19",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Medicine Ball Upper Twist and Lateral Squat Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Medicine ball upper twist 10, medicine ball lateral squat 10. 2 rounds.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-20",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Side Plank and Table Lift Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Side plank 10 seconds each side, table lift 10.",
+      "rest": "The coach's sheet does not list a rest for this lift."
      }
     ]
    },
@@ -218,7 +342,150 @@ var PLANS = {
     ]
    },
    {
-    "type": "rest"
+    "type": "strength",
+    "focus": "Strength day — Coach Willy Lift 2",
+    "refs": [
+     {
+      "cardId": "card-sprints-d1-coach-7",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Standing Press",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps. Barbell or dumbbell pressed overhead from standing.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-8",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Split Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. Dumbbell or kettlebell. Rear foot stays flat on the floor.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-9",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Single-Arm Dumbbell Press",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. One dumbbell, one arm at a time.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-10",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Inverted Row",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 to 10 reps. Palms-down grip. Hang under a low bar and pull your chest to it.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-11",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Kneeling Medicine Ball Twist",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 10 reps in total. Kneeling, twist a medicine ball side to side.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-12",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Kneeling Side Bend Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Kneeling side bend 10 in total, side plank 10 seconds each side, table 10, single-leg side-to-side crow hops 6 each side. THREE ROUNDS.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-21",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Landmine Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 5 reps. One end of a barbell fixed in a landmine base, the other end held at your chest.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-22",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Cardinal Hop",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 rounds. The coach lists no reps for this lift.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-23",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Dumbbell Single-Leg Glute Bridge",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 10 reps. One dumbbell on your hips, one leg at a time.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-24",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Inverted Row",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 4 to 6 reps. Hang under a low bar and pull your chest to it.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-25",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Top/Down Dumbbell Bench",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. Dumbbell bench press with one arm up and one arm down.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-26",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Medicine Ball Overhead Side Bend",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 10 reps. Hold a medicine ball overhead and bend side to side.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-27",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Double-Leg Eagles and Prone Pike Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Double-leg eagles 10, prone pike 10.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d1-coach-28",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Crab Hip and RKC Plank Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Crab hip 10, RKC plank 10. (RKC = Russian kettlebell challenge — a hard, braced plank.)",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     }
+    ]
    },
    {
     "type": "strength",
@@ -285,27 +552,147 @@ var PLANS = {
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — Coach Willy Lift 1",
     "refs": [
      {
-      "cardId": "card-sprints-d2-5",
+      "cardId": "card-sprints-d2-coach-1",
       "view": "sprints",
       "level": "d2",
       "kind": "lift",
-      "title": "Power Clean",
+      "title": "Romanian Deadlift",
       "setsLabel": "Sets / reps:",
-      "sets": "5 sets of 3 reps · 65–75% of the most you can lift once",
-      "rest": "2–3 minutes between sets."
+      "sets": "3 sets of 6 reps. Barbell or dumbbell — the coach's sheet just says RDL.",
+      "rest": "1 minute between sets."
      },
      {
-      "cardId": "card-sprints-d2-6",
+      "cardId": "card-sprints-d2-coach-2",
       "view": "sprints",
       "level": "d2",
       "kind": "lift",
-      "title": "Back Squat",
+      "title": "Goblet Squat",
       "setsLabel": "Sets / reps:",
-      "sets": "4 sets of 5 reps · 80–85% of the most you can lift once",
+      "sets": "3 sets of 6 reps. Hold one dumbbell or kettlebell at your chest.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-3",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Push-up Retraction",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 to 10 reps. Part of a superset with the Dumbbell Row and Eagles below — do all three back to back, then rest, then repeat.",
+      "rest": "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-4",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Dumbbell Row",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. Part of the same superset.",
+      "rest": "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-5",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Eagles",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 10 reps in total. Part of the same superset.",
+      "rest": "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-6",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Crab, Pike and Plank Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Crab 10, pike 10, plank 15 seconds, heel and toe raises 30. The coach lists no rounds for this circuit.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-13",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Push Press",
+      "setsLabel": "Sets / reps:",
+      "sets": "5 sets of 3 reps. Barbell. Dip your legs, then drive the bar overhead.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-14",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Squat Jump",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 2 reps each side. From a quarter squat, jump up. The coach wrote \"SSQTJMP quarter to up!\" — \"each side\" is kept as written.",
       "rest": "3 minutes between sets."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-15",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Romanian Deadlift",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps. Barbell or dumbbell.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-16",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Two-Hand Pull-up Hold",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of a 5 to 10 second hold. Hang from a bar with both hands and hold.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-17",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Weighted Push-up",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 to 8 reps. Push-ups with weight on your back.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-18",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "TRX Single-Leg Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 5 reps each side. Hold the suspension-trainer straps. 1-1-1 tempo: 1 second down, 1 second hold, 1 second up.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-19",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Medicine Ball Upper Twist and Lateral Squat Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Medicine ball upper twist 10, medicine ball lateral squat 10. 2 rounds.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-20",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Side Plank and Table Lift Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Side plank 10 seconds each side, table lift 10.",
+      "rest": "The coach's sheet does not list a rest for this lift."
      }
     ]
    },
@@ -326,18 +713,148 @@ var PLANS = {
     ]
    },
    {
-    "type": "easy",
-    "focus": "Easy day — slow running, let the legs come back",
+    "type": "strength",
+    "focus": "Strength day — Coach Willy Lift 2",
     "refs": [
      {
-      "cardId": "card-sprints-d2-4",
+      "cardId": "card-sprints-d2-coach-7",
       "view": "sprints",
       "level": "d2",
-      "kind": "workout",
-      "title": "Extensive Tempo 10x200m — Recovery Running",
-      "setsLabel": "Sets / distance:",
-      "sets": "10 x 200m at 70–75% effort",
-      "rest": "60–90 seconds easy jog or walk between reps"
+      "kind": "lift",
+      "title": "Standing Press",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps. Barbell or dumbbell pressed overhead from standing.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-8",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Split Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. Dumbbell or kettlebell. Rear foot stays flat on the floor.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-9",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Single-Arm Dumbbell Press",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. One dumbbell, one arm at a time.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-10",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Inverted Row",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 to 10 reps. Palms-down grip. Hang under a low bar and pull your chest to it.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-11",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Kneeling Medicine Ball Twist",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 10 reps in total. Kneeling, twist a medicine ball side to side.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-12",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Kneeling Side Bend Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Kneeling side bend 10 in total, side plank 10 seconds each side, table 10, single-leg side-to-side crow hops 6 each side. THREE ROUNDS.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-21",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Landmine Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 5 reps. One end of a barbell fixed in a landmine base, the other end held at your chest.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-22",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Cardinal Hop",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 rounds. The coach lists no reps for this lift.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-23",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Dumbbell Single-Leg Glute Bridge",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 10 reps. One dumbbell on your hips, one leg at a time.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-24",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Inverted Row",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 4 to 6 reps. Hang under a low bar and pull your chest to it.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-25",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Top/Down Dumbbell Bench",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. Dumbbell bench press with one arm up and one arm down.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-26",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Medicine Ball Overhead Side Bend",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 10 reps. Hold a medicine ball overhead and bend side to side.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-27",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Double-Leg Eagles and Prone Pike Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Double-leg eagles 10, prone pike 10.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d2-coach-28",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Crab Hip and RKC Plank Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Crab hip 10, RKC plank 10. (RKC = Russian kettlebell challenge — a hard, braced plank.)",
+      "rest": "The coach's sheet does not list a rest for this lift."
      }
     ]
    },
@@ -406,27 +923,147 @@ var PLANS = {
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — Coach Willy Lift 1",
     "refs": [
      {
-      "cardId": "card-sprints-d3-5",
+      "cardId": "card-sprints-d3-coach-1",
       "view": "sprints",
       "level": "d3",
       "kind": "lift",
-      "title": "Power Clean",
+      "title": "Romanian Deadlift",
       "setsLabel": "Sets / reps:",
-      "sets": "5 sets of 3 reps · 65–75% of the most you can lift once",
-      "rest": "2–3 minutes between sets."
+      "sets": "3 sets of 6 reps. Barbell or dumbbell — the coach's sheet just says RDL.",
+      "rest": "1 minute between sets."
      },
      {
-      "cardId": "card-sprints-d3-6",
+      "cardId": "card-sprints-d3-coach-2",
       "view": "sprints",
       "level": "d3",
       "kind": "lift",
-      "title": "Back Squat",
+      "title": "Goblet Squat",
       "setsLabel": "Sets / reps:",
-      "sets": "4 sets of 5 reps · 80–85% of the most you can lift once",
+      "sets": "3 sets of 6 reps. Hold one dumbbell or kettlebell at your chest.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-3",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Push-up Retraction",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 to 10 reps. Part of a superset with the Dumbbell Row and Eagles below — do all three back to back, then rest, then repeat.",
+      "rest": "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-4",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Dumbbell Row",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. Part of the same superset.",
+      "rest": "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-5",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Eagles",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 10 reps in total. Part of the same superset.",
+      "rest": "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-6",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Crab, Pike and Plank Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Crab 10, pike 10, plank 15 seconds, heel and toe raises 30. The coach lists no rounds for this circuit.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-13",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Push Press",
+      "setsLabel": "Sets / reps:",
+      "sets": "5 sets of 3 reps. Barbell. Dip your legs, then drive the bar overhead.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-14",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Squat Jump",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 2 reps each side. From a quarter squat, jump up. The coach wrote \"SSQTJMP quarter to up!\" — \"each side\" is kept as written.",
       "rest": "3 minutes between sets."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-15",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Romanian Deadlift",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps. Barbell or dumbbell.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-16",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Two-Hand Pull-up Hold",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of a 5 to 10 second hold. Hang from a bar with both hands and hold.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-17",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Weighted Push-up",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 to 8 reps. Push-ups with weight on your back.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-18",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "TRX Single-Leg Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 5 reps each side. Hold the suspension-trainer straps. 1-1-1 tempo: 1 second down, 1 second hold, 1 second up.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-19",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Medicine Ball Upper Twist and Lateral Squat Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Medicine ball upper twist 10, medicine ball lateral squat 10. 2 rounds.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-20",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Side Plank and Table Lift Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Side plank 10 seconds each side, table lift 10.",
+      "rest": "The coach's sheet does not list a rest for this lift."
      }
     ]
    },
@@ -447,18 +1084,148 @@ var PLANS = {
     ]
    },
    {
-    "type": "easy",
-    "focus": "Easy day — easy speed, then core",
+    "type": "strength",
+    "focus": "Strength day — Coach Willy Lift 2",
     "refs": [
      {
-      "cardId": "card-sprints-d3-1",
+      "cardId": "card-sprints-d3-coach-7",
       "view": "sprints",
       "level": "d3",
-      "kind": "workout",
-      "title": "5x100m Tempo + Core Circuit — Easy Speed Day",
-      "setsLabel": "Sets / distance:",
-      "sets": "5 x 100m at 70–75% effort, then a core circuit (plank 30 seconds, side plank 20 seconds each side, dead bug 10 each side) x 3 rounds",
-      "rest": "Walk back between the 100s (about 60 seconds); 60 seconds between core rounds"
+      "kind": "lift",
+      "title": "Standing Press",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps. Barbell or dumbbell pressed overhead from standing.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-8",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Split Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. Dumbbell or kettlebell. Rear foot stays flat on the floor.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-9",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Single-Arm Dumbbell Press",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. One dumbbell, one arm at a time.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-10",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Inverted Row",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 to 10 reps. Palms-down grip. Hang under a low bar and pull your chest to it.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-11",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Kneeling Medicine Ball Twist",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 10 reps in total. Kneeling, twist a medicine ball side to side.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-12",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Kneeling Side Bend Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Kneeling side bend 10 in total, side plank 10 seconds each side, table 10, single-leg side-to-side crow hops 6 each side. THREE ROUNDS.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-21",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Landmine Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 5 reps. One end of a barbell fixed in a landmine base, the other end held at your chest.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-22",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Cardinal Hop",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 rounds. The coach lists no reps for this lift.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-23",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Dumbbell Single-Leg Glute Bridge",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 10 reps. One dumbbell on your hips, one leg at a time.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-24",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Inverted Row",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 4 to 6 reps. Hang under a low bar and pull your chest to it.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-25",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Top/Down Dumbbell Bench",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. Dumbbell bench press with one arm up and one arm down.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-26",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Medicine Ball Overhead Side Bend",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 10 reps. Hold a medicine ball overhead and bend side to side.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-27",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Double-Leg Eagles and Prone Pike Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Double-leg eagles 10, prone pike 10.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-28",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Crab Hip and RKC Plank Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Crab hip 10, RKC plank 10. (RKC = Russian kettlebell challenge — a hard, braced plank.)",
+      "rest": "The coach's sheet does not list a rest for this lift."
      }
     ]
    },
@@ -1534,27 +2301,147 @@ var PLANS = {
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — Coach Willy Lift 1",
     "refs": [
      {
-      "cardId": "card-jumps-d1-5",
+      "cardId": "card-jumps-d1-coach-1",
       "view": "jumps",
       "level": "d1",
       "kind": "lift",
-      "title": "Power Clean",
+      "title": "Romanian Deadlift",
       "setsLabel": "Sets / reps:",
-      "sets": "3 sets of 3–6 reps · 60–70% of the most you can lift once",
-      "rest": "2–3 minutes between sets."
+      "sets": "3 sets of 6 reps. Barbell or dumbbell — the coach's sheet just says RDL.",
+      "rest": "1 minute between sets."
      },
      {
-      "cardId": "card-jumps-d1-6",
+      "cardId": "card-jumps-d1-coach-2",
       "view": "jumps",
       "level": "d1",
       "kind": "lift",
-      "title": "Back Squat",
+      "title": "Goblet Squat",
       "setsLabel": "Sets / reps:",
-      "sets": "3 sets of 4–8 reps · 75–80% of the most you can lift once",
+      "sets": "3 sets of 6 reps. Hold one dumbbell or kettlebell at your chest.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-3",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Push-up Retraction",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 to 10 reps. Part of a superset with the Dumbbell Row and Eagles below — do all three back to back, then rest, then repeat.",
+      "rest": "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-4",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Dumbbell Row",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. Part of the same superset.",
+      "rest": "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-5",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Eagles",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 10 reps in total. Part of the same superset.",
+      "rest": "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-6",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Crab, Pike and Plank Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Crab 10, pike 10, plank 15 seconds, heel and toe raises 30. The coach lists no rounds for this circuit.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-13",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Push Press",
+      "setsLabel": "Sets / reps:",
+      "sets": "5 sets of 3 reps. Barbell. Dip your legs, then drive the bar overhead.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-14",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Squat Jump",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 2 reps each side. From a quarter squat, jump up. The coach wrote \"SSQTJMP quarter to up!\" — \"each side\" is kept as written.",
       "rest": "3 minutes between sets."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-15",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Romanian Deadlift",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps. Barbell or dumbbell.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-16",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Two-Hand Pull-up Hold",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of a 5 to 10 second hold. Hang from a bar with both hands and hold.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-17",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Weighted Push-up",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 to 8 reps. Push-ups with weight on your back.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-18",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "TRX Single-Leg Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 5 reps each side. Hold the suspension-trainer straps. 1-1-1 tempo: 1 second down, 1 second hold, 1 second up.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-19",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Medicine Ball Upper Twist and Lateral Squat Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Medicine ball upper twist 10, medicine ball lateral squat 10. 2 rounds.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-20",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Side Plank and Table Lift Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Side plank 10 seconds each side, table lift 10.",
+      "rest": "The coach's sheet does not list a rest for this lift."
      }
     ]
    },
@@ -1575,7 +2462,150 @@ var PLANS = {
     ]
    },
    {
-    "type": "rest"
+    "type": "strength",
+    "focus": "Strength day — Coach Willy Lift 2",
+    "refs": [
+     {
+      "cardId": "card-jumps-d1-coach-7",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Standing Press",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps. Barbell or dumbbell pressed overhead from standing.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-8",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Split Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. Dumbbell or kettlebell. Rear foot stays flat on the floor.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-9",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Single-Arm Dumbbell Press",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. One dumbbell, one arm at a time.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-10",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Inverted Row",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 to 10 reps. Palms-down grip. Hang under a low bar and pull your chest to it.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-11",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Kneeling Medicine Ball Twist",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 10 reps in total. Kneeling, twist a medicine ball side to side.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-12",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Kneeling Side Bend Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Kneeling side bend 10 in total, side plank 10 seconds each side, table 10, single-leg side-to-side crow hops 6 each side. THREE ROUNDS.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-21",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Landmine Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 5 reps. One end of a barbell fixed in a landmine base, the other end held at your chest.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-22",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Cardinal Hop",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 rounds. The coach lists no reps for this lift.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-23",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Dumbbell Single-Leg Glute Bridge",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 10 reps. One dumbbell on your hips, one leg at a time.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-24",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Inverted Row",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 4 to 6 reps. Hang under a low bar and pull your chest to it.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-25",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Top/Down Dumbbell Bench",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. Dumbbell bench press with one arm up and one arm down.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-26",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Medicine Ball Overhead Side Bend",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 10 reps. Hold a medicine ball overhead and bend side to side.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-27",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Double-Leg Eagles and Prone Pike Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Double-leg eagles 10, prone pike 10.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d1-coach-28",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "lift",
+      "title": "Crab Hip and RKC Plank Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Crab hip 10, RKC plank 10. (RKC = Russian kettlebell challenge — a hard, braced plank.)",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     }
+    ]
    },
    {
     "type": "strength",
@@ -1642,27 +2672,147 @@ var PLANS = {
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — Coach Willy Lift 1",
     "refs": [
      {
-      "cardId": "card-jumps-d2-5",
+      "cardId": "card-jumps-d2-coach-1",
       "view": "jumps",
       "level": "d2",
       "kind": "lift",
-      "title": "Power Clean",
+      "title": "Romanian Deadlift",
       "setsLabel": "Sets / reps:",
-      "sets": "3 sets of 3–6 reps · 60–70% of the most you can lift once",
-      "rest": "2–3 minutes between sets."
+      "sets": "3 sets of 6 reps. Barbell or dumbbell — the coach's sheet just says RDL.",
+      "rest": "1 minute between sets."
      },
      {
-      "cardId": "card-jumps-d2-6",
+      "cardId": "card-jumps-d2-coach-2",
       "view": "jumps",
       "level": "d2",
       "kind": "lift",
-      "title": "Back Squat",
+      "title": "Goblet Squat",
       "setsLabel": "Sets / reps:",
-      "sets": "3 sets of 4–8 reps · 75–80% of the most you can lift once",
+      "sets": "3 sets of 6 reps. Hold one dumbbell or kettlebell at your chest.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-3",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Push-up Retraction",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 to 10 reps. Part of a superset with the Dumbbell Row and Eagles below — do all three back to back, then rest, then repeat.",
+      "rest": "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-4",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Dumbbell Row",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. Part of the same superset.",
+      "rest": "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-5",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Eagles",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 10 reps in total. Part of the same superset.",
+      "rest": "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-6",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Crab, Pike and Plank Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Crab 10, pike 10, plank 15 seconds, heel and toe raises 30. The coach lists no rounds for this circuit.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-13",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Push Press",
+      "setsLabel": "Sets / reps:",
+      "sets": "5 sets of 3 reps. Barbell. Dip your legs, then drive the bar overhead.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-14",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Squat Jump",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 2 reps each side. From a quarter squat, jump up. The coach wrote \"SSQTJMP quarter to up!\" — \"each side\" is kept as written.",
       "rest": "3 minutes between sets."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-15",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Romanian Deadlift",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps. Barbell or dumbbell.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-16",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Two-Hand Pull-up Hold",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of a 5 to 10 second hold. Hang from a bar with both hands and hold.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-17",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Weighted Push-up",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 to 8 reps. Push-ups with weight on your back.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-18",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "TRX Single-Leg Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 5 reps each side. Hold the suspension-trainer straps. 1-1-1 tempo: 1 second down, 1 second hold, 1 second up.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-19",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Medicine Ball Upper Twist and Lateral Squat Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Medicine ball upper twist 10, medicine ball lateral squat 10. 2 rounds.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-20",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Side Plank and Table Lift Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Side plank 10 seconds each side, table lift 10.",
+      "rest": "The coach's sheet does not list a rest for this lift."
      }
     ]
    },
@@ -1683,7 +2833,150 @@ var PLANS = {
     ]
    },
    {
-    "type": "rest"
+    "type": "strength",
+    "focus": "Strength day — Coach Willy Lift 2",
+    "refs": [
+     {
+      "cardId": "card-jumps-d2-coach-7",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Standing Press",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps. Barbell or dumbbell pressed overhead from standing.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-8",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Split Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. Dumbbell or kettlebell. Rear foot stays flat on the floor.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-9",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Single-Arm Dumbbell Press",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. One dumbbell, one arm at a time.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-10",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Inverted Row",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 to 10 reps. Palms-down grip. Hang under a low bar and pull your chest to it.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-11",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Kneeling Medicine Ball Twist",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 10 reps in total. Kneeling, twist a medicine ball side to side.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-12",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Kneeling Side Bend Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Kneeling side bend 10 in total, side plank 10 seconds each side, table 10, single-leg side-to-side crow hops 6 each side. THREE ROUNDS.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-21",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Landmine Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 5 reps. One end of a barbell fixed in a landmine base, the other end held at your chest.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-22",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Cardinal Hop",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 rounds. The coach lists no reps for this lift.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-23",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Dumbbell Single-Leg Glute Bridge",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 10 reps. One dumbbell on your hips, one leg at a time.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-24",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Inverted Row",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 4 to 6 reps. Hang under a low bar and pull your chest to it.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-25",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Top/Down Dumbbell Bench",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. Dumbbell bench press with one arm up and one arm down.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-26",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Medicine Ball Overhead Side Bend",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 10 reps. Hold a medicine ball overhead and bend side to side.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-27",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Double-Leg Eagles and Prone Pike Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Double-leg eagles 10, prone pike 10.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d2-coach-28",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "lift",
+      "title": "Crab Hip and RKC Plank Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Crab hip 10, RKC plank 10. (RKC = Russian kettlebell challenge — a hard, braced plank.)",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     }
+    ]
    },
    {
     "type": "strength",
@@ -1750,27 +3043,147 @@ var PLANS = {
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — Coach Willy Lift 1",
     "refs": [
      {
-      "cardId": "card-jumps-d3-5",
+      "cardId": "card-jumps-d3-coach-1",
       "view": "jumps",
       "level": "d3",
       "kind": "lift",
-      "title": "Power Clean",
+      "title": "Romanian Deadlift",
       "setsLabel": "Sets / reps:",
-      "sets": "3 sets of 3–6 reps · 60–70% of the most you can lift once",
-      "rest": "2–3 minutes between sets."
+      "sets": "3 sets of 6 reps. Barbell or dumbbell — the coach's sheet just says RDL.",
+      "rest": "1 minute between sets."
      },
      {
-      "cardId": "card-jumps-d3-6",
+      "cardId": "card-jumps-d3-coach-2",
       "view": "jumps",
       "level": "d3",
       "kind": "lift",
-      "title": "Back Squat",
+      "title": "Goblet Squat",
       "setsLabel": "Sets / reps:",
-      "sets": "3 sets of 4–8 reps · 75–80% of the most you can lift once",
+      "sets": "3 sets of 6 reps. Hold one dumbbell or kettlebell at your chest.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-3",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Push-up Retraction",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 to 10 reps. Part of a superset with the Dumbbell Row and Eagles below — do all three back to back, then rest, then repeat.",
+      "rest": "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-4",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Dumbbell Row",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. Part of the same superset.",
+      "rest": "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-5",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Eagles",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 10 reps in total. Part of the same superset.",
+      "rest": "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-6",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Crab, Pike and Plank Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Crab 10, pike 10, plank 15 seconds, heel and toe raises 30. The coach lists no rounds for this circuit.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-13",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Push Press",
+      "setsLabel": "Sets / reps:",
+      "sets": "5 sets of 3 reps. Barbell. Dip your legs, then drive the bar overhead.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-14",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Squat Jump",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 2 reps each side. From a quarter squat, jump up. The coach wrote \"SSQTJMP quarter to up!\" — \"each side\" is kept as written.",
       "rest": "3 minutes between sets."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-15",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Romanian Deadlift",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps. Barbell or dumbbell.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-16",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Two-Hand Pull-up Hold",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of a 5 to 10 second hold. Hang from a bar with both hands and hold.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-17",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Weighted Push-up",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 to 8 reps. Push-ups with weight on your back.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-18",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "TRX Single-Leg Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 5 reps each side. Hold the suspension-trainer straps. 1-1-1 tempo: 1 second down, 1 second hold, 1 second up.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-19",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Medicine Ball Upper Twist and Lateral Squat Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Medicine ball upper twist 10, medicine ball lateral squat 10. 2 rounds.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-20",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Side Plank and Table Lift Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Side plank 10 seconds each side, table lift 10.",
+      "rest": "The coach's sheet does not list a rest for this lift."
      }
     ]
    },
@@ -1791,7 +3204,150 @@ var PLANS = {
     ]
    },
    {
-    "type": "rest"
+    "type": "strength",
+    "focus": "Strength day — Coach Willy Lift 2",
+    "refs": [
+     {
+      "cardId": "card-jumps-d3-coach-7",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Standing Press",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps. Barbell or dumbbell pressed overhead from standing.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-8",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Split Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. Dumbbell or kettlebell. Rear foot stays flat on the floor.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-9",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Single-Arm Dumbbell Press",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. One dumbbell, one arm at a time.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-10",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Inverted Row",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 to 10 reps. Palms-down grip. Hang under a low bar and pull your chest to it.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-11",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Kneeling Medicine Ball Twist",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 10 reps in total. Kneeling, twist a medicine ball side to side.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-12",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Kneeling Side Bend Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Kneeling side bend 10 in total, side plank 10 seconds each side, table 10, single-leg side-to-side crow hops 6 each side. THREE ROUNDS.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-21",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Landmine Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 5 reps. One end of a barbell fixed in a landmine base, the other end held at your chest.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-22",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Cardinal Hop",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 rounds. The coach lists no reps for this lift.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-23",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Dumbbell Single-Leg Glute Bridge",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 10 reps. One dumbbell on your hips, one leg at a time.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-24",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Inverted Row",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 4 to 6 reps. Hang under a low bar and pull your chest to it.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-25",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Top/Down Dumbbell Bench",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. Dumbbell bench press with one arm up and one arm down.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-26",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Medicine Ball Overhead Side Bend",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 10 reps. Hold a medicine ball overhead and bend side to side.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-27",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Double-Leg Eagles and Prone Pike Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Double-leg eagles 10, prone pike 10.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-jumps-d3-coach-28",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Crab Hip and RKC Plank Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Crab hip 10, RKC plank 10. (RKC = Russian kettlebell challenge — a hard, braced plank.)",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     }
+    ]
    },
    {
     "type": "strength",

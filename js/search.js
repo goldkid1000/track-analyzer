@@ -160,6 +160,17 @@ function jump(result){
         window.TrackKinds.setEventKind(wrap, isLift ? 'lifts' : 'workouts');
       }
     }
+    /* v3.63.0: a coach card hidden by the Year 1 / Year 2 tab —
+     * switch that tab's year to the card's year first, so the jump
+     * lands on a visible card. A card with no data-coach-year is
+     * not a coach card, so nothing changes for it. */
+    if(window.TrackCoachYear && window.TrackCoachYear.setCoachYear){
+      if(!wrap) wrap = closest(result.el, '.ev-wrap');
+      if(wrap){
+        var cy = result.el.getAttribute && result.el.getAttribute('data-coach-year');
+        if(cy) window.TrackCoachYear.setCoachYear(wrap, cy);
+      }
+    }
     if(result.view) goToView(result.view);
     setTimeout(function(){
       result.el.scrollIntoView({ behavior:'smooth', block:'center' });

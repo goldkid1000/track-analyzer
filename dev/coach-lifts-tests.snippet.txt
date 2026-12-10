@@ -58,7 +58,7 @@
     function bare(s, label){ return stripTags(s).replace(new RegExp('^' + label + '\\s*'), ''); }
     var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
     var coachCards = [];
-    var artRe = /<article id="(card-(sprints|jumps)-(d1|d2|d3)-coach-(\d+))" class="([^"]*)">([\s\S]*?)<\/article>/g;
+    var artRe = /<article id="(card-(sprints|jumps)-(d1|d2|d3)-coach-(\d+))" class="([^"]*)"[^>]*>([\s\S]*?)<\/article>/g;
     var am;
     while((am = artRe.exec(idxHtml))){
       var body = am[6];
@@ -181,7 +181,7 @@
         }
         return true;
       })());
-    t('v3.60.0 coach: every coach card gets the not-in-the-plan day line — no invented day — except the 11 the break block uses, which get their break week and day',
+    t('v3.60.0 coach: every coach card gets the right day line — Lift 1 cards on Tuesdays, Lift 2 on Thursdays, Lift 3 and Block 2 still not in the plan, and the 11 break-plan cards list the break week after the weekly line',
       (function(){
         var breakDays = {
           'card-sprints-d3-coach-1': 'Break Week 1 — Tuesday.',
@@ -196,13 +196,31 @@
           'card-sprints-d3-coach-44': 'Break Week 4 — Friday.',
           'card-sprints-d3-coach-58': 'Break Week 4 — Friday.'
         };
-        for(var i = 0; i < coachCards.length; i++){
-          var exp = breakDays[coachCards[i].id];
-          if(exp !== undefined){
-            if(WARM.dayLineFor(coachCards[i].id) !== exp) return false;
-          }else if(WARM.dayLineFor(coachCards[i].id) !== UNPLANNED) return false;
+        // Lift 1 is cells 1-6 (First Year) + 13-20 (Upperclass);
+        // Lift 2 is cells 7-12 (First Year) + 21-28 (Upperclass);
+        // Lift 3 (29-36) and Block 2 (37-60) stay unplanned.
+        function weeklyLine(n){
+          if((n >= 1 && n <= 6) || (n >= 13 && n <= 20)) return 'Do this on Tuesdays.';
+          if((n >= 7 && n <= 12) || (n >= 21 && n <= 28)) return 'Do this on Thursdays.';
+          return null;
         }
-        return true;
+        var tue = 0, thu = 0, unp = 0;
+        for(var i = 0; i < coachCards.length; i++){
+          var c = coachCards[i];
+          var parts = [];
+          var w = weeklyLine(c.n);
+          if(w) parts.push(w);
+          var b = breakDays[c.id];
+          if(b) parts.push(b);
+          var exp = parts.length ? parts.join(' ') : UNPLANNED;
+          if(WARM.dayLineFor(c.id) !== exp) return false;
+          if(w === 'Do this on Tuesdays.') tue++;
+          else if(w === 'Do this on Thursdays.') thu++;
+          else unp++;
+        }
+        // 28 planned cards per panel x 6 panels: 84 Tuesdays, 84
+        // Thursdays, 192 still unplanned (Lift 3 + Block 2).
+        return tue === 84 && thu === 84 && unp === 192;
       })());
     t('v3.60.0 coach: every coach card gets the lifting warmup, heavy barbell or not',
       (function(){
@@ -346,33 +364,33 @@
         return bs.indexOf('"progress.js", "warmup.js"') >= 0 &&
           bs.indexOf('coach') === -1;
       })());
-    t('v3.62.0 coach: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.62.0, no stale 3.61.0 stamp',
+    t('v3.63.0 coach: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.63.0, no stale 3.62.0 stamp',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        var n362 = (idxHtml.match(/\?v=3\.62\.0/g) || []).length;
-        if(v.version !== '3.62.0' || v.updated !== '2026-12-09') return false;
-        if(cl[0].version !== '3.62.0' || cl[0].date !== '2026-12-09' || cl[1].version !== '3.61.0') return false;
-        if(upd.indexOf("var VERSION = '3.62.0'") === -1) return false;
-        if(upd.indexOf('version: "3.62.0"') === -1 ||
-           upd.indexOf('version: "3.62.0"') > upd.indexOf('version: "3.61.0"')) return false;
-        if(upd.indexOf("var VERSION = '3.61.0'") >= 0) return false;
-        if(n362 !== 22 || idxHtml.indexOf('?v=3.61.0') >= 0) return false;
+        var n363 = (idxHtml.match(/\?v=3\.63\.0/g) || []).length;
+        if(v.version !== '3.63.0' || v.updated !== '2026-12-10') return false;
+        if(cl[0].version !== '3.63.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.62.0') return false;
+        if(upd.indexOf("var VERSION = '3.63.0'") === -1) return false;
+        if(upd.indexOf('version: "3.63.0"') === -1 ||
+           upd.indexOf('version: "3.63.0"') > upd.indexOf('version: "3.62.0"')) return false;
+        if(upd.indexOf("var VERSION = '3.62.0'") >= 0) return false;
+        if(n363 !== 22 || idxHtml.indexOf('?v=3.62.0') >= 0) return false;
         var css = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
-        if(css.indexOf('?v=3.61.0') >= 0) return false;
+        if(css.indexOf('?v=3.62.0') >= 0) return false;
         for(var i = 0; i < ['js/footwear.js', 'js/alternatives.js', 'js/warmup.js', 'js/progress.js'].length; i++){
           var src = fs.readFileSync(ROOT + ['js/footwear.js', 'js/alternatives.js', 'js/warmup.js', 'js/progress.js'][i], 'utf8');
-          if(src.indexOf('?v=3.61.0') >= 0) return false;
+          if(src.indexOf('?v=3.62.0') >= 0) return false;
         }
         return true;
       })());
-    t('v3.62.0 coach: the single file is rebuilt — it inlines every script, carries the coach cards and version 3.62.0, with no stale 3.61.0 VERSION pin',
+    t('v3.63.0 coach: the single file is rebuilt — it inlines every script, carries the coach cards and version 3.63.0, with no stale 3.62.0 VERSION pin',
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         return single.indexOf('src="js/') === -1 &&
-          single.indexOf("var VERSION = '3.62.0'") >= 0 &&
-          single.indexOf("var VERSION = '3.61.0'") === -1 &&
+          single.indexOf("var VERSION = '3.63.0'") >= 0 &&
+          single.indexOf("var VERSION = '3.62.0'") === -1 &&
           (single.match(/-coach-/g) || []).length >= 360 &&
           single.indexOf('Coach Willy — First Year, Lift 1') >= 0 &&
           single.indexOf('TrackWarmup') >= 0;

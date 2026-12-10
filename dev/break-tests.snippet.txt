@@ -395,21 +395,21 @@
         }
         return true;
       })());
-    t('v3.62.0 break: the four Sprints D3 lifts in the break plan list both days — weekly line first, then the break week and day',
-      WARM.dayLineFor('card-sprints-d3-6') === 'Do this on Tuesdays. Break Week 2 — Tuesday.' &&
+    t('v3.62.0 break: the four Sprints D3 lifts in the break plan — two keep a weekly day first, two are break-only now that Coach Willy’s lifts took Tuesdays',
+      WARM.dayLineFor('card-sprints-d3-6') === 'Break Week 2 — Tuesday.' &&
       WARM.dayLineFor('card-sprints-d3-8') === 'Do this on Fridays. Break Week 2 — Tuesday.' &&
-      WARM.dayLineFor('card-sprints-d3-5') === 'Do this on Tuesdays. Break Week 2 — Friday.' &&
+      WARM.dayLineFor('card-sprints-d3-5') === 'Break Week 2 — Friday.' &&
       WARM.dayLineFor('card-sprints-d3-7') === 'Do this on Fridays. Break Week 2 — Friday.');
-    t('v3.62.0 break: a lift in two break weeks lists both — Goblet Squat is Break Week 1 Tuesday and Break Week 4 Tuesday',
-      WARM.dayLineFor('card-sprints-d3-coach-2') === 'Break Week 1 — Tuesday. Break Week 4 — Tuesday.');
+    t('v3.62.0 break: a lift in two break weeks lists all three — Goblet Squat is Tuesdays in the plan, then Break Week 1 Tuesday and Break Week 4 Tuesday',
+      WARM.dayLineFor('card-sprints-d3-coach-2') === 'Do this on Tuesdays. Break Week 1 — Tuesday. Break Week 4 — Tuesday.');
     t('v3.62.0 break: breakDaysForCard returns the week/day pairs, and a card in no plan still gets the unplanned line',
       (function(){
         var b = WARM.breakDaysForCard('card-sprints-d3-coach-2');
         if(!b || b.length !== 2 || b[0].week !== 1 || b[0].day !== 1 || b[1].week !== 4 || b[1].day !== 1) return false;
         var c = WARM.breakDaysForCard('card-break-w3-11');
         if(!c || c.length !== 1 || c[0].week !== 3 || c[0].day !== 3) return false;
-        if(WARM.breakDaysForCard('card-jumps-d3-coach-5').length !== 0) return false;
-        return WARM.dayLineFor('card-jumps-d3-coach-5') === WARM._test.UNPLANNED_LINE;
+        if(WARM.breakDaysForCard('card-jumps-d3-coach-29').length !== 0) return false;
+        return WARM.dayLineFor('card-jumps-d3-coach-29') === WARM._test.UNPLANNED_LINE;
       })());
     t('v3.62.0 break: dayLineFor with no plan data returns null, and with weekly-only data returns the weekly line alone (stubs)',
       (function(){
@@ -417,7 +417,8 @@
         try{
           W.TrackPlan = { PLANS: saved.PLANS };
           if(WARM.dayLineFor('card-break-w1-1') !== 'Not in the weekly plan — pick a day that fits.') return false;
-          if(WARM.dayLineFor('card-sprints-d3-6') !== 'Do this on Tuesdays.') return false;
+          if(WARM.dayLineFor('card-sprints-d3-6') !== 'Not in the weekly plan — pick a day that fits.') return false;
+          if(WARM.dayLineFor('card-sprints-d3-8') !== 'Do this on Fridays.') return false;
           vm.runInContext('var __savedPlan3620 = window.TrackPlan; delete window.TrackPlan;', ctx);
           if(WARM.dayLineFor('card-break-w1-1') !== null) return false;
           vm.runInContext('window.TrackPlan = __savedPlan3620;', ctx);
@@ -499,11 +500,11 @@
           w4.indexOf('Break Test — Timed 60m and 150m') >= 0 &&
           w4.indexOf('data-card-id="card-break-w4-16"') >= 0;
       })());
-    t('v3.62.0 break: the Weekly Plan data is unchanged — PLANS still has 5 events x 4 levels x 7 days with 147 refs',
+    t('v3.62.0 break: the Weekly Plan data — PLANS still has 5 events x 4 levels x 7 days, now with 301 refs (Coach Willy Lift 1 / Lift 2 added 168, the old Tuesday + Thursday refs removed 14)',
       (function(){
         var P = W.TrackPlan.PLANS, refs = 0;
         for(var e in P) for(var l in P[e]) for(var d = 0; d < P[e][l].length; d++) refs += (P[e][l][d].refs || []).length;
-        return Object.keys(P).length === 5 && refs === 147;
+        return Object.keys(P).length === 5 && refs === 301;
       })());
 
     // --- no existing card changed; search; version ---
@@ -545,15 +546,15 @@
         }
         return true;
       })());
-    t('v3.62.0 break: version guards — version.json, changelog and update.js read 3.62.0, and the rebuilt single file carries the break cards',
+    t('v3.63.0 break: version guards — version.json, changelog and update.js read 3.63.0, and the rebuilt single file carries the break cards',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '3.62.0' && v.updated === '2026-12-09' &&
-          cl[0].version === '3.62.0' && cl[1].version === '3.61.0' &&
-          upd.indexOf("var VERSION = '3.62.0'") >= 0 &&
+        return v.version === '3.63.0' && v.updated === '2026-12-10' &&
+          cl[0].version === '3.63.0' && cl[1].version === '3.62.0' &&
+          upd.indexOf("var VERSION = '3.63.0'") >= 0 &&
           single.indexOf('src="js/') === -1 &&
           single.indexOf('card-break-w1-1') >= 0 && single.indexOf('card-break-w4-16') >= 0 &&
           single.indexOf('Week 1 — Recover + rebuild base') >= 0 &&

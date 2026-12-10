@@ -1,5 +1,14 @@
 [
  {
+  "version": "3.63.0",
+  "date": "2026-12-10",
+  "notify": true,
+  "notes": [
+   "Coach Willy's lifts are now in the Weekly Plan: in the Sprints and Jumps tabs, Tuesdays are Lift 1 and Thursdays are Lift 2, for D1, D2 and D3 — the same 14 lifts each day, with the coach's own sets and rest. Lift 3 and the Block 2 lifts are not in the plan yet, so those cards still say so honestly.",
+   "The coach's lifts now have Year 1 and Year 2 tabs: Year 1 shows the First Year column, Year 2 shows the Sophomore, Junior and Senior column. The tabs sit right above the coach's lifts in each college panel, and jumping to a lift from the Plan tab or search opens the right year for it."
+  ]
+ },
+ {
   "version": "3.62.0",
   "date": "2026-12-09",
   "notify": true,

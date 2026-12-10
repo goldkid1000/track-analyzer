@@ -1,0 +1,471 @@
+  // --- v3.63.0 Coach Willy Tue/Thu plan + Year 1/Year 2 tabs ---
+  (function(){
+    var WARM = null, loadErr = '';
+    try{
+      if(!W.TrackPlan) load('js/plan.js');
+      if(!W.TrackWarmup) load('js/warmup.js');
+      if(!W.TrackSearch) load('js/search.js');
+      WARM = W.TrackWarmup;
+    }catch(e){ loadErr = e && e.message; }
+    t('v3.63.0 coach-year: modules load — plan, warmup, app (TrackCoachYear / TrackKinds / TrackLevels) and search',
+      !!W.TrackPlan && !!WARM && typeof WARM.dayLineFor === 'function' &&
+      !!W.TrackCoachYear && typeof W.TrackCoachYear.setCoachYear === 'function' &&
+      JSON.stringify(W.TrackCoachYear.YEARS) === JSON.stringify(['1', '2']) &&
+      !!W.TrackKinds && typeof W.TrackKinds.setEventKind === 'function' &&
+      !!W.TrackLevels && typeof W.TrackLevels.setEventLevel === 'function' &&
+      !!W.TrackSearch && typeof W.TrackSearch.jump === 'function', loadErr);
+    if(!W.TrackPlan || !WARM) return;
+    var UNPLANNED = 'Not in the weekly plan — pick a day that fits.';
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    function decodeEnt(s){ return s.replace(/&amp;/g, '&').replace(/&#x27;/g, "'").replace(/&rsquo;/g, "'")
+      .replace(/&lsquo;/g, "'").replace(/&ndash;/g, '–').replace(/&mdash;/g, '—').replace(/&quot;/g, '"'); }
+    function stripTags(s){ return decodeEnt(s.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim(); }
+    function bare(s, label){ return stripTags(s).replace(new RegExp('^' + label + '\\s*'), ''); }
+    var LIFT1 = [1, 2, 3, 4, 5, 6, 13, 14, 15, 16, 17, 18, 19, 20];
+    var LIFT2 = [7, 8, 9, 10, 11, 12, 21, 22, 23, 24, 25, 26, 27, 28];
+    var EV6 = [['sprints', 'd1'], ['sprints', 'd2'], ['sprints', 'd3'],
+               ['jumps', 'd1'], ['jumps', 'd2'], ['jumps', 'd3']];
+
+    // --- the plan mapping ---
+    t('v3.63.0 coach-year: Tuesday is all 14 Lift 1 cards and Thursday all 14 Lift 2 cards in each of the 6 Sprints/Jumps college weeks, by cardId',
+      (function(){
+        var P = W.TrackPlan.PLANS;
+        for(var i = 0; i < EV6.length; i++){
+          var e = EV6[i][0], l = EV6[i][1], week = P[e][l];
+          if(!week || week.length !== 7) return false;
+          if(week[1].type !== 'strength' || week[1].focus !== 'Strength day — Coach Willy Lift 1') return false;
+          if(week[3].type !== 'strength' || week[3].focus !== 'Strength day — Coach Willy Lift 2') return false;
+          if(week[1].refs.length !== 14 || week[3].refs.length !== 14) return false;
+          for(var k = 0; k < 14; k++){
+            var want1 = 'card-' + e + '-' + l + '-coach-' + LIFT1[k];
+            var want2 = 'card-' + e + '-' + l + '-coach-' + LIFT2[k];
+            if(week[1].refs[k].cardId !== want1) return false;
+            if(week[3].refs[k].cardId !== want2) return false;
+            if(week[1].refs[k].kind !== 'lift' || week[3].refs[k].kind !== 'lift') return false;
+            if(week[1].refs[k].view !== e || week[1].refs[k].level !== l) return false;
+            if(week[3].refs[k].view !== e || week[3].refs[k].level !== l) return false;
+          }
+        }
+        return true;
+      })());
+    t('v3.63.0 coach-year: Friday refs unchanged, HS and the other events unchanged',
+      (function(){
+        var P = W.TrackPlan.PLANS;
+        function titles(e, l, d){ return P[e][l][d].refs.map(function(r){ return r.title; }); }
+        for(var i = 0; i < EV6.length; i++){
+          var e = EV6[i][0], l = EV6[i][1];
+          var fri = titles(e, l, 4);
+          var wantFri = e === 'sprints'
+            ? ['Trap-Bar Deadlift', 'Barbell Romanian Deadlift (RDL)']
+            : ['Bulgarian Split Squat — loaded', 'Barbell Romanian Deadlift (RDL)'];
+          if(JSON.stringify(fri) !== JSON.stringify(wantFri)) return false;
+        }
+        if(JSON.stringify(titles('sprints', 'hs', 1)) !==
+          JSON.stringify(['Hang Clean — learn the move first', 'Goblet Squat'])) return false;
+        if(JSON.stringify(titles('jumps', 'hs', 1)) !==
+          JSON.stringify(['Goblet Squat', 'Bulgarian Split Squat — bodyweight'])) return false;
+        if(JSON.stringify(titles('hurdles', 'd1', 1)) !==
+          JSON.stringify(['Front Squat', 'Power Clean'])) return false;
+        if(P.distance.d1[3].type !== 'rest' || P.throws.d2[3].type !== 'rest') return false;
+        if(P.hurdles.d3[3].type !== 'easy') return false;
+        return true;
+      })());
+    t('v3.63.0 coach-year: day lines — 84 Tuesdays, 84 Thursdays, 4 break-only, 188 unplanned across the 360 coach cards',
+      (function(){
+        var tue = 0, thu = 0, brk = 0, unp = 0;
+        var combined = {
+          'card-sprints-d3-coach-1': 'Do this on Tuesdays. Break Week 1 — Tuesday.',
+          'card-sprints-d3-coach-2': 'Do this on Tuesdays. Break Week 1 — Tuesday. Break Week 4 — Tuesday.',
+          'card-sprints-d3-coach-8': 'Do this on Thursdays. Break Week 1 — Friday.',
+          'card-sprints-d3-coach-10': 'Do this on Thursdays. Break Week 1 — Friday.',
+          'card-sprints-d3-coach-13': 'Do this on Tuesdays. Break Week 3 — Tuesday.',
+          'card-sprints-d3-coach-15': 'Do this on Tuesdays. Break Week 3 — Tuesday.',
+          'card-sprints-d3-coach-21': 'Do this on Thursdays. Break Week 3 — Friday.'
+        };
+        var breakOnly = {
+          'card-sprints-d3-coach-31': 'Break Week 4 — Tuesday.',
+          'card-sprints-d3-coach-39': 'Break Week 3 — Friday.',
+          'card-sprints-d3-coach-44': 'Break Week 4 — Friday.',
+          'card-sprints-d3-coach-58': 'Break Week 4 — Friday.'
+        };
+        for(var i = 0; i < EV6.length; i++){
+          var e = EV6[i][0], l = EV6[i][1];
+          for(var n = 1; n <= 60; n++){
+            var id = 'card-' + e + '-' + l + '-coach-' + n;
+            var line = WARM.dayLineFor(id);
+            if(combined[id] !== undefined){
+              if(line !== combined[id]) return false;
+              if(line.indexOf('Do this on Tuesdays.') === 0) tue++; else thu++;
+            }else if(breakOnly[id] !== undefined){
+              if(line !== breakOnly[id]) return false;
+              brk++;
+            }else if(LIFT1.indexOf(n) >= 0){
+              if(line !== 'Do this on Tuesdays.') return false;
+              tue++;
+            }else if(LIFT2.indexOf(n) >= 0){
+              if(line !== 'Do this on Thursdays.') return false;
+              thu++;
+            }else{
+              if(line !== UNPLANNED) return false;
+              unp++;
+            }
+          }
+        }
+        return tue === 84 && thu === 84 && brk === 4 && unp === 188;
+      })());
+    t('v3.63.0 coach-year: the 14 displaced non-coach cards — 12 now unplanned, 2 break-only, hurdles Power Clean still Tuesdays',
+      (function(){
+        var unplanned = ['card-jumps-d1-5', 'card-jumps-d1-6', 'card-jumps-d2-5', 'card-jumps-d2-6',
+          'card-jumps-d3-5', 'card-jumps-d3-6', 'card-sprints-d1-5', 'card-sprints-d1-6',
+          'card-sprints-d2-4', 'card-sprints-d2-5', 'card-sprints-d2-6', 'card-sprints-d3-1'];
+        for(var i = 0; i < unplanned.length; i++)
+          if(WARM.dayLineFor(unplanned[i]) !== UNPLANNED) return false;
+        if(WARM.dayLineFor('card-sprints-d3-5') !== 'Break Week 2 — Friday.') return false;
+        if(WARM.dayLineFor('card-sprints-d3-6') !== 'Break Week 2 — Tuesday.') return false;
+        return WARM.dayLineFor('card-hurdles-d1-6') === 'Do this on Tuesdays.' &&
+          WARM.dayLineFor('card-hurdles-d2-6') === 'Do this on Tuesdays.' &&
+          WARM.dayLineFor('card-hurdles-d3-6') === 'Do this on Tuesdays.';
+      })());
+    t('v3.63.0 coach-year: the college note no longer fires for Sprints/Jumps college but still fires for Distance/Throws/Hurdles college',
+      (function(){
+        var P = W.TrackPlan.PLANS;
+        if(W.TrackPlan._test.COLLEGE_NOTE !==
+          'This level has only 4 workouts in the app, so Thursday is a second rest day. More workouts will be added over time.') return false;
+        function fires(e, l){ return l !== 'hs' && P[e][l][3] && P[e][l][3].type === 'rest'; }
+        var got = [];
+        ['sprints', 'distance', 'throws', 'jumps', 'hurdles'].forEach(function(e){
+          ['hs', 'd1', 'd2', 'd3'].forEach(function(l){ if(fires(e, l)) got.push(e + '/' + l); });
+        });
+        return got.join(',') ===
+          'distance/d1,distance/d2,distance/d3,throws/d1,throws/d2,throws/d3,hurdles/d1,hurdles/d2';
+      })());
+    t('v3.63.0 coach-year: plan summaries — all 6 weeks are 3 key sessions, 3 strength days, 1 rest day',
+      (function(){
+        var T = W.TrackPlan._test, P = W.TrackPlan.PLANS;
+        for(var i = 0; i < EV6.length; i++){
+          var e = EV6[i][0], l = EV6[i][1], week = P[e][l];
+          var c = T.countTypes(week);
+          if(c.key !== 3 || c.strength !== 3 || c.easy !== 0 || c.rest !== 1) return false;
+        }
+        return T.summaryText('sprints', 'd1', P.sprints.d1) ===
+          'Sprints · College D1 — 3 key sessions · 3 strength days · 1 rest day' &&
+          T.summaryText('jumps', 'd3', P.jumps.d3) ===
+          'Jumps · College D3 — 3 key sessions · 3 strength days · 1 rest day';
+      })());
+    t('v3.63.0 coach-year: gen-plan counts — PLANS 301 refs, 323 cards used, 230 unused of 553',
+      (function(){
+        var P = W.TrackPlan.PLANS, B = W.TrackPlan.BREAK_PLANS, refs = 0, used = {};
+        for(var e in P) for(var l in P[e]) for(var d = 0; d < P[e][l].length; d++)
+          (P[e][l][d].refs || []).forEach(function(r){ refs++; used[r.cardId] = true; });
+        var brefs = 0;
+        for(var w in B.weeks) for(var d2 = 0; d2 < B.weeks[w].length; d2++)
+          (B.weeks[w][d2].refs || []).forEach(function(r){ brefs++; used[r.cardId] = true; });
+        var arts = (idxHtml.match(/<article id="card-/g) || []).length;
+        return refs === 301 && brefs === 32 && arts === 553 &&
+          Object.keys(used).length === 323 && arts - Object.keys(used).length === 230;
+      })());
+    t('v3.63.0 coach-year: the Plan tab renders the long Tuesday/Thursday — 14 refs each, Open buttons to the exact cards, duplicate titles shown twice',
+      (function(){
+        var T = W.TrackPlan._test, P = W.TrackPlan.PLANS;
+        var tue = T.dayHtml('Tuesday', P.sprints.d1[1]);
+        var thu = T.dayHtml('Thursday', P.sprints.d1[3]);
+        if((tue.match(/class="plan-ref"/g) || []).length !== 14) return false;
+        if((thu.match(/class="plan-ref"/g) || []).length !== 14) return false;
+        if((tue.match(/class="tm-btn tm-ghost plan-open"/g) || []).length !== 14) return false;
+        if(tue.indexOf('Strength day — Coach Willy Lift 1') === -1) return false;
+        if(thu.indexOf('Strength day — Coach Willy Lift 2') === -1) return false;
+        // Romanian Deadlift is both cell 1 and cell 15 in the same
+        // session, with different sets — the Plan tab shows the title
+        // twice, and each Open button jumps to the exact card.
+        if((tue.match(/plan-ref-title">Romanian Deadlift</g) || []).length !== 2) return false;
+        if(tue.indexOf('data-card-id="card-sprints-d1-coach-1"') === -1) return false;
+        if(tue.indexOf('data-card-id="card-sprints-d1-coach-15"') === -1) return false;
+        if(tue.indexOf("3 sets of 6 reps. Barbell or dumbbell — the coach's sheet just says RDL.") === -1) return false;
+        if(tue.indexOf('3 sets of 6 reps. Barbell or dumbbell.') === -1) return false;
+        if((thu.match(/plan-ref-title">Inverted Row</g) || []).length !== 2) return false;
+        if(thu.indexOf('data-card-id="card-sprints-d1-coach-10"') === -1) return false;
+        if(thu.indexOf('data-card-id="card-sprints-d1-coach-24"') === -1) return false;
+        var week = T.weekHtml('sprints', 'd1');
+        if(week.indexOf('Strength day — Coach Willy Lift 1') === -1) return false;
+        if(week.indexOf('Strength day — Coach Willy Lift 2') === -1) return false;
+        return true;
+      })());
+
+    // --- the Year 1 / Year 2 tabs ---
+    var coachArts = [];
+    var artRe = /<article id="(card-(sprints|jumps)-(d1|d2|d3)-coach-(\d+))" class="([^"]*)" data-coach-year="([12])">([\s\S]*?)<\/article>/g;
+    var am;
+    while((am = artRe.exec(idxHtml))){
+      var body = am[7];
+      var gM = /<p class="coach-group">([^<]*)<\/p>/.exec(body);
+      coachArts.push({ id: am[1], n: parseInt(am[4], 10), year: am[6],
+        group: gM ? decodeEnt(gM[1]).trim() : '' });
+    }
+    t('v3.63.0 coach-year: the year switcher is in all 6 panels — both buttons + caption, Year 1 pressed, subhead + note still there',
+      (function(){
+        if((idxHtml.match(/class="coach-year-switcher"/g) || []).length !== 6) return false;
+        if((idxHtml.match(/data-coach-year="1" aria-pressed="true"/g) || []).length !== 6) return false;
+        if((idxHtml.match(/data-coach-year="2" aria-pressed="false"/g) || []).length !== 6) return false;
+        if((idxHtml.match(/class="coach-year-caption">Year 1 is the First Year column\. Year 2 is the Sophomore, Junior and Senior column\./g) || []).length !== 6) return false;
+        if((idxHtml.match(/class="coach-head">Coach Willy's lifts — Fall 2026/g) || []).length !== 6) return false;
+        if((idxHtml.match(/class="coach-note"/g) || []).length !== 6) return false;
+        // In every panel the order is note, then switcher, then
+        // caption, then the first coach card.
+        var parts = idxHtml.split('class="coach-head"');
+        if(parts.length !== 7) return false;
+        for(var i = 1; i < parts.length; i++){
+          var p = parts[i];
+          var ni = p.indexOf('class="coach-note"');
+          var si = p.indexOf('class="coach-year-switcher"');
+          var ci = p.indexOf('class="coach-year-caption"');
+          var ai = p.indexOf('<article id="card-', ci);
+          if(ni === -1 || si === -1 || ci === -1 || ai === -1) return false;
+          if(!(ni < si && si < ci && ci < ai)) return false;
+          if(p.slice(ai, ai + 200).indexOf('data-coach-year="1"') === -1) return false;
+        }
+        return true;
+      })());
+    t('v3.63.0 coach-year: every coach card carries data-coach-year matching its coach-group — 144 Year 1, 216 Year 2, none on any other card',
+      (function(){
+        if(coachArts.length !== 360) return false;
+        var y1 = 0, y2 = 0, panels = {};
+        for(var i = 0; i < coachArts.length; i++){
+          var c = coachArts[i];
+          var want = c.group.indexOf('First Year') >= 0 ? '1' : '2';
+          if(c.year !== want) return false;
+          if(c.year === '1') y1++; else y2++;
+          var key = c.id.split('-').slice(1, 3).join('-');
+          panels[key] = (panels[key] || 0) + 1;
+        }
+        if(y1 !== 144 || y2 !== 216) return false;
+        if(Object.keys(panels).length !== 6) return false;
+        for(var k in panels) if(panels[k] !== 60) return false;
+        // No data-coach-year anywhere else: 360 articles + 12 buttons.
+        return (idxHtml.match(/data-coach-year="/g) || []).length === 372;
+      })());
+    t('v3.63.0 coach-year: duplicate-title spot check — RDL cells 1 vs 15 and Inverted Row cells 10 vs 24 have different sets, Lift 3 cell 29 and Block 2 cell 60 unchanged',
+      (function(){
+        function card(n){
+          var re = new RegExp('<article id="card-sprints-d1-coach-' + n + '" class="([^"]*)" data-coach-year="([12])">([\\s\\S]*?)<\\/article>');
+          var m = re.exec(idxHtml);
+          if(!m) return null;
+          var sM = /<p class="workout-sets">([\s\S]*?)<\/p>/.exec(m[3]);
+          var rM = /<p class="workout-rest">([\s\S]*?)<\/p>/.exec(m[3]);
+          var tM = /<h3>([^<]*)<\/h3>/.exec(m[3]);
+          return { title: tM ? decodeEnt(tM[1]).trim() : '',
+            sets: sM ? bare(sM[1], 'Sets / reps:') : '',
+            rest: rM ? bare(rM[1], 'Rest:') : '' };
+        }
+        var c1 = card(1), c15 = card(15), c10 = card(10), c24 = card(24);
+        var c29 = card(29), c60 = card(60);
+        if(!c1 || !c15 || !c10 || !c24 || !c29 || !c60) return false;
+        if(c1.title !== 'Romanian Deadlift' || c15.title !== 'Romanian Deadlift') return false;
+        if(c1.sets !== "3 sets of 6 reps. Barbell or dumbbell — the coach's sheet just says RDL.") return false;
+        if(c15.sets !== '3 sets of 6 reps. Barbell or dumbbell.') return false;
+        if(c1.rest !== '1 minute between sets.' || c15.rest !== '1 minute between sets.') return false;
+        if(c10.title !== 'Inverted Row' || c24.title !== 'Inverted Row') return false;
+        if(c10.sets !== '3 sets of 6 to 10 reps. Palms-down grip. Hang under a low bar and pull your chest to it.') return false;
+        if(c24.sets !== '3 sets of 4 to 6 reps. Hang under a low bar and pull your chest to it.') return false;
+        if(c29.title !== 'Power Clean Pull') return false;
+        if(c29.sets !== '4 to 6 sets of 3 reps. Barbell. Pull the bar up to your chest height — do not catch it. The coach wrote "4-6x3 ea" — "each side" is unclear for a barbell lift, so it is kept as written.') return false;
+        if(c60.title !== 'Kneeling Overhead Side Bend Circuit') return false;
+        if(c60.sets !== 'Same as the upperclass D block: kneeling overhead side bend 10 in total, side plank 10 seconds each side, table 10, standing fast legs 3 each side.') return false;
+        return true;
+      })());
+
+    // --- the year filter, kind filter and level filter, on fake wraps ---
+    function mkBtn(attr, val, pressed){
+      var b = { _attrs: {}, getAttribute: function(k){ return this._attrs[k] || null; },
+        setAttribute: function(k, v){ this._attrs[k] = String(v); } };
+      b._attrs[attr] = val; b._attrs['aria-pressed'] = pressed ? 'true' : 'false';
+      return b;
+    }
+    function mkPanel(level){
+      var p = { hidden: level !== 'hs', _attrs: {},
+        getAttribute: function(k){ return this._attrs[k] || null; },
+        setAttribute: function(k, v){ this._attrs[k] = String(v); } };
+      p._attrs['data-level-panel'] = level;
+      return p;
+    }
+    function mkCard(isLift, year){
+      return { hidden: false,
+        getAttribute: function(k){ return k === 'data-coach-year' ? (year || null) : null; },
+        classList: { contains: function(c){ return c === 'lift-card' ? isLift : false; } } };
+    }
+    function fakeYearWrap(){
+      var lvBtns = ['hs', 'd1', 'd2', 'd3'].map(function(l){ return mkBtn('data-level', l, l === 'hs'); });
+      var kdBtns = ['workouts', 'lifts'].map(function(k){ return mkBtn('data-kind', k, k === 'workouts'); });
+      var yrBtns = ['1', '2'].map(function(y){ return mkBtn('data-coach-year', y, y === '1'); });
+      var panels = ['hs', 'd1', 'd2', 'd3'].map(mkPanel);
+      var cards = {}, all = [];
+      ['hs', 'd1', 'd2', 'd3'].forEach(function(l){
+        cards[l] = [mkCard(false, null), mkCard(true, null), mkCard(true, '1'), mkCard(true, '2')];
+        all = all.concat(cards[l]);
+      });
+      return { _lv: lvBtns, _kd: kdBtns, _yr: yrBtns, _panels: panels, _cards: cards, _all: all,
+        matches: function(sel){ return sel === '.ev-wrap'; },
+        querySelectorAll: function(sel){
+          if(sel.indexOf('workout-card') >= 0) return this._all;
+          if(sel.indexOf('coach-year-switcher') >= 0) return this._yr;
+          if(sel.indexOf('kind-switcher') >= 0) return this._kd;
+          if(sel.indexOf('level-switcher') >= 0) return this._lv;
+          if(sel.indexOf('ev-level') >= 0) return this._panels;
+          return [];
+        } };
+    }
+    t('v3.63.0 coach-year: setCoachYear shows one year and hides the other, per tab, with Year 1 the default',
+      (() => {
+        try{
+          if(!W.TrackCoachYear) return false;
+          var a = fakeYearWrap(), b = fakeYearWrap();
+          // Default: Lifts + Year 1 — Year 2 coach cards hidden.
+          if(!W.TrackKinds.setEventKind(a, 'lifts')) return false;
+          if(a._cards.hs[2].hidden !== false || a._cards.hs[3].hidden !== true) return false;
+          if(a._cards.hs[1].hidden !== false || a._cards.hs[0].hidden !== true) return false;
+          if(a._yr[0]._attrs['aria-pressed'] !== 'true') return false;
+          // Year 2: the Year 1 cards hide, Year 2 show, plain lifts stay.
+          if(!W.TrackCoachYear.setCoachYear(a, '2')) return false;
+          if(a._cards.hs[2].hidden !== true || a._cards.hs[3].hidden !== false) return false;
+          if(a._cards.hs[1].hidden !== false) return false;
+          if(a._yr[1]._attrs['aria-pressed'] !== 'true') return false;
+          if(a._yr.filter(function(x){ return x._attrs['aria-pressed'] === 'true'; }).length !== 1) return false;
+          // The other tab is untouched.
+          if(b._cards.hs[3].hidden !== false || b._yr[0]._attrs['aria-pressed'] !== 'true') return false;
+          // Back to Year 1, and bad inputs refuse.
+          if(!W.TrackCoachYear.setCoachYear(a, '1')) return false;
+          if(a._cards.hs[2].hidden !== false || a._cards.hs[3].hidden !== true) return false;
+          if(W.TrackCoachYear.setCoachYear(a, '3') !== false) return false;
+          if(W.TrackCoachYear.setCoachYear(null, '1') !== false) return false;
+          return true;
+        }catch(e){ return false; }
+      })());
+    t('v3.63.0 coach-year: kind and year compose — switching kind or level keeps the year filter',
+      (() => {
+        try{
+          if(!W.TrackCoachYear || !W.TrackKinds || !W.TrackLevels) return false;
+          var w = fakeYearWrap();
+          if(!W.TrackKinds.setEventKind(w, 'lifts')) return false;
+          if(!W.TrackCoachYear.setCoachYear(w, '2')) return false;
+          if(w._cards.d3[3].hidden !== false || w._cards.d3[2].hidden !== true) return false;
+          // Level switch keeps the year: d3 shows, cards unchanged.
+          if(!W.TrackLevels.setEventLevel(w, 'd3')) return false;
+          if(w._panels[3].hidden !== false) return false;
+          if(w._panels.filter(function(p){ return !p.hidden; }).length !== 1) return false;
+          if(w._cards.d3[3].hidden !== false || w._cards.d3[2].hidden !== true) return false;
+          if(w._yr[1]._attrs['aria-pressed'] !== 'true') return false;
+          // Workouts hides every lift, year button untouched.
+          if(!W.TrackKinds.setEventKind(w, 'workouts')) return false;
+          if(w._cards.d3[3].hidden !== true || w._cards.d3[2].hidden !== true) return false;
+          if(w._cards.d3[0].hidden !== false) return false;
+          if(w._yr[1]._attrs['aria-pressed'] !== 'true') return false;
+          // Back to Lifts: Year 2 is still the year, Year 1 still hidden.
+          if(!W.TrackKinds.setEventKind(w, 'lifts')) return false;
+          if(w._cards.d3[3].hidden !== false || w._cards.d3[2].hidden !== true) return false;
+          if(w._cards.d3[1].hidden !== false) return false;
+          return true;
+        }catch(e){ return false; }
+      })());
+    t('v3.63.0 coach-year: jump to a hidden-year coach card switches the year tab first, so the card is visible on landing',
+      (() => {
+        try{
+          if(!W.TrackSearch || !W.TrackCoachYear) return false;
+          var wrap = fakeYearWrap();
+          function jumpCoachCard(year){
+            var c = { hidden: false, offsetWidth: 0, parentElement: wrap,
+              getAttribute: function(k){ return k === 'data-coach-year' ? year : null; },
+              classList: { contains: function(cc){ return cc === 'lift-card'; },
+                add: function(){}, remove: function(){} },
+              scrollIntoView: function(){} };
+            wrap._all.push(c);
+            return c;
+          }
+          var y2 = jumpCoachCard('2');
+          if(!W.TrackKinds.setEventKind(wrap, 'lifts')) return false;
+          if(y2.hidden !== true) return false;
+          if(!W.TrackSearch.jump({ el: y2, view: 'sprints', level: 'd1' })) return false;
+          if(wrap._yr[1]._attrs['aria-pressed'] !== 'true') return false;
+          if(y2.hidden !== false) return false;
+          if(wrap._kd[1]._attrs['aria-pressed'] !== 'true') return false;
+          var y1 = jumpCoachCard('1');
+          if(!W.TrackSearch.jump({ el: y1, view: 'sprints', level: 'd1' })) return false;
+          if(wrap._yr[0]._attrs['aria-pressed'] !== 'true') return false;
+          if(y1.hidden !== false || y2.hidden !== true) return false;
+          return true;
+        }catch(e){ return false; }
+      })());
+    t('v3.63.0 coach-year: search.js jump knows the year tab, and plan.js jumps through it',
+      (function(){
+        var s = fs.readFileSync(ROOT + 'js/search.js', 'utf8');
+        return s.indexOf('window.TrackCoachYear') >= 0 &&
+          s.indexOf('setCoachYear') >= 0 &&
+          s.indexOf("getAttribute('data-coach-year')") >= 0 &&
+          s.indexOf("contains('lift-card')") >= 0 &&
+          fs.readFileSync(ROOT + 'js/plan.js', 'utf8').indexOf('window.TrackSearch.jump') >= 0;
+      })());
+
+    // --- CSS, language, modules, version ---
+    t('v3.63.0 coach-year: CSS rules exist — switcher grid, pressed accent gradient, caption, small-screen rule, no animation',
+      (function(){
+        var css = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
+        return /\.coach-year-switcher\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(css) &&
+          /\.coach-year-switcher button\[aria-pressed="true"\]\{[^}]*var\(--accent-bright\)/.test(css) &&
+          /\.coach-year-switcher button\[aria-pressed="true"\]\{[^}]*var\(--accent-deep\)/.test(css) &&
+          css.indexOf('.coach-year-caption{margin:0 0 12px;font-size:14px;line-height:1.5;color:var(--muted)}') >= 0 &&
+          css.indexOf('.coach-year-switcher{gap:4px;padding:4px}') >= 0 &&
+          css.indexOf('@media (prefers-reduced-motion:reduce)') >= 0 &&
+          !/\.coach-year-switcher[^{]*\{[^}]*animation:/.test(css.replace(/\/\*[\s\S]*?\*\//g, ''));
+      })());
+    t('v3.63.0 coach-year: no A-skips or B-skips in any new text, and no stopwatch added or offered',
+      (function(){
+        var P = W.TrackPlan.PLANS;
+        var fresh = P.sprints.d1[1].focus + ' ' + P.sprints.d1[3].focus + ' ' +
+          P.jumps.d3[1].focus + ' ' + P.jumps.d3[3].focus +
+          ' Year 1 is the First Year column. Year 2 is the Sophomore, Junior and Senior column.' +
+          ' Year 1 Year 2';
+        if(/a-skip|b-skip/i.test(fresh)) return false;
+        if(/stopwatch/i.test(fresh)) return false;
+        var app = fs.readFileSync(ROOT + 'js/app.js', 'utf8');
+        var plan = fs.readFileSync(ROOT + 'js/plan.js', 'utf8');
+        var search = fs.readFileSync(ROOT + 'js/search.js', 'utf8');
+        return /stopwatch/i.test(app) === false && /stopwatch/i.test(plan) === false &&
+          /stopwatch/i.test(search) === false;
+      })());
+    t('v3.63.0 coach-year: TrackCoachYear is exposed and wired in bindChrome, starting every tab on Year 1',
+      (function(){
+        var app = fs.readFileSync(ROOT + 'js/app.js', 'utf8');
+        return !!W.TrackCoachYear && typeof W.TrackCoachYear.setCoachYear === 'function' &&
+          typeof W.TrackCoachYear.applyCardVisibility === 'function' &&
+          app.indexOf('bindCoachYearSwitchers()') >= 0 &&
+          app.indexOf('window.TrackCoachYear') >= 0 &&
+          app.indexOf("setCoachYear(wrap, '1')") >= 0;
+      })());
+    t('v3.63.0 coach-year: no new JS module — build-single.py still inlines the same 21 scripts, ending with warmup.js',
+      (function(){
+        var bs = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
+        return bs.indexOf('"progress.js", "warmup.js"') >= 0 &&
+          bs.indexOf('coach') === -1;
+      })());
+    t('v3.63.0 coach-year: version guards — version.json, changelog, update.js and the single file read 3.63.0, with the Coach Willy + Year 1 notes',
+      (function(){
+        var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        if(v.version !== '3.63.0' || v.updated !== '2026-12-10') return false;
+        if(cl[0].version !== '3.63.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.62.0') return false;
+        if(upd.indexOf("var VERSION = '3.63.0'") === -1) return false;
+        if(upd.indexOf('version: "3.63.0"') === -1 ||
+           upd.indexOf('version: "3.63.0"') > upd.indexOf('version: "3.62.0"')) return false;
+        if(v.notes.length !== 2) return false;
+        if(v.notes[0].indexOf("Coach Willy's lifts are now in the Weekly Plan") === -1) return false;
+        if(v.notes[1].indexOf('Year 1 and Year 2 tabs') === -1) return false;
+        if((idxHtml.match(/\?v=3\.63\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.62.0') >= 0) return false;
+        return single.indexOf('src="js/') === -1 &&
+          single.indexOf("var VERSION = '3.63.0'") >= 0 &&
+          single.indexOf("var VERSION = '3.62.0'") === -1 &&
+          single.indexOf('class="coach-year-switcher"') >= 0 &&
+          single.indexOf('data-coach-year="1"') >= 0 &&
+          single.indexOf('Strength day — Coach Willy Lift 1') >= 0;
+      })());
+  })();

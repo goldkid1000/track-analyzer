@@ -982,6 +982,38 @@ window.TrackLevels = { setEventLevel: setEventLevel, LEVELS: EVENT_LEVELS };
  * still shows the right kind. Cards hide via [hidden], which the
  * global rule paints as display:none. No content is changed here. */
 var EVENT_KINDS = ['workouts', 'lifts'];
+/* v3.63.0: Year 1 / Year 2 sub-tab inside Coach Willy's lift side.
+ * One switcher per college panel (Sprints/Jumps D1/D2/D3); the choice
+ * is per event tab, like the kind switcher — all three panels in a
+ * wrap share it, so switching level keeps the year. Year 1 is the
+ * First Year column, Year 2 the Sophomore/Junior/Senior column.
+ * Kind and year compose through one shared applyCardVisibility,
+ * which reads both pressed buttons: kind hides workouts vs lifts,
+ * year hides the other year's coach cards, and neither switcher can
+ * un-hide a card the other one hides. A card with no data-coach-year
+ * is not a coach card, so the year never hides it. */
+var COACH_YEARS = ['1', '2'];
+function pressedAttr(wrap, selector, attr){
+  var val = null;
+  if(!wrap || !wrap.querySelectorAll) return null;
+  wrap.querySelectorAll(selector).forEach(function(btn){
+    if(btn.getAttribute && btn.getAttribute('aria-pressed') === 'true') val = btn.getAttribute(attr);
+  });
+  return val;
+}
+function applyCardVisibility(wrap){
+  if(!wrap || !wrap.querySelectorAll) return false;
+  var kind = pressedAttr(wrap, '.kind-switcher [data-kind]', 'data-kind') || 'workouts';
+  var year = pressedAttr(wrap, '.coach-year-switcher [data-coach-year]', 'data-coach-year') || '1';
+  wrap.querySelectorAll('.ev-level .workout-card').forEach(function(card){
+    var isLift = card.classList && card.classList.contains('lift-card');
+    var cy = (card.getAttribute && card.getAttribute('data-coach-year')) || null;
+    var hideKind = (kind === 'lifts') ? !isLift : isLift;
+    var hideYear = cy !== null && cy !== year;
+    card.hidden = hideKind || hideYear;
+  });
+  return true;
+}
 function setEventKind(wrap, kind){
   if(!wrap || !wrap.querySelectorAll || EVENT_KINDS.indexOf(kind) === -1) return false;
   var found = false;
@@ -989,12 +1021,34 @@ function setEventKind(wrap, kind){
     btn.setAttribute('aria-pressed', btn.getAttribute('data-kind') === kind ? 'true' : 'false');
     found = true;
   });
-  wrap.querySelectorAll('.ev-level .workout-card').forEach(function(card){
-    var isLift = card.classList && card.classList.contains('lift-card');
-    card.hidden = (kind === 'lifts') ? !isLift : isLift;
-  });
+  applyCardVisibility(wrap);
   return found;
 }
+function setCoachYear(wrap, year){
+  if(!wrap || !wrap.querySelectorAll || COACH_YEARS.indexOf(String(year)) === -1) return false;
+  var found = false;
+  wrap.querySelectorAll('.coach-year-switcher [data-coach-year]').forEach(function(btn){
+    btn.setAttribute('aria-pressed', btn.getAttribute('data-coach-year') === String(year) ? 'true' : 'false');
+    found = true;
+  });
+  applyCardVisibility(wrap);
+  return found;
+}
+function bindCoachYearSwitchers(){
+  document.querySelectorAll('.coach-year-switcher').forEach(function(sw){
+    sw.addEventListener('click', function(ev){
+      var t = ev.target || null, btn = null;
+      while(t && t !== sw){
+        if(t.getAttribute && t.getAttribute('data-coach-year')){ btn = t; break; }
+        t = t.parentNode;
+      }
+      if(!btn) return;
+      var wrap = sw.closest ? sw.closest('.ev-wrap') : null;
+      if(wrap) setCoachYear(wrap, btn.getAttribute('data-coach-year'));
+    });
+  });
+}
+window.TrackCoachYear = { setCoachYear: setCoachYear, YEARS: COACH_YEARS, applyCardVisibility: applyCardVisibility };
 function bindKindSwitchers(){
   document.querySelectorAll('.kind-switcher').forEach(function(sw){
     sw.addEventListener('click', function(ev){
@@ -1050,9 +1104,12 @@ window.TrackLibraryUI = {
 function bindChrome(){
   bindLevelSwitchers();
   bindKindSwitchers();
+  bindCoachYearSwitchers();
   /* v3.53.0: every event tab starts on Workouts, so the lift cards
-   * sit hidden until the user taps Lifts. */
-  document.querySelectorAll('.ev-wrap').forEach(function(wrap){ setEventKind(wrap, 'workouts'); });
+   * sit hidden until the user taps Lifts. v3.63.0: every event tab
+   * also starts on Year 1 (the first column in the coach's sheet),
+   * so the Year 2 coach cards sit hidden until the user taps Year 2. */
+  document.querySelectorAll('.ev-wrap').forEach(function(wrap){ setEventKind(wrap, 'workouts'); setCoachYear(wrap, '1'); });
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderLibrary); else renderLibrary();
   document.querySelectorAll('.nav-item,.tab-item').forEach(function(item){
     item.addEventListener('click', function(){ activateView(item.dataset.view); });
