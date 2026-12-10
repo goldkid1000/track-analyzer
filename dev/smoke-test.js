@@ -4300,13 +4300,13 @@ const W = sandbox;
   t('v3.47.0 css: reduced-motion guard still present',
     css470.indexOf('@media (prefers-reduced-motion:reduce)') >= 0);
   // Version stamps move together.
-  t('v3.59.0 stamps: version.json + update.js + index.html all read 3.59.0 (22 stamps: 1 CSS + 21 JS)',
+  t('v3.60.0 stamps: version.json + update.js + index.html all read 3.60.0 (22 stamps: 1 CSS + 21 JS)',
     (() => { try{
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      const n590 = (html470.match(/\?v=3\.59\.0/g) || []).length;
-      return v.version === '3.59.0' && upd.indexOf("var VERSION = '3.59.0'") >= 0 &&
-        n590 === 22 && html470.indexOf('?v=3.58.0') === -1;
+      const n600 = (html470.match(/\?v=3\.60\.0/g) || []).length;
+      return v.version === '3.60.0' && upd.indexOf("var VERSION = '3.60.0'") >= 0 &&
+        n600 === 22 && html470.indexOf('?v=3.59.0') === -1;
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 ================= */
@@ -4459,33 +4459,33 @@ const W = sandbox;
     }catch(e){ return false; } })());
   // Stamps: changelog + update.js fallback history top at 3.48.0 too,
   // and version.json carries the dated plain-language notes.
-  t('v3.59.0 stamps: changelog + update.js fallback history top at 3.59.0 with 2026-12-09 notes',
+  t('v3.60.0 stamps: changelog + update.js fallback history top at 3.60.0 with 2026-12-09 notes',
     (() => { try{
       const cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
-      return cl[0].version === '3.59.0' && cl[0].date === '2026-12-09' && cl[0].notify === true &&
-        cl[1].version === '3.58.0' &&
-        upd.indexOf('version: "3.59.0"') >= 0 &&
-        upd.indexOf('version: "3.59.0"') < upd.indexOf('version: "3.58.0"') &&
+      return cl[0].version === '3.60.0' && cl[0].date === '2026-12-09' && cl[0].notify === true &&
+        cl[1].version === '3.59.0' &&
+        upd.indexOf('version: "3.60.0"') >= 0 &&
+        upd.indexOf('version: "3.60.0"') < upd.indexOf('version: "3.59.0"') &&
         v.updated === '2026-12-09' && v.notes.length === 2 &&
-        v.notes.some(n => n.indexOf('Mondays') >= 0) &&
-        v.notes.some(n => n.indexOf('warmup') >= 0) &&
-        cl[0].notes.some(n => n.indexOf('Mondays') >= 0) &&
-        cl[0].notes.some(n => n.indexOf('warmup') >= 0) &&
-        upd.indexOf('warmup') >= 0;
+        v.notes.some(n => n.indexOf('Coach Willy') >= 0) &&
+        v.notes.some(n => n.indexOf('centerfolds') >= 0) &&
+        cl[0].notes.some(n => n.indexOf('Coach Willy') >= 0) &&
+        cl[0].notes.some(n => n.indexOf('centerfolds') >= 0) &&
+        upd.indexOf('Coach Willy') >= 0;
     }catch(e){ return false; } })());
-  // Stamps: no stale CURRENT-version stamp anywhere — the 3.48.0
+  // Stamps: no stale CURRENT-version stamp anywhere — the 3.59.0
   // entries in changelog.json / update.js fallback history are
-  // history and stay; what must be gone is any ?v=3.48.0 asset tag
+  // history and stay; what must be gone is any ?v=3.59.0 asset tag
   // or VERSION pin still pointing at the old release.
-  t('v3.59.0 stamps: no stale v3.58.0 asset tag or VERSION pin left',
+  t('v3.60.0 stamps: no stale v3.59.0 asset tag or VERSION pin left',
     (() => { try{
       const idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      return idx.indexOf('?v=3.58.0') === -1 && idx.indexOf('?v=3.59.0') >= 0 &&
-        upd.indexOf("var VERSION = '3.58.0'") === -1 &&
-        upd.indexOf('version: "3.59.0"') < upd.indexOf('version: "3.58.0"');
+      return idx.indexOf('?v=3.59.0') === -1 && idx.indexOf('?v=3.60.0') >= 0 &&
+        upd.indexOf("var VERSION = '3.59.0'") === -1 &&
+        upd.indexOf('version: "3.60.0"') < upd.indexOf('version: "3.59.0"');
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 phase 2: event tabs ================= */
@@ -4559,20 +4559,20 @@ const W = sandbox;
     })());
   // Each card shows what it trains, sets, rest and cues — the card
   // template fields — and each tab says once at the top that the
-  // videos need internet. v3.50.0: 97 workout cards + 80 lift-card
-  // instances (40 lift entries; the college list repeats in D1/D2/D3)
-  // = 177 cards; workouts use "Sets / distance", lifts "Sets / reps".
+  // videos need internet. v3.60.0: 97 workout cards + 440 lift-card
+  // instances = 537 cards; workouts use "Sets / distance", lifts
+  // "Sets / reps".
   t('v3.48.0 events: every card shows what it trains, sets, rest and coaching cues',
     (() => {
       const cards = (html470.match(/class="panel workout-card"/g) || []).length;
       const lifts = (html470.match(/class="panel workout-card lift-card"/g) || []).length;
-      return cards === 97 && lifts === 80 &&
-        (html470.match(/What it trains:<\/strong>/g) || []).length === 177 &&
-        (html470.match(/<strong>Rest:<\/strong>/g) || []).length === 177 &&
-        (html470.match(/<h4>Coaching cues<\/h4>/g) || []).length === 177 &&
-        (html470.match(/<strong>Sets \/ (distance|reps):<\/strong>/g) || []).length === 177 &&
+      return cards === 97 && lifts === 440 &&
+        (html470.match(/What it trains:<\/strong>/g) || []).length === 537 &&
+        (html470.match(/<strong>Rest:<\/strong>/g) || []).length === 537 &&
+        (html470.match(/<h4>Coaching cues<\/h4>/g) || []).length === 537 &&
+        (html470.match(/<strong>Sets \/ (distance|reps):<\/strong>/g) || []).length === 537 &&
         (html470.match(/<strong>Sets \/ distance:<\/strong>/g) || []).length === 36 &&
-        (html470.match(/<strong>Sets \/ reps:<\/strong>/g) || []).length === 141;
+        (html470.match(/<strong>Sets \/ reps:<\/strong>/g) || []).length === 501;
     })());
   t('v3.48.0 events: every event tab says once, at the top, that videos need internet',
     EVENTS.every(v => {
@@ -4638,18 +4638,22 @@ const W = sandbox;
     const next = rest.indexOf('data-level-panel="', 60);
     return next === -1 ? rest : rest.slice(0, next);
   }
-  t('v3.49.0 college: every event tab has 4/4/4 college workouts, level badges, counts, build-toward warning and a College rules note',
+  t('v3.49.0 college: every event tab has 4/4/4 college workouts, level badges, counts, build-toward warning and a College rules note (Sprints/Jumps college panels also carry the 60 Coach Willy lifts)',
     EVENTS.every(v => {
       const start = html470.indexOf('class="view-section view-' + v + '"');
       if(start === -1) return false;
       const next = html470.indexOf('class="view-section', start + 1);
       const sec = next === -1 ? html470.slice(start) : html470.slice(start, next);
+      /* v3.60.0: Sprints and Jumps college panels carry 60 coach lifts
+       * on top of the 4 lifts each, so 64 lift cards and 68 badges. */
+      const wantLifts = (v === 'sprints' || v === 'jumps') ? 64 : 4;
+      const wantBadges = (v === 'sprints' || v === 'jumps') ? 69 : 9;
       return [['d1', 'Division I'], ['d2', 'Division II'], ['d3', 'Division III']].every(([l, name]) => {
         const p = collegePanel(sec, l);
         if(!p) return false;
         return (p.match(/class="panel workout-card"/g) || []).length === 4 &&
-          (p.match(/class="panel workout-card lift-card"/g) || []).length === 4 &&
-          (p.match(new RegExp(l.toUpperCase() + ' · College</span>', 'g')) || []).length === 9 &&
+          (p.match(/class="panel workout-card lift-card"/g) || []).length === wantLifts &&
+          (p.match(new RegExp(l.toUpperCase() + ' · College</span>', 'g')) || []).length === wantBadges &&
           p.indexOf('4 workouts — NCAA ' + name) >= 0 &&
           p.indexOf('Build toward it — not a plan to copy:') >= 0 &&
           p.indexOf('not a personal plan') >= 0 &&
@@ -4689,7 +4693,7 @@ const W = sandbox;
         html470.indexOf('youtube.com/embed/' + id) >= 0 &&
         html470.indexOf('youtube.com/watch?v=' + id) >= 0);
     }catch(e){ return false; } })());
-  t('v3.49.0 college: the 4 no-video slots are visibly empty with no fake link, and no rejected video ID appears anywhere',
+  t('v3.49.0 college: the 4 no-video workout slots are visibly empty with no fake link, and no rejected video ID appears anywhere (v3.60.0 adds 132 honestly empty coach lift slots)',
     (() => {
       const empty = ['5x100m Tempo + Core Circuit', '400H Race Modelling 2x300H + 1x200H', '300H Broken Intervals', '3x200H'];
       const ok = empty.every(title => {
@@ -4703,7 +4707,7 @@ const W = sandbox;
       });
       const rejected = ['yFu0zr_5Th8', '1IzxLVgvZi8', 'pAo4WrLlaLk', 'SUR9_PwoaOQ', 'wW1Uv17FKiQ', 'JbpqO9UEUNg', 'GhoHU-HUvlQ', '16HPzOWsQs4', 'xOPEyJc6wN8', 'I5dgLJCt17s'];
       return ok && rejected.every(id => html470.indexOf(id) === -1) &&
-        (html470.match(/workout-no-video/g) || []).length === 4;
+        (html470.match(/workout-no-video/g) || []).length === 136;
     })());
   t('v3.49.0 college: NCAA hours figures are present and accurate, and the wrong D3 figure appears nowhere',
     (() => {
@@ -4723,11 +4727,11 @@ const W = sandbox;
         !/18\s*(hrs|hours)/i.test(html470) &&
         html470.indexOf('18 hours per week') === -1;
     })());
-  t('v3.49.0 college: 97 workout cards and 93 video embeds in total — the 37 HS workouts and videos are untouched (v3.50.0 adds 80 lift cards and 80 lift embeds on top)',
+  t('v3.49.0 college: 97 workout cards and 401 video embeds in total — the 37 HS workouts and videos are untouched (v3.50.0 adds 80 lift cards and 80 lift embeds on top; v3.60.0 adds 360 coach lift cards, 228 with a video)',
     (html470.match(/class="panel workout-card"/g) || []).length === 97 &&
-    (html470.match(/class="panel workout-card lift-card"/g) || []).length === 80 &&
-    (html470.match(/youtube\.com\/embed\//g) || []).length === 173 &&
-    (html470.match(/Watch on YouTube:/g) || []).length === 173);
+    (html470.match(/class="panel workout-card lift-card"/g) || []).length === 440 &&
+    (html470.match(/youtube\.com\/embed\//g) || []).length === 401 &&
+    (html470.match(/Watch on YouTube:/g) || []).length === 401);
   t('v3.49.0 college: the empty-video slot and the College rules note have token-only styles',
     css480.indexOf('.workout-no-video{') >= 0 &&
     css480.indexOf('.college-rules{') >= 0 &&
@@ -5142,11 +5146,13 @@ const W = sandbox;
     }catch(e){ return false; } })());
 
   // --- Lifts ---
-  t('v3.50.0 lifts: 80 lift cards (40 unique lifts, college list shared by D1/D2/D3)',
-    (html500.match(/class="panel workout-card lift-card"/g) || []).length === 80);
-  t('v3.50.0 lifts: every lift card has a video — 0 empty slots',
+  t('v3.50.0 lifts: 440 lift cards (69 unique lift titles: 27 from v3.50.0 plus 42 coach lifts in v3.60.0)',
+    (html500.match(/class="panel workout-card lift-card"/g) || []).length === 440);
+  t('v3.60.0 lifts: 308 lift cards have a video and 132 coach slots are honestly empty',
     (() => { const cards = html500.match(/<article[^>]*class="panel workout-card lift-card"[^>]*>[\s\S]*?<\/article>/g) || [];
-      return cards.length === 80 && cards.every(c => c.indexOf('<iframe ') >= 0); })());
+      const withVideo = cards.filter(c => c.indexOf('<iframe ') >= 0).length;
+      const empty = cards.filter(c => c.indexOf('workout-no-video') >= 0).length;
+      return cards.length === 440 && withVideo === 308 && empty === 132; })());
   t('v3.50.0 lifts: all 24 distinct videos from the lifts research file are in the app',
     (() => { try{
       const home = require('os').homedir();
@@ -5475,7 +5481,7 @@ const W = sandbox;
           w._panels[0].hidden === false && w._lv[0]._attrs['aria-pressed'] === 'true';
       }catch(e){ return false; }
     })());
-  t('v3.53.0 lifts tab: card counts match the library — HS 7/8/8/7/7 workouts + 4 lifts each, college 4 workouts + 4 lifts each; 97 workouts + 80 lifts = 177 cards',
+  t('v3.53.0 lifts tab: card counts match the library — HS 7/8/8/7/7 workouts + 4 lifts each, college 4 workouts + 4 lifts each (64 lifts in Sprints/Jumps college panels with Coach Willy); 97 workouts + 440 lifts = 537 cards',
     (() => {
       const hsCounts = { sprints: 7, distance: 8, throws: 8, jumps: 7, hurdles: 7 };
       let workouts = 0, lifts = 0;
@@ -5491,11 +5497,12 @@ const W = sandbox;
           const p = collegePanel(sec, lv);
           if(!p) return false;
           if((p.match(/class="panel workout-card"/g) || []).length !== 4) return false;
-          if((p.match(/class="panel workout-card lift-card"/g) || []).length !== 4) return false;
-          workouts += 4; lifts += 4;
+          const wantLifts = (v === 'sprints' || v === 'jumps') ? 64 : 4;
+          if((p.match(/class="panel workout-card lift-card"/g) || []).length !== wantLifts) return false;
+          workouts += 4; lifts += wantLifts;
         }
       }
-      return workouts === 97 && lifts === 80 && workouts + lifts === 177;
+      return workouts === 97 && lifts === 440 && workouts + lifts === 537;
     })());
   t('v3.53.0 lifts tab: search jump picks the Workouts/Lifts sub-tab from the card, so a Plan jump to a lift lands on Lifts',
     (() => {
@@ -6027,12 +6034,13 @@ const W = sandbox;
    * Splice these tests into the v3.50.0+ block, after the modules load
    * (html500 / css500 / load() are in scope there). The coordinator
    * loads js/progress.js in the harness before these tests run.
-   * NOTE on lift count: index.html has 80 lift-card instances but
-   * only 27 DISTINCT titles — the "40 lifts" in the v3.50.0 notes
+   * NOTE on lift count: index.html has 440 lift-card instances but
+   * only 69 DISTINCT titles — the "40 lifts" in the v3.50.0 notes
    * counts lift slots per event/level, and titles repeat across
-   * events and levels. The picker lists the 27 real titles; the
-   * test below derives that number from html500 itself, so it fails
-   * loudly if the cards ever gain a genuinely new lift name. */
+   * events and levels; v3.60.0 adds 42 coach-lift titles. The picker
+   * lists the 69 real titles; the test below derives that number from
+   * html500 itself, so it fails loudly if the cards ever gain a
+   * genuinely new lift name. */
   let prgLoaded = false, prgLoadErr = '';
   try{ load('js/progress.js'); prgLoaded = !!W.TrackProgress; }catch(e){ prgLoadErr = e && e.message; }
   t('v3.55.0 progress: js/progress.js loads and exposes window.TrackProgress',
@@ -6090,13 +6098,13 @@ const W = sandbox;
     W.TrackProgress.logLift('Back Squat', 0, 4, 5, '2026-12-08') === null &&
     W.TrackProgress.logLift('Made Up Lift', 100, 4, 5, '2026-12-08') === null);
 
-  // --- The 27 real lifts (derived from the cards, not hard-coded) ---
-  t('v3.55.0 lifts: LIFTS is exactly the distinct lift-card titles in index.html (80 cards, 27 names)',
+  // --- The 69 real lifts (derived from the cards, not hard-coded) ---
+  t('v3.55.0 lifts: LIFTS is exactly the distinct lift-card titles in index.html (440 cards, 69 names)',
     prgLoaded && (() => { try{
       const cards = html500.match(/<article[^>]*class="panel workout-card lift-card"[^>]*>[\s\S]*?<\/article>/g) || [];
       const names = [...new Set(cards.map(c => { const m = /<h3>([^<]*)<\/h3>/.exec(c); return m ? m[1].trim() : ''; }))].sort();
       const lifts = W.TrackProgress.LIFTS.slice().sort();
-      return cards.length === 80 && names.length === 27 && lifts.length === 27 &&
+      return cards.length === 440 && names.length === 69 && lifts.length === 69 &&
         names.every((n, i) => n === lifts[i]);
     }catch(e){ return false; } })());
 
@@ -6110,9 +6118,9 @@ const W = sandbox;
     prgHtml.indexOf('id="prgWeight"') >= 0 && prgHtml.indexOf('id="prgStats"') >= 0 &&
     prgHtml.indexOf('id="prgHistory"') >= 0 && prgHtml.indexOf('id="prgAllBests"') >= 0 &&
     prgHtml.indexOf('Plates per side means') >= 0);
-  t('v3.55.0 html: every one of the 27 real lifts is a picker option in the snippet',
+  t('v3.55.0 html: every one of the 69 real lifts is a picker option in the snippet',
     prgLoaded && W.TrackProgress.LIFTS.every(n => prgHtml.indexOf('<option value="' + n + '">' + n + '</option>') >= 0) &&
-    (prgHtml.match(/<option value="/g) || []).length === 27);
+    (prgHtml.match(/<option value="/g) || []).length === 69);
   t('v3.55.0 css: snippet shows the Progress view, uses only .prg- classes and theme tokens (no colour literals)',
     prgCss.indexOf('body[data-active-view="progress"] .view-progress{display:block}') >= 0 &&
     prgCss.indexOf('.prg-wrap') >= 0 && prgCss.indexOf('.prg-best') >= 0 &&
@@ -6504,7 +6512,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       css500.indexOf('.workout-shoes{') > css500.indexOf('.workout-target{'));
 
     // --- full inventory: the real classifier over every real card ---
-    t('v3.57.0 footwear: inventory — all 177 cards classify non-null (97 workouts + 80 lifts): 34 spikes, 37 flat, 106 trainers, none left to the catch-all',
+    t('v3.57.0 footwear: inventory — all 537 cards classify non-null (97 workouts + 440 lifts): 34 spikes, 109 flat, 394 trainers, none left to the catch-all',
       (function(){
         /* The targets inventory regex (class="panel workout-card")
          * misses lift cards, whose class is "panel workout-card
@@ -6530,12 +6538,12 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
           total++;
           if(isLift) lifts++;
         }
-        return total === 177 && lifts === 80 && total - lifts === 97 &&
-          counts.spikes === 34 && counts.flat === 37 && counts.trainers === 106 &&
+        return total === 537 && lifts === 440 && total - lifts === 97 &&
+          counts.spikes === 34 && counts.flat === 109 && counts.trainers === 394 &&
           (kinds.general || 0) === 0 &&
           kinds.blocks === 3 && kinds.flying === 2 && kinds.wickets === 1 &&
           kinds.speed === 6 && kinds.hurdles === 10 && kinds.float === 1 &&
-          kinds.jumps === 8 && kinds.javelin === 3 && kinds.flat === 37 && kinds.lift === 47 &&
+          kinds.jumps === 8 && kinds.javelin === 3 && kinds.flat === 109 && kinds.lift === 335 &&
           kinds.easy === 8 && kinds.tempo === 4 && kinds.intervals === 7 &&
           kinds.fartlek === 2 && kinds.hills === 1 && kinds.drills === 19 &&
           kinds.throws === 13 && kinds.javelin === 3 && kinds.resisted === 2 && kinds.complex === 3;
@@ -7166,7 +7174,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       })());
 
     // --- full inventory: the real classifier over every real card ---
-    t('v3.58.0 alternatives: inventory — all 177 cards classify non-null (97 workouts + 80 lifts): 22 treadmill versions, 71 "no treadmill version" lines, 93 bike versions, 177 home versions, 80 lift cards home-only plus the 4 Throws-tab strength sessions',
+    t('v3.58.0 alternatives: inventory — all 537 cards classify non-null (97 workouts + 440 lifts): 22 treadmill versions, 71 "no treadmill version" lines, 93 bike versions, 537 home versions, 440 lift cards home-only plus the 4 Throws-tab strength sessions',
       (function(){
         if(!W.TrackTargets){ try{ load('js/targets.js'); }catch(e){ return false; } }
         if(!W.TrackTargets) return false;
@@ -7226,14 +7234,14 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
           if(r.isLift && (r.treadmill.line !== '' || r.bike.line !== '')) return false;
           if(!r.isLift && r.bike.line === '') return false;
         }
-        return total === 177 && counts.lifts === 80 && total - counts.lifts === 97 &&
+        return total === 537 && counts.lifts === 440 && total - counts.lifts === 97 &&
           counts.tmAvail === 22 && counts.tmNo === 71 &&
-          counts.bikeAvail === 93 && counts.homeAvail === 177 &&
-          counts.homeOnly === 84 &&
+          counts.bikeAvail === 93 && counts.homeAvail === 537 &&
+          counts.homeOnly === 444 &&
           (kinds.general || 0) === 0 &&
           kinds.blocks === 3 && kinds.flying === 2 && kinds.wickets === 1 &&
           kinds.speed === 6 && kinds.hurdles === 10 && kinds.float === 1 &&
-          kinds.jumps === 8 && kinds.javelin === 3 && kinds.flat === 37 && kinds.lift === 47 &&
+          kinds.jumps === 8 && kinds.javelin === 3 && kinds.flat === 109 && kinds.lift === 335 &&
           kinds.easy === 8 && kinds.tempo === 4 && kinds.intervals === 7 &&
           kinds.fartlek === 2 && kinds.hills === 1 && kinds.drills === 19 &&
           kinds.throws === 13 && kinds.resisted === 2 && kinds.complex === 3;
@@ -7850,7 +7858,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         }
       })());
 
-    // --- the full 177-card run, against the real cards and the real plan data ---
+    // --- the full 537-card run, against the real cards and the real plan data ---
     function decodeEnt(s){ return s.replace(/&amp;/g, '&').replace(/&#x27;/g, "'").replace(/&rsquo;/g, "'")
       .replace(/&lsquo;/g, "'").replace(/&ndash;/g, '–').replace(/&mdash;/g, '—').replace(/&quot;/g, '"'); }
     function stripTags(s){ return decodeEnt(s.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim(); }
@@ -7943,20 +7951,20 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       });
       return res;
     })();
-    t('v3.59.0 warmup: all 177 real cards parse out of index.html (97 workouts, 80 lifts)',
-      allCards.length === 177 &&
-      allCards.filter(function(c){ return c.isLift; }).length === 80 &&
+    t('v3.59.0 warmup: all 537 real cards parse out of index.html (97 workouts, 440 lifts)',
+      allCards.length === 537 &&
+      allCards.filter(function(c){ return c.isLift; }).length === 440 &&
       allCards.filter(function(c){ return !c.isLift; }).length === 97);
-    t('v3.59.0 warmup: every one of the 177 cards gets a day line and a warmup section, in the right order — 147 with a day, 30 not in the plan',
-      run177.dayLines === 177 && run177.unplanned === 30 && run177.warmups === 177 &&
+    t('v3.59.0 warmup: every one of the 537 cards gets a day line and a warmup section, in the right order — 147 with a day, 390 not in the plan',
+      run177.dayLines === 537 && run177.unplanned === 390 && run177.warmups === 537 &&
       run177.orderBad.length === 0, 'orderBad=' + run177.orderBad.slice(0, 3).join('; '));
     t('v3.59.0 warmup: every day line matches the Weekly Plan data (checked straight from PLANS)',
       run177.dayBad.length === 0, 'dayBad=' + run177.dayBad.slice(0, 3).join('; '));
     t('v3.59.0 warmup: every warmup matches its kind, the same kind always gets the same steps, and the kind matches the alternatives classifier',
       run177.warmBad.length === 0 && run177.kindBad.length === 0,
       'warmBad=' + run177.warmBad.slice(0, 3).join('; ') + ' kindBad=' + run177.kindBad.slice(0, 3).join('; '));
-    t('v3.59.0 warmup: the lifting warmup covers all 80 lift cards plus the 4 Throws-tab strength sessions (84)',
-      run177.lifting === 84 &&
+    t('v3.59.0 warmup: the lifting warmup covers all 440 lift cards plus the 4 Throws-tab strength sessions (444)',
+      run177.lifting === 444 &&
       ['card-throws-hs-1', 'card-throws-d1-1', 'card-throws-d2-1', 'card-throws-d3-1'].every(function(id){
         var i = allCards.findIndex(function(c){ return c.id === id; });
         return i >= 0 && WARM.classifyWarmup(
@@ -7984,10 +7992,374 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       (() => { try{
         var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
         var bs = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
-        return idx.indexOf('<script src="js/warmup.js?v=3.59.0"></script>') >= 0 &&
-          idx.indexOf('js/progress.js?v=3.59.0') < idx.indexOf('js/warmup.js?v=3.59.0') &&
+        return idx.indexOf('<script src="js/warmup.js?v=3.60.0"></script>') >= 0 &&
+          idx.indexOf('js/progress.js?v=3.60.0') < idx.indexOf('js/warmup.js?v=3.60.0') &&
           bs.indexOf('"progress.js", "warmup.js"') >= 0;
       }catch(e){ return false; } })());
+  })();
+
+  // --- v3.60.0 Coach Willy's lifts (Fall 2026) ---
+  (function(){
+    var FW = null, ALT = null, WARM = null, TGT = null, PRG = null, loadErr = '';
+    try{
+      if(!W.TrackPlan) load('js/plan.js');
+      if(!W.TrackFootwear) load('js/footwear.js');
+      if(!W.TrackAlternatives) load('js/alternatives.js');
+      if(!W.TrackWarmup) load('js/warmup.js');
+      if(!W.TrackProgress) load('js/progress.js');
+      if(!W.TrackTimes){
+        var origGCS = W.getComputedStyle;
+        W.getComputedStyle = function(){ return { getPropertyValue: function(){ return ''; } }; };
+        W.addEventListener = function(){};
+        try{ load('js/times.js'); }finally{
+          W.getComputedStyle = origGCS;
+          delete W.addEventListener;
+        }
+      }
+      if(!W.TrackTargets) load('js/targets.js');
+      FW = W.TrackFootwear; ALT = W.TrackAlternatives; WARM = W.TrackWarmup;
+      TGT = W.TrackTargets; PRG = W.TrackProgress;
+    }catch(e){ loadErr = e && e.message; }
+    t('v3.60.0 coach: the runtime modules load and expose their classifiers',
+      !!FW && typeof FW.classifyFootwear === 'function' &&
+      !!ALT && typeof ALT.homeForLift === 'function' && typeof ALT.classifyAlternatives === 'function' &&
+      !!WARM && typeof WARM.classifyWarmup === 'function' && typeof WARM.dayLineFor === 'function' &&
+      !!TGT && typeof TGT.parseSet === 'function' && typeof TGT.targetFor === 'function' &&
+      !!PRG && !!PRG.LIFTS, loadErr);
+    if(!FW || !ALT || !WARM || !TGT || !PRG) return;
+    var UNPLANNED = 'Not in the weekly plan — pick a day that fits.';
+    var FLAT_LINE = 'Shoes: Wear flat-soled shoes — they keep you steady under a heavy bar.';
+    var TRAINERS_LINE = 'Shoes: Wear trainers.';
+    var R_LIFTING = [
+      'Move easily for 5 minutes — a slow jog or an easy bike — to get warm.',
+      'Swing each leg forward and back 10 times, then circle your arms 10 times each way.',
+      'Do 30 seconds of high knees in place, 3 times.',
+      'Do 2 light sets of the first lift with an empty bar or a very light weight, 5 easy reps each.',
+      'If the lift uses no weight, do 2 easy sets of the easiest version of the move instead.',
+      'Add weight in small steps until you reach the weight on the card.'];
+    /* The 60 coach cells, from the design doc table: [n, group label,
+     * title, sets (bare, without the "Sets / reps:" label), rest (bare,
+     * without the "Rest:" label)]. Generated, not hand-typed. */
+    var COACH_CELLS = [[1, "Coach Willy — First Year, Lift 1", "Romanian Deadlift", "3 sets of 6 reps. Barbell or dumbbell — the coach's sheet just says RDL.", "1 minute between sets."], [2, "Coach Willy — First Year, Lift 1", "Goblet Squat", "3 sets of 6 reps. Hold one dumbbell or kettlebell at your chest.", "1 minute between sets."], [3, "Coach Willy — First Year, Lift 1", "Push-up Retraction", "3 sets of 6 to 10 reps. Part of a superset with the Dumbbell Row and Eagles below — do all three back to back, then rest, then repeat.", "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."], [4, "Coach Willy — First Year, Lift 1", "Dumbbell Row", "3 sets of 6 reps each side. Part of the same superset.", "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."], [5, "Coach Willy — First Year, Lift 1", "Eagles", "2 sets of 10 reps in total. Part of the same superset.", "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."], [6, "Coach Willy — First Year, Lift 1", "Crab, Pike and Plank Circuit", "Crab 10, pike 10, plank 15 seconds, heel and toe raises 30. The coach lists no rounds for this circuit.", "The coach's sheet does not list a rest for this lift."], [7, "Coach Willy — First Year, Lift 2", "Standing Press", "3 sets of 6 reps. Barbell or dumbbell pressed overhead from standing.", "The coach's sheet does not list a rest for this lift."], [8, "Coach Willy — First Year, Lift 2", "Split Squat", "3 sets of 6 reps each side. Dumbbell or kettlebell. Rear foot stays flat on the floor.", "The coach's sheet does not list a rest for this lift."], [9, "Coach Willy — First Year, Lift 2", "Single-Arm Dumbbell Press", "3 sets of 6 reps each side. One dumbbell, one arm at a time.", "The coach's sheet does not list a rest for this lift."], [10, "Coach Willy — First Year, Lift 2", "Inverted Row", "3 sets of 6 to 10 reps. Palms-down grip. Hang under a low bar and pull your chest to it.", "The coach's sheet does not list a rest for this lift."], [11, "Coach Willy — First Year, Lift 2", "Kneeling Medicine Ball Twist", "2 sets of 10 reps in total. Kneeling, twist a medicine ball side to side.", "The coach's sheet does not list a rest for this lift."], [12, "Coach Willy — First Year, Lift 2", "Kneeling Side Bend Circuit", "Kneeling side bend 10 in total, side plank 10 seconds each side, table 10, single-leg side-to-side crow hops 6 each side. THREE ROUNDS.", "The coach's sheet does not list a rest for this lift."], [13, "Coach Willy — Upperclass, Lift 1", "Push Press", "5 sets of 3 reps. Barbell. Dip your legs, then drive the bar overhead.", "The coach's sheet does not list a rest for this lift."], [14, "Coach Willy — Upperclass, Lift 1", "Squat Jump", "3 sets of 2 reps each side. From a quarter squat, jump up. The coach wrote \"SSQTJMP quarter to up!\" — \"each side\" is kept as written.", "3 minutes between sets."], [15, "Coach Willy — Upperclass, Lift 1", "Romanian Deadlift", "3 sets of 6 reps. Barbell or dumbbell.", "1 minute between sets."], [16, "Coach Willy — Upperclass, Lift 1", "Two-Hand Pull-up Hold", "3 sets of a 5 to 10 second hold. Hang from a bar with both hands and hold.", "The coach's sheet does not list a rest for this lift."], [17, "Coach Willy — Upperclass, Lift 1", "Weighted Push-up", "3 sets of 6 to 8 reps. Push-ups with weight on your back.", "The coach's sheet does not list a rest for this lift."], [18, "Coach Willy — Upperclass, Lift 1", "TRX Single-Leg Squat", "2 sets of 5 reps each side. Hold the suspension-trainer straps. 1-1-1 tempo: 1 second down, 1 second hold, 1 second up.", "The coach's sheet does not list a rest for this lift."], [19, "Coach Willy — Upperclass, Lift 1", "Medicine Ball Upper Twist and Lateral Squat Circuit", "Medicine ball upper twist 10, medicine ball lateral squat 10. 2 rounds.", "The coach's sheet does not list a rest for this lift."], [20, "Coach Willy — Upperclass, Lift 1", "Side Plank and Table Lift Circuit", "Side plank 10 seconds each side, table lift 10.", "The coach's sheet does not list a rest for this lift."], [21, "Coach Willy — Upperclass, Lift 2", "Landmine Squat", "3 sets of 5 reps. One end of a barbell fixed in a landmine base, the other end held at your chest.", "1 minute between sets."], [22, "Coach Willy — Upperclass, Lift 2", "Cardinal Hop", "2 rounds. The coach lists no reps for this lift.", "The coach's sheet does not list a rest for this lift."], [23, "Coach Willy — Upperclass, Lift 2", "Dumbbell Single-Leg Glute Bridge", "3 sets of 10 reps. One dumbbell on your hips, one leg at a time.", "1 minute between sets."], [24, "Coach Willy — Upperclass, Lift 2", "Inverted Row", "3 sets of 4 to 6 reps. Hang under a low bar and pull your chest to it.", "The coach's sheet does not list a rest for this lift."], [25, "Coach Willy — Upperclass, Lift 2", "Top/Down Dumbbell Bench", "3 sets of 6 reps each side. Dumbbell bench press with one arm up and one arm down.", "The coach's sheet does not list a rest for this lift."], [26, "Coach Willy — Upperclass, Lift 2", "Medicine Ball Overhead Side Bend", "2 sets of 10 reps. Hold a medicine ball overhead and bend side to side.", "The coach's sheet does not list a rest for this lift."], [27, "Coach Willy — Upperclass, Lift 2", "Double-Leg Eagles and Prone Pike Circuit", "Double-leg eagles 10, prone pike 10.", "The coach's sheet does not list a rest for this lift."], [28, "Coach Willy — Upperclass, Lift 2", "Crab Hip and RKC Plank Circuit", "Crab hip 10, RKC plank 10. (RKC = Russian kettlebell challenge — a hard, braced plank.)", "The coach's sheet does not list a rest for this lift."], [29, "Coach Willy — Upperclass, Lift 3", "Power Clean Pull", "4 to 6 sets of 3 reps. Barbell. Pull the bar up to your chest height — do not catch it. The coach wrote \"4-6x3 ea\" — \"each side\" is unclear for a barbell lift, so it is kept as written.", "The coach's sheet does not list a rest for this lift."], [30, "Coach Willy — Upperclass, Lift 3", "Vertical Jump", "3 sets of 1 rep. Hands on hips, dip and go — toes up, land on flat feet.", "The coach's sheet does not list a rest for this lift."], [31, "Coach Willy — Upperclass, Lift 3", "Single-Leg Romanian Deadlift", "3 sets of 6 reps. Dumbbell. Stand on your left leg and hold the dumbbell in your right hand, then switch.", "The coach's sheet does not list a rest for this lift."], [32, "Coach Willy — Upperclass, Lift 3", "Double-Arm or Single-Arm Hang", "3 sets of 3 to 5 reps. The coach's wording is unclear — what \"hang\" means is not stated, so it is kept as written.", "The coach's sheet does not list a rest for this lift."], [33, "Coach Willy — Upperclass, Lift 3", "Push-up Centerfolds", "3 sets of 8 reps. The coach wrote \"centerfolds\" — the meaning is unclear, so it is kept as written.", "The coach's sheet does not list a rest for this lift."], [34, "Coach Willy — Upperclass, Lift 3", "Snatch Stick Overhead Squat", "2 sets of 8 to 10 reps. Hold a stick overhead and squat.", "The coach's sheet does not list a rest for this lift."], [35, "Coach Willy — Upperclass, Lift 3", "Calf Raise and Box Step Circuit", "Calf raise 30 reps, box step 10 alternating.", "The coach's sheet does not list a rest for this lift."], [36, "Coach Willy — Upperclass, Lift 3", "Lunge Hold and Medicine Ball Chop Circuit", "Lunge hold and medicine ball chop, 10 each side.", "The coach's sheet does not list a rest for this lift."], [37, "Coach Willy — Upperclass, Block 2 Lift 1", "Landmine Push Jerk", "4 sets of 2 reps each side. Landmine bar. Dip your legs, then drive the bar overhead.", "1 minute between sets."], [38, "Coach Willy — Upperclass, Block 2 Lift 1", "Trap-Bar Deadlift", "5 sets of 2 reps each side, up to 80% of your one-rep max. Kickstand stance: one foot back, on two raised blocks. Fast — the coach's note says \"B1 is Fast!\"", "The coach's sheet does not list a rest for this lift."], [39, "Coach Willy — Upperclass, Block 2 Lift 1", "Dumbbell Bench Press", "3 sets of 5 reps. Part of a superset with the Single-Leg Neutral Row and Double-Leg Eagles — do all three back to back, then rest, then repeat.", "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."], [40, "Coach Willy — Upperclass, Block 2 Lift 1", "Single-Leg Neutral Row (TRX)", "3 sets of 10 reps. Suspension-trainer row on one leg, palms facing each other. (The coach wrote \"Neutral I row\" — what \"I\" means is unclear, so it is kept as written.) Part of the same superset.", "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."], [41, "Coach Willy — Upperclass, Block 2 Lift 1", "Double-Leg Eagles", "2 sets of 10 reps in total. Part of the same superset.", "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."], [42, "Coach Willy — Upperclass, Block 2 Lift 1", "Crab, Pike and Plank Circuit", "Crab 10, pike 10, long plank 15 seconds, heel and toe raises 30.", "The coach's sheet does not list a rest for this lift."], [43, "Coach Willy — First Year, Block 2 Lift 1", "Romanian Deadlift to High Pull", "3 sets of 5 reps. Barbell. Hinge, then pull the bar up to your chest.", "2 minutes between sets."], [44, "Coach Willy — First Year, Block 2 Lift 1", "Split Squat", "3 sets of 5 reps each side. Dumbbell. Rear foot stays flat on the floor.", "1 minute between sets."], [45, "Coach Willy — First Year, Block 2 Lift 1", "Push-up Retraction", "3 sets of 6 to 10 reps. Part of a superset with the Dumbbell Row and Eagles — do all three back to back, then rest, then repeat. (The coach wrote \"wt?\" — with weight?)", "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."], [46, "Coach Willy — First Year, Block 2 Lift 1", "Dumbbell Row", "3 sets of 6 reps each side. Part of the same superset.", "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."], [47, "Coach Willy — First Year, Block 2 Lift 1", "Eagles", "2 sets of 10 reps in total. Part of the same superset.", "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."], [48, "Coach Willy — First Year, Block 2 Lift 1", "Crab, Pike and Plank Circuit", "Crab 10, pike 10, long plank 15 seconds, heel and toe raises 30.", "The coach's sheet does not list a rest for this lift."], [49, "Coach Willy — Upperclass, Block 2 Lift 2", "Front-Foot-Elevated Dumbbell Split Squat", "3 sets of 4 reps each side, at about 60% of your one-rep max. Front foot raised on one block, half the shoe off the block.", "The coach's sheet does not list a rest for this lift."], [50, "Coach Willy — Upperclass, Block 2 Lift 2", "Hang High Pull or Hang Clean", "5 sets of 2 reps. Start from the hang with your knee down. Fast up, control down. Do the high pull or the hang clean — the coach gives either one.", "The coach's sheet does not list a rest for this lift."], [51, "Coach Willy — Upperclass, Block 2 Lift 2", "Push-up Retraction", "3 sets of 6 to 10 reps. Or do them with a plate on your back.", "The coach's sheet does not list a rest for this lift."], [52, "Coach Willy — Upperclass, Block 2 Lift 2", "Dumbbell Row", "3 sets of 6 reps each side.", "The coach's sheet does not list a rest for this lift."], [53, "Coach Willy — Upperclass, Block 2 Lift 2", "Eagles", "3 sets of 10 reps in total. (The coach wrote \"use rm 108?\")", "The coach's sheet does not list a rest for this lift."], [54, "Coach Willy — Upperclass, Block 2 Lift 2", "Kneeling Overhead Side Bend Circuit", "Kneeling overhead side bend 10 in total, side plank 10 seconds each side, table 10, standing fast legs 3 each side. Juniors also do adduction or Roman chair.", "The coach's sheet does not list a rest for this lift."], [55, "Coach Willy — First Year, Block 2 Lift 2", "Push Press", "3 sets of 3 reps. Dip your legs, then drive the bar overhead.", "The coach's sheet does not list a rest for this lift."], [56, "Coach Willy — First Year, Block 2 Lift 2", "Box Step-Up and Countermovement Jump", "3 sets of 4 step-ups holding two dumbbells on a 5-inch box, plus 4 sets of 1 countermovement jump. (The coach wrote \"5\\\" Box\" and \"CMVJ\" — a 5-inch box and a countermovement jump are the best readings.)", "The coach's sheet does not list a rest for this lift."], [57, "Coach Willy — First Year, Block 2 Lift 2", "Kickstand Romanian Deadlift", "3 sets of 5 reps each side. One foot back. (The coach wrote \"w/ flex\" — the meaning is unclear, so it is kept as written.)", "The coach's sheet does not list a rest for this lift."], [58, "Coach Willy — First Year, Block 2 Lift 2", "Inverted Row", "3 sets of 6 to 10 reps. Neutral grip — palms facing each other.", "The coach's sheet does not list a rest for this lift."], [59, "Coach Willy — First Year, Block 2 Lift 2", "Medicine Ball Chest Pass", "3 sets of 5 reps. Rapid passes — throw the ball from your chest. (The coach wrote \"rapid/HOT\" — \"HOT\" is unclear.)", "The coach's sheet does not list a rest for this lift."], [60, "Coach Willy — First Year, Block 2 Lift 2", "Kneeling Overhead Side Bend Circuit", "Same as the upperclass D block: kneeling overhead side bend 10 in total, side plank 10 seconds each side, table 10, standing fast legs 3 each side.", "The coach's sheet does not list a rest for this lift."]];
+    /* Videos per title, from the video research file: {id, vtitle,
+     * channel, note} or null id for an empty slot. The note is the
+     * link-line note from the research file (the Single-Leg RDL note
+     * comes from its Fits line, which has no separate Card note). */
+    var COACH_VIDEOS = {"Romanian Deadlift": {"id": "n9bLHqrlvnM", "vtitle": "How to do a Romanian Deadlift", "channel": "REP Fitness", "note": "video shows the barbell version"}, "Goblet Squat": {"id": "RyzecxZlc2o", "vtitle": "Goblet Squat", "channel": "The White Coat Trainer", "note": null}, "Push-up Retraction": {"id": "NKekqeudgWs", "vtitle": "Scap Push ups", "channel": "Active Life Professionals", "note": "video shows scap push-ups: arms stay straight and only the shoulder blades move — squeeze them together (retraction), then push them apart"}, "Dumbbell Row": {"id": "YKnPLfkKRuE", "vtitle": "Don't Put Your Knee on the Bench When You Row! Try This", "channel": "REP Fitness", "note": null}, "Eagles": {"id": null, "vtitle": null, "channel": null, "note": null}, "Crab, Pike and Plank Circuit": {"id": null, "vtitle": null, "channel": null, "note": null}, "Standing Press": {"id": "nNMR9fRGRjQ", "vtitle": "How to Press: Proper Overhead Press Form (Step-by-Step Tutorial)", "channel": "Barbell Logic", "note": null}, "Split Squat": {"id": "s0DGUHAfJgk", "vtitle": "Split Squat Demo", "channel": "REP Fitness", "note": null}, "Single-Arm Dumbbell Press": {"id": "7JtwHjwpwqs", "vtitle": "How To Do Standing Palm In One Arm Dumbbell Press | Exercise Demo", "channel": null, "note": null}, "Inverted Row": {"id": "CEes6CJXCPU", "vtitle": "Inverted Row How To Do An Inverted Row", "channel": "Girls Gone Strong", "note": null}, "Kneeling Medicine Ball Twist": {"id": null, "vtitle": null, "channel": null, "note": null}, "Kneeling Side Bend Circuit": {"id": null, "vtitle": null, "channel": null, "note": null}, "Push Press": {"id": "6XgsJGTrts0", "vtitle": "Strength Camp eCoach: Push Press", "channel": "Strength Camp", "note": null}, "Squat Jump": {"id": "U4s4mEQ5VqU", "vtitle": "How to Do a Squat Jump | Boot Camp Workout", "channel": "Howcast", "note": "video shows a full squat jump; the coach's version starts from a quarter squat"}, "Two-Hand Pull-up Hold": {"id": "0HBhuaD_S7M", "vtitle": "Beginner Dead Hang Tutorial", "channel": null, "note": "video shows a two-hand dead hang, which is the hold — hang from the bar with both hands for 5-10 seconds"}, "Weighted Push-up": {"id": "Q_FnrwhkdpU", "vtitle": "How To Do Plate Weighted Push Ups | Exercise Demonstration Video and Guide", "channel": "Live Lean TV", "note": null}, "TRX Single-Leg Squat": {"id": "_wTnziOp_7g", "vtitle": "How To Do A TRX Squat— Single Leg [TRX LEG WORKOUT]", "channel": "Fit Father Project", "note": "the video does not show the coach's 1-1-1 tempo; use the video for the movement and the card text for the tempo"}, "Medicine Ball Upper Twist and Lateral Squat Circuit": {"id": null, "vtitle": null, "channel": null, "note": null}, "Side Plank and Table Lift Circuit": {"id": null, "vtitle": null, "channel": null, "note": null}, "Landmine Squat": {"id": "YxaXaZxVcDU", "vtitle": "How To Do A Landmine Squat", "channel": "PureGym", "note": null}, "Cardinal Hop": {"id": null, "vtitle": null, "channel": null, "note": null}, "Dumbbell Single-Leg Glute Bridge": {"id": "nMkpxGqqgP4", "vtitle": "Single Leg Glute Bridge With Weight", "channel": "Elite Performance Institute", "note": null}, "Top/Down Dumbbell Bench": {"id": "LD5vanDs9G4", "vtitle": "Top Down Alternating Dumbbell Bench Press - OPEX Exercise Library", "channel": "OPEX Fitness", "note": null}, "Medicine Ball Overhead Side Bend": {"id": null, "vtitle": null, "channel": null, "note": null}, "Double-Leg Eagles and Prone Pike Circuit": {"id": null, "vtitle": null, "channel": null, "note": null}, "Crab Hip and RKC Plank Circuit": {"id": null, "vtitle": null, "channel": null, "note": null}, "Power Clean Pull": {"id": "lI35socHJ4k", "vtitle": "How To Power Clean: Step by Step Beginner's Tutorial", "channel": "Barbell Logic", "note": "video shows the full power clean; the pull is the first part of it, up to the shrug, without catching the bar"}, "Vertical Jump": {"id": "mNTyphy6M6s", "vtitle": "Bodyweight Vertical Jump - THIRSTgym.com", "channel": "Brandon Smitley (THIRSTgym.com)", "note": "video uses an arm swing; the coach's version is hands on hips — dip and go, toes up, land flat feet"}, "Single-Leg Romanian Deadlift": {"id": "5e9Bt1wKBHY", "vtitle": "Single-Leg Romanian Deadlift", "channel": "Onnit", "note": "video shows a kettlebell; the card uses a dumbbell"}, "Double-Arm or Single-Arm Hang": {"id": "UejNxYlNkqo", "vtitle": "Easy Bodyweight Grip Progression", "channel": "Legendary Strength", "note": "video shows both the two-handed bar hang and the one-handed bar hang"}, "Push-up Centerfolds": {"id": null, "vtitle": null, "channel": null, "note": null}, "Snatch Stick Overhead Squat": {"id": "NnUTe5NSr-A", "vtitle": "Wall Facing Overhead Squat | Mobility Drill Challenge", "channel": null, "note": "video shows the wall-facing PVC overhead squat drill; the same stick overhead squat, done facing a wall for posture feedback"}, "Calf Raise and Box Step Circuit": {"id": null, "vtitle": null, "channel": null, "note": null}, "Lunge Hold and Medicine Ball Chop Circuit": {"id": null, "vtitle": null, "channel": null, "note": null}, "Landmine Push Jerk": {"id": "aXiU5NtWxQc", "vtitle": "Landmine JERK", "channel": "Torokhtiy", "note": "video is titled 'Landmine JERK' — the push jerk is the same dip, drive and catch overhead"}, "Trap-Bar Deadlift": {"id": "v709aJKv-gM", "vtitle": "Trap Bar Deadlift", "channel": "REP Fitness", "note": "video shows the standard trap-bar deadlift; the kickstand version is the same lift with one foot back on two raised blocks"}, "Dumbbell Bench Press": {"id": "4LSBAx6GJ7c", "vtitle": "How to Dumbbell Bench Press Like a Boss", "channel": "REP Fitness", "note": null}, "Single-Leg Neutral Row (TRX)": {"id": null, "vtitle": null, "channel": null, "note": null}, "Double-Leg Eagles": {"id": null, "vtitle": null, "channel": null, "note": null}, "Romanian Deadlift to High Pull": {"id": null, "vtitle": null, "channel": null, "note": null}, "Front-Foot-Elevated Dumbbell Split Squat": {"id": "GfSPDkvevlU", "vtitle": "Front Foot Elevated Split Squat (Exercise Library)", "channel": null, "note": "video shows the front foot fully on the plate; the coach's version has half the shoe off the block"}, "Hang High Pull or Hang Clean": {"id": "uUeV3LwisDI", "vtitle": "Hang Clean | Olympic Weightlifting Exercise Library", "channel": "Catalyst Athletics", "note": "video shows the hang clean; the high pull is the same pull without catching the bar"}, "Kickstand Romanian Deadlift": {"id": "WOal21Uk6CU", "vtitle": "How to Do a Kickstand RDL", "channel": "Physical Therapy First", "note": "video shows the kettlebell/dumbbell version; the hinge and kickstand stance are the same"}, "Medicine Ball Chest Pass": {"id": "U1uXbG-j1NI", "vtitle": "Medicine Ball: Chest Pass", "channel": null, "note": null}, "Box Step-Up and Countermovement Jump": {"id": "9ZknEYboBOQ", "vtitle": "Dumbbell Step-up - How To", "channel": null, "note": "video shows the dumbbell box step-up half of the card; the countermovement jump half is the same jump as the Vertical Jump video (https://www.youtube.com/watch?v=mNTyphy6M6s)"}, "Kneeling Overhead Side Bend Circuit": {"id": null, "vtitle": null, "channel": null, "note": null}};
+    var FLAT_TITLES = ["Power Clean Pull", "Push Press", "Trap-Bar Deadlift", "Romanian Deadlift", "Romanian Deadlift to High Pull", "Kickstand Romanian Deadlift", "Hang High Pull or Hang Clean", "Landmine Squat", "Landmine Push Jerk", "Standing Press"];
+    var HOME_EXPECTED = {"Romanian Deadlift": "At home: Do single-leg Romanian deadlifts with no weight, for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.", "Romanian Deadlift to High Pull": "At home: Do single-leg Romanian deadlifts with no weight, for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.", "Kickstand Romanian Deadlift": "At home: Do single-leg Romanian deadlifts with no weight, for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.", "Single-Leg Romanian Deadlift": "At home: Do single-leg Romanian deadlifts with no weight, for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.", "Trap-Bar Deadlift": "At home: Do single-leg Romanian deadlifts with no weight, for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.", "Goblet Squat": "At home: Do bodyweight squats for the same sets and reps as the card, and fill a backpack with books and hold it at your chest if you want extra weight. This is a substitute, not the same lift.", "Landmine Squat": "At home: Do bodyweight squats for the same sets and reps as the card, and fill a backpack with books and hold it at your chest if you want extra weight. This is a substitute, not the same lift.", "Standing Press": "At home: Do pike push-ups for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.", "Single-Arm Dumbbell Press": "At home: Do pike push-ups for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.", "Push Press": "At home: Do pike push-ups for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.", "Landmine Push Jerk": "At home: Do pike push-ups for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.", "Power Clean Pull": "At home: Do jump squats and broad jumps for the same sets and reps as the card. This is a power substitute, not the same lift.", "Hang High Pull or Hang Clean": "At home: Do jump squats and broad jumps for the same sets and reps as the card. This is a power substitute, not the same lift.", "Top/Down Dumbbell Bench": "At home: Do push-ups for the same sets and reps as the card. This is a substitute, not the same lift.", "Dumbbell Bench Press": "At home: Do push-ups for the same sets and reps as the card. This is a substitute, not the same lift.", "Weighted Push-up": "At home: Do push-ups for the same sets and reps as the card, and fill a backpack with books and wear it on your back if you want extra weight. This is a substitute, not the same lift.", "Medicine Ball Chest Pass": "At home: Throw a soft ball against a wall, for the same sets and reps as the card. This is the same drill, with a lighter ball.", "Dumbbell Single-Leg Glute Bridge": "At home: Do glute bridges for the same sets and reps as the card. This is the bodyweight version of the same move.", "Split Squat": "At home: Do it as written with no weight, or fill a backpack with books and hold it at your chest for extra weight. This is a substitute, not the same lift.", "Front-Foot-Elevated Dumbbell Split Squat": "At home: Do it as written with no weight, or fill a backpack with books and hold it at your chest for extra weight. This is a substitute, not the same lift.", "Kneeling Medicine Ball Twist": "At home: Hold a backpack filled with books and twist slowly from side to side, for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.", "Dumbbell Row": "At home: Do rows by pulling your chest up to a sturdy table, for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.", "Inverted Row": "At home: Do rows by pulling your chest up to a sturdy table, for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.", "Single-Leg Neutral Row (TRX)": "At home: Do rows by pulling your chest up to a sturdy table, for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.", "Medicine Ball Overhead Side Bend": "At home: Hold a backpack filled with books overhead and bend side to side, for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.", "Kneeling Side Bend Circuit": "At home: Hold a backpack filled with books and bend side to side, and do the rest of the circuit as written. This is a substitute, not the same lift.", "Kneeling Overhead Side Bend Circuit": "At home: Hold a backpack filled with books and bend side to side, and do the rest of the circuit as written. This is a substitute, not the same lift.", "Medicine Ball Upper Twist and Lateral Squat Circuit": "At home: Hold a backpack filled with books and twist side to side, then do lateral squats with no weight. This is a substitute, not the same lift.", "Two-Hand Pull-up Hold": "At home: Do it as written — hang from a sturdy bar and hold. You need a bar to hang from; a pull-up bar or a strong tree branch works.", "Double-Arm or Single-Arm Hang": "At home: Do it as written — hang from a sturdy bar and hold. You need a bar to hang from; a pull-up bar or a strong tree branch works.", "TRX Single-Leg Squat": "At home: Hold a sturdy table or door frame and squat on one leg, for the same sets and reps as the card. This is the same move, holding something steady instead of the straps.", "Snatch Stick Overhead Squat": "At home: Do bodyweight squats with your arms stretched overhead, for the same sets and reps as the card. This is the same move, with a stick or a broom handle if you have one.", "Calf Raise and Box Step Circuit": "At home: Do calf raises with no weight, and step up and down on a low sturdy step, for the same sets and reps as the card. This is the same move, with no weight.", "Lunge Hold and Medicine Ball Chop Circuit": "At home: Hold the lunge as written, and chop a backpack filled with books across your body. This trains the same muscles, but it is a substitute, not the same lift.", "Box Step-Up and Countermovement Jump": "At home: Step up and down on a low sturdy step, then do countermovement jumps in place, for the same sets and reps as the card. This is the same move, with no dumbbells.", "Push-up Retraction": "At home: Do it as written — this lift is already bodyweight, so you need no equipment.", "Eagles": "At home: Do it as written — this lift is already bodyweight, so you need no equipment.", "Crab, Pike and Plank Circuit": "At home: Do it as written — this lift is already bodyweight, so you need no equipment.", "Squat Jump": "At home: Do it as written — this lift is already bodyweight, so you need no equipment.", "Side Plank and Table Lift Circuit": "At home: Do it as written — this lift is already bodyweight, so you need no equipment.", "Cardinal Hop": "At home: Do it as written — this lift is already bodyweight, so you need no equipment.", "Double-Leg Eagles and Prone Pike Circuit": "At home: Do it as written — this lift is already bodyweight, so you need no equipment.", "Crab Hip and RKC Plank Circuit": "At home: Do it as written — this lift is already bodyweight, so you need no equipment.", "Vertical Jump": "At home: Do it as written — this lift is already bodyweight, so you need no equipment.", "Push-up Centerfolds": "At home: Do it as written — this lift is already bodyweight, so you need no equipment.", "Double-Leg Eagles": "At home: Do it as written — this lift is already bodyweight, so you need no equipment."};
+    /* The 80 pre-existing lift cards, snapshotted from the v3.59.0
+     * single file before the v3.60.0 rebuild: [id, title, sets, rest,
+     * video id]. No existing lift card may differ from this. */
+    var OLD_LIFTS = [["card-sprints-hs-8", "Hang Clean — learn the move first", "3 sets of 3 reps · empty bar or very light weight", "2–3 minutes between sets.", "uUeV3LwisDI"], ["card-sprints-hs-9", "Goblet Squat", "3 sets of 8–10 reps · one dumbbell or kettlebell at your chest, a weight you can control", "60–90 seconds between sets.", "RyzecxZlc2o"], ["card-sprints-hs-10", "Dumbbell Romanian Deadlift (RDL)", "3 sets of 8 reps · light dumbbells", "90 seconds between sets.", "xAL7lHwj30E"], ["card-sprints-hs-11", "Nordic Hamstring Curl — assisted", "3 sets of 3 slow lowers · bodyweight, with a band for help", "2 minutes between sets.", "F-AaE8mw_pY"], ["card-sprints-d1-5", "Power Clean", "5 sets of 3 reps · 65–75% of the most you can lift once", "2–3 minutes between sets.", "lI35socHJ4k"], ["card-sprints-d1-6", "Back Squat", "4 sets of 5 reps · 80–85% of the most you can lift once", "3 minutes between sets.", "ak-mV1y_sSo"], ["card-sprints-d1-7", "Trap-Bar Deadlift", "3 sets of 3 reps · 80–85% of the most you can lift once", "3 minutes between sets.", "v709aJKv-gM"], ["card-sprints-d1-8", "Barbell Romanian Deadlift (RDL)", "3 sets of 6 reps · 70% of the most you can lift once", "2 minutes between sets.", "n9bLHqrlvnM"], ["card-sprints-d2-5", "Power Clean", "5 sets of 3 reps · 65–75% of the most you can lift once", "2–3 minutes between sets.", "lI35socHJ4k"], ["card-sprints-d2-6", "Back Squat", "4 sets of 5 reps · 80–85% of the most you can lift once", "3 minutes between sets.", "ak-mV1y_sSo"], ["card-sprints-d2-7", "Trap-Bar Deadlift", "3 sets of 3 reps · 80–85% of the most you can lift once", "3 minutes between sets.", "v709aJKv-gM"], ["card-sprints-d2-8", "Barbell Romanian Deadlift (RDL)", "3 sets of 6 reps · 70% of the most you can lift once", "2 minutes between sets.", "n9bLHqrlvnM"], ["card-sprints-d3-5", "Power Clean", "5 sets of 3 reps · 65–75% of the most you can lift once", "2–3 minutes between sets.", "lI35socHJ4k"], ["card-sprints-d3-6", "Back Squat", "4 sets of 5 reps · 80–85% of the most you can lift once", "3 minutes between sets.", "ak-mV1y_sSo"], ["card-sprints-d3-7", "Trap-Bar Deadlift", "3 sets of 3 reps · 80–85% of the most you can lift once", "3 minutes between sets.", "v709aJKv-gM"], ["card-sprints-d3-8", "Barbell Romanian Deadlift (RDL)", "3 sets of 6 reps · 70% of the most you can lift once", "2 minutes between sets.", "n9bLHqrlvnM"], ["card-distance-hs-9", "Single-Leg Romanian Deadlift (RDL) — bodyweight first", "3 sets of 8 reps per leg · bodyweight first, then one light dumbbell", "60–90 seconds between sets.", "5e9Bt1wKBHY"], ["card-distance-hs-10", "Bulgarian Split Squat — bodyweight", "3 sets of 8 reps per leg · bodyweight", "90 seconds between sets.", "yewlXtRs3K4"], ["card-distance-hs-11", "Side Plank with Hip Abduction", "3 sets of 20–30 seconds per side · bodyweight", "60 seconds between sets.", "KayMvYmAyic"], ["card-distance-hs-12", "Single-Leg Calf Raise", "3 sets of 12–15 reps per leg · bodyweight", "60 seconds between sets.", "rRbXxYuyVpo"], ["card-distance-d1-5", "Single-Leg Romanian Deadlift (RDL) — loaded", "3 sets of 6–8 reps per leg · dumbbells or a kettlebell, heavy enough that the last 1–2 reps are hard", "90 seconds to 2 minutes between sets.", "5e9Bt1wKBHY"], ["card-distance-d1-6", "Bulgarian Split Squat — loaded", "3 sets of 6–8 reps per leg · dumbbells in each hand", "2 minutes between sets.", "yewlXtRs3K4"], ["card-distance-d1-7", "Copenhagen Plank", "3 sets of 15–30 seconds per side · bodyweight, knee on the bench to start", "60 seconds between sets.", "fJFJuq9umuk"], ["card-distance-d1-8", "Pallof Press", "3 sets of 10 reps per side · a cable or a band at chest height, start light", "60 seconds between sets.", "ma2OjgP5XDc"], ["card-distance-d2-5", "Single-Leg Romanian Deadlift (RDL) — loaded", "3 sets of 6–8 reps per leg · dumbbells or a kettlebell, heavy enough that the last 1–2 reps are hard", "90 seconds to 2 minutes between sets.", "5e9Bt1wKBHY"], ["card-distance-d2-6", "Bulgarian Split Squat — loaded", "3 sets of 6–8 reps per leg · dumbbells in each hand", "2 minutes between sets.", "yewlXtRs3K4"], ["card-distance-d2-7", "Copenhagen Plank", "3 sets of 15–30 seconds per side · bodyweight, knee on the bench to start", "60 seconds between sets.", "fJFJuq9umuk"], ["card-distance-d2-8", "Pallof Press", "3 sets of 10 reps per side · a cable or a band at chest height, start light", "60 seconds between sets.", "ma2OjgP5XDc"], ["card-distance-d3-5", "Single-Leg Romanian Deadlift (RDL) — loaded", "3 sets of 6–8 reps per leg · dumbbells or a kettlebell, heavy enough that the last 1–2 reps are hard", "90 seconds to 2 minutes between sets.", "5e9Bt1wKBHY"], ["card-distance-d3-6", "Bulgarian Split Squat — loaded", "3 sets of 6–8 reps per leg · dumbbells in each hand", "2 minutes between sets.", "yewlXtRs3K4"], ["card-distance-d3-7", "Copenhagen Plank", "3 sets of 15–30 seconds per side · bodyweight, knee on the bench to start", "60 seconds between sets.", "fJFJuq9umuk"], ["card-distance-d3-8", "Pallof Press", "3 sets of 10 reps per side · a cable or a band at chest height, start light", "60 seconds between sets.", "ma2OjgP5XDc"], ["card-throws-hs-9", "Goblet Squat", "3 sets of 8–10 reps · one dumbbell or kettlebell at your chest, a weight you can control", "60–90 seconds between sets.", "RyzecxZlc2o"], ["card-throws-hs-10", "Dumbbell Romanian Deadlift (RDL)", "3 sets of 8 reps · light dumbbells", "90 seconds between sets.", "xAL7lHwj30E"], ["card-throws-hs-11", "Medicine Ball Rotational Throw (against a wall)", "3 sets of 5 reps per side · a medicine ball of 8–12 lb (about 4–5 kg)", "90 seconds to 2 minutes between sets.", "o9BC7lgN1bo"], ["card-throws-hs-12", "Dumbbell Bench Press", "3 sets of 8–10 reps · dumbbells you can control for every rep, start light", "90 seconds between sets.", "4LSBAx6GJ7c"], ["card-throws-d1-5", "Hang Clean", "3 sets of 5 reps · build toward 70–80% of the most you can clean once", "2–3 minutes between sets.", "uUeV3LwisDI"], ["card-throws-d1-6", "Push Press", "3 sets of 5 reps · 80–85% of the most you can lift once", "2–3 minutes between sets.", "6XgsJGTrts0"], ["card-throws-d1-7", "Barbell Bench Press", "4 sets of 5 reps · 80% of the most you can lift once", "2–3 minutes between sets.", "Mm6TH4J9Gc8"], ["card-throws-d1-8", "Cable Woodchop", "3 sets of 10 reps per side · a cable weight you can control, start light", "60 seconds between sets.", "gcGNypjIQDo"], ["card-throws-d2-5", "Hang Clean", "3 sets of 5 reps · build toward 70–80% of the most you can clean once", "2–3 minutes between sets.", "uUeV3LwisDI"], ["card-throws-d2-6", "Push Press", "3 sets of 5 reps · 80–85% of the most you can lift once", "2–3 minutes between sets.", "6XgsJGTrts0"], ["card-throws-d2-7", "Barbell Bench Press", "4 sets of 5 reps · 80% of the most you can lift once", "2–3 minutes between sets.", "Mm6TH4J9Gc8"], ["card-throws-d2-8", "Cable Woodchop", "3 sets of 10 reps per side · a cable weight you can control, start light", "60 seconds between sets.", "gcGNypjIQDo"], ["card-throws-d3-5", "Hang Clean", "3 sets of 5 reps · build toward 70–80% of the most you can clean once", "2–3 minutes between sets.", "uUeV3LwisDI"], ["card-throws-d3-6", "Push Press", "3 sets of 5 reps · 80–85% of the most you can lift once", "2–3 minutes between sets.", "6XgsJGTrts0"], ["card-throws-d3-7", "Barbell Bench Press", "4 sets of 5 reps · 80% of the most you can lift once", "2–3 minutes between sets.", "Mm6TH4J9Gc8"], ["card-throws-d3-8", "Cable Woodchop", "3 sets of 10 reps per side · a cable weight you can control, start light", "60 seconds between sets.", "gcGNypjIQDo"], ["card-jumps-hs-8", "Goblet Squat", "3 sets of 8–10 reps · one dumbbell or kettlebell at your chest, a weight you can control", "60–90 seconds between sets.", "RyzecxZlc2o"], ["card-jumps-hs-9", "Bulgarian Split Squat — bodyweight", "3 sets of 8 reps per leg · bodyweight", "90 seconds between sets.", "yewlXtRs3K4"], ["card-jumps-hs-10", "Dumbbell Romanian Deadlift (RDL)", "3 sets of 8 reps · light dumbbells", "90 seconds between sets.", "xAL7lHwj30E"], ["card-jumps-hs-11", "Hip Thrust — glute bridge first, then barbell", "3 sets of 8–12 reps · bodyweight first, then a barbell when your form is clean", "90 seconds between sets.", "rGHJ0_qayHs"], ["card-jumps-d1-5", "Power Clean", "3 sets of 3–6 reps · 60–70% of the most you can lift once", "2–3 minutes between sets.", "lI35socHJ4k"], ["card-jumps-d1-6", "Back Squat", "3 sets of 4–8 reps · 75–80% of the most you can lift once", "3 minutes between sets.", "ak-mV1y_sSo"], ["card-jumps-d1-7", "Bulgarian Split Squat — loaded", "3 sets of 6–8 reps per leg · dumbbells in each hand", "2 minutes between sets.", "yewlXtRs3K4"], ["card-jumps-d1-8", "Barbell Romanian Deadlift (RDL)", "3 sets of 6 reps · 75–80% of the most you can lift once", "2 minutes between sets.", "n9bLHqrlvnM"], ["card-jumps-d2-5", "Power Clean", "3 sets of 3–6 reps · 60–70% of the most you can lift once", "2–3 minutes between sets.", "lI35socHJ4k"], ["card-jumps-d2-6", "Back Squat", "3 sets of 4–8 reps · 75–80% of the most you can lift once", "3 minutes between sets.", "ak-mV1y_sSo"], ["card-jumps-d2-7", "Bulgarian Split Squat — loaded", "3 sets of 6–8 reps per leg · dumbbells in each hand", "2 minutes between sets.", "yewlXtRs3K4"], ["card-jumps-d2-8", "Barbell Romanian Deadlift (RDL)", "3 sets of 6 reps · 75–80% of the most you can lift once", "2 minutes between sets.", "n9bLHqrlvnM"], ["card-jumps-d3-5", "Power Clean", "3 sets of 3–6 reps · 60–70% of the most you can lift once", "2–3 minutes between sets.", "lI35socHJ4k"], ["card-jumps-d3-6", "Back Squat", "3 sets of 4–8 reps · 75–80% of the most you can lift once", "3 minutes between sets.", "ak-mV1y_sSo"], ["card-jumps-d3-7", "Bulgarian Split Squat — loaded", "3 sets of 6–8 reps per leg · dumbbells in each hand", "2 minutes between sets.", "yewlXtRs3K4"], ["card-jumps-d3-8", "Barbell Romanian Deadlift (RDL)", "3 sets of 6 reps · 75–80% of the most you can lift once", "2 minutes between sets.", "n9bLHqrlvnM"], ["card-hurdles-hs-8", "Goblet Squat", "3 sets of 8–10 reps · one dumbbell or kettlebell at your chest, a weight you can control", "60–90 seconds between sets.", "RyzecxZlc2o"], ["card-hurdles-hs-9", "Bulgarian Split Squat — bodyweight", "3 sets of 8 reps per leg · bodyweight", "90 seconds between sets.", "yewlXtRs3K4"], ["card-hurdles-hs-10", "Single-Leg Romanian Deadlift (RDL) — bodyweight first", "3 sets of 8 reps per leg · bodyweight first, then one light dumbbell", "60–90 seconds between sets.", "5e9Bt1wKBHY"], ["card-hurdles-hs-11", "Seated Hip Flexor Raise — bodyweight, band to progress", "3 sets of 10–15 reps per leg · bodyweight, then a light band around both feet", "45–60 seconds between sets.", "G9YM_ndFOEY"], ["card-hurdles-d1-5", "Front Squat", "4 sets of 3 reps · 75–80% of the most you can lift once", "3 minutes between sets.", "QSIWwPPD7zQ"], ["card-hurdles-d1-6", "Power Clean", "5 sets of 3 reps · 65–75% of the most you can lift once", "2–3 minutes between sets.", "lI35socHJ4k"], ["card-hurdles-d1-7", "Lateral Lunge — loaded", "3 sets of 8–10 reps per side · bodyweight first, then dumbbells or a barbell", "90 seconds between sets.", "3M9Z5lh-Qfc"], ["card-hurdles-d1-8", "Standing Hip Flexion", "3 sets of 10–12 reps per leg · a dumbbell on the foot, a cable, or a machine, start light", "60 seconds between sets.", "g1WdGp5EcgU"], ["card-hurdles-d2-5", "Front Squat", "4 sets of 3 reps · 75–80% of the most you can lift once", "3 minutes between sets.", "QSIWwPPD7zQ"], ["card-hurdles-d2-6", "Power Clean", "5 sets of 3 reps · 65–75% of the most you can lift once", "2–3 minutes between sets.", "lI35socHJ4k"], ["card-hurdles-d2-7", "Lateral Lunge — loaded", "3 sets of 8–10 reps per side · bodyweight first, then dumbbells or a barbell", "90 seconds between sets.", "3M9Z5lh-Qfc"], ["card-hurdles-d2-8", "Standing Hip Flexion", "3 sets of 10–12 reps per leg · a dumbbell on the foot, a cable, or a machine, start light", "60 seconds between sets.", "g1WdGp5EcgU"], ["card-hurdles-d3-5", "Front Squat", "4 sets of 3 reps · 75–80% of the most you can lift once", "3 minutes between sets.", "QSIWwPPD7zQ"], ["card-hurdles-d3-6", "Power Clean", "5 sets of 3 reps · 65–75% of the most you can lift once", "2–3 minutes between sets.", "lI35socHJ4k"], ["card-hurdles-d3-7", "Lateral Lunge — loaded", "3 sets of 8–10 reps per side · bodyweight first, then dumbbells or a barbell", "90 seconds between sets.", "3M9Z5lh-Qfc"], ["card-hurdles-d3-8", "Standing Hip Flexion", "3 sets of 10–12 reps per leg · a dumbbell on the foot, a cable, or a machine, start light", "60 seconds between sets.", "g1WdGp5EcgU"]];
+    function decodeEnt(s){ return s.replace(/&amp;/g, '&').replace(/&#x27;/g, "'").replace(/&rsquo;/g, "'")
+      .replace(/&lsquo;/g, "'").replace(/&ndash;/g, '–').replace(/&mdash;/g, '—').replace(/&quot;/g, '"'); }
+    function stripTags(s){ return decodeEnt(s.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim(); }
+    function bare(s, label){ return stripTags(s).replace(new RegExp('^' + label + '\\s*'), ''); }
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    var coachCards = [];
+    var artRe = /<article id="(card-(sprints|jumps)-(d1|d2|d3)-coach-(\d+))" class="([^"]*)">([\s\S]*?)<\/article>/g;
+    var am;
+    while((am = artRe.exec(idxHtml))){
+      var body = am[6];
+      var tM = /<h3>([^<]*)<\/h3>/.exec(body);
+      var gM = /<p class="coach-group">([^<]*)<\/p>/.exec(body);
+      var sM = /<p class="workout-sets">([\s\S]*?)<\/p>/.exec(body);
+      var rM = /<p class="workout-rest">([\s\S]*?)<\/p>/.exec(body);
+      var embM = /youtube\.com\/embed\/([A-Za-z0-9_-]+)/.exec(body);
+      var linkM = /youtube\.com\/watch\?v=([A-Za-z0-9_-]+)/.exec(body);
+      var linkTextM = /class="workout-video-link"><a[^>]*>([^<]*)<\/a>/.exec(body);
+      coachCards.push({ id: am[1], event: am[2], level: am[3], n: parseInt(am[4], 10),
+        isLift: am[5].indexOf('lift-card') >= 0,
+        title: tM ? decodeEnt(tM[1]).trim() : '',
+        group: gM ? decodeEnt(gM[1]).trim() : '',
+        sets: sM ? bare(sM[1], 'Sets / reps:') : '',
+        rest: rM ? bare(rM[1], 'Rest:') : '',
+        embed: embM ? embM[1] : null, watch: linkM ? linkM[1] : null,
+        linkText: linkTextM ? decodeEnt(linkTextM[1]).trim() : null,
+        hasNoVideo: body.indexOf('class="workout-no-video"') >= 0,
+        noVideoText: body.indexOf('No video for this lift yet:') >= 0,
+        text: stripTags(body) });
+    }
+    function cellByN(n){ for(var i = 0; i < COACH_CELLS.length; i++) if(COACH_CELLS[i][0] === n) return COACH_CELLS[i]; return null; }
+    function fakeCard(id, isLift, title, sets){
+      var setsEl = sets === null ? null : { textContent: sets };
+      var h3El = { textContent: title };
+      return { id: id,
+        classList: { contains: function(c){ return c === 'lift-card' ? !!isLift : false; } },
+        querySelector: function(sel){
+          if(sel === '.workout-sets') return setsEl;
+          if(sel === 'h3') return h3El;
+          return null;
+        } };
+    }
+    function expectedLinkText(title){
+      var v = COACH_VIDEOS[title];
+      if(!v || !v.id) return null;
+      var s = 'Watch on YouTube: ' + v.vtitle;
+      if(v.channel) s += ' — ' + v.channel;
+      if(v.note) s += ' — ' + v.note;
+      return s;
+    }
+
+    t('v3.60.0 coach: all 360 coach cards exist — 60 cells in each of the 6 college panels (Sprints + Jumps, D1/D2/D3)',
+      (function(){
+        if(coachCards.length !== 360) return false;
+        var panels = {};
+        for(var i = 0; i < coachCards.length; i++){
+          var c = coachCards[i];
+          var key = c.event + '-' + c.level;
+          panels[key] = (panels[key] || 0) + 1;
+          if(!c.isLift) return false;
+        }
+        var keys = Object.keys(panels);
+        if(keys.length !== 6) return false;
+        for(var k = 0; k < keys.length; k++) if(panels[keys[k]] !== 60) return false;
+        return true;
+      })());
+    t('v3.60.0 coach: every cell has the exact title, sets, rest and coach-group label from the design doc, in every panel',
+      (function(){
+        var bad = [];
+        for(var i = 0; i < coachCards.length; i++){
+          var c = coachCards[i], cell = cellByN(c.n);
+          if(!cell) { bad.push(c.id + ': no cell ' + c.n); continue; }
+          if(c.title !== cell[2]) bad.push(c.id + ': title "' + c.title + '" expected "' + cell[2] + '"');
+          if(c.sets !== cell[3]) bad.push(c.id + ': sets "' + c.sets + '" expected "' + cell[3] + '"');
+          if(c.rest !== cell[4]) bad.push(c.id + ': rest "' + c.rest + '" expected "' + cell[4] + '"');
+          if(c.group !== cell[1]) bad.push(c.id + ': group "' + c.group + '" expected "' + cell[1] + '"');
+        }
+        return bad.length === 0;
+      })(), (function(){
+        var bad = [];
+        for(var i = 0; i < coachCards.length; i++){
+          var c = coachCards[i], cell = cellByN(c.n);
+          if(!cell) continue;
+          if(c.title !== cell[2]) bad.push(c.id + ' title');
+          if(c.sets !== cell[3]) bad.push(c.id + ' sets');
+          if(c.rest !== cell[4]) bad.push(c.id + ' rest');
+          if(c.group !== cell[1]) bad.push(c.id + ' group');
+        }
+        return bad.slice(0, 3).join('; ');
+      })());
+    t('v3.60.0 coach: every panel has the Coach Willy subhead and the Olympic-complex + flexibility note',
+      (function(){
+        var head = 'Coach Willy\'s lifts — Fall 2026';
+        var note = 'Before you lift, do the Olympic lift complex on the bar, 5 of each: press, front squat, row; then Romanian deadlift, Romanian deadlift plus high pull, plus muscle clean.';
+        var flex = 'After you lift, stretch: roll, stretch, drain, in that order — bear hug, pig leash, figure four, foot play, 6 holds of 2 seconds each.';
+        return (idxHtml.match(/class="coach-head">Coach Willy's lifts — Fall 2026/g) || []).length === 6 &&
+          idxHtml.indexOf(note) >= 0 && idxHtml.split(note).length - 1 === 6 &&
+          idxHtml.indexOf(flex) >= 0 && idxHtml.split(flex).length - 1 === 6 &&
+          idxHtml.indexOf('A muscle clean is a clean pulled up to your shoulders without dropping under the bar.') >= 0;
+      })());
+    t('v3.60.0 coach: the exact footwear line for every coach title — 10 flat-shoe titles, the other 36 in trainers',
+      (function(){
+        var titles = Object.keys(COACH_VIDEOS);
+        if(titles.length !== 46) return false;
+        for(var i = 0; i < titles.length; i++){
+          var title = titles[i];
+          var cell = null;
+          for(var j = 0; j < COACH_CELLS.length; j++) if(COACH_CELLS[j][2] === title) { cell = COACH_CELLS[j]; break; }
+          if(!cell) return false;
+          var r = FW.classifyFootwear(fakeCard('card-sprints-d1-coach-' + cell[0], true, title, cell[3]));
+          if(!r) return false;
+          var want = FLAT_TITLES.indexOf(title) >= 0 ? FLAT_LINE : TRAINERS_LINE;
+          if(r.line !== want) return false;
+        }
+        return true;
+      })());
+    t('v3.60.0 coach: the exact at-home line for every coach title — no weighted lift falls through to the as-written fallback by mistake',
+      (function(){
+        var titles = Object.keys(HOME_EXPECTED);
+        if(titles.length !== 46) return false;
+        for(var i = 0; i < titles.length; i++){
+          var title = titles[i];
+          var cell = null;
+          for(var j = 0; j < COACH_CELLS.length; j++) if(COACH_CELLS[j][2] === title) { cell = COACH_CELLS[j]; break; }
+          if(!cell) return false;
+          var line = ALT.homeForLift(title, cell[3]);
+          if(line !== HOME_EXPECTED[title]) return false;
+        }
+        return true;
+      })());
+    t('v3.60.0 coach: every coach card gets the not-in-the-plan day line — no invented day',
+      (function(){
+        for(var i = 0; i < coachCards.length; i++)
+          if(WARM.dayLineFor(coachCards[i].id) !== UNPLANNED) return false;
+        return true;
+      })());
+    t('v3.60.0 coach: every coach card gets the lifting warmup, heavy barbell or not',
+      (function(){
+        for(var i = 0; i < coachCards.length; i++){
+          var c = coachCards[i];
+          var r = WARM.classifyWarmup(fakeCard(c.id, true, c.title, c.sets));
+          if(!r || r.routine !== 'lifting' || (r.kind !== 'flat' && r.kind !== 'lift')) return false;
+          if(JSON.stringify(r.steps) !== JSON.stringify(R_LIFTING)) return false;
+        }
+        return true;
+      })());
+    t('v3.60.0 coach: no Target line on any coach card — the parser finds nothing to target in a lift',
+      (function(){
+        for(var i = 0; i < COACH_CELLS.length; i++){
+          var cell = COACH_CELLS[i];
+          var p = TGT.parseSet(cell[3], { view: 'sprints', title: cell[2] });
+          if(p && TGT.targetFor(p)) return false;
+          var p2 = TGT.parseSet(cell[3], { view: 'jumps', title: cell[2] });
+          if(p2 && TGT.targetFor(p2)) return false;
+        }
+        return true;
+      })());
+    t('v3.60.0 coach: videos — 29 titles verified with the exact embed + watch link + link-line note, 17 titles honestly empty',
+      (function(){
+        var verified = 0, empty = 0, bad = [];
+        for(var i = 0; i < coachCards.length; i++){
+          var c = coachCards[i], v = COACH_VIDEOS[c.title];
+          if(!v) { bad.push(c.id + ': no video entry for "' + c.title + '"'); continue; }
+          if(v.id){
+            verified++;
+            if(c.embed !== v.id) bad.push(c.id + ': embed ' + c.embed + ' expected ' + v.id);
+            if(c.watch !== v.id) bad.push(c.id + ': watch ' + c.watch + ' expected ' + v.id);
+            if(c.hasNoVideo) bad.push(c.id + ': has both a video and an empty slot');
+            if(c.linkText !== expectedLinkText(c.title))
+              bad.push(c.id + ': link "' + c.linkText + '" expected "' + expectedLinkText(c.title) + '"');
+          }else{
+            empty++;
+            if(c.embed || c.watch) bad.push(c.id + ': empty title has a video');
+            if(!c.hasNoVideo || !c.noVideoText) bad.push(c.id + ': empty slot missing the honest paragraph');
+          }
+        }
+        if(verified !== 228 || empty !== 132) bad.push('verified=' + verified + ' empty=' + empty);
+        return bad.length === 0;
+      })(), (function(){
+        var bad = [];
+        for(var i = 0; i < coachCards.length; i++){
+          var c = coachCards[i], v = COACH_VIDEOS[c.title];
+          if(!v) continue;
+          if(v.id){
+            if(c.embed !== v.id) bad.push(c.id + ' embed');
+            if(c.watch !== v.id) bad.push(c.id + ' watch');
+            if(c.linkText !== expectedLinkText(c.title)) bad.push(c.id + ' link');
+          }else if(c.embed || c.watch || !c.hasNoVideo) bad.push(c.id + ' empty');
+        }
+        return bad.slice(0, 3).join('; ');
+      })());
+    t('v3.60.0 coach: no placeholder or invented video pattern anywhere on a coach card',
+      (function(){
+        var verifiedIds = [];
+        for(var title in COACH_VIDEOS) if(COACH_VIDEOS[title].id) verifiedIds.push(COACH_VIDEOS[title].id);
+        for(var i = 0; i < coachCards.length; i++){
+          var block = idxHtml.slice(idxHtml.indexOf('id="' + coachCards[i].id + '"'));
+          block = block.slice(0, block.indexOf('</article>'));
+          if(/example\.com|VIDEO_ID|youtu\.be|placeholder/i.test(block)) return false;
+          var links = block.match(/youtube\.com\/watch\?v=([A-Za-z0-9_-]+)/g) || [];
+          for(var j = 0; j < links.length; j++){
+            var id = links[j].split('v=')[1];
+            if(verifiedIds.indexOf(id) === -1) return false;
+          }
+          var embeds = block.match(/youtube\.com\/embed\/([A-Za-z0-9_-]+)/g) || [];
+          for(var k = 0; k < embeds.length; k++){
+            var eid = embeds[k].split('embed/')[1];
+            if(verifiedIds.indexOf(eid) === -1) return false;
+          }
+        }
+        return true;
+      })());
+    t('v3.60.0 coach: no existing lift card changed — all 80 pre-existing lifts match the v3.59.0 snapshot (title, sets, rest, video)',
+      (function(){
+        var all = [];
+        var re2 = /<article id="(card-[a-z0-9-]+)" class="panel workout-card lift-card">([\s\S]*?)<\/article>/g;
+        var m2;
+        while((m2 = re2.exec(idxHtml))){
+          if(m2[1].indexOf('-coach-') >= 0) continue;
+          var b = m2[2];
+          var tM = /<h3>([^<]*)<\/h3>/.exec(b);
+          var sM = /<p class="workout-sets">([\s\S]*?)<\/p>/.exec(b);
+          var rM = /<p class="workout-rest">([\s\S]*?)<\/p>/.exec(b);
+          var vM = /youtube\.com\/embed\/([A-Za-z0-9_-]+)/.exec(b);
+          all.push([m2[1], tM ? decodeEnt(tM[1]).trim() : '',
+            sM ? bare(sM[1], 'Sets / reps:') : '',
+            rM ? bare(rM[1], 'Rest:') : '',
+            vM ? vM[1] : null]);
+        }
+        if(all.length !== 80 || OLD_LIFTS.length !== 80) return false;
+        all.sort(function(a, b){ return a[0] < b[0] ? -1 : 1; });
+        var old = OLD_LIFTS.slice().sort(function(a, b){ return a[0] < b[0] ? -1 : 1; });
+        return JSON.stringify(all) === JSON.stringify(old);
+      })());
+    t('v3.60.0 coach: card counts — 537 cards in total, 440 lift instances, 97 workouts',
+      (function(){
+        var arts = (idxHtml.match(/<article id="card-/g) || []).length;
+        var lifts = (idxHtml.match(/class="panel workout-card lift-card"/g) || []).length;
+        var workouts = (idxHtml.match(/class="panel workout-card"/g) || []).length;
+        return arts === 537 && lifts === 440 && workouts === 97 && arts === lifts + workouts;
+      })());
+    t('v3.60.0 coach: search finds them — every coach card\'s own text names Coach Willy, and the search index reads card text',
+      (function(){
+        var src = fs.readFileSync(ROOT + 'js/search.js', 'utf8');
+        if(src.indexOf('haystack: card.textContent') === -1) return false;
+        for(var i = 0; i < coachCards.length; i++){
+          var text = coachCards[i].text.toLowerCase();
+          if(text.indexOf('coach willy') === -1) return false;
+          if(text.indexOf(coachCards[i].title.toLowerCase()) === -1) return false;
+        }
+        return true;
+      })());
+    t('v3.60.0 coach: Progress lists 69 lifts — the 42 new coach titles plus the 27 already there, alphabetical, exactly as the card titles read',
+      (function(){
+        var lifts = PRG.LIFTS;
+        if(!lifts || lifts.length !== 69) return false;
+        if(JSON.stringify(lifts) !== JSON.stringify(lifts.slice().sort())) return false;
+        var titles = Object.keys(COACH_VIDEOS);
+        for(var i = 0; i < titles.length; i++) if(lifts.indexOf(titles[i]) === -1) return false;
+        var already = ['Dumbbell Bench Press', 'Goblet Squat', 'Push Press', 'Trap-Bar Deadlift'];
+        var fresh = titles.filter(function(x){ return already.indexOf(x) === -1; });
+        if(fresh.length !== 42) return false;
+        var opts = (idxHtml.match(/<option value="/g) || []).length;
+        return opts === 73;
+      })());
+    t('v3.60.0 coach: CSS has the coach-group, coach-head and coach-note rules, matching the lifts-head block',
+      (function(){
+        var css = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
+        return css.indexOf('.coach-head{margin:16px 0 0;font-size:18px}') >= 0 &&
+          css.indexOf('.coach-note{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 4px}') >= 0 &&
+          css.indexOf('.coach-group{margin:0 0 8px;font-size:14px;line-height:1.6;color:var(--muted)}') >= 0;
+      })());
+    t('v3.60.0 coach: no new JS module — build-single.py still inlines the same 21 scripts, ending with warmup.js',
+      (function(){
+        var bs = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
+        return bs.indexOf('"progress.js", "warmup.js"') >= 0 &&
+          bs.indexOf('coach') === -1;
+      })());
+    t('v3.60.0 coach: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.60.0, no stale 3.59.0 stamp',
+      (function(){
+        var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var n360 = (idxHtml.match(/\?v=3\.60\.0/g) || []).length;
+        if(v.version !== '3.60.0' || v.updated !== '2026-12-09') return false;
+        if(cl[0].version !== '3.60.0' || cl[0].date !== '2026-12-09' || cl[1].version !== '3.59.0') return false;
+        if(upd.indexOf("var VERSION = '3.60.0'") === -1) return false;
+        if(upd.indexOf('version: "3.60.0"') === -1 ||
+           upd.indexOf('version: "3.60.0"') > upd.indexOf('version: "3.59.0"')) return false;
+        if(upd.indexOf("var VERSION = '3.59.0'") >= 0) return false;
+        if(n360 !== 22 || idxHtml.indexOf('?v=3.59.0') >= 0) return false;
+        var css = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
+        if(css.indexOf('?v=3.59.0') >= 0) return false;
+        for(var i = 0; i < ['js/footwear.js', 'js/alternatives.js', 'js/warmup.js', 'js/progress.js'].length; i++){
+          var src = fs.readFileSync(ROOT + ['js/footwear.js', 'js/alternatives.js', 'js/warmup.js', 'js/progress.js'][i], 'utf8');
+          if(src.indexOf('?v=3.59.0') >= 0) return false;
+        }
+        return true;
+      })());
+    t('v3.60.0 coach: the single file is rebuilt — it inlines every script, carries the coach cards and version 3.60.0, with no stale 3.59.0 VERSION pin',
+      (function(){
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        return single.indexOf('src="js/') === -1 &&
+          single.indexOf("var VERSION = '3.60.0'") >= 0 &&
+          single.indexOf("var VERSION = '3.59.0'") === -1 &&
+          (single.match(/-coach-/g) || []).length >= 360 &&
+          single.indexOf('Coach Willy — First Year, Lift 1') >= 0 &&
+          single.indexOf('TrackWarmup') >= 0;
+      })());
   })();
 
   t('v3.50.0 build: the single file exists and inlines every script (no src="js/ left)',

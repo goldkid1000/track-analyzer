@@ -71,8 +71,11 @@ var LINES = {
  * names is a flat-shoes lift. Anchored at the start of the title
  * so "Dumbbell Romanian Deadlift", "Single-Leg Romanian
  * Deadlift", "Barbell Bench Press" and "Pallof Press" do not
- * match — those are trainers lifts. */
-var FLAT_LIFT_RE = /^(power clean|hang clean|hang snatch|back squat|front squat|trap-bar deadlift|barbell romanian deadlift|push press)/;
+ * match — those are trainers lifts. v3.60.0 adds the coach's heavy
+ * barbell lifts: the plain Romanian deadlift and the Romanian deadlift
+ * to high pull, the kickstand Romanian deadlift, the hang high pull,
+ * the landmine squat and landmine push jerk, and the standing press. */
+var FLAT_LIFT_RE = /^(power clean|hang clean|hang snatch|hang high pull|back squat|front squat|trap-bar deadlift|barbell romanian deadlift|romanian deadlift|kickstand romanian deadlift|landmine squat|landmine push jerk|standing press|push press)/;
 /* A running effort percent: "90% effort", "90–95% effort". Only
  * the first pair counts. Lift percents ("80–85% of the most you
  * can lift once") and jump percents ("85–95% of your personal

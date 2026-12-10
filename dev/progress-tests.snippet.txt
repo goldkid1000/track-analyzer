@@ -2,12 +2,13 @@
    * Splice these tests into the v3.50.0+ block, after the modules load
    * (html500 / css500 / load() are in scope there). The coordinator
    * loads js/progress.js in the harness before these tests run.
-   * NOTE on lift count: index.html has 80 lift-card instances but
-   * only 27 DISTINCT titles — the "40 lifts" in the v3.50.0 notes
+   * NOTE on lift count: index.html has 440 lift-card instances but
+   * only 69 DISTINCT titles — the "40 lifts" in the v3.50.0 notes
    * counts lift slots per event/level, and titles repeat across
-   * events and levels. The picker lists the 27 real titles; the
-   * test below derives that number from html500 itself, so it fails
-   * loudly if the cards ever gain a genuinely new lift name. */
+   * events and levels; v3.60.0 adds 42 coach-lift titles. The picker
+   * lists the 69 real titles; the test below derives that number from
+   * html500 itself, so it fails loudly if the cards ever gain a
+   * genuinely new lift name. */
   let prgLoaded = false, prgLoadErr = '';
   try{ load('js/progress.js'); prgLoaded = !!W.TrackProgress; }catch(e){ prgLoadErr = e && e.message; }
   t('v3.55.0 progress: js/progress.js loads and exposes window.TrackProgress',
@@ -65,13 +66,13 @@
     W.TrackProgress.logLift('Back Squat', 0, 4, 5, '2026-12-08') === null &&
     W.TrackProgress.logLift('Made Up Lift', 100, 4, 5, '2026-12-08') === null);
 
-  // --- The 27 real lifts (derived from the cards, not hard-coded) ---
-  t('v3.55.0 lifts: LIFTS is exactly the distinct lift-card titles in index.html (80 cards, 27 names)',
+  // --- The 69 real lifts (derived from the cards, not hard-coded) ---
+  t('v3.55.0 lifts: LIFTS is exactly the distinct lift-card titles in index.html (440 cards, 69 names)',
     prgLoaded && (() => { try{
       const cards = html500.match(/<article[^>]*class="panel workout-card lift-card"[^>]*>[\s\S]*?<\/article>/g) || [];
       const names = [...new Set(cards.map(c => { const m = /<h3>([^<]*)<\/h3>/.exec(c); return m ? m[1].trim() : ''; }))].sort();
       const lifts = W.TrackProgress.LIFTS.slice().sort();
-      return cards.length === 80 && names.length === 27 && lifts.length === 27 &&
+      return cards.length === 440 && names.length === 69 && lifts.length === 69 &&
         names.every((n, i) => n === lifts[i]);
     }catch(e){ return false; } })());
 
@@ -85,9 +86,9 @@
     prgHtml.indexOf('id="prgWeight"') >= 0 && prgHtml.indexOf('id="prgStats"') >= 0 &&
     prgHtml.indexOf('id="prgHistory"') >= 0 && prgHtml.indexOf('id="prgAllBests"') >= 0 &&
     prgHtml.indexOf('Plates per side means') >= 0);
-  t('v3.55.0 html: every one of the 27 real lifts is a picker option in the snippet',
+  t('v3.55.0 html: every one of the 69 real lifts is a picker option in the snippet',
     prgLoaded && W.TrackProgress.LIFTS.every(n => prgHtml.indexOf('<option value="' + n + '">' + n + '</option>') >= 0) &&
-    (prgHtml.match(/<option value="/g) || []).length === 27);
+    (prgHtml.match(/<option value="/g) || []).length === 69);
   t('v3.55.0 css: snippet shows the Progress view, uses only .prg- classes and theme tokens (no colour literals)',
     prgCss.indexOf('body[data-active-view="progress"] .view-progress{display:block}') >= 0 &&
     prgCss.indexOf('.prg-wrap') >= 0 && prgCss.indexOf('.prg-best') >= 0 &&

@@ -1673,3 +1673,8 @@ body[data-active-view="progress"] .view-progress{display:block}
 .workout-warmup-steps{margin:0;padding-left:20px;font-size:15px;line-height:1.6;color:var(--muted)}
 .workout-warmup-steps li{margin:0 0 4px}
 .workout-warmup-steps li:last-child{margin-bottom:0}
+
+/* ---- v3.60.0: Coach Willy's lifts — grouping label, subhead and note ---- */
+.coach-head{margin:16px 0 0;font-size:18px}
+.coach-note{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 4px}
+.coach-group{margin:0 0 8px;font-size:14px;line-height:1.6;color:var(--muted)}

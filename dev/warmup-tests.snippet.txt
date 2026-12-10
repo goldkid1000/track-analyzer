@@ -450,7 +450,7 @@
         }
       })());
 
-    // --- the full 177-card run, against the real cards and the real plan data ---
+    // --- the full 537-card run, against the real cards and the real plan data ---
     function decodeEnt(s){ return s.replace(/&amp;/g, '&').replace(/&#x27;/g, "'").replace(/&rsquo;/g, "'")
       .replace(/&lsquo;/g, "'").replace(/&ndash;/g, '–').replace(/&mdash;/g, '—').replace(/&quot;/g, '"'); }
     function stripTags(s){ return decodeEnt(s.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim(); }
@@ -543,20 +543,20 @@
       });
       return res;
     })();
-    t('v3.59.0 warmup: all 177 real cards parse out of index.html (97 workouts, 80 lifts)',
-      allCards.length === 177 &&
-      allCards.filter(function(c){ return c.isLift; }).length === 80 &&
+    t('v3.59.0 warmup: all 537 real cards parse out of index.html (97 workouts, 440 lifts)',
+      allCards.length === 537 &&
+      allCards.filter(function(c){ return c.isLift; }).length === 440 &&
       allCards.filter(function(c){ return !c.isLift; }).length === 97);
-    t('v3.59.0 warmup: every one of the 177 cards gets a day line and a warmup section, in the right order — 147 with a day, 30 not in the plan',
-      run177.dayLines === 177 && run177.unplanned === 30 && run177.warmups === 177 &&
+    t('v3.59.0 warmup: every one of the 537 cards gets a day line and a warmup section, in the right order — 147 with a day, 390 not in the plan',
+      run177.dayLines === 537 && run177.unplanned === 390 && run177.warmups === 537 &&
       run177.orderBad.length === 0, 'orderBad=' + run177.orderBad.slice(0, 3).join('; '));
     t('v3.59.0 warmup: every day line matches the Weekly Plan data (checked straight from PLANS)',
       run177.dayBad.length === 0, 'dayBad=' + run177.dayBad.slice(0, 3).join('; '));
     t('v3.59.0 warmup: every warmup matches its kind, the same kind always gets the same steps, and the kind matches the alternatives classifier',
       run177.warmBad.length === 0 && run177.kindBad.length === 0,
       'warmBad=' + run177.warmBad.slice(0, 3).join('; ') + ' kindBad=' + run177.kindBad.slice(0, 3).join('; '));
-    t('v3.59.0 warmup: the lifting warmup covers all 80 lift cards plus the 4 Throws-tab strength sessions (84)',
-      run177.lifting === 84 &&
+    t('v3.59.0 warmup: the lifting warmup covers all 440 lift cards plus the 4 Throws-tab strength sessions (444)',
+      run177.lifting === 444 &&
       ['card-throws-hs-1', 'card-throws-d1-1', 'card-throws-d2-1', 'card-throws-d3-1'].every(function(id){
         var i = allCards.findIndex(function(c){ return c.id === id; });
         return i >= 0 && WARM.classifyWarmup(
@@ -584,8 +584,8 @@
       (() => { try{
         var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
         var bs = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
-        return idx.indexOf('<script src="js/warmup.js?v=3.59.0"></script>') >= 0 &&
-          idx.indexOf('js/progress.js?v=3.59.0') < idx.indexOf('js/warmup.js?v=3.59.0') &&
+        return idx.indexOf('<script src="js/warmup.js?v=3.60.0"></script>') >= 0 &&
+          idx.indexOf('js/progress.js?v=3.60.0') < idx.indexOf('js/warmup.js?v=3.60.0') &&
           bs.indexOf('"progress.js", "warmup.js"') >= 0;
       }catch(e){ return false; } })());
   })();

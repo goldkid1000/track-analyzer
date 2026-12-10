@@ -16,46 +16,88 @@
  * Lift log: localStorage key trackAnalyzer.lifts.v1, nothing uploads.
  * Stored shape: { version: 1, entries: [ { lift, weight, sets, reps,
  * date } ] } — date is YYYY-MM-DD, sets/reps are null when not given.
- * Lift names are the real card titles from index.html: 80 lift-card
- * instances share 27 distinct titles (the "40 lifts" in the v3.50.0
- * notes counts lift slots per event and level; titles repeat across
- * events and levels, so the picker lists the 27 real names).
+ * Lift names are the real card titles from index.html: 440 lift-card
+ * instances share 69 distinct titles (27 from v3.50.0 plus 42 coach
+ * lifts added in v3.60.0; titles repeat across events and levels,
+ * so the picker lists the 69 real names).
  */
 (function(){
 'use strict';
 var LS = 'trackAnalyzer.lifts.v1';
 var BAR_LBS = 45;
 var PLATES = [45, 35, 25, 20, 10, 5, 2.5];
-/* The 27 distinct lift-card titles in index.html, alphabetical.
+/* The 69 distinct lift-card titles in index.html, alphabetical.
  * Copied exactly from the cards — never invented. */
 var LIFTS = [
   'Back Squat',
   'Barbell Bench Press',
   'Barbell Romanian Deadlift (RDL)',
+  'Box Step-Up and Countermovement Jump',
   'Bulgarian Split Squat — bodyweight',
   'Bulgarian Split Squat — loaded',
   'Cable Woodchop',
+  'Calf Raise and Box Step Circuit',
+  'Cardinal Hop',
   'Copenhagen Plank',
+  'Crab Hip and RKC Plank Circuit',
+  'Crab, Pike and Plank Circuit',
+  'Double-Arm or Single-Arm Hang',
+  'Double-Leg Eagles',
+  'Double-Leg Eagles and Prone Pike Circuit',
   'Dumbbell Bench Press',
   'Dumbbell Romanian Deadlift (RDL)',
+  'Dumbbell Row',
+  'Dumbbell Single-Leg Glute Bridge',
+  'Eagles',
   'Front Squat',
+  'Front-Foot-Elevated Dumbbell Split Squat',
   'Goblet Squat',
   'Hang Clean',
   'Hang Clean — learn the move first',
+  'Hang High Pull or Hang Clean',
   'Hip Thrust — glute bridge first, then barbell',
+  'Inverted Row',
+  'Kickstand Romanian Deadlift',
+  'Kneeling Medicine Ball Twist',
+  'Kneeling Overhead Side Bend Circuit',
+  'Kneeling Side Bend Circuit',
+  'Landmine Push Jerk',
+  'Landmine Squat',
   'Lateral Lunge — loaded',
+  'Lunge Hold and Medicine Ball Chop Circuit',
+  'Medicine Ball Chest Pass',
+  'Medicine Ball Overhead Side Bend',
   'Medicine Ball Rotational Throw (against a wall)',
+  'Medicine Ball Upper Twist and Lateral Squat Circuit',
   'Nordic Hamstring Curl — assisted',
   'Pallof Press',
   'Power Clean',
+  'Power Clean Pull',
   'Push Press',
+  'Push-up Centerfolds',
+  'Push-up Retraction',
+  'Romanian Deadlift',
+  'Romanian Deadlift to High Pull',
   'Seated Hip Flexor Raise — bodyweight, band to progress',
+  'Side Plank and Table Lift Circuit',
   'Side Plank with Hip Abduction',
+  'Single-Arm Dumbbell Press',
   'Single-Leg Calf Raise',
+  'Single-Leg Neutral Row (TRX)',
+  'Single-Leg Romanian Deadlift',
   'Single-Leg Romanian Deadlift (RDL) — bodyweight first',
   'Single-Leg Romanian Deadlift (RDL) — loaded',
+  'Snatch Stick Overhead Squat',
+  'Split Squat',
+  'Squat Jump',
   'Standing Hip Flexion',
-  'Trap-Bar Deadlift'
+  'Standing Press',
+  'TRX Single-Leg Squat',
+  'Top/Down Dumbbell Bench',
+  'Trap-Bar Deadlift',
+  'Two-Hand Pull-up Hold',
+  'Vertical Jump',
+  'Weighted Push-up'
 ];
 
 function $(id){ return document.getElementById(id); }

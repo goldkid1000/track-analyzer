@@ -549,7 +549,7 @@
       })());
 
     // --- full inventory: the real classifier over every real card ---
-    t('v3.58.0 alternatives: inventory — all 177 cards classify non-null (97 workouts + 80 lifts): 22 treadmill versions, 71 "no treadmill version" lines, 93 bike versions, 177 home versions, 80 lift cards home-only plus the 4 Throws-tab strength sessions',
+    t('v3.58.0 alternatives: inventory — all 537 cards classify non-null (97 workouts + 440 lifts): 22 treadmill versions, 71 "no treadmill version" lines, 93 bike versions, 537 home versions, 440 lift cards home-only plus the 4 Throws-tab strength sessions',
       (function(){
         if(!W.TrackTargets){ try{ load('js/targets.js'); }catch(e){ return false; } }
         if(!W.TrackTargets) return false;
@@ -609,14 +609,14 @@
           if(r.isLift && (r.treadmill.line !== '' || r.bike.line !== '')) return false;
           if(!r.isLift && r.bike.line === '') return false;
         }
-        return total === 177 && counts.lifts === 80 && total - counts.lifts === 97 &&
+        return total === 537 && counts.lifts === 440 && total - counts.lifts === 97 &&
           counts.tmAvail === 22 && counts.tmNo === 71 &&
-          counts.bikeAvail === 93 && counts.homeAvail === 177 &&
-          counts.homeOnly === 84 &&
+          counts.bikeAvail === 93 && counts.homeAvail === 537 &&
+          counts.homeOnly === 444 &&
           (kinds.general || 0) === 0 &&
           kinds.blocks === 3 && kinds.flying === 2 && kinds.wickets === 1 &&
           kinds.speed === 6 && kinds.hurdles === 10 && kinds.float === 1 &&
-          kinds.jumps === 8 && kinds.javelin === 3 && kinds.flat === 37 && kinds.lift === 47 &&
+          kinds.jumps === 8 && kinds.javelin === 3 && kinds.flat === 109 && kinds.lift === 335 &&
           kinds.easy === 8 && kinds.tempo === 4 && kinds.intervals === 7 &&
           kinds.fartlek === 2 && kinds.hills === 1 && kinds.drills === 19 &&
           kinds.throws === 13 && kinds.resisted === 2 && kinds.complex === 3;

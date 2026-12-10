@@ -1,1 +1,9 @@
-{"version": "3.59.0", "updated": "2026-12-09", "notify": true, "notes": ["Every workout and lift card now says which day of the Weekly Plan it is on, right under the sets: 'Do this on Mondays.' for a card in the plan, and 'Not in the weekly plan — pick a day that fits.' for the 30 cards the plan does not use — a day is never invented. Lift cards get the same line, since lifts are plan days too.", "Every card now has a short warmup to do first, matched to the kind of work: sprint, lifting, easy run, hard run, throws, javelin, jumps, hurdles or drills. Each warmup is 4 to 6 short steps — an easy jog, leg swings, 30 seconds of high knees in place 3 times, then a few easy build-ups for the session itself. No sets, reps, rest times or videos changed — only the new lines on each card."]}
+{
+ "version": "3.60.0",
+ "updated": "2026-12-09",
+ "notify": true,
+ "notes": [
+  "Coach Willy's Fall 2026 lifts are now in the app: 60 lift cards from your coach's Sprints-Jumps lifting program, in the Sprints and Jumps tabs for D1, D2 and D3, alongside the lifts already there. Both class years are in — First Year and Sophomore, Junior and Senior — with the coach's own sets, reps and rest, and a note on each card saying which of the coach's lifts it is.",
+  "Every coach lift has a verified video to watch where one could be found — 29 of the 46 lifts — and the other 17 say so plainly with the slot left empty on purpose, never a made-up link. A few of the coach's words are unclear — like \"centerfolds\", \"w/ flex\" and \"each side\" on a two-footed jump — and those are kept as written on the card, not guessed. Coach lifts are not in the Weekly Plan, so each card says so honestly instead of inventing a day."
+ ]
+}

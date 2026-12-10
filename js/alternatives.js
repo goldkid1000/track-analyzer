@@ -179,13 +179,29 @@ var HOME_LIFT_ASWRITTEN = 'At home: Do it as written — this lift is already bo
 var HOME_LIFT_ASWRITTEN_NORDIC = 'At home: Do it as written — this lift is already bodyweight, so you need no equipment. Anchor your feet under a heavy piece of furniture.';
 var HOME_LIFT_NOWEIGHT_PACK = 'At home: Do it as written with no weight, or fill a backpack with books and hold it at your chest for extra weight. This is a substitute, not the same lift.';
 var HOME_LIFT_SOFTBALL = 'At home: Throw a soft ball against a wall, for the same sets and reps as the card. This is the same drill, with a lighter ball.';
+/* v3.60.0 coach lifts: rows are pulled to a sturdy table; side bends
+ * and twists use a backpack for weight; a hang needs a bar; the
+ * suspension-trainer squat holds something steady instead. */
+var HOME_LIFT_TABLE_ROW = 'At home: Do rows by pulling your chest up to a sturdy table, for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.';
+var HOME_LIFT_SIDEBEND = 'At home: Hold a backpack filled with books overhead and bend side to side, for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.';
+var HOME_LIFT_SIDEBEND_CIRCUIT = 'At home: Hold a backpack filled with books and bend side to side, and do the rest of the circuit as written. This is a substitute, not the same lift.';
+var HOME_LIFT_TWIST_SQUAT = 'At home: Hold a backpack filled with books and twist side to side, then do lateral squats with no weight. This is a substitute, not the same lift.';
+var HOME_LIFT_HANG = 'At home: Do it as written — hang from a sturdy bar and hold. You need a bar to hang from; a pull-up bar or a strong tree branch works.';
+var HOME_LIFT_TRX_SQUAT = 'At home: Hold a sturdy table or door frame and squat on one leg, for the same sets and reps as the card. This is the same move, holding something steady instead of the straps.';
+var HOME_LIFT_OH_SQUAT = 'At home: Do bodyweight squats with your arms stretched overhead, for the same sets and reps as the card. This is the same move, with a stick or a broom handle if you have one.';
+var HOME_LIFT_CALF_STEP = 'At home: Do calf raises with no weight, and step up and down on a low sturdy step, for the same sets and reps as the card. This is the same move, with no weight.';
+var HOME_LIFT_LUNGE_CHOP = 'At home: Hold the lunge as written, and chop a backpack filled with books across your body. This trains the same muscles, but it is a substitute, not the same lift.';
+var HOME_LIFT_STEP_JUMP = 'At home: Step up and down on a low sturdy step, then do countermovement jumps in place, for the same sets and reps as the card. This is the same move, with no dumbbells.';
 
 /* The heavy barbell lifts: a title starting with one of these
  * names is a flat-shoes lift in footwear.js, and a power lift
  * here. Anchored at the start of the title so "Dumbbell Romanian
  * Deadlift", "Single-Leg Romanian Deadlift", "Barbell Bench
- * Press" and "Pallof Press" do not match. */
-var FLAT_LIFT_RE = /^(power clean|hang clean|hang snatch|back squat|front squat|trap-bar deadlift|barbell romanian deadlift|push press)/;
+ * Press" and "Pallof Press" do not match. v3.60.0 adds the coach's
+ * heavy barbell lifts: the plain Romanian deadlift and the Romanian
+ * deadlift to high pull, the kickstand Romanian deadlift, the hang high
+ * pull, the landmine squat and landmine push jerk, and the standing press. */
+var FLAT_LIFT_RE = /^(power clean|hang clean|hang snatch|hang high pull|back squat|front squat|trap-bar deadlift|barbell romanian deadlift|romanian deadlift|kickstand romanian deadlift|landmine squat|landmine push jerk|standing press|push press)/;
 /* A running effort percent: "90% effort", "90–95% effort". Only
  * the first pair counts. Lift percents ("80–85% of the most you
  * can lift once") and jump percents ("85–95% of your personal
@@ -403,18 +419,33 @@ function homeForThrowsStrength(title){
  *  nordic curl (anchor your feet); hip thrust (glute bridges);
  *  lateral lunge (side lunges); standing hip flexion (knee
  *  lift); cable woodchop (backpack twist); Pallof press (dead
- *  bugs); push press (pike push-ups); power and hang cleans and
- *  hang snatch (jump squats and broad jumps); barbell bench
- *  press (push-ups with a backpack on your back); dumbbell bench
- *  press (push-ups); medicine ball throw (soft ball against a
- *  wall); loaded Bulgarian split squat (as written with no
- *  weight, or a backpack at your chest); single-leg Romanian
- *  deadlift done bodyweight-first (as written, like the other
- *  bodyweight lifts); back, front and goblet squats (bodyweight
- *  squats with a backpack at your chest); trap-bar, barbell and
- *  dumbbell Romanian deadlifts (single-leg Romanian deadlifts
- *  with no weight); anything whose sets say bodyweight (as
- *  written). */
+ *  bugs); push press, standing press, single-arm dumbbell press
+ *  and push jerk (pike push-ups); power and hang cleans, hang
+ *  snatch and hang high pull (jump squats and broad jumps);
+ *  barbell bench press (push-ups with a backpack on your back);
+ *  dumbbell bench press and top/down bench (push-ups); weighted
+ *  push-up (push-ups with a backpack on your back); side-bend
+ *  and twist lifts (backpack side bends and twists — these run
+ *  BEFORE the medicine-ball rule, so a twist or a side bend is
+ *  never answered with a throw); lunge hold and chop (lunge as
+ *  written, backpack chop); calf raise and box step (calf raises
+ *  with no weight, step on a low step); medicine ball throw and
+ *  chest pass (soft ball against a wall); rows, including
+ *  inverted rows and the suspension-trainer row (pull your chest
+ *  to a sturdy table); pull-up holds and hangs (hang from a
+ *  sturdy bar); suspension-trainer single-leg squat (hold a
+ *  table or door frame); overhead squat with a stick (bodyweight
+ *  squats, arms overhead); box step-up and countermovement jump
+ *  (step on a low step, then jump in place); loaded Bulgarian
+ *  split squat (as written with no weight, or a backpack at your
+ *  chest); split squat and front-foot-elevated split squat (the
+ *  same); single-leg Romanian deadlift done bodyweight-first (as
+ *  written, like the other bodyweight lifts); back, front,
+ *  goblet and landmine squats (bodyweight squats with a backpack
+ *  at your chest); trap-bar, barbell, dumbbell, plain and
+ *  kickstand Romanian deadlifts and the Romanian deadlift to
+ *  high pull (single-leg Romanian deadlifts with no weight);
+ *  anything whose sets say bodyweight (as written). */
 function homeForLift(title, sets){
   var t = lower(title), s = lower(sets);
   if(/nordic/i.test(t)) return HOME_LIFT_ASWRITTEN_NORDIC;
@@ -423,16 +454,31 @@ function homeForLift(title, sets){
   if(/standing hip flexion/i.test(t)) return HOME_LIFT_KNEE;
   if(/woodchop/i.test(t)) return HOME_LIFT_TWIST;
   if(/pallof press/i.test(t)) return HOME_LIFT_DEADBUG;
-  if(/push press/i.test(t)) return HOME_LIFT_PIKE;
-  if(/^(power clean|hang clean|hang snatch)/i.test(t)) return HOME_LIFT_POWER;
+  if(/push press|standing press|single-arm dumbbell press|push jerk/i.test(t)) return HOME_LIFT_PIKE;
+  if(/^(power clean|hang clean|hang snatch|hang high pull)/i.test(t)) return HOME_LIFT_POWER;
   if(/barbell bench press/i.test(t)) return HOME_LIFT_PUSHUP_PACK;
   if(/bench press/i.test(t)) return HOME_LIFT_PUSHUP;
+  if(/bench/i.test(t)) return HOME_LIFT_PUSHUP;
+  if(/weighted push-up/i.test(t)) return HOME_LIFT_PUSHUP_PACK;
+  if(/kneeling overhead side bend|kneeling side bend/i.test(t)) return HOME_LIFT_SIDEBEND_CIRCUIT;
+  if(/medicine ball overhead side bend/i.test(t)) return HOME_LIFT_SIDEBEND;
+  if(/medicine ball upper twist/i.test(t)) return HOME_LIFT_TWIST_SQUAT;
+  if(/twist/i.test(t)) return HOME_LIFT_TWIST;
+  if(/lunge hold/i.test(t)) return HOME_LIFT_LUNGE_CHOP;
+  if(/calf raise and box step/i.test(t)) return HOME_LIFT_CALF_STEP;
   if(/medicine ball/i.test(t)) return HOME_LIFT_SOFTBALL;
+  if(/\brow\b/i.test(t)) return HOME_LIFT_TABLE_ROW;
+  if(/pull-up hold|\bhang$/i.test(t)) return HOME_LIFT_HANG;
+  if(/trx single-leg squat/i.test(t)) return HOME_LIFT_TRX_SQUAT;
+  if(/overhead squat/i.test(t)) return HOME_LIFT_OH_SQUAT;
+  if(/box step-up/i.test(t)) return HOME_LIFT_STEP_JUMP;
   if(/bulgarian split squat/i.test(t) && /dumbbells/i.test(s)) return HOME_LIFT_NOWEIGHT_PACK;
+  if(/^(split squat|front-foot-elevated dumbbell split squat)/i.test(t)) return HOME_LIFT_NOWEIGHT_PACK;
   if(/single-leg romanian deadlift/i.test(t) && /bodyweight first/i.test(s)) return HOME_LIFT_ASWRITTEN;
   if(/single-leg romanian deadlift/i.test(t)) return HOME_LIFT_RDL;
-  if(/back squat|front squat|goblet squat/i.test(t)) return HOME_LIFT_SQUAT;
+  if(/back squat|front squat|goblet squat|landmine squat/i.test(t)) return HOME_LIFT_SQUAT;
   if(/trap-bar deadlift|barbell romanian deadlift|dumbbell romanian deadlift/i.test(t)) return HOME_LIFT_RDL;
+  if(/^(romanian deadlift|kickstand romanian deadlift)/i.test(t)) return HOME_LIFT_RDL;
   if(/bodyweight/i.test(s)) return HOME_LIFT_ASWRITTEN;
   return HOME_LIFT_ASWRITTEN;
 }
