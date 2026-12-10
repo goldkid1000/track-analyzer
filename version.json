@@ -1,9 +1,9 @@
 {
- "version": "3.60.0",
+ "version": "3.61.0",
  "updated": "2026-12-09",
  "notify": true,
  "notes": [
-  "Coach Willy's Fall 2026 lifts are now in the app: 60 lift cards from your coach's Sprints-Jumps lifting program, in the Sprints and Jumps tabs for D1, D2 and D3, alongside the lifts already there. Both class years are in — First Year and Sophomore, Junior and Senior — with the coach's own sets, reps and rest, and a note on each card saying which of the coach's lifts it is.",
-  "Every coach lift has a verified video to watch where one could be found — 29 of the 46 lifts — and the other 17 say so plainly with the slot left empty on purpose, never a made-up link. A few of the coach's words are unclear — like \"centerfolds\", \"w/ flex\" and \"each side\" on a two-footed jump — and those are kept as written on the card, not guessed. Coach lifts are not in the Weekly Plan, so each card says so honestly instead of inventing a day."
+  "Every lift card's 'No weights at home?' section now shows the bodyweight substitute on video — 62 of the 69 lifts have a verified video to watch, so you can see the substitute move before you do it. The video sits right under the 'At home:' line, in the same shape as the lift's own video, and when the substitute has two parts it shows one part and points to the other in the link line.",
+  "The other 7 lifts have no verified video for the substitute — the coach's shorthand moves like Eagles and push-up centerfolds, where no video of the move exists — so those sections say 'No video for this move yet.' with no link, never a made-up one. No sets, reps, rest times or lift videos changed — only the new video under the 'At home:' line."
  ]
 }

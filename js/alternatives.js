@@ -34,13 +34,22 @@
  * so they are treated the same way: home line only, worked out
  * from the lifts named in the title.
  *
+ * v3.61.0: a lift card also shows the substitute on video, under
+ * the At home line — one 16:9 YouTube embed and a "Watch on
+ * YouTube" link in the same shape as the main card video, so it
+ * is clear the video shows the substitute, not the lift. A
+ * substitute in two halves shows one embed and cross-references
+ * the second half in the link line, the Box Step-Up precedent.
+ * Where no verified video was found, the section says "No video
+ * for this move yet." with no link, never an invented one.
+ *
  * The lines are worked out at run time from the card itself — the
  * card id (which tab it is on), whether it is a lift card, the
  * title and the sets line, and whether a Target line is on the
  * card (targets.js runs first, so the Target line is there when
  * this file runs). Nothing is hand-edited per card, and the same
  * kind of work always gets the identical line. Every one of the
- * 177 cards (97 workouts, 80 lifts) classifies.
+ * 537 cards (97 workouts, 440 lifts) classifies.
  *
  * This file only adds the alternatives section. It changes no
  * numbers, times, sets, reps, rest or video content. It builds no
@@ -483,6 +492,206 @@ function homeForLift(title, sets){
   return HOME_LIFT_ASWRITTEN;
 }
 
+/* ---------- substitute videos for "No weights at home?" (v3.61.0) ---------- */
+/* One entry per deduped substitute movement (40, from the v3.61.0
+ * research files). name is the plain name of the movement, used
+ * when the substitute is two movements at once. videos are the
+ * verified YouTube videos for the movement, in show order: the
+ * first is the embed, a second is cross-referenced in the
+ * watch-link line, the Box Step-Up precedent — one embed at most,
+ * both parts shown. part is the plain name of the half a video
+ * shows, used in that line. partial names the half no video
+ * covers, in plain words. An empty videos list means no verified
+ * video was found for the movement — the section says so plainly,
+ * with no link, never an invented one. */
+var HOME_SUB_VIDEOS = {
+  squats: { name:'bodyweight squat', videos:[
+    { id:'k3joOwL4cvg', title:'Bodyweight Squat - How To Do A Proper Squat', channel:'Girls Gone Strong' } ] },
+  pushupPack: { name:'push-up with a backpack', videos:[
+    { id:'Q_FnrwhkdpU', title:'How To Do Plate Weighted Push Ups | Exercise Demonstration Video and Guide', channel:'Live Lean TV' } ] },
+  singleLegRdl: { name:'single-leg Romanian deadlift', videos:[
+    { id:'JQZqPsmeesc', title:'Movement Demo | Body Weight Single Leg Romanian Deadlift', channel:'CVF' } ] },
+  stepJump: { name:'step up and countermovement jump', videos:[
+    { id:'wfhXnLILqdk', title:'Step Up Exercise | Osteoarthritis Physiotherapy', channel:'Cornerstone Physiotherapy', part:'step-up' },
+    { id:'mNTyphy6M6s', title:'Bodyweight Vertical Jump - THIRSTgym.com', channel:'Brandon Smitley (THIRSTgym.com)', part:'countermovement jump' } ] },
+  bulgarian: { name:'Bulgarian split squat', videos:[
+    { id:'yewlXtRs3K4', title:'HOW TO do a BULGARIAN SPLIT SQUAT | proper form + common mistakes', channel:'Vicky Justiz' } ] },
+  cardinalHop: { name:'Cardinal hop', videos:[] },
+  copenhagen: { name:'Copenhagen plank', videos:[
+    { id:'fJFJuq9umuk', title:'The Adductor (Copenhagen) Side Plank | Advanced Side Plank Variation', channel:'Solving Pain With Strength' } ] },
+  crabRkc: { name:'crab hip and RKC plank circuit', videos:[
+    { id:'64SmhiH0Xxg', title:'RKC Plank', channel:null, part:'RKC plank' } ],
+    partial:'no video was found for the crab hip half' },
+  crabPikePlank: { name:'crab, pike and plank circuit', videos:[] },
+  doubleLegEagles: { name:'double-leg eagles', videos:[] },
+  doubleLegEaglesPike: { name:'double-leg eagles and prone pike circuit', videos:[] },
+  eagles: { name:'eagles', videos:[] },
+  centerfolds: { name:'push-up centerfolds', videos:[] },
+  pushupRetraction: { name:'push-up retraction', videos:[
+    { id:'NKekqeudgWs', title:'Scap Push ups', channel:'Active Life Professionals' } ] },
+  hipFlexorRaise: { name:'seated hip flexor raise', videos:[
+    { id:'G9YM_ndFOEY', title:'Seated Hip Flexor Raise', channel:'Elite Performance Institute' } ] },
+  sidePlankTable: { name:'side plank and table lift circuit', videos:[] },
+  sidePlankAbduction: { name:'side plank with hip abduction', videos:[
+    { id:'KayMvYmAyic', title:'Side Plank with Hip Abduction | Oblique & Glute Med Strength', channel:'Life in Motion Chiropractic' } ] },
+  calfRaise: { name:'single-leg calf raise', videos:[
+    { id:'u1Yc75YdiJA', title:'Single-Leg Calf Raise', channel:'Elite Performance Institute' } ] },
+  squatJump: { name:'squat jump', videos:[
+    { id:'U4s4mEQ5VqU', title:'How to Do a Squat Jump | Boot Camp Workout', channel:'Howcast' } ] },
+  verticalJump: { name:'vertical jump', videos:[
+    { id:'mNTyphy6M6s', title:'Bodyweight Vertical Jump - THIRSTgym.com', channel:'Brandon Smitley (THIRSTgym.com)' } ] },
+  splitSquat: { name:'split squat', videos:[
+    { id:'la0pLPq-3A8', title:'How to do the perfect SPLIT SQUAT: technique and common mistakes', channel:null } ] },
+  backpackTwist: { name:'backpack twist', videos:[
+    { id:'9Lls1N0m8mU', title:'Standing Weighted Twist', channel:null } ] },
+  calfStep: { name:'calf raises and step up', videos:[
+    { id:'rRbXxYuyVpo', title:'How To Do The Perfect Single Leg Calf Raise', channel:'Beachbody', part:'calf-raise' },
+    { id:'kkg0acmHXDI', title:'Step-Up - How to Do a Proper Step-Up', channel:'Girls Gone Strong', part:'step-up' } ] },
+  hang: { name:'hang from a bar', videos:[
+    { id:'UejNxYlNkqo', title:'Easy Bodyweight Grip Progression', channel:'Legendary Strength' } ] },
+  pushups: { name:'push-up', videos:[
+    { id:'8V-ZUMvQKr0', title:'Do a Proper Push Up (mistakes to avoid!) | Nerd Fitness', channel:'Nerd Fitness' } ] },
+  tableRow: { name:'table row', videos:[
+    { id:'CEes6CJXCPU', title:'Inverted Row How To Do An Inverted Row', channel:'Girls Gone Strong' } ] },
+  gluteBridge: { name:'glute bridge', videos:[
+    { id:'J1MfTMH_Vm4', title:'How To Do a Bodyweight Glute Bridge + Variations', channel:'Girls Gone Strong' } ] },
+  powerJumps: { name:'jump squats and broad jumps', videos:[
+    { id:'U4s4mEQ5VqU', title:'How to Do a Squat Jump | Boot Camp Workout', channel:'Howcast', part:'jump-squat' },
+    { id:'uhz-ia-2UcM', title:'How To Do Broad Jumps', channel:'PureGym', part:'broad-jump' } ] },
+  sideBendCircuit: { name:'backpack side bend and the rest of the circuit', videos:[
+    { id:'dL9ZzqtQI5c', title:'How to Do a Dumbbell Side Bend | Ab Workout', channel:'Howcast', part:'side-bend' } ],
+    partial:'the rest of the circuit is not named on the card, so no video covers it' },
+  pikePushups: { name:'pike push-up', videos:[
+    { id:'9NLyrC2joJs', title:'How To Do A Pike Push up', channel:'PureGym' } ] },
+  sideLunges: { name:'side lunge', videos:[
+    { id:'rvqLVxYqEvo', title:'How to Do Side Lunges for Lean Legs | Health', channel:'Health' } ] },
+  lungeChop: { name:'lunge hold and backpack chop', videos:[
+    { id:'G5fqHk7zF3M', title:'Static Lunge Hold', channel:null, part:'lunge-hold' },
+    { id:'bxSY805t8CQ', title:'Dumbbell Woodchop', channel:'FITBENCH WORKOUTS', part:'chop' } ] },
+  softBall: { name:'soft ball against a wall', videos:[
+    { id:'U1uXbG-j1NI', title:'Medicine Ball: Chest Pass', channel:null, part:'chest-pass' },
+    { id:'o9BC7lgN1bo', title:'How To Do A STANDING MEDICINE BALL ROTATIONAL THROW AGAINST A WALL | Exercise Demonstration Video', channel:'Live Lean TV', part:'rotational-throw' } ] },
+  overheadSideBend: { name:'backpack overhead side bend', videos:[
+    { id:'6CATjOmBjow', title:'How To: Standing Overhead Dumbbell Side Bend', channel:'LiveLeanTV' } ] },
+  twistSquat: { name:'backpack twist and lateral squats', videos:[
+    { id:'9Lls1N0m8mU', title:'Standing Weighted Twist', channel:null, part:'twist' },
+    { id:'rvqLVxYqEvo', title:'How to Do Side Lunges for Lean Legs | Health', channel:'Health', part:'lateral-squat' } ] },
+  nordic: { name:'Nordic hamstring curl', videos:[
+    { id:'F-AaE8mw_pY', title:'Master The Nordic Hamstring Curl to Improve Your Hamstring Strength', channel:'The Prehab Guys' } ] },
+  deadBugs: { name:'dead bug', videos:[
+    { id:'klQ2RSalzRU', title:'Dead Bug — How To Do This Challenging Core Exercise', channel:'Girls Gone Strong' } ] },
+  overheadSquat: { name:'overhead squat', videos:[
+    { id:'NnUTe5NSr-A', title:'Wall Facing Overhead Squat | Mobility Drill Challenge', channel:null } ] },
+  kneeLift: { name:'standing knee lift', videos:[
+    { id:'Rpp24lPfECA', title:'Standing Knee Raise', channel:null } ] },
+  trxSquat: { name:'single-leg squat holding steady', videos:[
+    { id:'_wTnziOp_7g', title:'How To Do A TRX Squat— Single Leg [TRX LEG WORKOUT]', channel:'Fit Father Project' } ] }
+};
+/* homeVideosForLift(title, homeLine) -> [movement, ...] (usually
+ * one). The home line already names the substitute, so it picks
+ * the movement — except the as-written line, which covers many
+ * different moves, so the title decides there. A lift with no
+ * mapping gets an empty list: the section says so plainly, never
+ * an invented video. */
+function homeVideosForLift(title, homeLine){
+  if(homeLine === HOME_LIFT_ASWRITTEN){
+    var t = lower(title);
+    if(/copenhagen/i.test(t)) return [HOME_SUB_VIDEOS.copenhagen];
+    if(/crab hip/i.test(t)) return [HOME_SUB_VIDEOS.crabRkc];
+    if(/crab, pike/i.test(t)) return [];
+    if(/double-leg eagles and prone/i.test(t)) return [];
+    if(/double-leg eagles/i.test(t)) return [];
+    if(/eagles/i.test(t)) return [];
+    if(/centerfold/i.test(t)) return [];
+    if(/push-up retraction/i.test(t)) return [HOME_SUB_VIDEOS.pushupRetraction];
+    if(/seated hip flexor/i.test(t)) return [HOME_SUB_VIDEOS.hipFlexorRaise];
+    if(/side plank and table/i.test(t)) return [];
+    if(/side plank with hip/i.test(t)) return [HOME_SUB_VIDEOS.sidePlankAbduction];
+    if(/single-leg calf raise/i.test(t)) return [HOME_SUB_VIDEOS.calfRaise];
+    if(/squat jump/i.test(t)) return [HOME_SUB_VIDEOS.squatJump];
+    if(/vertical jump/i.test(t)) return [HOME_SUB_VIDEOS.verticalJump];
+    if(/bulgarian/i.test(t)) return [HOME_SUB_VIDEOS.bulgarian];
+    if(/single-leg romanian/i.test(t)) return [HOME_SUB_VIDEOS.singleLegRdl];
+    return [];
+  }
+  if(homeLine === HOME_LIFT_SQUAT) return [HOME_SUB_VIDEOS.squats];
+  if(homeLine === HOME_LIFT_PUSHUP_PACK) return [HOME_SUB_VIDEOS.pushupPack];
+  if(homeLine === HOME_LIFT_RDL) return [HOME_SUB_VIDEOS.singleLegRdl];
+  if(homeLine === HOME_LIFT_STEP_JUMP) return [HOME_SUB_VIDEOS.stepJump];
+  if(homeLine === HOME_LIFT_NOWEIGHT_PACK) return [HOME_SUB_VIDEOS.splitSquat];
+  if(homeLine === HOME_LIFT_TWIST) return [HOME_SUB_VIDEOS.backpackTwist];
+  if(homeLine === HOME_LIFT_CALF_STEP) return [HOME_SUB_VIDEOS.calfStep];
+  if(homeLine === HOME_LIFT_HANG) return [HOME_SUB_VIDEOS.hang];
+  if(homeLine === HOME_LIFT_PUSHUP) return [HOME_SUB_VIDEOS.pushups];
+  if(homeLine === HOME_LIFT_TABLE_ROW) return [HOME_SUB_VIDEOS.tableRow];
+  if(homeLine === HOME_LIFT_GLUTE) return [HOME_SUB_VIDEOS.gluteBridge];
+  if(homeLine === HOME_LIFT_POWER) return [HOME_SUB_VIDEOS.powerJumps];
+  if(homeLine === HOME_LIFT_SIDEBEND_CIRCUIT) return [HOME_SUB_VIDEOS.sideBendCircuit];
+  if(homeLine === HOME_LIFT_PIKE) return [HOME_SUB_VIDEOS.pikePushups];
+  if(homeLine === HOME_LIFT_LUNGE) return [HOME_SUB_VIDEOS.sideLunges];
+  if(homeLine === HOME_LIFT_LUNGE_CHOP) return [HOME_SUB_VIDEOS.lungeChop];
+  if(homeLine === HOME_LIFT_SOFTBALL) return [HOME_SUB_VIDEOS.softBall];
+  if(homeLine === HOME_LIFT_SIDEBEND) return [HOME_SUB_VIDEOS.overheadSideBend];
+  if(homeLine === HOME_LIFT_TWIST_SQUAT) return [HOME_SUB_VIDEOS.twistSquat];
+  if(homeLine === HOME_LIFT_ASWRITTEN_NORDIC) return [HOME_SUB_VIDEOS.nordic];
+  if(homeLine === HOME_LIFT_DEADBUG) return [HOME_SUB_VIDEOS.deadBugs];
+  if(homeLine === HOME_LIFT_OH_SQUAT) return [HOME_SUB_VIDEOS.overheadSquat];
+  if(homeLine === HOME_LIFT_KNEE) return [HOME_SUB_VIDEOS.kneeLift];
+  if(homeLine === HOME_LIFT_TRX_SQUAT) return [HOME_SUB_VIDEOS.trxSquat];
+  return [];
+}
+/* homeVideosForThrowsStrength(title) -> [movement, ...]. The four
+ * Throws-tab strength sessions name their lifts in the title, so
+ * the title decides: the Olympic lifts mean jump squats and broad
+ * jumps, the lower-body day means bodyweight squats then pike
+ * push-ups, the upper-body day means push-ups then table rows. */
+function homeVideosForThrowsStrength(title){
+  var t = lower(title);
+  if(/power clean/i.test(t)) return [HOME_SUB_VIDEOS.powerJumps];
+  if(/hang snatch/i.test(t)) return [HOME_SUB_VIDEOS.powerJumps];
+  if(/back squat 5x5/i.test(t)) return [HOME_SUB_VIDEOS.squats, HOME_SUB_VIDEOS.pikePushups];
+  if(/bench press \+ incline/i.test(t)) return [HOME_SUB_VIDEOS.pushups, HOME_SUB_VIDEOS.tableRow];
+  return [];
+}
+/* homeVideoParts(movements) -> { videos, partial }. Flattens the
+ * movement entries for one substitute into the videos to show, in
+ * order. Each video carries the plain name of the half it shows,
+ * for the watch-link line: its own part when the movement has two
+ * videos, the movement name when two movements share one
+ * substitute. A partial note names the half no video covers. */
+function homeVideoParts(movements){
+  var videos = [], partial = '';
+  for(var i=0;i<(movements || []).length;i++){
+    var mv = movements[i];
+    if(!mv) continue;
+    if(mv.partial) partial = mv.partial;
+    for(var j=0;j<mv.videos.length;j++){
+      var v = mv.videos[j];
+      videos.push({ id:v.id, title:v.title, channel:v.channel, part:(v.part || mv.name) });
+    }
+  }
+  return { videos:videos, partial:partial };
+}
+/* homeVideoLinkText(parts) -> the watch-link line for the first
+ * video: "Watch on YouTube: <title> — <channel>", then, when
+ * there is a second half, which half this video shows and where
+ * to watch the other half; when only half the substitute is
+ * covered, which half is missing. A channel the research could
+ * not name is left out rather than guessed. */
+function homeVideoLinkText(parts){
+  var v = parts.videos[0];
+  var text = 'Watch on YouTube: ' + v.title;
+  if(v.channel) text += ' — ' + v.channel;
+  if(parts.videos.length > 1){
+    var v2 = parts.videos[1];
+    text += ' — this video shows the ' + v.part + ' half of the substitute; watch the ' +
+      v2.part + ' half here: https://www.youtube.com/watch?v=' + v2.id;
+  } else if(parts.partial){
+    text += ' — this video shows the ' + v.part + ' half of the substitute; ' + parts.partial;
+  }
+  return text;
+}
+
 /* ---------- the at-home line: workouts ---------- */
 /* homeForWorkout(kind, title, sets, text) -> line. The rules, by
  * kind, most specific first:
@@ -633,16 +842,17 @@ function classifyAlternatives(cardEl){
   var isLift = (kind === 'flat' || kind === 'lift');
   var hasTarget = !!cardEl.querySelector('.workout-target');
 
-  var homeLine;
+  var homeLine, homeVideos;
   if(isLift){
     /* The four Throws-tab strength sessions name their lifts in
-     * the title; every other lift is judged by its own name. */
-    if(view === 'throws' && !liftCard) homeLine = homeForThrowsStrength(title);
-    else homeLine = homeForLift(title, sets);
+     * the title; every other lift is judged by its own name. The
+     * videos show the substitute move, not the lift. */
+    if(view === 'throws' && !liftCard){ homeLine = homeForThrowsStrength(title); homeVideos = homeVideosForThrowsStrength(title); }
+    else { homeLine = homeForLift(title, sets); homeVideos = homeVideosForLift(title, homeLine); }
     return { kind:kind, isLift:true,
       treadmill:{ available:false, line:'' },
       bike:{ available:false, line:'' },
-      home:{ available:true, line:homeLine } };
+      home:{ available:true, line:homeLine, videos:homeVideos } };
   }
   return { kind:kind, isLift:false,
     treadmill:treadmillFor(kind, titleL, lower(sets), hasTarget),
@@ -664,6 +874,46 @@ function optionLine(doc, label, line){
   if(doc.createTextNode) p.appendChild(doc.createTextNode(rest));
   else p.textContent = line;
   return p;
+}
+
+/* appendHomeVideos(doc, section, movements): the substitute
+ * video (or the honest empty line) under the At home line, in the
+ * same shape as the main card video — a 16:9 .workout-video embed
+ * and a .workout-video-link line in volt — so it is clear the
+ * video shows the substitute, not the lift. One embed at most: a
+ * second video is cross-referenced in the link line, the Box
+ * Step-Up precedent. No video at all means a plain honest line
+ * and no link. */
+function appendHomeVideos(doc, section, movements){
+  var parts = homeVideoParts(movements || []);
+  if(parts.videos.length === 0){
+    var p = doc.createElement('p');
+    p.className = 'workout-alt';
+    p.textContent = 'No video for this move yet.';
+    section.appendChild(p);
+    return;
+  }
+  var v = parts.videos[0];
+  var wrap = doc.createElement('div');
+  wrap.className = 'workout-video';
+  var frame = doc.createElement('iframe');
+  frame.src = 'https://www.youtube.com/embed/' + v.id;
+  frame.title = v.title;
+  frame.loading = 'lazy';
+  frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+  frame.referrerPolicy = 'strict-origin-when-cross-origin';
+  frame.allowFullscreen = true;
+  wrap.appendChild(frame);
+  section.appendChild(wrap);
+  var link = doc.createElement('p');
+  link.className = 'workout-video-link';
+  var a = doc.createElement('a');
+  a.href = 'https://www.youtube.com/watch?v=' + v.id;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.textContent = homeVideoLinkText(parts);
+  link.appendChild(a);
+  section.appendChild(link);
 }
 
 function refresh(){
@@ -695,6 +945,9 @@ function refresh(){
       section.appendChild(optionLine(document, 'Bike: ', res.bike.line));
     }
     section.appendChild(optionLine(document, 'At home: ', res.home.line));
+    /* A lift card also shows the substitute on video, under the
+     * At home line — or says plainly that no video was found. */
+    if(res.isLift) appendHomeVideos(document, section, res.home.videos);
     /* After the Target line if there is one, else after the
      * Shoes line, else after the sets line — so the order on a
      * card is sets, shoes, target, alternatives. This file loads
@@ -731,8 +984,12 @@ if(typeof document !== 'undefined'){
 window.TrackAlternatives = { refresh:refresh, classifyAlternatives:classifyAlternatives,
   classifyKind:classifyKind, treadmillFor:treadmillFor, bikeFor:bikeFor,
   homeFor:homeForWorkout, homeForLift:homeForLift,
+  homeVideosForLift:homeVideosForLift, homeVideosForThrowsStrength:homeVideosForThrowsStrength,
   _test:{ classifyAlternatives:classifyAlternatives, classifyKind:classifyKind,
     treadmillFor:treadmillFor, bikeFor:bikeFor, homeFor:homeForWorkout,
     homeForLift:homeForLift, homeForThrowsStrength:homeForThrowsStrength,
+    homeVideosForLift:homeVideosForLift, homeVideosForThrowsStrength:homeVideosForThrowsStrength,
+    homeVideoParts:homeVideoParts, homeVideoLinkText:homeVideoLinkText,
+    HOME_SUB_VIDEOS:HOME_SUB_VIDEOS,
     FLAT_LIFT_RE:FLAT_LIFT_RE, EFFORT_RE:EFFORT_RE } };
 })();

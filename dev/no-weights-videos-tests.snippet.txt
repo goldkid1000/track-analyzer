@@ -1,0 +1,464 @@
+  // --- v3.61.0 "No weights at home?" substitute videos ---
+  (function(){
+    var ALT = null, altLoadErr = '';
+    try{ load('js/alternatives.js'); ALT = W.TrackAlternatives; }catch(e){ altLoadErr = e && e.message; }
+    t('v3.61.0 no-weights videos: js/alternatives.js loads and exposes the substitute-video lookup',
+      !!ALT && typeof ALT.homeVideosForLift === 'function' &&
+      typeof ALT.homeVideosForThrowsStrength === 'function' &&
+      !!ALT._test && typeof ALT._test.homeVideoParts === 'function' &&
+      typeof ALT._test.homeVideoLinkText === 'function' &&
+      !!ALT._test.HOME_SUB_VIDEOS, altLoadErr);
+    if(!ALT) return;
+    /* The 40 deduped substitute movements, from the v3.61.0
+     * research files: 33 with at least one verified video, 7
+     * honestly empty. Every video ID below was verified by opening
+     * its video page or by the exercise guide embedding it — none
+     * invented. */
+    var ALLOWED_IDS = ['64SmhiH0Xxg', '6CATjOmBjow', '8V-ZUMvQKr0', '9Lls1N0m8mU',
+      '9NLyrC2joJs', 'CEes6CJXCPU', 'F-AaE8mw_pY', 'G5fqHk7zF3M', 'G9YM_ndFOEY',
+      'J1MfTMH_Vm4', 'JQZqPsmeesc', 'KayMvYmAyic', 'NKekqeudgWs', 'NnUTe5NSr-A',
+      'Q_FnrwhkdpU', 'Rpp24lPfECA', 'U1uXbG-j1NI', 'U4s4mEQ5VqU', 'UejNxYlNkqo',
+      '_wTnziOp_7g', 'bxSY805t8CQ', 'dL9ZzqtQI5c', 'fJFJuq9umuk', 'k3joOwL4cvg',
+      'kkg0acmHXDI', 'klQ2RSalzRU', 'la0pLPq-3A8', 'mNTyphy6M6s', 'o9BC7lgN1bo',
+      'rRbXxYuyVpo', 'rvqLVxYqEvo', 'u1Yc75YdiJA', 'uhz-ia-2UcM', 'wfhXnLILqdk',
+      'yewlXtRs3K4'];
+    /* [title, substitute video IDs in show order, '' when honestly
+     * empty]. All 69 unique lift titles, in the inventory's order. */
+    var EXPECTED = [
+      ['Back Squat', 'k3joOwL4cvg'],
+      ['Barbell Bench Press', 'Q_FnrwhkdpU'],
+      ['Barbell Romanian Deadlift (RDL)', 'JQZqPsmeesc'],
+      ['Box Step-Up and Countermovement Jump', 'wfhXnLILqdk,mNTyphy6M6s'],
+      ['Bulgarian Split Squat — bodyweight', 'yewlXtRs3K4'],
+      ['Bulgarian Split Squat — loaded', 'la0pLPq-3A8'],
+      ['Cable Woodchop', '9Lls1N0m8mU'],
+      ['Calf Raise and Box Step Circuit', 'rRbXxYuyVpo,kkg0acmHXDI'],
+      ['Cardinal Hop', ''],
+      ['Copenhagen Plank', 'fJFJuq9umuk'],
+      ['Crab Hip and RKC Plank Circuit', '64SmhiH0Xxg'],
+      ['Crab, Pike and Plank Circuit', ''],
+      ['Double-Arm or Single-Arm Hang', 'UejNxYlNkqo'],
+      ['Double-Leg Eagles', ''],
+      ['Double-Leg Eagles and Prone Pike Circuit', ''],
+      ['Dumbbell Bench Press', '8V-ZUMvQKr0'],
+      ['Dumbbell Romanian Deadlift (RDL)', 'JQZqPsmeesc'],
+      ['Dumbbell Row', 'CEes6CJXCPU'],
+      ['Dumbbell Single-Leg Glute Bridge', 'J1MfTMH_Vm4'],
+      ['Eagles', ''],
+      ['Front Squat', 'k3joOwL4cvg'],
+      ['Front-Foot-Elevated Dumbbell Split Squat', 'la0pLPq-3A8'],
+      ['Goblet Squat', 'k3joOwL4cvg'],
+      ['Hang Clean', 'U4s4mEQ5VqU,uhz-ia-2UcM'],
+      ['Hang Clean — learn the move first', 'U4s4mEQ5VqU,uhz-ia-2UcM'],
+      ['Hang High Pull or Hang Clean', 'U4s4mEQ5VqU,uhz-ia-2UcM'],
+      ['Hip Thrust — glute bridge first, then barbell', 'J1MfTMH_Vm4'],
+      ['Inverted Row', 'CEes6CJXCPU'],
+      ['Kickstand Romanian Deadlift', 'JQZqPsmeesc'],
+      ['Kneeling Medicine Ball Twist', '9Lls1N0m8mU'],
+      ['Kneeling Overhead Side Bend Circuit', 'dL9ZzqtQI5c'],
+      ['Kneeling Side Bend Circuit', 'dL9ZzqtQI5c'],
+      ['Landmine Push Jerk', '9NLyrC2joJs'],
+      ['Landmine Squat', 'k3joOwL4cvg'],
+      ['Lateral Lunge — loaded', 'rvqLVxYqEvo'],
+      ['Lunge Hold and Medicine Ball Chop Circuit', 'G5fqHk7zF3M,bxSY805t8CQ'],
+      ['Medicine Ball Chest Pass', 'U1uXbG-j1NI,o9BC7lgN1bo'],
+      ['Medicine Ball Overhead Side Bend', '6CATjOmBjow'],
+      ['Medicine Ball Rotational Throw (against a wall)', 'U1uXbG-j1NI,o9BC7lgN1bo'],
+      ['Medicine Ball Upper Twist and Lateral Squat Circuit', '9Lls1N0m8mU,rvqLVxYqEvo'],
+      ['Nordic Hamstring Curl — assisted', 'F-AaE8mw_pY'],
+      ['Pallof Press', 'klQ2RSalzRU'],
+      ['Power Clean', 'U4s4mEQ5VqU,uhz-ia-2UcM'],
+      ['Power Clean Pull', 'U4s4mEQ5VqU,uhz-ia-2UcM'],
+      ['Push Press', '9NLyrC2joJs'],
+      ['Push-up Centerfolds', ''],
+      ['Push-up Retraction', 'NKekqeudgWs'],
+      ['Romanian Deadlift', 'JQZqPsmeesc'],
+      ['Romanian Deadlift to High Pull', 'JQZqPsmeesc'],
+      ['Seated Hip Flexor Raise — bodyweight, band to progress', 'G9YM_ndFOEY'],
+      ['Side Plank and Table Lift Circuit', ''],
+      ['Side Plank with Hip Abduction', 'KayMvYmAyic'],
+      ['Single-Arm Dumbbell Press', '9NLyrC2joJs'],
+      ['Single-Leg Calf Raise', 'u1Yc75YdiJA'],
+      ['Single-Leg Neutral Row (TRX)', 'CEes6CJXCPU'],
+      ['Single-Leg Romanian Deadlift', 'JQZqPsmeesc'],
+      ['Single-Leg Romanian Deadlift (RDL) — bodyweight first', 'JQZqPsmeesc'],
+      ['Single-Leg Romanian Deadlift (RDL) — loaded', 'JQZqPsmeesc'],
+      ['Snatch Stick Overhead Squat', 'NnUTe5NSr-A'],
+      ['Split Squat', 'la0pLPq-3A8'],
+      ['Squat Jump', 'U4s4mEQ5VqU'],
+      ['Standing Hip Flexion', 'Rpp24lPfECA'],
+      ['Standing Press', '9NLyrC2joJs'],
+      ['Top/Down Dumbbell Bench', '8V-ZUMvQKr0'],
+      ['Trap-Bar Deadlift', 'JQZqPsmeesc'],
+      ['TRX Single-Leg Squat', '_wTnziOp_7g'],
+      ['Two-Hand Pull-up Hold', 'UejNxYlNkqo'],
+      ['Vertical Jump', 'mNTyphy6M6s'],
+      ['Weighted Push-up', 'Q_FnrwhkdpU']
+    ];
+    var EMPTY_TITLES = ['Cardinal Hop', 'Crab, Pike and Plank Circuit',
+      'Double-Leg Eagles', 'Double-Leg Eagles and Prone Pike Circuit',
+      'Eagles', 'Push-up Centerfolds', 'Side Plank and Table Lift Circuit'];
+    /* Real lift titles and a real sets line each, straight out of
+     * index.html — the same parse the v3.58.0 inventory test uses. */
+    function realLiftSets(){
+      var re = /<article[^>]*class="panel workout-card[^"]*"[^>]*>([\s\S]*?)<\/article>/g;
+      var found = {}, m;
+      function clean(s){ return (s || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); }
+      while((m = re.exec(html500)) !== null){
+        var block = m[0];
+        if(!/lift-card/.test(block)) continue;
+        var hm = /<h3[^>]*>([\s\S]*?)<\/h3>/.exec(block);
+        var sm = /class="workout-sets"[^>]*>([\s\S]*?)<\/p>/.exec(block);
+        if(!hm || !sm) return null;
+        var title = clean(hm[1]);
+        if(!(title in found)) found[title] = clean(sm[1]);
+      }
+      return found;
+    }
+    t('v3.61.0 no-weights videos: all 69 unique lift titles map to their researched substitute video (62 with a video, 7 honestly empty)',
+      (function(){
+        if(EXPECTED.length !== 69) return false;
+        var setsByTitle = realLiftSets();
+        if(!setsByTitle) return false;
+        var seen = {}, withVideo = 0, empty = 0;
+        for(var i = 0; i < EXPECTED.length; i++){
+          var title = EXPECTED[i][0], want = EXPECTED[i][1];
+          if(seen[title]) return false;
+          seen[title] = true;
+          if(!(title in setsByTitle)) return false;
+          var line = ALT.homeForLift(title, setsByTitle[title]);
+          var parts = ALT._test.homeVideoParts(ALT.homeVideosForLift(title, line));
+          var got = parts.videos.map(function(v){ return v.id; }).join(',');
+          if(got !== want) return false;
+          if(want) withVideo++; else empty++;
+        }
+        var realTitles = Object.keys(setsByTitle);
+        if(realTitles.length !== 69) return false;
+        for(var j = 0; j < realTitles.length; j++){
+          if(!seen[realTitles[j]]) return false;
+        }
+        return withVideo === 62 && empty === 7;
+      })());
+    t('v3.61.0 no-weights videos: the 7 honestly-empty titles are exactly the undefined coach-shorthand moves, and no other title is empty',
+      (function(){
+        var setsByTitle = realLiftSets();
+        if(!setsByTitle) return false;
+        for(var i = 0; i < EMPTY_TITLES.length; i++){
+          var title = EMPTY_TITLES[i];
+          var line = ALT.homeForLift(title, setsByTitle[title]);
+          var parts = ALT._test.homeVideoParts(ALT.homeVideosForLift(title, line));
+          if(parts.videos.length !== 0) return false;
+        }
+        return EMPTY_TITLES.length === 7;
+      })());
+    t('v3.61.0 no-weights videos: the four Throws-tab strength sessions get the same substitute videos as the lifts they name',
+      (function(){
+        function idsFor(title){
+          var movs = ALT.homeVideosForThrowsStrength(title);
+          return ALT._test.homeVideoParts(movs).videos.map(function(v){ return v.id; }).join(',');
+        }
+        return idsFor('Power Clean — Olympic Lift for Throwers') === 'U4s4mEQ5VqU,uhz-ia-2UcM' &&
+          idsFor('Hang Snatch + Pulls — Olympic Lifting for Throwers') === 'U4s4mEQ5VqU,uhz-ia-2UcM' &&
+          idsFor('Back Squat 5x5 + Push Press — Lower-Body Strength Day') === 'k3joOwL4cvg,9NLyrC2joJs' &&
+          idsFor('Bench Press + Incline + Rows — Upper-Body Strength Day') === '8V-ZUMvQKr0,CEes6CJXCPU';
+      })());
+    t('v3.61.0 no-weights videos: the movement table holds 40 movements — 33 with a video, 7 empty — and 35 distinct verified IDs, every one used',
+      (function(){
+        var table = ALT._test.HOME_SUB_VIDEOS;
+        var keys = Object.keys(table);
+        if(keys.length !== 40) return false;
+        var withVideo = 0, empty = 0, used = {}, distinct = {};
+        for(var i = 0; i < keys.length; i++){
+          var mv = table[keys[i]];
+          if(!mv || !mv.videos) return false;
+          if(mv.videos.length) withVideo++; else empty++;
+          for(var j = 0; j < mv.videos.length; j++){
+            var v = mv.videos[j];
+            if(!v.id || !v.title || v.id.length !== 11) return false;
+            if(ALLOWED_IDS.indexOf(v.id) === -1) return false;
+            distinct[v.id] = true;
+          }
+        }
+        for(var k = 0; k < EXPECTED.length; k++){
+          var ids = EXPECTED[k][1] ? EXPECTED[k][1].split(',') : [];
+          for(var m = 0; m < ids.length; m++) used[ids[m]] = true;
+        }
+        var distinctIds = Object.keys(distinct), usedIds = Object.keys(used);
+        if(withVideo !== 33 || empty !== 7) return false;
+        if(distinctIds.length !== 35 || usedIds.length !== 35) return false;
+        for(var n = 0; n < distinctIds.length; n++){
+          if(!used[distinctIds[n]]) return false;
+        }
+        return true;
+      })());
+    t('v3.61.0 no-weights videos: every video ID written in alternatives.js is a verified one — no placeholder or invented pattern anywhere',
+      (function(){
+        var src = fs.readFileSync(ROOT + 'js/alternatives.js', 'utf8');
+        if(/example\.com|VIDEO_ID|youtu\.be|your-video|placeholder|TODO|FIXME/i.test(src)) return false;
+        var re = /id:'([A-Za-z0-9_-]{11})'/g, m, found = 0;
+        while((m = re.exec(src)) !== null){
+          found++;
+          if(ALLOWED_IDS.indexOf(m[1]) === -1) return false;
+        }
+        /* 39 table entries (35 distinct IDs — 4 IDs serve two
+         * movements each), all from the research files. */
+        return found === 39;
+      })());
+    t('v3.61.0 no-weights videos: the watch-link line names the video and its channel, and a second half is cross-referenced in the same line (Box Step-Up precedent)',
+      (function(){
+        var link = ALT._test.homeVideoLinkText;
+        var one = link(ALT._test.homeVideoParts([ALT._test.HOME_SUB_VIDEOS.squats]));
+        var two = link(ALT._test.homeVideoParts([ALT._test.HOME_SUB_VIDEOS.stepJump]));
+        var partial = link(ALT._test.homeVideoParts([ALT._test.HOME_SUB_VIDEOS.crabRkc]));
+        var noChannel = link(ALT._test.homeVideoParts([ALT._test.HOME_SUB_VIDEOS.splitSquat]));
+        return one === 'Watch on YouTube: Bodyweight Squat - How To Do A Proper Squat — Girls Gone Strong' &&
+          two === 'Watch on YouTube: Step Up Exercise | Osteoarthritis Physiotherapy — Cornerstone Physiotherapy — this video shows the step-up half of the substitute; watch the countermovement jump half here: https://www.youtube.com/watch?v=mNTyphy6M6s' &&
+          partial === 'Watch on YouTube: RKC Plank — this video shows the RKC plank half of the substitute; no video was found for the crab hip half' &&
+          noChannel === 'Watch on YouTube: How to do the perfect SPLIT SQUAT: technique and common mistakes' &&
+          two.indexOf('youtube.com/embed') === -1;
+      })());
+
+    // --- no existing card changed vs v3.60.0 ---
+    t('v3.61.0 no-weights videos: no card text, sets, rest or main video changed vs v3.60.0 — all 537 cards hash to the v3.60.0 snapshot (97 workouts + 440 lifts, 401 embeds)',
+      (function(){
+        try{
+          var crypto = require('crypto');
+          var re = /<article[^>]*class="panel workout-card[^"]*"[^>]*>([\s\S]*?)<\/article>/g;
+          var lines = [], total = 0, lifts = 0, embeds = 0, m;
+          function clean(s){ return (s || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); }
+          while((m = re.exec(html500)) !== null){
+            var block = m[0];
+            var id = (/id="(card-[a-z]+-[a-z0-9]+-\d+)"/.exec(block) || [])[1] || '';
+            var isLift = /lift-card/.test(block);
+            var hm = /<h3[^>]*>([\s\S]*?)<\/h3>/.exec(block);
+            var sm = /class="workout-sets"[^>]*>([\s\S]*?)<\/p>/.exec(block);
+            var rm = /class="workout-rest"[^>]*>([\s\S]*?)<\/p>/.exec(block);
+            var vm = /youtube\.com\/embed\/([A-Za-z0-9_-]+)/.exec(block);
+            if(!sm || !rm) return false;
+            if(vm) embeds++;
+            total++; if(isLift) lifts++;
+            lines.push([id, hm ? clean(hm[1]) : '', clean(sm[1]), clean(rm[1]), vm ? vm[1] : 'none'].join('\t'));
+          }
+          var hash = crypto.createHash('sha256').update(lines.join('\n'), 'utf8').digest('hex');
+          return total === 537 && lifts === 440 && total - lifts === 97 && embeds === 401 &&
+            hash === '7e9124105ca37914f9ea2d4c92cd429b1e04ab903875bebe34e997f92ec298e4';
+        }catch(e){ return false; }
+      })());
+
+    // --- refresh writes the substitute video (or the honest empty line) ---
+    function fakeDoc61(){
+      function makeText(s){ return { nodeType: 3, textContent: String(s) }; }
+      function makeEl(tag){
+        var el = { tagName: String(tag || 'div').toUpperCase(), children: [], _text: '',
+          className: '', _removed: false, _owner: null,
+          classList: { contains: function(){ return false; } },
+          appendChild: function(c){ el.children.push(c); return c; },
+          remove: function(){ el._removed = true;
+            if(el._owner){ var i = el._owner.indexOf(el); if(i >= 0) el._owner.splice(i, 1); } },
+          insertAdjacentElement: function(){ return null; } };
+        Object.defineProperty(el, 'textContent', {
+          get: function(){
+            if(el.children.length) return el.children.map(function(c){ return c.textContent || ''; }).join('');
+            return el._text; },
+          set: function(v){ el._text = String(v); el.children = []; } });
+        return el;
+      }
+      return { createElement: makeEl, createTextNode: makeText };
+    }
+    function fakeCardR61(doc, id, isLift, title, setsText, opts){
+      opts = opts || {};
+      var children = [];
+      var setsEl = setsText === null ? null : doc.createElement('p');
+      if(setsEl){ setsEl.className = 'workout-sets'; setsEl.textContent = setsText; }
+      var shoesEl = opts.shoes ? doc.createElement('p') : null;
+      if(shoesEl){ shoesEl.className = 'workout-shoes'; shoesEl.textContent = 'Shoes: Wear trainers.'; }
+      var targetEl = opts.target ? doc.createElement('p') : null;
+      if(targetEl){ targetEl.className = 'workout-target'; targetEl.textContent = 'Target: 8.00 s per rep.'; }
+      var altsEl = null;
+      function insertAfter(anchor, node){
+        var i = children.indexOf(anchor);
+        if(i >= 0) children.splice(i + 1, 0, node); else children.push(node);
+        node._owner = children;
+        if(node.className === 'workout-alts') altsEl = node;
+        return node;
+      }
+      [setsEl, shoesEl, targetEl].forEach(function(a){
+        if(a) a.insertAdjacentElement = function(pos, node){
+          if(pos === 'afterend') return insertAfter(a, node);
+          return null; };
+      });
+      if(setsEl) children.push(setsEl);
+      if(shoesEl) children.push(shoesEl);
+      if(targetEl) children.push(targetEl);
+      var card = { id: id,
+        classList: { contains: function(c){ return c === 'lift-card' ? !!isLift : false; } },
+        querySelector: function(sel){
+          if(sel === '.workout-sets') return setsEl;
+          if(sel === 'h3') return { textContent: title };
+          if(sel === '.workout-shoes') return shoesEl;
+          if(sel === '.workout-target') return targetEl;
+          if(sel === '.workout-alts') return (altsEl && !altsEl._removed) ? altsEl : null;
+          return null;
+        } };
+      return { card: card, children: children,
+        alts: function(){ return altsEl; },
+        altsCount: function(){ var n = 0;
+          children.forEach(function(el){ if(el.className === 'workout-alts') n++; });
+          return n; } };
+    }
+    function withFakeDoc61(cards, fn){
+      var doc = fakeDoc61();
+      var origCE = W.document.createElement, origCTN = W.document.createTextNode,
+        origQSA = W.document.querySelectorAll;
+      try{
+        W.document.createElement = doc.createElement;
+        W.document.createTextNode = doc.createTextNode;
+        W.document.querySelectorAll = function(sel){ return sel === '.workout-card' ? cards : []; };
+        return fn();
+      }finally{
+        W.document.createElement = origCE;
+        if(origCTN === undefined) delete W.document.createTextNode;
+        else W.document.createTextNode = origCTN;
+        W.document.querySelectorAll = origQSA;
+      }
+    }
+    t('v3.61.0 no-weights videos: refresh puts one 16:9 embed and a volt watch link under the At home line of a lift card (new video)',
+      (function(){
+        var doc = fakeDoc61();
+        var a = fakeCardR61(doc, 'card-sprints-hs-9', true, 'Goblet Squat',
+          '3 sets of 8–10 reps · one dumbbell or kettlebell at your chest, a weight you can control', { shoes: true });
+        var ok = withFakeDoc61([a.card], function(){
+          ALT.refresh();
+          var sec = a.alts();
+          if(!sec || a.altsCount() !== 1) return false;
+          if(sec.children.length !== 4) return false;
+          if(sec.children[0].textContent !== 'No weights at home?') return false;
+          if(sec.children[1].textContent.indexOf('At home: Do bodyweight squats') !== 0) return false;
+          var vid = sec.children[2];
+          if(!vid || vid.className !== 'workout-video' || vid.children.length !== 1) return false;
+          var frame = vid.children[0];
+          if(frame.tagName !== 'IFRAME') return false;
+          if(frame.src !== 'https://www.youtube.com/embed/k3joOwL4cvg') return false;
+          if(frame.title !== 'Bodyweight Squat - How To Do A Proper Squat') return false;
+          if(frame.loading !== 'lazy') return false;
+          var link = sec.children[3];
+          if(!link || link.className !== 'workout-video-link' || link.children.length !== 1) return false;
+          var anchor = link.children[0];
+          if(anchor.tagName !== 'A') return false;
+          if(anchor.href !== 'https://www.youtube.com/watch?v=k3joOwL4cvg') return false;
+          if(anchor.target !== '_blank' || anchor.rel !== 'noopener') return false;
+          return anchor.textContent === 'Watch on YouTube: Bodyweight Squat - How To Do A Proper Squat — Girls Gone Strong';
+        });
+        return ok;
+      })());
+    t('v3.61.0 no-weights videos: refresh puts a reuse video under the At home line, and a title with no channel on record gets a title-only link line',
+      (function(){
+        var doc = fakeDoc61();
+        var a = fakeCardR61(doc, 'card-sprints-d1-coach-4', true, 'Dumbbell Row',
+          '3 sets of 8 reps. Part of a superset.', { shoes: true });
+        var b = fakeCardR61(doc, 'card-sprints-d1-6', true, 'Split Squat',
+          '3 sets of 8 reps per leg · dumbbells in each hand', { shoes: true });
+        return withFakeDoc61([a.card, b.card], function(){
+          ALT.refresh();
+          var secA = a.alts(), secB = b.alts();
+          if(!secA || !secB) return false;
+          var frameA = secA.children[2].children[0];
+          if(frameA.src !== 'https://www.youtube.com/embed/CEes6CJXCPU') return false;
+          if(secA.children[3].children[0].textContent !== 'Watch on YouTube: Inverted Row How To Do An Inverted Row — Girls Gone Strong') return false;
+          var frameB = secB.children[2].children[0];
+          if(frameB.src !== 'https://www.youtube.com/embed/la0pLPq-3A8') return false;
+          return secB.children[3].children[0].textContent === 'Watch on YouTube: How to do the perfect SPLIT SQUAT: technique and common mistakes';
+        });
+      })());
+    t('v3.61.0 no-weights videos: a two-part substitute shows one embed and cross-references the second half in the same link line — never a second embed',
+      (function(){
+        var doc = fakeDoc61();
+        var a = fakeCardR61(doc, 'card-sprints-d1-5', true, 'Power Clean',
+          '5 sets of 3 reps · 65–75% of the most you can lift once', { shoes: true });
+        return withFakeDoc61([a.card], function(){
+          ALT.refresh();
+          var sec = a.alts();
+          if(!sec || sec.children.length !== 4) return false;
+          var frames = 0;
+          (function walk(el){
+            if(el.tagName === 'IFRAME') frames++;
+            (el.children || []).forEach(walk);
+          })(sec);
+          if(frames !== 1) return false;
+          var frame = sec.children[2].children[0];
+          if(frame.src !== 'https://www.youtube.com/embed/U4s4mEQ5VqU') return false;
+          var text = sec.children[3].children[0].textContent;
+          return text === 'Watch on YouTube: How to Do a Squat Jump | Boot Camp Workout — Howcast — this video shows the jump-squat half of the substitute; watch the broad-jump half here: https://www.youtube.com/watch?v=uhz-ia-2UcM';
+        });
+      })());
+    t('v3.61.0 no-weights videos: a substitute with no verified video gets the plain honest line and no link at all',
+      (function(){
+        var doc = fakeDoc61();
+        var a = fakeCardR61(doc, 'card-sprints-d1-coach-5', true, 'Eagles',
+          '2 sets of 10 reps in total. Part of the same superset.', { shoes: true });
+        return withFakeDoc61([a.card], function(){
+          ALT.refresh();
+          var sec = a.alts();
+          if(!sec || sec.children.length !== 3) return false;
+          if(sec.children[0].textContent !== 'No weights at home?') return false;
+          if(sec.children[1].textContent.indexOf('At home: Do it as written') !== 0) return false;
+          if(sec.children[2].className !== 'workout-alt') return false;
+          if(sec.children[2].textContent !== 'No video for this move yet.') return false;
+          return sec.textContent.indexOf('watch?v=') === -1 &&
+            sec.textContent.indexOf('youtube.com/embed') === -1;
+        });
+      })());
+    t('v3.61.0 no-weights videos: a half-covered substitute shows the half that has a video and names the half that does not',
+      (function(){
+        var doc = fakeDoc61();
+        var a = fakeCardR61(doc, 'card-jumps-d1-coach-28', true, 'Crab Hip and RKC Plank Circuit',
+          'Crab hip 10, RKC plank 10. (RKC = Russian kettlebell challenge — a hard, braced plank.)', { shoes: true });
+        var b = fakeCardR61(doc, 'card-sprints-d1-coach-12', true, 'Kneeling Side Bend Circuit',
+          '3 sets of 10 reps per side. Part of a superset.', { shoes: true });
+        return withFakeDoc61([a.card, b.card], function(){
+          ALT.refresh();
+          var secA = a.alts(), secB = b.alts();
+          if(!secA || !secB) return false;
+          if(secA.children[2].children[0].src !== 'https://www.youtube.com/embed/64SmhiH0Xxg') return false;
+          if(secA.children[3].children[0].textContent !== 'Watch on YouTube: RKC Plank — this video shows the RKC plank half of the substitute; no video was found for the crab hip half') return false;
+          if(secB.children[2].children[0].src !== 'https://www.youtube.com/embed/dL9ZzqtQI5c') return false;
+          return secB.children[3].children[0].textContent === 'Watch on YouTube: How to Do a Dumbbell Side Bend | Ab Workout — Howcast — this video shows the side-bend half of the substitute; the rest of the circuit is not named on the card, so no video covers it';
+        });
+      })());
+    t('v3.61.0 no-weights videos: a Throws-tab strength session gets its substitute video too, and a workout card gets no substitute video at all',
+      (function(){
+        var doc = fakeDoc61();
+        var a = fakeCardR61(doc, 'card-throws-d2-1', false, 'Back Squat 5x5 + Push Press — Lower-Body Strength Day',
+          'Back squat 5 x 5 at 80–85% of the most you can lift once, then push press 4 x 5', { shoes: true });
+        var b = fakeCardR61(doc, 'card-sprints-hs-1', false, 'Block Starts — 10m to 30m',
+          '6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)', { shoes: true, target: true });
+        return withFakeDoc61([a.card, b.card], function(){
+          ALT.refresh();
+          var secA = a.alts(), secB = b.alts();
+          if(!secA || !secB) return false;
+          if(secA.children.length !== 4) return false;
+          if(secA.children[2].children[0].src !== 'https://www.youtube.com/embed/k3joOwL4cvg') return false;
+          if(secA.children[3].children[0].textContent.indexOf('https://www.youtube.com/watch?v=9NLyrC2joJs') === -1) return false;
+          /* The workout card keeps its four lines and gains no
+           * video: the "Can't get outside?" circuits are out of
+           * scope for this version. */
+          if(secB.children.length !== 4) return false;
+          if(secB.children[0].textContent !== 'Can\'t get outside?') return false;
+          return secB.textContent.indexOf('youtube.com') === -1;
+        });
+      })());
+    t('v3.61.0 no-weights videos: a second refresh still writes exactly one section with one embed — no stacking',
+      (function(){
+        var doc = fakeDoc61();
+        var a = fakeCardR61(doc, 'card-sprints-hs-9', true, 'Goblet Squat',
+          '3 sets of 8–10 reps · one dumbbell or kettlebell at your chest, a weight you can control', { shoes: true });
+        return withFakeDoc61([a.card], function(){
+          ALT.refresh();
+          ALT.refresh();
+          var sec = a.alts();
+          if(!sec || a.altsCount() !== 1) return false;
+          if(sec.children.length !== 4) return false;
+          return sec.children[2].children[0].src === 'https://www.youtube.com/embed/k3joOwL4cvg';
+        });
+      })());
+  })();

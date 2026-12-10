@@ -710,19 +710,27 @@
           if(a.altsCount() !== 1 || b.altsCount() !== 1 || c.altsCount() !== 0) return false;
           if(a.order() !== 'sets,shoes,target,alts') return false;
           if(b.order() !== 'sets,shoes,alts') return false;
-          if(secA.children.length !== 4 || secB.children.length !== 2) return false;
+          if(secA.children.length !== 4 || secB.children.length !== 4) return false;
           if(secA.children[0].textContent !== 'Can\'t get outside?') return false;
           if(secB.children[0].textContent !== 'No weights at home?') return false;
           if(secA.children[1].textContent !== TM_BLOCKS) return false;
           if(secA.children[2].textContent !== BIKE_BLOCKS) return false;
           if(secA.children[3].textContent !== HOME_BLOCKS) return false;
           if(secB.children[1].textContent !== HOME_LIFT_POWER) return false;
+          /* v3.61.0: the lift section also carries the substitute
+           * video — one embed (the jump-squat half) and the
+           * broad-jump half cross-referenced in the link line. */
+          if(secB.children[2].className !== 'workout-video') return false;
+          if(secB.children[2].children[0].src !== 'https://www.youtube.com/embed/U4s4mEQ5VqU') return false;
+          if(secB.children[3].className !== 'workout-video-link') return false;
+          if(secB.children[3].children[0].textContent !== 'Watch on YouTube: How to Do a Squat Jump | Boot Camp Workout — Howcast — this video shows the jump-squat half of the substitute; watch the broad-jump half here: https://www.youtube.com/watch?v=uhz-ia-2UcM') return false;
           // Second refresh removes the old section and writes one fresh section (no stacking).
           ALT.refresh();
           return a.altsCount() === 1 && b.altsCount() === 1 &&
             a.order() === 'sets,shoes,target,alts' && b.order() === 'sets,shoes,alts' &&
             a.alts().children[1].textContent === TM_BLOCKS &&
-            b.alts().children[1].textContent === HOME_LIFT_POWER;
+            b.alts().children[1].textContent === HOME_LIFT_POWER &&
+            b.alts().children[2].children[0].src === 'https://www.youtube.com/embed/U4s4mEQ5VqU';
         }finally{
           W.document.createElement = origCE;
           if(origCTN === undefined) delete W.document.createTextNode;
@@ -742,9 +750,14 @@
           W.document.createTextNode = doc.createTextNode;
           W.document.querySelectorAll = function(sel){ return sel === '.workout-card' ? [a.card] : []; };
           ALT.refresh();
-          return a.order() === 'sets,alts' && a.alts() &&
-            a.alts().children[0].textContent === 'No weights at home?' &&
-            a.alts().children[1].textContent === HOME_LIFT_SQUAT;
+          var sec = a.alts();
+          return a.order() === 'sets,alts' && sec &&
+            sec.children.length === 4 &&
+            sec.children[0].textContent === 'No weights at home?' &&
+            sec.children[1].textContent === HOME_LIFT_SQUAT &&
+            sec.children[2].className === 'workout-video' &&
+            sec.children[2].children[0].src === 'https://www.youtube.com/embed/k3joOwL4cvg' &&
+            sec.children[3].children[0].textContent === 'Watch on YouTube: Bodyweight Squat - How To Do A Proper Squat — Girls Gone Strong';
         }finally{
           W.document.createElement = origCE;
           if(origCTN === undefined) delete W.document.createTextNode;

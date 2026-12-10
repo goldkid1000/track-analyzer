@@ -584,8 +584,8 @@
       (() => { try{
         var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
         var bs = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
-        return idx.indexOf('<script src="js/warmup.js?v=3.60.0"></script>') >= 0 &&
-          idx.indexOf('js/progress.js?v=3.60.0') < idx.indexOf('js/warmup.js?v=3.60.0') &&
+        return idx.indexOf('<script src="js/warmup.js?v=3.61.0"></script>') >= 0 &&
+          idx.indexOf('js/progress.js?v=3.61.0') < idx.indexOf('js/warmup.js?v=3.61.0') &&
           bs.indexOf('"progress.js", "warmup.js"') >= 0;
       }catch(e){ return false; } })());
   })();
