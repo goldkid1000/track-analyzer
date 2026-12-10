@@ -1,0 +1,207 @@
+  // --- v3.64.0 Progress bar — latest vs best ---
+  (function(){
+    var prg64Loaded = !!W.TrackProgress, prg64Err = '';
+    try{ if(!W.TrackProgress) load('js/progress.js'); prg64Loaded = !!W.TrackProgress; }catch(e){ prg64Err = e && e.message; }
+    t('v3.64.0 bar: js/progress.js exposes barPct + barHtml on window.TrackProgress',
+      prg64Loaded && typeof W.TrackProgress.barPct === 'function' &&
+      typeof W.TrackProgress.barHtml === 'function', prg64Err);
+    if(!prg64Loaded) return;
+    var TP = W.TrackProgress;
+    var prgSrc64 = fs.readFileSync(ROOT + 'js/progress.js', 'utf8');
+    var css64 = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
+
+    // --- Bar maths: latest / best, capped, latest == best is full ---
+    t('v3.64.0 bar: barPct is latest ÷ best — 65 of 85 is 76, 45 of 85 is 53, latest == best is 100',
+      TP.barPct(65, 85) === 76 && TP.barPct(45, 85) === 53 &&
+      TP.barPct(85, 85) === 100 && TP.barPct(65, 65) === 100);
+    t('v3.64.0 bar: barPct caps at 100 and never goes below 0',
+      TP.barPct(90, 85) === 100 && TP.barPct(200, 85) === 100 && TP.barPct(0, 85) === 0);
+    t('v3.64.0 bar: barPct is null with no best — null, zero or negative best, or a bad latest',
+      TP.barPct(65, null) === null && TP.barPct(65, 0) === null &&
+      TP.barPct(65, -10) === null && TP.barPct(null, 85) === null &&
+      TP.barPct('x', 85) === null && TP.barPct(-5, 85) === null);
+
+    // --- Bar markup: plain words, the real numbers, nothing invented ---
+    t('v3.64.0 bar: barHtml shows latest and best in plain words with the right width (65 of 85 → 76%)',
+      (function(){
+        var h = TP.barHtml({ latest: 65, best: 85 });
+        return h.indexOf('class="prg-bar"') >= 0 && h.indexOf('width:76%') >= 0 &&
+          h.indexOf('Latest: 65 lb. Best: 85 lb.') >= 0 &&
+          h.indexOf('aria-label="Latest 65 lb out of a best of 85 lb"') >= 0;
+      })());
+    t('v3.64.0 bar: barHtml is full at latest == best (85 of 85 → width:100%)',
+      (function(){
+        var h = TP.barHtml({ latest: 85, best: 85 });
+        return h.indexOf('width:100%') >= 0 && h.indexOf('Latest: 85 lb. Best: 85 lb.') >= 0;
+      })());
+    t('v3.64.0 bar: barHtml invents no number — 65 of 85 never shows 100 lb or any other weight',
+      (function(){
+        var h = TP.barHtml({ latest: 65, best: 85 });
+        return h.indexOf('100 lb') === -1 && h.indexOf('0 lb') === -1 &&
+          h.indexOf('Latest: 65 lb') >= 0 && h.indexOf('Best: 85 lb') >= 0;
+      })());
+    t('v3.64.0 bar: barHtml with no stats is an empty bar with the honest wording, never a full bar',
+      (function(){
+        var h = TP.barHtml(null);
+        return h.indexOf('width:0%') >= 0 && h.indexOf('width:100%') === -1 &&
+          h.indexOf('No lift logged yet — log one to see your bar.') >= 0 &&
+          h.indexOf('Latest:') === -1;
+      })());
+
+    // --- Best is the max logged weight — the log already defines it ---
+    t('v3.64.0 bar: best comes from the real log (max logged weight), latest is the most recent session',
+      (function(){ try{
+        TP._test.clear();
+        TP.logLift('Back Squat', 65, 5, 3, '2026-12-01');
+        TP.logLift('Back Squat', 85, 4, 5, '2026-12-08');
+        TP.logLift('Back Squat', 65, 4, 5, '2026-12-09');
+        var s = TP.statsFor('Back Squat');
+        var ok = s && s.best === 85 && s.latest === 65 && s.first === 65 &&
+          TP.barPct(s.latest, s.best) === 76 &&
+          TP.barHtml(s).indexOf('width:76%') >= 0 &&
+          TP.barHtml(s).indexOf('Latest: 65 lb. Best: 85 lb.') >= 0;
+        TP._test.clear();
+        return ok;
+      }catch(e){ return false; } })());
+
+    // --- The bar renders in the Progress tab and updates after a log ---
+    t('v3.64.0 bar: the selected-lift panel shows the bar — 65 latest of 85 best reads 76%',
+      (function(){ try{
+        TP._test.clear();
+        TP.logLift('Back Squat', 65, 5, 3, '2026-12-01');
+        TP.logLift('Back Squat', 85, 4, 5, '2026-12-08');
+        TP.logLift('Back Squat', 65, 4, 5, '2026-12-09');
+        $('prgLift').value = 'Back Squat';
+        TP.render();
+        var h = $('prgStats').innerHTML;
+        var ok = h.indexOf('class="prg-bar"') >= 0 && h.indexOf('width:76%') >= 0 &&
+          h.indexOf('Latest: 65 lb. Best: 85 lb.') >= 0;
+        TP._test.clear();
+        return ok;
+      }catch(e){ return false; } })());
+    t('v3.64.0 bar: an unlogged lift shows the empty bar in the panel, with the honest wording',
+      (function(){ try{
+        TP._test.clear();
+        $('prgLift').value = 'Front Squat';
+        TP.render();
+        var h = $('prgStats').innerHTML;
+        var ok = h.indexOf('width:0%') >= 0 && h.indexOf('width:100%') === -1 &&
+          h.indexOf('No lift logged yet — log one to see your bar.') >= 0 &&
+          h.indexOf('No sessions logged for this lift yet.') >= 0;
+        TP._test.clear();
+        return ok;
+      }catch(e){ return false; } })());
+    t('v3.64.0 bar: All your bests has one bar per logged lift, each with its own numbers',
+      (function(){ try{
+        TP._test.clear();
+        TP.logLift('Back Squat', 65, 5, 3, '2026-12-01');
+        TP.logLift('Back Squat', 85, 4, 5, '2026-12-08');
+        TP.logLift('Power Clean', 65, 5, 3, '2026-12-08');
+        TP.render();
+        var h = $('prgAllBests').innerHTML;
+        var bars = (h.match(/class="prg-bar"/g) || []).length;
+        var ok = bars === 2 &&
+          h.indexOf('Back Squat') >= 0 && h.indexOf('Latest: 85 lb. Best: 85 lb.') >= 0 &&
+          h.indexOf('Power Clean') >= 0 && h.indexOf('Latest: 65 lb. Best: 65 lb.') >= 0 &&
+          (h.match(/width:100%/g) || []).length === 2;
+        TP._test.clear();
+        return ok;
+      }catch(e){ return false; } })());
+    t('v3.64.0 bar: logging a new set updates the bar on the same page — no reload needed',
+      (function(){ try{
+        TP._test.clear();
+        TP.logLift('Back Squat', 65, 5, 3, '2026-12-01');
+        TP.logLift('Back Squat', 85, 4, 5, '2026-12-08');
+        TP.logLift('Back Squat', 65, 4, 5, '2026-12-09');
+        TP.render();
+        var before = $('prgAllBests').innerHTML;
+        TP.logLift('Back Squat', 85, 4, 5, '2026-12-10');
+        TP.render();
+        var after = $('prgAllBests').innerHTML;
+        var ok = before.indexOf('width:76%') >= 0 &&
+          before.indexOf('Latest: 65 lb. Best: 85 lb.') >= 0 &&
+          after.indexOf('width:100%') >= 0 &&
+          after.indexOf('Latest: 85 lb. Best: 85 lb.') >= 0 &&
+          TP.statsFor('Back Squat').latest === 85;
+        TP._test.clear();
+        return ok;
+      }catch(e){ return false; } })());
+    t('v3.64.0 bar: saving through the real form updates the bar — one entry, bar at 100%',
+      (function(){ try{
+        TP._test.clear();
+        $('prgLift').value = 'Power Clean';
+        $('prgWeight').value = '65';
+        $('prgSets').value = '5';
+        $('prgReps').value = '3';
+        $('prgDate').value = '2026-12-08';
+        var n0 = TP.entriesFor('Power Clean').length;
+        $('prgForm').fire('submit', { preventDefault: function(){} });
+        var n1 = TP.entriesFor('Power Clean').length;
+        var h = $('prgAllBests').innerHTML;
+        var ok = n1 === n0 + 1 && h.indexOf('Power Clean') >= 0 &&
+          h.indexOf('Latest: 65 lb. Best: 65 lb.') >= 0 && h.indexOf('width:100%') >= 0 &&
+          $('prgMsg').textContent.indexOf('Saved: Power Clean, 65 lb') === 0;
+        TP._test.clear();
+        return ok;
+      }catch(e){ return false; } })());
+
+    // --- CSS: 390px-safe, theme tokens only, reduced-motion fills instantly ---
+    t('v3.64.0 bar: CSS — block bar with no fixed width, emerald fill from the theme token, plain label',
+      css64.indexOf('.prg-bar{margin:12px 0 4px;min-width:0}') >= 0 &&
+      css64.indexOf('.prg-bar-track{height:12px;border-radius:999px;background:var(--surface-pressed);border:1px solid var(--hairline);overflow:hidden}') >= 0 &&
+      css64.indexOf('.prg-bar-fill{display:block;height:100%;width:0;background:var(--accent);border-radius:999px;transition:width .35s ease}') >= 0 &&
+      css64.indexOf('.prg-bar-label{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--ink);line-height:1.5}') >= 0 &&
+      (function(){ var i = css64.indexOf('/* ---- v3.64.0: Progress bar');
+        var block = css64.slice(i, css64.indexOf('/* ---- v3.55.0: Target line', i));
+        var rules = block.slice(block.indexOf('*/') + 2);
+        return !/#[0-9a-fA-F]{3,6}/.test(rules) && !/rgb\(/.test(rules) &&
+          rules.indexOf('width:100%') === -1 && rules.indexOf('390') === -1; })());
+    t('v3.64.0 bar: CSS — reduced-motion turns the fill transition off, so the bar fills instantly',
+      css64.indexOf('@media (prefers-reduced-motion:reduce){.prg-bar-fill{transition:none}}') >= 0);
+
+    // --- Wiring: explainer lines, no new JS module, no skips, no stopwatch ---
+    t('v3.64.0 bar: the Progress panels explain the bar in plain words',
+      (function(){
+        var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
+        return idx.indexOf('The bar below fills to your latest weight against your best.') >= 0 &&
+          idx.indexOf('Each lift has a bar that fills to your latest weight against your best.') >= 0;
+      })());
+    t('v3.64.0 bar: no new JS module — build-single.py still inlines the same 21 scripts, ending with warmup.js',
+      (function(){
+        var bs = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
+        return bs.indexOf('"progress.js", "warmup.js"') >= 0 && bs.indexOf('bar') === -1;
+      })());
+    t('v3.64.0 bar: no A-skips or B-skips and no stopwatch in the new progress.js text',
+      prgSrc64.toLowerCase().indexOf('a-skip') === -1 &&
+      prgSrc64.toLowerCase().indexOf('b-skip') === -1 &&
+      prgSrc64.toLowerCase().indexOf('stopwatch') === -1);
+
+    // --- Version guards ---
+    t('v3.64.0 bar: version guards — version.json, changelog, update.js and the single file read 3.64.0, with the progress-bar notes',
+      (function(){
+        var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
+        if(v.version !== '3.64.0' || v.updated !== '2026-12-10') return false;
+        if(cl[0].version !== '3.64.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.63.0') return false;
+        if(upd.indexOf("var VERSION = '3.64.0'") === -1) return false;
+        if(upd.indexOf('version: "3.64.0"') === -1 ||
+           upd.indexOf('version: "3.64.0"') > upd.indexOf('version: "3.63.0"')) return false;
+        if(v.notes.length !== 2) return false;
+        if(v.notes[0].indexOf('progress bar') === -1) return false;
+        if(v.notes[1].indexOf('reduced motion') === -1) return false;
+        if((idx.match(/\?v=3\.64\.0/g) || []).length !== 22) return false;
+        if(idx.indexOf('?v=3.63.0') >= 0) return false;
+        return single.indexOf('src="js/') === -1 &&
+          single.indexOf("var VERSION = '3.64.0'") >= 0 &&
+          single.indexOf("var VERSION = '3.63.0'") === -1 &&
+          single.indexOf('prg-bar-fill') >= 0 &&
+          single.indexOf('barPct') >= 0 &&
+          single.indexOf('No lift logged yet — log one to see your bar.') >= 0;
+      })());
+
+    // Leave the log clean for whatever runs next.
+    TP._test.clear();
+  })();

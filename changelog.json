@@ -1,5 +1,14 @@
 [
  {
+  "version": "3.64.0",
+  "date": "2026-12-10",
+  "notify": true,
+  "notes": [
+   "The Progress tab now shows a progress bar for each lift: the bar fills to your latest logged weight against your best (heaviest) weight, with both numbers written out in plain words. A lift with nothing logged yet shows an empty bar that says so honestly, and the bar fills in as soon as you log a set — no need to reload the page.",
+   "The bar respects reduced motion: if your phone is set to reduce motion, the bar fills instantly instead of sliding."
+  ]
+ },
+ {
   "version": "3.63.0",
   "date": "2026-12-10",
   "notify": true,

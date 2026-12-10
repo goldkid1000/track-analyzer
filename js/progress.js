@@ -1,7 +1,19 @@
-/* Track Analyzer — Progress tab (v3.55.0)
+/* Track Analyzer — Progress tab (v3.55.0, progress bar v3.64.0)
  *
  * Plate calculator, lift log, and your best lifts. Plain language
  * throughout, and everything stays on this device.
+ *
+ * Progress bar (v3.64.0): one bar per lift, in "How this lift is
+ * going" and in "All your bests". The bar fills to the latest logged
+ * weight against the lift's best — best is the heaviest weight ever
+ * logged for that lift (statsFor already defines it that way, so no
+ * new definition and no invented number). Latest == best is a full
+ * bar. A lift with nothing logged shows an empty bar that says so.
+ * The bar is re-rendered by render(), which already runs after every
+ * log, so it fills in as soon as a set is saved — no reload needed.
+ * The fill slides with a short transition, except for users with
+ * reduced motion turned on, where it fills instantly (see css).
+ *
  *
  * Plate maths: the bar is 45 lb. Plates per side are picked
  * largest-first from 45 / 35 / 25 / 20 / 10 / 5 / 2.5 lb. The 20 lb
@@ -227,6 +239,37 @@ function allBests(){
   return out;
 }
 
+/* ---------- progress bar: latest vs best (pure — no DOM needed) ---------- */
+/* barPct(latest, best): how full the bar is, 0–100, whole number.
+ * Latest == best is a full bar; anything over best caps at 100.
+ * Returns null when there is no best yet (nothing logged) — the
+ * caller shows the honest empty bar instead of a number. */
+function barPct(latest, best){
+  var l = parseFloat(latest), b = parseFloat(best);
+  if(!isFinite(l) || !isFinite(b) || b <= 0 || l < 0) return null;
+  var p = Math.round(l / b * 100);
+  if(p > 100) p = 100;
+  if(p < 0) p = 0;
+  return p;
+}
+/* barHtml(stats): the bar for one lift's stats (a statsFor result).
+ * Shows the latest and best weights in plain words next to the bar.
+ * stats null — or a lift with no best — is an empty bar with the
+ * honest wording, never a fake number and never a full bar. */
+function barHtml(stats){
+  if(!stats || !isFinite(stats.latest) || !isFinite(stats.best) || stats.best <= 0){
+    return '<div class="prg-bar">' +
+      '<div class="prg-bar-track"><div class="prg-bar-fill" style="width:0%"></div></div>' +
+      '<p class="prg-bar-label">No lift logged yet — log one to see your bar.</p>' +
+      '</div>';
+  }
+  var pct = barPct(stats.latest, stats.best);
+  return '<div class="prg-bar" role="img" aria-label="Latest ' + stats.latest + ' lb out of a best of ' + stats.best + ' lb">' +
+    '<div class="prg-bar-track"><div class="prg-bar-fill" style="width:' + pct + '%"></div></div>' +
+    '<p class="prg-bar-label">Latest: ' + stats.latest + ' lb. Best: ' + stats.best + ' lb.</p>' +
+    '</div>';
+}
+
 /* ---------- lift cards: "Your best" on each card ---------- */
 function annotateLiftCards(){
   var cards = document.querySelectorAll ? document.querySelectorAll('article.workout-card.lift-card') : [];
@@ -284,14 +327,14 @@ function updateCalculator(){
   }
 }
 function statsHtml(stats){
-  if(!stats) return '<p class="ai-note">No sessions logged for this lift yet. Log your first set above.</p>';
+  if(!stats) return barHtml(null) + '<p class="ai-note">No sessions logged for this lift yet. Log your first set above.</p>';
   var sign = stats.change > 0 ? '+' : '';
   return '<div class="prg-kpis">' +
     '<div class="prg-kpi"><span>First</span><b>' + stats.first + ' lb</b><small>' + esc(stats.firstDate) + '</small></div>' +
     '<div class="prg-kpi"><span>Latest</span><b>' + stats.latest + ' lb</b><small>' + esc(stats.latestDate) + '</small></div>' +
     '<div class="prg-kpi"><span>Best</span><b>' + stats.best + ' lb</b><small>' + esc(stats.bestDate) + '</small></div>' +
     '<div class="prg-kpi"><span>Change since first</span><b>' + sign + stats.change + ' lb</b><small>' + stats.count + (stats.count === 1 ? ' session' : ' sessions') + '</small></div>' +
-    '</div>';
+    '</div>' + barHtml(stats);
 }
 function render(){
   var sel = $('prgLift');
@@ -338,7 +381,8 @@ function render(){
         calc = platesFor(s.best);
         b += '<li><b>' + esc(s.lift) + '</b> — best ' + s.best + ' lb' +
           (calc ? ' (' + esc(formatPlates(calc.plates)) + ')' : '') +
-          ' · ' + s.count + (s.count === 1 ? ' session' : ' sessions') + '</li>';
+          ' · ' + s.count + (s.count === 1 ? ' session' : ' sessions') +
+          barHtml(s) + '</li>';
       }
     }
     allEl.innerHTML = b;
@@ -377,6 +421,7 @@ window.TrackProgress = {
   BAR_LBS: BAR_LBS, PLATES: PLATES, LIFTS: LIFTS, LS_KEY: LS,
   platesFor: platesFor, totalFor: totalFor, formatPlates: formatPlates,
   logLift: logLift, entriesFor: entriesFor, statsFor: statsFor, allBests: allBests,
+  barPct: barPct, barHtml: barHtml,
   annotateLiftCards: annotateLiftCards, render: render,
   _test: { clear: function(){ try{ localStorage.removeItem(LS); }catch(e){} } }
 };

@@ -546,15 +546,15 @@
         }
         return true;
       })());
-    t('v3.63.0 break: version guards — version.json, changelog and update.js read 3.63.0, and the rebuilt single file carries the break cards',
+    t('v3.64.0 break: version guards — version.json, changelog and update.js read 3.64.0, and the rebuilt single file carries the break cards',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '3.63.0' && v.updated === '2026-12-10' &&
-          cl[0].version === '3.63.0' && cl[1].version === '3.62.0' &&
-          upd.indexOf("var VERSION = '3.63.0'") >= 0 &&
+        return v.version === '3.64.0' && v.updated === '2026-12-10' &&
+          cl[0].version === '3.64.0' && cl[1].version === '3.63.0' &&
+          upd.indexOf("var VERSION = '3.64.0'") >= 0 &&
           single.indexOf('src="js/') === -1 &&
           single.indexOf('card-break-w1-1') >= 0 && single.indexOf('card-break-w4-16') >= 0 &&
           single.indexOf('Week 1 — Recover + rebuild base') >= 0 &&

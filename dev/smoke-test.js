@@ -4300,13 +4300,13 @@ const W = sandbox;
   t('v3.47.0 css: reduced-motion guard still present',
     css470.indexOf('@media (prefers-reduced-motion:reduce)') >= 0);
   // Version stamps move together.
-  t('v3.63.0 stamps: version.json + update.js + index.html all read 3.63.0 (22 stamps: 1 CSS + 21 JS)',
+  t('v3.64.0 stamps: version.json + update.js + index.html all read 3.64.0 (22 stamps: 1 CSS + 21 JS)',
     (() => { try{
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      const n630 = (html470.match(/\?v=3\.63\.0/g) || []).length;
-      return v.version === '3.63.0' && upd.indexOf("var VERSION = '3.63.0'") >= 0 &&
-        n630 === 22 && html470.indexOf('?v=3.62.0') === -1;
+      const n640 = (html470.match(/\?v=3\.64\.0/g) || []).length;
+      return v.version === '3.64.0' && upd.indexOf("var VERSION = '3.64.0'") >= 0 &&
+        n640 === 22 && html470.indexOf('?v=3.63.0') === -1;
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 ================= */
@@ -4459,33 +4459,33 @@ const W = sandbox;
     }catch(e){ return false; } })());
   // Stamps: changelog + update.js fallback history top at 3.48.0 too,
   // and version.json carries the dated plain-language notes.
-  t('v3.63.0 stamps: changelog + update.js fallback history top at 3.63.0 with 2026-12-10 notes',
+  t('v3.64.0 stamps: changelog + update.js fallback history top at 3.64.0 with 2026-12-10 notes',
     (() => { try{
       const cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
-      return cl[0].version === '3.63.0' && cl[0].date === '2026-12-10' && cl[0].notify === true &&
-        cl[1].version === '3.62.0' &&
-        upd.indexOf('version: "3.63.0"') >= 0 &&
-        upd.indexOf('version: "3.63.0"') < upd.indexOf('version: "3.62.0"') &&
+      return cl[0].version === '3.64.0' && cl[0].date === '2026-12-10' && cl[0].notify === true &&
+        cl[1].version === '3.63.0' &&
+        upd.indexOf('version: "3.64.0"') >= 0 &&
+        upd.indexOf('version: "3.64.0"') < upd.indexOf('version: "3.63.0"') &&
         v.updated === '2026-12-10' && v.notes.length === 2 &&
-        v.notes.some(n => n.indexOf('Coach Willy') >= 0) &&
-        v.notes.some(n => n.indexOf('Year 1') >= 0) &&
-        cl[0].notes.some(n => n.indexOf('Coach Willy') >= 0) &&
-        cl[0].notes.some(n => n.indexOf('Year 1') >= 0) &&
-        upd.indexOf('Coach Willy') >= 0;
+        v.notes.some(n => n.indexOf('progress bar') >= 0) &&
+        v.notes.some(n => n.indexOf('reduced motion') >= 0) &&
+        cl[0].notes.some(n => n.indexOf('progress bar') >= 0) &&
+        cl[0].notes.some(n => n.indexOf('reduced motion') >= 0) &&
+        upd.indexOf('progress bar') >= 0;
     }catch(e){ return false; } })());
   // Stamps: no stale CURRENT-version stamp anywhere — the 3.62.0
   // entries in changelog.json / update.js fallback history are
   // history and stay; what must be gone is any ?v=3.62.0 asset tag
   // or VERSION pin still pointing at the old release.
-  t('v3.63.0 stamps: no stale v3.62.0 asset tag or VERSION pin left',
+  t('v3.64.0 stamps: no stale v3.63.0 asset tag or VERSION pin left',
     (() => { try{
       const idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      return idx.indexOf('?v=3.62.0') === -1 && idx.indexOf('?v=3.63.0') >= 0 &&
-        upd.indexOf("var VERSION = '3.62.0'") === -1 &&
-        upd.indexOf('version: "3.63.0"') < upd.indexOf('version: "3.62.0"');
+      return idx.indexOf('?v=3.63.0') === -1 && idx.indexOf('?v=3.64.0') >= 0 &&
+        upd.indexOf("var VERSION = '3.63.0'") === -1 &&
+        upd.indexOf('version: "3.64.0"') < upd.indexOf('version: "3.63.0"');
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 phase 2: event tabs ================= */
@@ -8035,8 +8035,8 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       (() => { try{
         var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
         var bs = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
-        return idx.indexOf('<script src="js/warmup.js?v=3.63.0"></script>') >= 0 &&
-          idx.indexOf('js/progress.js?v=3.63.0') < idx.indexOf('js/warmup.js?v=3.63.0') &&
+        return idx.indexOf('<script src="js/warmup.js?v=3.64.0"></script>') >= 0 &&
+          idx.indexOf('js/progress.js?v=3.64.0') < idx.indexOf('js/warmup.js?v=3.64.0') &&
           bs.indexOf('"progress.js", "warmup.js"') >= 0;
       }catch(e){ return false; } })());
   })();
@@ -8407,33 +8407,33 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         return bs.indexOf('"progress.js", "warmup.js"') >= 0 &&
           bs.indexOf('coach') === -1;
       })());
-    t('v3.63.0 coach: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.63.0, no stale 3.62.0 stamp',
+    t('v3.64.0 coach: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.64.0, no stale 3.63.0 stamp',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        var n363 = (idxHtml.match(/\?v=3\.63\.0/g) || []).length;
-        if(v.version !== '3.63.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.63.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.62.0') return false;
-        if(upd.indexOf("var VERSION = '3.63.0'") === -1) return false;
-        if(upd.indexOf('version: "3.63.0"') === -1 ||
-           upd.indexOf('version: "3.63.0"') > upd.indexOf('version: "3.62.0"')) return false;
-        if(upd.indexOf("var VERSION = '3.62.0'") >= 0) return false;
-        if(n363 !== 22 || idxHtml.indexOf('?v=3.62.0') >= 0) return false;
+        var n364 = (idxHtml.match(/\?v=3\.64\.0/g) || []).length;
+        if(v.version !== '3.64.0' || v.updated !== '2026-12-10') return false;
+        if(cl[0].version !== '3.64.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.63.0') return false;
+        if(upd.indexOf("var VERSION = '3.64.0'") === -1) return false;
+        if(upd.indexOf('version: "3.64.0"') === -1 ||
+           upd.indexOf('version: "3.64.0"') > upd.indexOf('version: "3.63.0"')) return false;
+        if(upd.indexOf("var VERSION = '3.63.0'") >= 0) return false;
+        if(n364 !== 22 || idxHtml.indexOf('?v=3.63.0') >= 0) return false;
         var css = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
-        if(css.indexOf('?v=3.62.0') >= 0) return false;
+        if(css.indexOf('?v=3.63.0') >= 0) return false;
         for(var i = 0; i < ['js/footwear.js', 'js/alternatives.js', 'js/warmup.js', 'js/progress.js'].length; i++){
           var src = fs.readFileSync(ROOT + ['js/footwear.js', 'js/alternatives.js', 'js/warmup.js', 'js/progress.js'][i], 'utf8');
-          if(src.indexOf('?v=3.62.0') >= 0) return false;
+          if(src.indexOf('?v=3.63.0') >= 0) return false;
         }
         return true;
       })());
-    t('v3.63.0 coach: the single file is rebuilt — it inlines every script, carries the coach cards and version 3.63.0, with no stale 3.62.0 VERSION pin',
+    t('v3.64.0 coach: the single file is rebuilt — it inlines every script, carries the coach cards and version 3.64.0, with no stale 3.63.0 VERSION pin',
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         return single.indexOf('src="js/') === -1 &&
-          single.indexOf("var VERSION = '3.63.0'") >= 0 &&
-          single.indexOf("var VERSION = '3.62.0'") === -1 &&
+          single.indexOf("var VERSION = '3.64.0'") >= 0 &&
+          single.indexOf("var VERSION = '3.63.0'") === -1 &&
           (single.match(/-coach-/g) || []).length >= 360 &&
           single.indexOf('Coach Willy — First Year, Lift 1') >= 0 &&
           single.indexOf('TrackWarmup') >= 0;
@@ -9456,15 +9456,15 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         }
         return true;
       })());
-    t('v3.63.0 break: version guards — version.json, changelog and update.js read 3.63.0, and the rebuilt single file carries the break cards',
+    t('v3.64.0 break: version guards — version.json, changelog and update.js read 3.64.0, and the rebuilt single file carries the break cards',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '3.63.0' && v.updated === '2026-12-10' &&
-          cl[0].version === '3.63.0' && cl[1].version === '3.62.0' &&
-          upd.indexOf("var VERSION = '3.63.0'") >= 0 &&
+        return v.version === '3.64.0' && v.updated === '2026-12-10' &&
+          cl[0].version === '3.64.0' && cl[1].version === '3.63.0' &&
+          upd.indexOf("var VERSION = '3.64.0'") >= 0 &&
           single.indexOf('src="js/') === -1 &&
           single.indexOf('card-break-w1-1') >= 0 && single.indexOf('card-break-w4-16') >= 0 &&
           single.indexOf('Week 1 — Recover + rebuild base') >= 0 &&
@@ -9922,29 +9922,237 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         return bs.indexOf('"progress.js", "warmup.js"') >= 0 &&
           bs.indexOf('coach') === -1;
       })());
-    t('v3.63.0 coach-year: version guards — version.json, changelog, update.js and the single file read 3.63.0, with the Coach Willy + Year 1 notes',
+    t('v3.64.0 coach-year: version guards — version.json, changelog, update.js and the single file read 3.64.0, with the progress-bar notes',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        if(v.version !== '3.63.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.63.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.62.0') return false;
-        if(upd.indexOf("var VERSION = '3.63.0'") === -1) return false;
-        if(upd.indexOf('version: "3.63.0"') === -1 ||
-           upd.indexOf('version: "3.63.0"') > upd.indexOf('version: "3.62.0"')) return false;
+        if(v.version !== '3.64.0' || v.updated !== '2026-12-10') return false;
+        if(cl[0].version !== '3.64.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.63.0') return false;
+        if(upd.indexOf("var VERSION = '3.64.0'") === -1) return false;
+        if(upd.indexOf('version: "3.64.0"') === -1 ||
+           upd.indexOf('version: "3.64.0"') > upd.indexOf('version: "3.63.0"')) return false;
         if(v.notes.length !== 2) return false;
-        if(v.notes[0].indexOf("Coach Willy's lifts are now in the Weekly Plan") === -1) return false;
-        if(v.notes[1].indexOf('Year 1 and Year 2 tabs') === -1) return false;
-        if((idxHtml.match(/\?v=3\.63\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.62.0') >= 0) return false;
+        if(v.notes[0].indexOf('progress bar') === -1) return false;
+        if(v.notes[1].indexOf('reduced motion') === -1) return false;
+        if((idxHtml.match(/\?v=3\.64\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.63.0') >= 0) return false;
         return single.indexOf('src="js/') === -1 &&
-          single.indexOf("var VERSION = '3.63.0'") >= 0 &&
-          single.indexOf("var VERSION = '3.62.0'") === -1 &&
+          single.indexOf("var VERSION = '3.64.0'") >= 0 &&
+          single.indexOf("var VERSION = '3.63.0'") === -1 &&
           single.indexOf('class="coach-year-switcher"') >= 0 &&
           single.indexOf('data-coach-year="1"') >= 0 &&
           single.indexOf('Strength day — Coach Willy Lift 1') >= 0;
       })());
+  })();
+
+  // --- v3.64.0 Progress bar — latest vs best ---
+  (function(){
+    var prg64Loaded = !!W.TrackProgress, prg64Err = '';
+    try{ if(!W.TrackProgress) load('js/progress.js'); prg64Loaded = !!W.TrackProgress; }catch(e){ prg64Err = e && e.message; }
+    t('v3.64.0 bar: js/progress.js exposes barPct + barHtml on window.TrackProgress',
+      prg64Loaded && typeof W.TrackProgress.barPct === 'function' &&
+      typeof W.TrackProgress.barHtml === 'function', prg64Err);
+    if(!prg64Loaded) return;
+    var TP = W.TrackProgress;
+    var prgSrc64 = fs.readFileSync(ROOT + 'js/progress.js', 'utf8');
+    var css64 = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
+
+    // --- Bar maths: latest / best, capped, latest == best is full ---
+    t('v3.64.0 bar: barPct is latest ÷ best — 65 of 85 is 76, 45 of 85 is 53, latest == best is 100',
+      TP.barPct(65, 85) === 76 && TP.barPct(45, 85) === 53 &&
+      TP.barPct(85, 85) === 100 && TP.barPct(65, 65) === 100);
+    t('v3.64.0 bar: barPct caps at 100 and never goes below 0',
+      TP.barPct(90, 85) === 100 && TP.barPct(200, 85) === 100 && TP.barPct(0, 85) === 0);
+    t('v3.64.0 bar: barPct is null with no best — null, zero or negative best, or a bad latest',
+      TP.barPct(65, null) === null && TP.barPct(65, 0) === null &&
+      TP.barPct(65, -10) === null && TP.barPct(null, 85) === null &&
+      TP.barPct('x', 85) === null && TP.barPct(-5, 85) === null);
+
+    // --- Bar markup: plain words, the real numbers, nothing invented ---
+    t('v3.64.0 bar: barHtml shows latest and best in plain words with the right width (65 of 85 → 76%)',
+      (function(){
+        var h = TP.barHtml({ latest: 65, best: 85 });
+        return h.indexOf('class="prg-bar"') >= 0 && h.indexOf('width:76%') >= 0 &&
+          h.indexOf('Latest: 65 lb. Best: 85 lb.') >= 0 &&
+          h.indexOf('aria-label="Latest 65 lb out of a best of 85 lb"') >= 0;
+      })());
+    t('v3.64.0 bar: barHtml is full at latest == best (85 of 85 → width:100%)',
+      (function(){
+        var h = TP.barHtml({ latest: 85, best: 85 });
+        return h.indexOf('width:100%') >= 0 && h.indexOf('Latest: 85 lb. Best: 85 lb.') >= 0;
+      })());
+    t('v3.64.0 bar: barHtml invents no number — 65 of 85 never shows 100 lb or any other weight',
+      (function(){
+        var h = TP.barHtml({ latest: 65, best: 85 });
+        return h.indexOf('100 lb') === -1 && h.indexOf('0 lb') === -1 &&
+          h.indexOf('Latest: 65 lb') >= 0 && h.indexOf('Best: 85 lb') >= 0;
+      })());
+    t('v3.64.0 bar: barHtml with no stats is an empty bar with the honest wording, never a full bar',
+      (function(){
+        var h = TP.barHtml(null);
+        return h.indexOf('width:0%') >= 0 && h.indexOf('width:100%') === -1 &&
+          h.indexOf('No lift logged yet — log one to see your bar.') >= 0 &&
+          h.indexOf('Latest:') === -1;
+      })());
+
+    // --- Best is the max logged weight — the log already defines it ---
+    t('v3.64.0 bar: best comes from the real log (max logged weight), latest is the most recent session',
+      (function(){ try{
+        TP._test.clear();
+        TP.logLift('Back Squat', 65, 5, 3, '2026-12-01');
+        TP.logLift('Back Squat', 85, 4, 5, '2026-12-08');
+        TP.logLift('Back Squat', 65, 4, 5, '2026-12-09');
+        var s = TP.statsFor('Back Squat');
+        var ok = s && s.best === 85 && s.latest === 65 && s.first === 65 &&
+          TP.barPct(s.latest, s.best) === 76 &&
+          TP.barHtml(s).indexOf('width:76%') >= 0 &&
+          TP.barHtml(s).indexOf('Latest: 65 lb. Best: 85 lb.') >= 0;
+        TP._test.clear();
+        return ok;
+      }catch(e){ return false; } })());
+
+    // --- The bar renders in the Progress tab and updates after a log ---
+    t('v3.64.0 bar: the selected-lift panel shows the bar — 65 latest of 85 best reads 76%',
+      (function(){ try{
+        TP._test.clear();
+        TP.logLift('Back Squat', 65, 5, 3, '2026-12-01');
+        TP.logLift('Back Squat', 85, 4, 5, '2026-12-08');
+        TP.logLift('Back Squat', 65, 4, 5, '2026-12-09');
+        $('prgLift').value = 'Back Squat';
+        TP.render();
+        var h = $('prgStats').innerHTML;
+        var ok = h.indexOf('class="prg-bar"') >= 0 && h.indexOf('width:76%') >= 0 &&
+          h.indexOf('Latest: 65 lb. Best: 85 lb.') >= 0;
+        TP._test.clear();
+        return ok;
+      }catch(e){ return false; } })());
+    t('v3.64.0 bar: an unlogged lift shows the empty bar in the panel, with the honest wording',
+      (function(){ try{
+        TP._test.clear();
+        $('prgLift').value = 'Front Squat';
+        TP.render();
+        var h = $('prgStats').innerHTML;
+        var ok = h.indexOf('width:0%') >= 0 && h.indexOf('width:100%') === -1 &&
+          h.indexOf('No lift logged yet — log one to see your bar.') >= 0 &&
+          h.indexOf('No sessions logged for this lift yet.') >= 0;
+        TP._test.clear();
+        return ok;
+      }catch(e){ return false; } })());
+    t('v3.64.0 bar: All your bests has one bar per logged lift, each with its own numbers',
+      (function(){ try{
+        TP._test.clear();
+        TP.logLift('Back Squat', 65, 5, 3, '2026-12-01');
+        TP.logLift('Back Squat', 85, 4, 5, '2026-12-08');
+        TP.logLift('Power Clean', 65, 5, 3, '2026-12-08');
+        TP.render();
+        var h = $('prgAllBests').innerHTML;
+        var bars = (h.match(/class="prg-bar"/g) || []).length;
+        var ok = bars === 2 &&
+          h.indexOf('Back Squat') >= 0 && h.indexOf('Latest: 85 lb. Best: 85 lb.') >= 0 &&
+          h.indexOf('Power Clean') >= 0 && h.indexOf('Latest: 65 lb. Best: 65 lb.') >= 0 &&
+          (h.match(/width:100%/g) || []).length === 2;
+        TP._test.clear();
+        return ok;
+      }catch(e){ return false; } })());
+    t('v3.64.0 bar: logging a new set updates the bar on the same page — no reload needed',
+      (function(){ try{
+        TP._test.clear();
+        TP.logLift('Back Squat', 65, 5, 3, '2026-12-01');
+        TP.logLift('Back Squat', 85, 4, 5, '2026-12-08');
+        TP.logLift('Back Squat', 65, 4, 5, '2026-12-09');
+        TP.render();
+        var before = $('prgAllBests').innerHTML;
+        TP.logLift('Back Squat', 85, 4, 5, '2026-12-10');
+        TP.render();
+        var after = $('prgAllBests').innerHTML;
+        var ok = before.indexOf('width:76%') >= 0 &&
+          before.indexOf('Latest: 65 lb. Best: 85 lb.') >= 0 &&
+          after.indexOf('width:100%') >= 0 &&
+          after.indexOf('Latest: 85 lb. Best: 85 lb.') >= 0 &&
+          TP.statsFor('Back Squat').latest === 85;
+        TP._test.clear();
+        return ok;
+      }catch(e){ return false; } })());
+    t('v3.64.0 bar: saving through the real form updates the bar — one entry, bar at 100%',
+      (function(){ try{
+        TP._test.clear();
+        $('prgLift').value = 'Power Clean';
+        $('prgWeight').value = '65';
+        $('prgSets').value = '5';
+        $('prgReps').value = '3';
+        $('prgDate').value = '2026-12-08';
+        var n0 = TP.entriesFor('Power Clean').length;
+        $('prgForm').fire('submit', { preventDefault: function(){} });
+        var n1 = TP.entriesFor('Power Clean').length;
+        var h = $('prgAllBests').innerHTML;
+        var ok = n1 === n0 + 1 && h.indexOf('Power Clean') >= 0 &&
+          h.indexOf('Latest: 65 lb. Best: 65 lb.') >= 0 && h.indexOf('width:100%') >= 0 &&
+          $('prgMsg').textContent.indexOf('Saved: Power Clean, 65 lb') === 0;
+        TP._test.clear();
+        return ok;
+      }catch(e){ return false; } })());
+
+    // --- CSS: 390px-safe, theme tokens only, reduced-motion fills instantly ---
+    t('v3.64.0 bar: CSS — block bar with no fixed width, emerald fill from the theme token, plain label',
+      css64.indexOf('.prg-bar{margin:12px 0 4px;min-width:0}') >= 0 &&
+      css64.indexOf('.prg-bar-track{height:12px;border-radius:999px;background:var(--surface-pressed);border:1px solid var(--hairline);overflow:hidden}') >= 0 &&
+      css64.indexOf('.prg-bar-fill{display:block;height:100%;width:0;background:var(--accent);border-radius:999px;transition:width .35s ease}') >= 0 &&
+      css64.indexOf('.prg-bar-label{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--ink);line-height:1.5}') >= 0 &&
+      (function(){ var i = css64.indexOf('/* ---- v3.64.0: Progress bar');
+        var block = css64.slice(i, css64.indexOf('/* ---- v3.55.0: Target line', i));
+        var rules = block.slice(block.indexOf('*/') + 2);
+        return !/#[0-9a-fA-F]{3,6}/.test(rules) && !/rgb\(/.test(rules) &&
+          rules.indexOf('width:100%') === -1 && rules.indexOf('390') === -1; })());
+    t('v3.64.0 bar: CSS — reduced-motion turns the fill transition off, so the bar fills instantly',
+      css64.indexOf('@media (prefers-reduced-motion:reduce){.prg-bar-fill{transition:none}}') >= 0);
+
+    // --- Wiring: explainer lines, no new JS module, no skips, no stopwatch ---
+    t('v3.64.0 bar: the Progress panels explain the bar in plain words',
+      (function(){
+        var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
+        return idx.indexOf('The bar below fills to your latest weight against your best.') >= 0 &&
+          idx.indexOf('Each lift has a bar that fills to your latest weight against your best.') >= 0;
+      })());
+    t('v3.64.0 bar: no new JS module — build-single.py still inlines the same 21 scripts, ending with warmup.js',
+      (function(){
+        var bs = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
+        return bs.indexOf('"progress.js", "warmup.js"') >= 0 && bs.indexOf('bar') === -1;
+      })());
+    t('v3.64.0 bar: no A-skips or B-skips and no stopwatch in the new progress.js text',
+      prgSrc64.toLowerCase().indexOf('a-skip') === -1 &&
+      prgSrc64.toLowerCase().indexOf('b-skip') === -1 &&
+      prgSrc64.toLowerCase().indexOf('stopwatch') === -1);
+
+    // --- Version guards ---
+    t('v3.64.0 bar: version guards — version.json, changelog, update.js and the single file read 3.64.0, with the progress-bar notes',
+      (function(){
+        var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
+        if(v.version !== '3.64.0' || v.updated !== '2026-12-10') return false;
+        if(cl[0].version !== '3.64.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.63.0') return false;
+        if(upd.indexOf("var VERSION = '3.64.0'") === -1) return false;
+        if(upd.indexOf('version: "3.64.0"') === -1 ||
+           upd.indexOf('version: "3.64.0"') > upd.indexOf('version: "3.63.0"')) return false;
+        if(v.notes.length !== 2) return false;
+        if(v.notes[0].indexOf('progress bar') === -1) return false;
+        if(v.notes[1].indexOf('reduced motion') === -1) return false;
+        if((idx.match(/\?v=3\.64\.0/g) || []).length !== 22) return false;
+        if(idx.indexOf('?v=3.63.0') >= 0) return false;
+        return single.indexOf('src="js/') === -1 &&
+          single.indexOf("var VERSION = '3.64.0'") >= 0 &&
+          single.indexOf("var VERSION = '3.63.0'") === -1 &&
+          single.indexOf('prg-bar-fill') >= 0 &&
+          single.indexOf('barPct') >= 0 &&
+          single.indexOf('No lift logged yet — log one to see your bar.') >= 0;
+      })());
+
+    // Leave the log clean for whatever runs next.
+    TP._test.clear();
   })();
 
   t('v3.50.0 build: the single file exists and inlines every script (no src="js/ left)',

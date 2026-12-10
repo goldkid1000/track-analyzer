@@ -445,25 +445,25 @@
         return bs.indexOf('"progress.js", "warmup.js"') >= 0 &&
           bs.indexOf('coach') === -1;
       })());
-    t('v3.63.0 coach-year: version guards — version.json, changelog, update.js and the single file read 3.63.0, with the Coach Willy + Year 1 notes',
+    t('v3.64.0 coach-year: version guards — version.json, changelog, update.js and the single file read 3.64.0, with the progress-bar notes',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        if(v.version !== '3.63.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.63.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.62.0') return false;
-        if(upd.indexOf("var VERSION = '3.63.0'") === -1) return false;
-        if(upd.indexOf('version: "3.63.0"') === -1 ||
-           upd.indexOf('version: "3.63.0"') > upd.indexOf('version: "3.62.0"')) return false;
+        if(v.version !== '3.64.0' || v.updated !== '2026-12-10') return false;
+        if(cl[0].version !== '3.64.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.63.0') return false;
+        if(upd.indexOf("var VERSION = '3.64.0'") === -1) return false;
+        if(upd.indexOf('version: "3.64.0"') === -1 ||
+           upd.indexOf('version: "3.64.0"') > upd.indexOf('version: "3.63.0"')) return false;
         if(v.notes.length !== 2) return false;
-        if(v.notes[0].indexOf("Coach Willy's lifts are now in the Weekly Plan") === -1) return false;
-        if(v.notes[1].indexOf('Year 1 and Year 2 tabs') === -1) return false;
-        if((idxHtml.match(/\?v=3\.63\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.62.0') >= 0) return false;
+        if(v.notes[0].indexOf('progress bar') === -1) return false;
+        if(v.notes[1].indexOf('reduced motion') === -1) return false;
+        if((idxHtml.match(/\?v=3\.64\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.63.0') >= 0) return false;
         return single.indexOf('src="js/') === -1 &&
-          single.indexOf("var VERSION = '3.63.0'") >= 0 &&
-          single.indexOf("var VERSION = '3.62.0'") === -1 &&
+          single.indexOf("var VERSION = '3.64.0'") >= 0 &&
+          single.indexOf("var VERSION = '3.63.0'") === -1 &&
           single.indexOf('class="coach-year-switcher"') >= 0 &&
           single.indexOf('data-coach-year="1"') >= 0 &&
           single.indexOf('Strength day — Coach Willy Lift 1') >= 0;

@@ -1661,6 +1661,16 @@ body[data-active-view="break"] .view-break{display:block}
 /* "Your best" line added to each lift card by js/progress.js. */
 .prg-best{margin:12px 0 0;font-size:15px;font-weight:700;color:var(--accent-soft);line-height:1.5}
 
+/* ---- v3.64.0: Progress bar — latest weight against best ----
+ * The bar is a plain block inside its row, so it is as wide as the
+ * panel at any phone width and never overflows at 390px. The fill
+ * slides to its width; with reduced motion on, it fills instantly. */
+.prg-bar{margin:12px 0 4px;min-width:0}
+.prg-bar-track{height:12px;border-radius:999px;background:var(--surface-pressed);border:1px solid var(--hairline);overflow:hidden}
+.prg-bar-fill{display:block;height:100%;width:0;background:var(--accent);border-radius:999px;transition:width .35s ease}
+.prg-bar-label{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--ink);line-height:1.5}
+@media (prefers-reduced-motion:reduce){.prg-bar-fill{transition:none}}
+
 /* ---- v3.55.0: Target line on timed workout cards (worker A) ---- */
 .workout-target{margin:0 0 8px;font-size:15px;line-height:1.6;color:var(--muted)}
 
