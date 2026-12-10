@@ -123,13 +123,18 @@ function isLiftCard(card){
  *     Sprints tab (90% effort or more, or an endurance title, or
  *     "as fast as possible"), and jump approaches (Jumps tab, an
  *     approach named, and not a pole-vault drills card).
+ *  4b. bounds and plyo work (v3.62.0): a bounds or plyo title or
+ *     sets line is drills — the break bounds and plyo cards live
+ *     on the Break tab, where there is no tab fallthrough to
+ *     catch them.
  *  5. trainers, by tab: throws are thrown in trainers, except
  *     javelin, whose approach and throws are done in spikes; on the
  *     Distance tab, hills, then fartlek, then tempo, then
  *     race-pace and threshold intervals, then easy and long runs;
  *     on the Sprints tab, sled pulls and hill sprints, then
  *     drills, then easy tempo runs; on the Hurdles and Jumps tabs
- *     whatever is left is drills, bounding or plyo work.
+ *     whatever is left is drills, bounding or plyo work. The
+ *     Break tab classifies like Sprints here.
  *  6. any other workout: trainers. The rule set says trainers
  *     for all other workouts, so this is a rule, not a guess.
  * Null only for a card that cannot be read at all (no card, no
@@ -170,7 +175,7 @@ function classifyFootwear(cardEl){
      !/drill|walkover|mobility/i.test(text)) return result('hurdles');
   if(/wicket/i.test(text)) return result('wickets');
   if(/javelin/i.test(text)) return result('javelin');
-  if(view === 'sprints'){
+  if(view === 'sprints' || view === 'break'){
     var em = EFFORT_RE.exec(sets);
     var effort = 0;
     if(em){
@@ -181,6 +186,12 @@ function classifyFootwear(cardEl){
   }
   if(view === 'jumps' && !/pole vault/i.test(title) && /approach/i.test(text)) return result('jumps');
 
+  /* 4b. bounds and plyo work (v3.62.0). After the complex rule and
+   * the spikes rules, before the tab fallthrough — so the Hang
+   * Clean + Depth Jump Complex stays complex and the Jumps-tab
+   * bounds cards keep the drills kind they already had. */
+  if(/bound|broad jump|pogo|depth jump|plyo/i.test(text)) return result('drills');
+
   /* 5. trainers, by tab. */
   if(view === 'throws') return result('throws');
   if(view === 'distance'){
@@ -190,7 +201,7 @@ function classifyFootwear(cardEl){
     if(/race pace|threshold/i.test(text)) return result('intervals');
     return result('easy');
   }
-  if(view === 'sprints'){
+  if(view === 'sprints' || view === 'break'){
     if(/sled|hill/i.test(text)) return result('resisted');
     if(/skip/i.test(text)) return result('drills');
     return result('easy');

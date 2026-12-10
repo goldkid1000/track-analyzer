@@ -1,9 +1,9 @@
 {
- "version": "3.61.0",
+ "version": "3.62.0",
  "updated": "2026-12-09",
  "notify": true,
  "notes": [
-  "Every lift card's 'No weights at home?' section now shows the bodyweight substitute on video — 62 of the 69 lifts have a verified video to watch, so you can see the substitute move before you do it. The video sits right under the 'At home:' line, in the same shape as the lift's own video, and when the substitute has two parts it shows one part and points to the other in the link line.",
-  "The other 7 lifts have no verified video for the substitute — the coach's shorthand moves like Eagles and push-up centerfolds, where no video of the move exists — so those sections say 'No video for this move yet.' with no link, never a made-up one. No sets, reps, rest times or lift videos changed — only the new video under the 'At home:' line."
+  "A new Break tab holds a 4-week training block for a break away from campus — 16 new workouts, one for each hard day, from easy tempo and hill starts in week 1 to a timed 60m and 150m test on the last Saturday. Lift days use lifts already in the app, with barbell loads capped at bar + 10s (65 lbs) or bar + 20s (85 lbs) — the plates you have.",
+  "Every break workout says which day of the break it is on, which shoes to wear, and — where a time can be worked out — the target time from your own best in Times. The 300m tempo shows a target today (49.96 s per rep at 75%); the others say to log a best in Times first. No block starts, no wickets, no hurdle reps — the block says plainly what it cannot do."
  ]
 }

@@ -898,7 +898,9 @@ var screenCopy = {
   library: ['Knowledge Library', 'Plain-language reference — events, lifts, drills, and how training works'],
   /* v3.52.0: Weekly Plan tab — one week of training, Monday to Sunday. */
   plan: ['Weekly Plan', 'One week of training for your event and level — tap a day to open the workout or lift'],
-  progress: ['Progress', 'Plate calculator, lift log, and your best lifts — saved only on this device']
+  progress: ['Progress', 'Plate calculator, lift log, and your best lifts — saved only on this device'],
+  /* v3.62.0: Break tab — four weeks of training for a break away from campus. */
+  break: ['Break', 'Four weeks of training for a break away from campus — tempo, hills, speed and a test, with lifts and rest built in']
 };
 var viewSwitching = false, pendingView = null;
 function activateView(view){

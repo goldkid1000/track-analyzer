@@ -1,5 +1,14 @@
 [
  {
+  "version": "3.62.0",
+  "date": "2026-12-09",
+  "notify": true,
+  "notes": [
+   "A new Break tab holds a 4-week training block for a break away from campus — 16 new workouts, one for each hard day, from easy tempo and hill starts in week 1 to a timed 60m and 150m test on the last Saturday. Lift days use lifts already in the app, with barbell loads capped at bar + 10s (65 lbs) or bar + 20s (85 lbs) — the plates you have.",
+   "Every break workout says which day of the break it is on, which shoes to wear, and — where a time can be worked out — the target time from your own best in Times. The 300m tempo shows a target today (49.96 s per rep at 75%); the others say to log a best in Times first. No block starts, no wickets, no hurdle reps — the block says plainly what it cannot do."
+  ]
+ },
+ {
   "version": "3.61.0",
   "date": "2026-12-09",
   "notify": true,

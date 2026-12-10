@@ -10,10 +10,12 @@
  *    instead — a day is never invented. Lifts get the same line:
  *    they are plan days too (Tuesdays and Fridays). The days are
  *    read from window.TrackPlan.PLANS at run time, so the line
- *    always matches the Plan tab. If the plan data is not there
- *    (for example in a test that loads this file on its own), the
- *    module does not crash — it simply writes no day line, and
- *    still writes the warmup section.
+ *    always matches the Plan tab. A card that is also in the
+ *    4-week break block (v3.62.0) lists its break week and day
+ *    after the weekly line: "Break Week 2 — Wednesday." If the
+ *    plan data is not there (for example in a test that loads
+ *    this file on its own), the module does not crash — it simply
+ *    writes no day line, and still writes the warmup section.
  *  - Warmup section: every card gets a "Warm up first:" section
  *    at the end, with 4–6 short steps matched to the kind of work
  *    on the card — sprint, lifting, easy run, hard run, throws,
@@ -177,11 +179,15 @@ var EFFORT_RE = /(\d+)\s*(?:[–\-]\s*(\d+)\s*)?%\s*effort/i;
  *     sprint-float (ins-and-outs), hurdle reps at speed, wickets,
  *     javelin, speed-endurance on the Sprints tab, jump
  *     approaches.
+ *  4b. bounds and plyo work (v3.62.0): a bounds or plyo title or
+ *     sets line is drills — the break bounds and plyo cards live
+ *     on the Break tab, where there is no tab fallthrough to
+ *     catch them.
  *  5. trainers, by tab: throws, then Distance (hills, fartlek,
  *     tempo, race-pace and threshold intervals, easy and long
  *     runs), then Sprints (sled pulls and hill sprints, drills,
  *     easy tempo runs), then Hurdles and Jumps (drills, bounding
- *     or plyo work).
+ *     or plyo work). The Break tab classifies like Sprints here.
  *  6. any other workout: general. No real card lands here. */
 function classifyKindFallback(title, sets, text, view, liftCard){
   /* 1. lift cards. */
@@ -205,7 +211,7 @@ function classifyKindFallback(title, sets, text, view, liftCard){
      !/drill|walkover|mobility/i.test(text)) return 'hurdles';
   if(/wicket/i.test(text)) return 'wickets';
   if(/javelin/i.test(text)) return 'javelin';
-  if(view === 'sprints'){
+  if(view === 'sprints' || view === 'break'){
     var em = EFFORT_RE.exec(sets);
     var effort = 0;
     if(em){
@@ -216,6 +222,12 @@ function classifyKindFallback(title, sets, text, view, liftCard){
   }
   if(view === 'jumps' && !/pole vault/i.test(title) && /approach/i.test(text)) return 'jumps';
 
+  /* 4b. bounds and plyo work (v3.62.0). After the complex rule and
+   * the spikes rules, before the tab fallthrough — so the Hang
+   * Clean + Depth Jump Complex stays complex and the Jumps-tab
+   * bounds cards keep the drills kind they already had. */
+  if(/bound|broad jump|pogo|depth jump|plyo/i.test(text)) return 'drills';
+
   /* 5. trainers, by tab. */
   if(view === 'throws') return 'throws';
   if(view === 'distance'){
@@ -225,7 +237,7 @@ function classifyKindFallback(title, sets, text, view, liftCard){
     if(/race pace|threshold/i.test(text)) return 'intervals';
     return 'easy';
   }
-  if(view === 'sprints'){
+  if(view === 'sprints' || view === 'break'){
     if(/sled|hill/i.test(text)) return 'resisted';
     if(/skip/i.test(text)) return 'drills';
     return 'easy';
@@ -317,21 +329,66 @@ function daysForCard(cardId){
   return out;
 }
 /* dayLineFor(cardId) -> the day line for a card, or null when
- * the plan data is not there (render nothing for the day line in
+ * neither plan is there (render nothing for the day line in
  * that case — the warmup still renders). One day: "Do this on
  * Mondays." Two days: "Do this on Mondays and Fridays." Three
  * or more: "Do this on Mondays, Wednesdays and Fridays." — no
- * Oxford comma. No day in the plan: the unplanned line, never
- * an invented day. */
+ * Oxford comma. Break days are listed after the weekly line,
+ * one sentence each: "Break Week 2 — Wednesday." A card in
+ * neither plan gets the unplanned line, never an invented day. */
 function dayLineFor(cardId){
   var days = daysForCard(cardId);
-  if(days === null) return null;
-  if(days.length === 0) return UNPLANNED_LINE;
-  var names = [];
-  for(var i=0; i<days.length; i++) names.push(DAYS[days[i]] + 's');
-  if(names.length === 1) return 'Do this on ' + names[0] + '.';
-  if(names.length === 2) return 'Do this on ' + names[0] + ' and ' + names[1] + '.';
-  return 'Do this on ' + names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] + '.';
+  var bdays = breakDaysForCard(cardId);
+  if(days === null && bdays === null) return null;
+  var parts = [];
+  if(days && days.length){
+    var names = [];
+    for(var i=0; i<days.length; i++) names.push(DAYS[days[i]] + 's');
+    if(names.length === 1) parts.push('Do this on ' + names[0] + '.');
+    else if(names.length === 2) parts.push('Do this on ' + names[0] + ' and ' + names[1] + '.');
+    else parts.push('Do this on ' + names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] + '.');
+  }
+  if(bdays){
+    for(var j=0; j<bdays.length; j++){
+      parts.push('Break Week ' + bdays[j].week + ' — ' + DAYS[bdays[j].day] + '.');
+    }
+  }
+  if(parts.length === 0) return UNPLANNED_LINE;
+  return parts.join(' ');
+}
+/* breakPlans() -> the break plan data, or null when it is not
+ * there (for example in a test that loads this file on its own,
+ * or in a build before the break block). */
+/* breakDaysForCard(cardId) -> the [{week, day}] the card is on
+ * in the break block, in week order, or null when the break
+ * data is not there at all. A card appears at most once per
+ * break week; a card that repeats across weeks (Goblet Squat)
+ * lists every week it appears in. */
+function breakPlans(){
+  if(typeof window === 'undefined' || !window.TrackPlan) return null;
+  return window.TrackPlan.BREAK_PLANS || null;
+}
+function breakDaysForCard(cardId){
+  var b = breakPlans();
+  if(!b) return null;
+  var weeks = b.weeks || null;
+  if(!weeks) return null;
+  var found = [];
+  for(var w in weeks){
+    if(!weeks.hasOwnProperty(w)) continue;
+    var week = weeks[w];
+    if(!week) continue;
+    var n = parseInt(w.replace(/[^0-9]/g, ''), 10);
+    for(var d=0; d<week.length && d<DAYS.length; d++){
+      var day = week[d];
+      if(!day || !day.refs) continue;
+      for(var r=0; r<day.refs.length; r++){
+        if(day.refs[r] && day.refs[r].cardId === cardId){ found.push({week: n, day: d}); break; }
+      }
+    }
+  }
+  found.sort(function(a, b){ return (a.week - b.week) || (a.day - b.day); });
+  return found;
 }
 
 /* ---------- writing the lines onto the cards ---------- */
@@ -427,9 +484,9 @@ if(typeof document !== 'undefined'){
   else init();
 }
 window.TrackWarmup = { refresh:refresh, classifyWarmup:classifyWarmup,
-  dayLineFor:dayLineFor, daysForCard:daysForCard, warmupFor:warmupFor,
+  dayLineFor:dayLineFor, daysForCard:daysForCard, breakDaysForCard:breakDaysForCard, warmupFor:warmupFor,
   _test:{ classifyWarmup:classifyWarmup, dayLineFor:dayLineFor,
-    daysForCard:daysForCard, warmupFor:warmupFor, classifyKind:classifyKind,
+    daysForCard:daysForCard, breakDaysForCard:breakDaysForCard, warmupFor:warmupFor, classifyKind:classifyKind,
     classifyKindFallback:classifyKindFallback, ROUTINES:ROUTINES,
     KIND_TO_ROUTINE:KIND_TO_ROUTINE, UNPLANNED_LINE:UNPLANNED_LINE, DAYS:DAYS } };
 })();

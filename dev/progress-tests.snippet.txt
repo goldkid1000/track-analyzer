@@ -96,3 +96,15 @@
   t('v3.55.0 source: plate set has the 20 lb plate, the log key is trackAnalyzer.lifts.v1, no invented URLs',
     prgSrc.indexOf('trackAnalyzer.lifts.v1') >= 0 && prgSrc.indexOf('20, 10, 5, 2.5') >= 0 &&
     prgSrc.toLowerCase().indexOf('http') === -1);
+
+  t('v3.55.0 progress: tab wiring — nav-item + tab-item + view section + screenCopy + CSS rule, 14 tabs total',
+    html500.indexOf('data-view="progress"') >= 0 &&
+    html500.indexOf('class="view-section view-progress"') >= 0 &&
+    html500.indexOf('id="prgTotal"') >= 0 && html500.indexOf('id="prgLift"') >= 0 &&
+    html500.indexOf('id="prgStats"') >= 0 && html500.indexOf('id="prgHistory"') >= 0 &&
+    html500.indexOf('id="prgAllBests"') >= 0 &&
+    appSrc500.indexOf("progress: ['Progress'") >= 0 &&
+    css500.indexOf('body[data-active-view="progress"] .view-progress') >= 0 &&
+    (html500.match(/class="tab-item"/g) || []).length === 14 &&
+    (html500.match(/class="nav-item"/g) || []).length === 14);
+

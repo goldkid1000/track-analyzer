@@ -1643,6 +1643,14 @@ body[data-active-view="plan"] .view-plan{display:block}
 
 /* View rule — same pattern as Times / Plan. */
 body[data-active-view="progress"] .view-progress{display:block}
+
+/* ---- v3.62.0: Break tab — 4-week break block ---- */
+body[data-active-view="break"] .view-break{display:block}
+#breakWeeks{display:grid;gap:24px}
+.break-week-title{margin:0 0 12px;font-size:19px}
+.break-week-dates{display:block;font-size:14px;font-weight:600;color:var(--muted)}
+.break-cap{margin:0}
+.break-limits{margin:0}
 .prg-wrap{display:flex;flex-direction:column;gap:var(--gap-section);max-width:var(--content-max-narrow);margin:0 auto}
 .prg-hero h2{margin:0 0 8px}
 .prg-subhead{margin:18px 0 8px;font-size:16px}
@@ -1717,6 +1725,7 @@ body[data-active-view="progress"] .view-progress{display:block}
         <button class="nav-item" data-view="library" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg><span>Library</span></button>
         <button class="nav-item" data-view="plan" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Plan</span></button>
         <button class="nav-item" data-view="progress" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg><span>Progress</span></button>
+        <button class="nav-item" data-view="break" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Break</span></button>
       </nav>
     </aside>
     <div class="app-main">
@@ -10936,6 +10945,7 @@ body[data-active-view="progress"] .view-progress{display:block}
             </div>
           </div>
           <p class="ai-note plan-summary" id="planSummary"></p>
+        <p class="ai-note plan-break-pointer">Away from campus? The Break tab holds the 4-week break block — 16 workouts and the lift days, for any break.</p>
           <button type="button" class="tm-btn tm-ghost plan-why" id="planWhyBtn">How a training week is put together</button>
         </header>
         <div id="planDays" class="plan-days"></div>
@@ -11078,6 +11088,280 @@ body[data-active-view="progress"] .view-progress{display:block}
         </div>
       </div>
     </section>
+    <section class="view-section view-break" aria-label="Break screen">
+      <div class="ev-wrap">
+        <div class="ev-head">
+          <div>
+            <h2>Break</h2>
+            <p class="ai-note">Four weeks of training for a break away from campus — one hard session a day, with lifting and rest built in. It works for any break: the dates below use the winter break, Dec 11 to Jan 10, as the example.</p>
+          </div>
+        </div>
+        <p class="lift-note break-cap">Barbell loads on break are capped at bar + 10s (65 lbs) or bar + 20s (85 lbs) — the plates you have. Do not chase the percent on the card. The cards name percents of a one-rep max (for example "80–85% of the most you can lift once"). On break, use the heaviest of your two loads that you can lift with clean form for every rep, and stop there. If a card’s dose needs more weight than 85 lbs to feel like work, do the extra reps slowly instead of adding weight you do not have.</p>
+        <p class="ai-note break-limits">What this block cannot do: no block starts, no wicket runs, no hurdle reps, and no true top-speed sprinting in spikes without a track. The substitutes on the cards — 3-point starts, flying sprints on grass, hill sprints — are named as substitutes, not the real thing.</p>
+        <div id="breakWeeks"></div>
+        <div class="ev-level" data-level-panel="w1">
+          <p class="ev-level-head"><span class="level-badge">Break · Week 1</span><span class="ev-level-count">4 workouts — Recover + rebuild base</span></p>
+          <p class="ai-note">Week 1 — Recover + rebuild base (Mon Dec 14 – Sun Dec 20, 2026). Finals are over; the first week clears fatigue, restores easy running volume, and re-introduces full-effort work gently through short hill starts. No max-speed flat sprinting, no race-pace work, nothing longer than 100m on the flat.</p>
+          <article id="card-break-w1-1" class="panel workout-card">
+            <div class="workout-head"><h3>Break Tempo — 8 x 100m at 70% effort</h3><span class="level-badge">Break · Week 1</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Easy running fitness and recovery. Tempo runs at 70% effort build the aerobic base that lets you recover between hard sessions, without tiring you out. This is a low day, not a speed day.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 8 x 100m at 70% effort, 60 seconds walk rest between reps. Run on grass or a park path, in trainers.</p>
+            <p class="workout-rest"><strong>Rest:</strong> 60 seconds walk rest between reps. Walk, do not stand still.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Run smooth and relaxed — you should be able to talk in short sentences between reps.</li>
+              <li>Keep your form tidy even though it is easy — tall, arms relaxed.</li>
+              <li>If you feel yourself straining, slow down — tempo is meant to help you recover, not tire you out.</li>
+              <li>Run on grass, not concrete or tarmac.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/-wbyIsHrE7g" title="Tempo Running for Recovery &amp; Regeneration" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=-wbyIsHrE7g" target="_blank" rel="noopener">Watch on YouTube: Tempo Running for Recovery &amp; Regeneration</a></p>
+          </article>
+          <article id="card-break-w1-2" class="panel workout-card">
+            <div class="workout-head"><h3>Break Hill Starts — 6 x 15m</h3><span class="level-badge">Break · Week 1</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Your first steps. Running up a short, steep hill puts you in the forward lean you use to accelerate, and makes you push hard on every step — while the hill keeps your speed down, so it is safe this early in the break.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 6 x 15m up a gentle hill (about 5–10% slope) at full effort, from a standing start. Walk back down and rest 2 minutes between reps.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Walk back down slowly, then rest 2 minutes between reps. Never run back down the hill.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Lean forward from your ankles, not your waist — your body makes one straight line from head to back heel.</li>
+              <li>Push the ground back behind you on every step. Take short, quick, powerful steps — do not reach out too far in front of you.</li>
+              <li>Keep your arms driving hard.</li>
+              <li>If your form falls apart, stop — tired hill reps teach bad habits.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/mv-jj3uTPok" title="The Science of Sprint Training For Athletes" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=mv-jj3uTPok" target="_blank" rel="noopener">Watch on YouTube: The Science of Sprint Training For Athletes</a></p>
+          </article>
+          <article id="card-break-w1-3" class="panel workout-card">
+            <div class="workout-head"><h3>Break Easy Run and Strides</h3><span class="level-badge">Break · Week 1</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Recovery and fast legs. A short, very easy run the day after a hard session helps your legs recover. Strides at the end wake up your speed without tiring you out.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 20 minutes easy jogging, then 4 x 100m strides at about 80% speed, with a walk back between strides. You should still be able to talk in full sentences on the jog.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Walk back between strides (about 60–90 seconds).</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>The jog should feel almost too slow — that is the point.</li>
+              <li>On strides, build up speed smoothly, hold it for a few seconds, then slow down gently.</li>
+              <li>Stay relaxed on every stride — no straining.</li>
+              <li>Stop the strides if your legs feel heavy or sore.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/LnNzVcFRc30" title="How to Warm Up for a 5K, 10K, Half Marathon and Marathon" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=LnNzVcFRc30" target="_blank" rel="noopener">Watch on YouTube: How to Warm Up for a 5K, 10K, Half Marathon and Marathon — the video’s drills include A-skips and B-skips; do 30 seconds of high knees in place, 3 times, instead</a></p>
+          </article>
+          <article id="card-break-w1-4" class="panel workout-card">
+            <div class="workout-head"><h3>Break Bounds — Straight-Leg Bounds and Broad Jumps</h3><span class="level-badge">Break · Week 1</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Springy, powerful strides. Bounding teaches your legs to absorb force quickly and push off fast, which helps your acceleration and your top speed.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 3 x 20m straight-leg bounds, then 4 sets of 3 standing broad jumps. Walk back between bounds; rest 2 minutes between sets. Land soft, knees bent.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Walk back between bounds; 2 minutes between sets.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Land on the ball of your foot, under your hips — not way out in front.</li>
+              <li>Keep your ground contact short and bouncy.</li>
+              <li>Drive your arms hard on every bound.</li>
+              <li>On broad jumps, jump for max distance and stick the landing. Stop if your landings get loud or wobbly — you are tired.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/SCA0adij70c" title="4 Explosive Bounding Drills to Build Speed &amp; Power! 🏃‍♀️🔥" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=SCA0adij70c" target="_blank" rel="noopener">Watch on YouTube: 4 Explosive Bounding Drills to Build Speed &amp; Power! 🏃‍♀️🔥 (YouTube Short) — this video covers the bounds; the broad jumps are on the card</a></p>
+          </article>
+        </div>
+        <div class="ev-level" data-level-panel="w2">
+          <p class="ev-level-head"><span class="level-badge">Break · Week 2</span><span class="ev-level-count">4 workouts — Strength + tempo</span></p>
+          <p class="ai-note">Week 2 — Strength + tempo (Mon Dec 21 – Sun Dec 27, 2026). Lifting gets heavier, tempo volume rises to 2,000m, hill sprints lengthen to 30m, and a short plyo session returns. Still no flat-out sprinting on the flat and no race-pace work — the strength and the base are the point.</p>
+          <article id="card-break-w2-5" class="panel workout-card">
+            <div class="workout-head"><h3>Break Tempo — 10 x 200m at 70% effort</h3><span class="level-badge">Break · Week 2</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Easy running fitness and recovery. Ten 200m runs at 70% effort flush your legs out and build your aerobic base without the pounding of a long run. This is the biggest tempo volume of the block — 2,000m in total.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 10 x 200m at 70% effort, 60–90 seconds walk rest between reps. Run on grass, in trainers.</p>
+            <p class="workout-rest"><strong>Rest:</strong> 60–90 seconds walk rest between reps.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>This is not a sprint — run smooth and relaxed.</li>
+              <li>Keep your form tidy even though it is easy — tall, arms relaxed.</li>
+              <li>If you feel yourself straining, slow down.</li>
+              <li>Do this the day after a rest day, not before a hard day — tempo sits between hard days, not in front of them.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/-wbyIsHrE7g" title="Tempo Running for Recovery &amp; Regeneration" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=-wbyIsHrE7g" target="_blank" rel="noopener">Watch on YouTube: Tempo Running for Recovery &amp; Regeneration</a></p>
+          </article>
+          <article id="card-break-w2-6" class="panel workout-card">
+            <div class="workout-head"><h3>Break Hill Sprints — 6 x 30m</h3><span class="level-badge">Break · Week 2</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Power for your first 10–30m. Running up a hill forces you to lean forward and push hard — the same push you need out of the blocks. Longer than week 1, because your legs are ready for it now.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 6 x 30m up a gentle hill (5–10% slope) at full effort, from a standing start. Walk back down and rest 2–3 minutes between reps.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Walk back down slowly, then rest 2–3 minutes between reps. Never run back down the hill.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Lean forward and push the ground behind you.</li>
+              <li>Take short, quick, powerful steps — do not reach out too far in front of you.</li>
+              <li>Keep your arms driving hard.</li>
+              <li>If your last rep is clearly slower than your first, the session is over — stop there.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/mv-jj3uTPok" title="The Science of Sprint Training For Athletes" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=mv-jj3uTPok" target="_blank" rel="noopener">Watch on YouTube: The Science of Sprint Training For Athletes</a></p>
+          </article>
+          <article id="card-break-w2-7" class="panel workout-card">
+            <div class="workout-head"><h3>Break Tempo — 8 x 100m at 75% effort</h3><span class="level-badge">Break · Week 2</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Easy running fitness and recovery, a little quicker than Monday’s tempo. Still recovery work — 75% is the top of the extensive-tempo range, and the card stays inside it.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 8 x 100m at 75% effort, 45 seconds walk rest between reps. Run on grass, in trainers.</p>
+            <p class="workout-rest"><strong>Rest:</strong> 45 seconds walk rest between reps.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>75% is the fastest tempo ever gets — if it starts to feel like a workout, slow down to 70%.</li>
+              <li>Keep every rep the same pace.</li>
+              <li>Stay relaxed in your shoulders and face.</li>
+              <li>Run on grass, not concrete or tarmac.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/-wbyIsHrE7g" title="Tempo Running for Recovery &amp; Regeneration" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=-wbyIsHrE7g" target="_blank" rel="noopener">Watch on YouTube: Tempo Running for Recovery &amp; Regeneration</a></p>
+          </article>
+          <article id="card-break-w2-8" class="panel workout-card">
+            <div class="workout-head"><h3>Break Plyo — Pogo Hops and Depth Jumps</h3><span class="level-badge">Break · Week 2</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Quick, springy feet. Pogo hops teach stiff ankles and fast ground contact; depth jumps teach your legs to land and bounce straight back up. Both feed directly into top-speed running.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 3 x 20 pogo hops in place, then 3 sets of 5 depth jumps from a low step (step off, land, jump straight up). Rest 2 minutes between sets. Stop if landings get loud.</p>
+            <p class="workout-rest"><strong>Rest:</strong> 2 minutes between sets.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>On pogo hops, keep your knees almost straight and bounce from your ankles only — think "hot ground".</li>
+              <li>On depth jumps, step off the step — do not jump down from it.</li>
+              <li>Land soft on the balls of your feet, then jump straight up as fast as you can.</li>
+              <li>Do this on grass or a soft floor, never on concrete.</li>
+              <li>Stop the set if your landings get loud or sloppy — tired depth jumps teach bad habits.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/4feAUZ_sfFk" title="Jumping Workout - 15 Minute Plyometric &amp; Mobility Routine" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=4feAUZ_sfFk" target="_blank" rel="noopener">Watch on YouTube: Jumping Workout - 15 Minute Plyometric &amp; Mobility Routine — Jumpers University</a></p>
+          </article>
+        </div>
+        <div class="ev-level" data-level-panel="w3">
+          <p class="ev-level-head"><span class="level-badge">Break · Week 3</span><span class="ev-level-count">4 workouts — Speed returns</span></p>
+          <p class="ai-note">Week 3 — Speed returns (Mon Dec 28, 2026 – Sun Jan 3, 2027). Acceleration from a 3-point start at 95%, flying sprints for top speed, speed endurance at 90% over 150m, and a 300m tempo that finally shows a computed Target line. This is the week the athlete starts running fast on flat ground again.</p>
+          <article id="card-break-w3-9" class="panel workout-card">
+            <div class="workout-head"><h3>Break Acceleration — 6 x 30m from a Three-Point Start</h3><span class="level-badge">Break · Week 3</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Your start and first 30m. A three-point start (one hand on the ground) keeps the acceleration skill and deletes the apparatus — it sets up anywhere there is a line, and it is the honest substitute for block starts while you have no blocks and no track.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 6 x 30m from a three-point start at 95% effort. Rest 3 minutes between reps. Run on flat grass or a track. If you have a track, wear spikes; on grass, wear trainers.</p>
+            <p class="workout-rest"><strong>Rest:</strong> 3 minutes between reps — about 1 minute of rest for every 10m you sprinted. Walk back is not enough on its own.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Set up: front foot back from the line, one hand on the ground just behind the line, weight over your hand and front leg.</li>
+              <li>Push the ground down and away — do not just stand up.</li>
+              <li>Keep your head down and your body low for the first few steps.</li>
+              <li>Drive your arms hard, hands from chin to hip.</li>
+              <li>Land your feet under your body, do not reach out in front.</li>
+              <li>You cannot race from a three-point start — it is a training start. Block starts need a track and blocks, and they wait until you are back on campus.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/SE0SEbGSA-M" title="Take Your 40 Yard Dash and 3 Point Starts to the Next Level" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=SE0SEbGSA-M" target="_blank" rel="noopener">Watch on YouTube: Take Your 40 Yard Dash and 3 Point Starts to the Next Level — Outperform Sports</a></p>
+          </article>
+          <article id="card-break-w3-10" class="panel workout-card">
+            <div class="workout-head"><h3>Break Flying Sprints — 4 x Flying 20m</h3><span class="level-badge">Break · Week 3</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Top speed. You build up speed first, then sprint flat-out through a short zone. This teaches your body to run fast while staying relaxed. It is the first true top-speed session of the break.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 4 x flying 20m (30m build-up, then 20m flat-out, then coast out) at full effort. Rest 3–5 minutes between reps. Run on a flat, straight stretch of grass or a track. Spikes only on a track.</p>
+            <p class="workout-rest"><strong>Rest:</strong> 3–5 minutes between reps — about 1 minute of rest for every 10m you sprinted.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Stay tall and relaxed at top speed, do not tense your face and shoulders.</li>
+              <li>Drive your knees up, then claw the ground back under you.</li>
+              <li>Keep your feet stiff and quick off the ground.</li>
+              <li>Only sprint flat-out when you are fresh and warmed up.</li>
+              <li>Never sprint flat-out on concrete or tarmac.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/lir8gWbA8t8" title="I Got FASTER After The NFL (Full Speed Session)" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=lir8gWbA8t8" target="_blank" rel="noopener">Watch on YouTube: I Got FASTER After The NFL (Full Speed Session) — The Strength Feed — the video shows flying 10s; this card is flying 20m</a></p>
+          </article>
+          <article id="card-break-w3-11" class="panel workout-card">
+            <div class="workout-head"><h3>Break Tempo — 4 x 300m at 75% effort</h3><span class="level-badge">Break · Week 3</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Easy running fitness and recovery, in longer reps. Four 300m runs at 75% effort — the longest tempo reps in the block, and the only tempo card that shows a computed Target line today, because your 300m best is on record.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 4 x 300m at 75% effort, 90 seconds walk rest between reps. Run on grass, in trainers.</p>
+            <p class="workout-rest"><strong>Rest:</strong> 90 seconds walk rest between reps.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Run each 300m at the same pace — even splits win.</li>
+              <li>This is still recovery work — if it starts to feel like a workout, slow down.</li>
+              <li>Stay tall and relaxed, even on the last rep.</li>
+              <li>Run on grass, not concrete or tarmac.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/-wbyIsHrE7g" title="Tempo Running for Recovery &amp; Regeneration" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=-wbyIsHrE7g" target="_blank" rel="noopener">Watch on YouTube: Tempo Running for Recovery &amp; Regeneration</a></p>
+          </article>
+          <article id="card-break-w3-12" class="panel workout-card">
+            <div class="workout-head"><h3>Break Speed Endurance — 4 x 150m at 90% effort</h3><span class="level-badge">Break · Week 3</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Holding your speed when you get tired. Four 150m reps at 90% effort teach you to keep good form late in a race — the key session for a 200m runner.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 4 x 150m at 90% effort. Rest 6 minutes between reps. Run on a flat, straight stretch or a track. If you have a track, wear spikes; on grass, wear trainers.</p>
+            <p class="workout-rest"><strong>Rest:</strong> 6 minutes between reps. Walk and breathe until you are ready for the next rep — do not rush it.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Run each rep fast and smooth — same speed on rep 4 as on rep 1.</li>
+              <li>Stay tall through the whole 150m, do not sit down or lean back when you get tired.</li>
+              <li>Drive your arms — when your legs get tired, your arms keep you going.</li>
+              <li>If your times drop a lot, stop — you are training speed, not fitness.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/jLvh7i0q_1U" title="I Tried A Workout Usain Bolt Challenged Me To Do" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=jLvh7i0q_1U" target="_blank" rel="noopener">Watch on YouTube: I Tried A Workout Usain Bolt Challenged Me To Do — The Running Channel — the video runs Bolt’s ladder including the 150m; this card is 4 x 150m repeats</a></p>
+          </article>
+        </div>
+        <div class="ev-level" data-level-panel="w4">
+          <p class="ev-level-head"><span class="level-badge">Break · Week 4</span><span class="ev-level-count">4 workouts — Sharpen + return ready</span></p>
+          <p class="ai-note">Week 4 — Sharpen + return ready (Mon Jan 4 – Sun Jan 10, 2027). Race-pace 200m reps, a combined starts-and-flying sharpener, lifting drops to maintenance, and a timed 60m + 150m test on the last Saturday so the athlete returns to campus on Sunday knowing exactly where they stand.</p>
+          <article id="card-break-w4-13" class="panel workout-card">
+            <div class="workout-head"><h3>Break 200m Reps — 3 x 200m at 90% effort, then 2 x 100m at 95%</h3><span class="level-badge">Break · Week 4</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Speed endurance in a shorter, sharper package. Three 200m reps teach you to hold speed over a 200m, then two 100m reps teach you to finish fast. This is the race-pace session of the sharpening week.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 3 x 200m at 90% effort, then 2 x 100m at 95% effort. Rest 4–5 minutes between the 200s; 3 minutes between the 100s. Run on a track if you can; on grass, wear trainers.</p>
+            <p class="workout-rest"><strong>Rest:</strong> 4–5 minutes between the 200s; 3 minutes between the 100s.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Run the 200s fast but controlled — same time on all three if you can.</li>
+              <li>On the 100s, sprint like you are finishing a race.</li>
+              <li>Keep your arms driving when your legs get tired.</li>
+              <li>Walk and breathe until you are ready — do not rush the rest.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/ZERfMFzxXUU" title="The Best 200m Workout | Best 200m Training" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=ZERfMFzxXUU" target="_blank" rel="noopener">Watch on YouTube: The Best 200m Workout | Best 200m Training — MJP TV</a></p>
+          </article>
+          <article id="card-break-w4-14" class="panel workout-card">
+            <div class="workout-head"><h3>Break Starts and Flying Sprints</h3><span class="level-badge">Break · Week 4</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Sharpness. Short starts to wake up your acceleration, then flying sprints to touch top speed — both in one light session, three days before you go back to campus.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 4 x 30m from a standing start at 95% effort, 3 minutes rest, then 2 x flying 20m (30m build-up, 20m flat-out), 3 minutes rest. Run on flat grass or a track. Spikes only on a track.</p>
+            <p class="workout-rest"><strong>Rest:</strong> 3 minutes between every rep.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Keep the starts low and driving — do not stand up in the first steps.</li>
+              <li>On the flying sprints, stay tall and relaxed at top speed.</li>
+              <li>This is a sharpener, not a hard session — every rep should feel fast and fresh. If a rep feels slow, stop.</li>
+              <li>Never sprint flat-out on concrete or tarmac.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/YIQabHlcS40" title="You’re Slow. More Miles Won't Fix It. (Speed Training for Distance Runners)" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=YIQabHlcS40" target="_blank" rel="noopener">Watch on YouTube: You’re Slow. More Miles Won't Fix It. (Speed Training for Distance Runners) — this video covers the flying sprints; the standing-start half is covered by the Break Acceleration video</a></p>
+          </article>
+          <article id="card-break-w4-15" class="panel workout-card">
+            <div class="workout-head"><h3>Break Easy Tempo — 6 x 100m at 70% effort</h3><span class="level-badge">Break · Week 4</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Recovery. The last easy day before the test — six gentle 100m runs to keep your legs loose and your rhythm, and nothing more.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 6 x 100m at 70% effort, 45 seconds walk rest between reps. Run on grass, in trainers. Keep it easy — this is the last easy day before the test.</p>
+            <p class="workout-rest"><strong>Rest:</strong> 45 seconds walk rest between reps.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Keep it easy. If it feels like work, you are going too fast.</li>
+              <li>Run smooth and relaxed, tall, arms easy.</li>
+              <li>Finish feeling fresh, not tired — that is the point of this session.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/-wbyIsHrE7g" title="Tempo Running for Recovery &amp; Regeneration" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=-wbyIsHrE7g" target="_blank" rel="noopener">Watch on YouTube: Tempo Running for Recovery &amp; Regeneration</a></p>
+          </article>
+          <article id="card-break-w4-16" class="panel workout-card">
+            <div class="workout-head"><h3>Break Test — Timed 60m and 150m</h3><span class="level-badge">Break · Week 4</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Where you stand. One timed 60m and one timed 150m, full effort, so you go back to campus knowing your speed — not guessing it. This is a test, not a workout: run it once, write the times down in Times, and rest.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 1 x 60m timed from a standing start, as fast as possible, full rest, then 1 x 150m timed, as fast as possible. Run on a track if you can, so the distances are exact. Measure the distance first if you run it on grass — use a measuring app or a marked field.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Full rest between the two timed runs — at least 10 minutes. Walk, breathe, and go again only when you are fully ready.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Warm up fully first — this is full effort, and cold muscles get hurt.</li>
+              <li>Use your own stopwatch, or have someone time you. Write both times down in Times straight after.</li>
+              <li>Run the 60m first, then the 150m — the short one first, while you are freshest.</li>
+              <li>If anything hurts, stop. A test is not worth an injury the day before you go back.</li>
+              <li>Log both times in Times when you finish — the 60m and the 150m both become bests the cards can use.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/miQKncwMSWo" title="How to Train for a 60-Meter Dash | Sprinting" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=miQKncwMSWo" target="_blank" rel="noopener">Watch on YouTube: How to Train for a 60-Meter Dash | Sprinting — Howcast — this video covers the 60m half; no video covers a 150m time trial, and the video teaches block work while this card tests from a standing start</a></p>
+          </article>
+        </div>
+      </div>
+    </section>
+    </section>
       <footer class="app-footer">
         <span>Track Analyzer <span id="appVersion">v&hellip;</span></span>
         <button id="whatsNewBtn" type="button">What&rsquo;s New</button>
@@ -11102,6 +11386,7 @@ body[data-active-view="progress"] .view-progress{display:block}
     <button class="tab-item" data-view="library" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg><span>Library</span></button>
     <button class="tab-item" data-view="plan" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Plan</span></button>
     <button class="tab-item" data-view="progress" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg><span>Progress</span></button>
+    <button class="tab-item" data-view="break" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Break</span></button>
   </nav>
 
   <dialog class="review-dialog" id="reviewDialog" aria-labelledby="reviewDialogTitle">
@@ -13559,7 +13844,9 @@ var screenCopy = {
   library: ['Knowledge Library', 'Plain-language reference — events, lifts, drills, and how training works'],
   /* v3.52.0: Weekly Plan tab — one week of training, Monday to Sunday. */
   plan: ['Weekly Plan', 'One week of training for your event and level — tap a day to open the workout or lift'],
-  progress: ['Progress', 'Plate calculator, lift log, and your best lifts — saved only on this device']
+  progress: ['Progress', 'Plate calculator, lift log, and your best lifts — saved only on this device'],
+  /* v3.62.0: Break tab — four weeks of training for a break away from campus. */
+  break: ['Break', 'Four weeks of training for a break away from campus — tempo, hills, speed and a test, with lifts and rest built in']
 };
 var viewSwitching = false, pendingView = null;
 function activateView(view){
@@ -15389,9 +15676,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '3.61.0';
+var VERSION = '3.62.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "3.62.0", date: "2026-12-09", notes: ["A new Break tab holds a 4-week training block for a break away from campus — 16 new workouts, one for each hard day, from easy tempo and hill starts in week 1 to a timed 60m and 150m test on the last Saturday. Lift days use lifts already in the app, with barbell loads capped at bar + 10s (65 lbs) or bar + 20s (85 lbs) — the plates you have.", "Every break workout says which day of the break it is on, which shoes to wear, and — where a time can be worked out — the target time from your own best in Times. The 300m tempo shows a target today (49.96 s per rep at 75%); the others say to log a best in Times first. No block starts, no wickets, no hurdle reps — the block says plainly what it cannot do."] },
   { version: "3.61.0", date: "2026-12-09", notes: ["Every lift card's 'No weights at home?' section now shows the bodyweight substitute on video — 62 of the 69 lifts have a verified video to watch, so you can see the substitute move before you do it. The video sits right under the 'At home:' line, in the same shape as the lift's own video, and when the substitute has two parts it shows one part and points to the other in the link line.", "The other 7 lifts have no verified video for the substitute — the coach's shorthand moves like Eagles and push-up centerfolds, where no video of the move exists — so those sections say 'No video for this move yet.' with no link, never a made-up one. No sets, reps, rest times or lift videos changed — only the new video under the 'At home:' line."] },
   { version: "3.60.0", date: "2026-12-09", notes: ["Coach Willy's Fall 2026 lifts are now in the app: 60 lift cards from your coach's Sprints-Jumps lifting program, in the Sprints and Jumps tabs for D1, D2 and D3, alongside the lifts already there. Both class years are in — First Year and Sophomore, Junior and Senior — with the coach's own sets, reps and rest, and a note on each card saying which of the coach's lifts it is.", "Every coach lift has a verified video to watch where one could be found — 29 of the 46 lifts — and the other 17 say so plainly with the slot left empty on purpose, never a made-up link. A few of the coach's words are unclear — like \"centerfolds\", \"w/ flex\" and \"each side\" on a two-footed jump — and those are kept as written on the card, not guessed. Coach lifts are not in the Weekly Plan, so each card says so honestly instead of inventing a day."] },
   { version: "3.59.0", date: "2026-12-09", notes: ["Every workout and lift card now says which day of the Weekly Plan it is on, right under the sets: 'Do this on Mondays.' for a card in the plan, and 'Not in the weekly plan — pick a day that fits.' for the 30 cards the plan does not use — a day is never invented. Lift cards get the same line, since lifts are plan days too.", "Every card now has a short warmup to do first, matched to the kind of work: sprint, lifting, easy run, hard run, throws, javelin, jumps, hurdles or drills. Each warmup is 4 to 6 short steps — an easy jog, leg swings, 30 seconds of high knees in place 3 times, then a few easy build-ups for the session itself. No sets, reps, rest times or videos changed — only the new lines on each card."] },
@@ -16846,8 +17134,8 @@ function openWeb(kind, q){
 }
 
 /* ---------- index from the live page ---------- */
-var VIEW_NAME = { sprints:'Sprints', distance:'Distance', throws:'Throws', jumps:'Jumps', hurdles:'Hurdles' };
-var LEVEL_NAME = { hs:'High school', d1:'College D1', d2:'College D2', d3:'College D3' };
+var VIEW_NAME = { sprints:'Sprints', distance:'Distance', throws:'Throws', jumps:'Jumps', hurdles:'Hurdles', break:'Break' };
+var LEVEL_NAME = { hs:'High school', d1:'College D1', d2:'College D2', d3:'College D3', w1:'Break Week 1', w2:'Break Week 2', w3:'Break Week 3', w4:'Break Week 4' };
 function closest(el, sel){
   while(el){
     if(el.matches && el.matches(sel)) return el;
@@ -17095,9 +17383,11 @@ if(document.readyState === 'loading') document.addEventListener('DOMContentLoade
  * two hard days a week is typical, easy days let the body absorb the
  * hard days). Rest is a real rest day.
  *
- * The PLANS data block below is GENERATED by dev/gen-plan.py from
- * dev/plan-spec.json + the cards in index.html. Re-run the generator
- * after adding cards; do not hand-edit the data block.
+ * The PLANS and BREAK_PLANS data blocks below are GENERATED by
+ * dev/gen-plan.py from dev/plan-spec.json + the cards in index.html.
+ * Re-run the generator after adding cards; do not hand-edit the data
+ * blocks. BREAK_PLANS is the 4-week break block (v3.62.0): 4 weeks x
+ * 7 days, refs by card id, in the same day shape as PLANS.
  *
  * Jump to a card reuses js/search.js: TrackSearch.jump opens the right
  * tab, picks the right level, scrolls the card into view and flashes it.
@@ -19385,12 +19675,525 @@ var PLANS = {
  }
 };
 /* __PLAN_DATA_END__ */
+/* __BREAK_PLAN_DATA_START__ */
+var BREAK_PLANS = {
+ "meta": [
+  {
+   "week": 1,
+   "title": "Week 1 — Recover + rebuild base",
+   "dates": "Mon Dec 14 – Sun Dec 20, 2026"
+  },
+  {
+   "week": 2,
+   "title": "Week 2 — Strength + tempo",
+   "dates": "Mon Dec 21 – Sun Dec 27, 2026"
+  },
+  {
+   "week": 3,
+   "title": "Week 3 — Speed returns",
+   "dates": "Mon Dec 28, 2026 – Sun Jan 3, 2027"
+  },
+  {
+   "week": 4,
+   "title": "Week 4 — Sharpen + return ready",
+   "dates": "Mon Jan 4 – Sun Jan 10, 2027"
+  }
+ ],
+ "weeks": {
+  "w1": [
+   {
+    "type": "key",
+    "focus": "Tempo day — easy running to start the block",
+    "refs": [
+     {
+      "cardId": "card-break-w1-1",
+      "view": "break",
+      "level": "w1",
+      "kind": "workout",
+      "title": "Break Tempo — 8 x 100m at 70% effort",
+      "setsLabel": "Sets / distance:",
+      "sets": "8 x 100m at 70% effort, 60 seconds walk rest between reps. Run on grass or a park path, in trainers.",
+      "rest": "60 seconds walk rest between reps. Walk, do not stand still."
+     }
+    ]
+   },
+   {
+    "type": "strength",
+    "focus": "Strength day — lift",
+    "refs": [
+     {
+      "cardId": "card-sprints-d3-coach-2",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Goblet Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps. Hold one dumbbell or kettlebell at your chest.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-1",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Romanian Deadlift",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps. Barbell or dumbbell — the coach's sheet just says RDL.",
+      "rest": "1 minute between sets."
+     }
+    ]
+   },
+   {
+    "type": "key",
+    "focus": "Hill day — short, steep starts",
+    "refs": [
+     {
+      "cardId": "card-break-w1-2",
+      "view": "break",
+      "level": "w1",
+      "kind": "workout",
+      "title": "Break Hill Starts — 6 x 15m",
+      "setsLabel": "Sets / distance:",
+      "sets": "6 x 15m up a gentle hill (about 5–10% slope) at full effort, from a standing start. Walk back down and rest 2 minutes between reps.",
+      "rest": "Walk back down slowly, then rest 2 minutes between reps. Never run back down the hill."
+     }
+    ]
+   },
+   {
+    "type": "easy",
+    "focus": "Easy day — slow run, then strides",
+    "refs": [
+     {
+      "cardId": "card-break-w1-3",
+      "view": "break",
+      "level": "w1",
+      "kind": "workout",
+      "title": "Break Easy Run and Strides",
+      "setsLabel": "Sets / distance:",
+      "sets": "20 minutes easy jogging, then 4 x 100m strides at about 80% speed, with a walk back between strides. You should still be able to talk in full sentences on the jog.",
+      "rest": "Walk back between strides (about 60–90 seconds)."
+     }
+    ]
+   },
+   {
+    "type": "strength",
+    "focus": "Strength day — lift",
+    "refs": [
+     {
+      "cardId": "card-sprints-d3-coach-8",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Split Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps each side. Dumbbell or kettlebell. Rear foot stays flat on the floor.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-10",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Inverted Row",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 to 10 reps. Palms-down grip. Hang under a low bar and pull your chest to it.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     }
+    ]
+   },
+   {
+    "type": "key",
+    "focus": "Jump day — bounds and broad jumps",
+    "refs": [
+     {
+      "cardId": "card-break-w1-4",
+      "view": "break",
+      "level": "w1",
+      "kind": "workout",
+      "title": "Break Bounds — Straight-Leg Bounds and Broad Jumps",
+      "setsLabel": "Sets / distance:",
+      "sets": "3 x 20m straight-leg bounds, then 4 sets of 3 standing broad jumps. Walk back between bounds; rest 2 minutes between sets. Land soft, knees bent.",
+      "rest": "Walk back between bounds; 2 minutes between sets."
+     }
+    ]
+   },
+   {
+    "type": "rest"
+   }
+  ],
+  "w2": [
+   {
+    "type": "key",
+    "focus": "Tempo day — the biggest tempo of the block",
+    "refs": [
+     {
+      "cardId": "card-break-w2-5",
+      "view": "break",
+      "level": "w2",
+      "kind": "workout",
+      "title": "Break Tempo — 10 x 200m at 70% effort",
+      "setsLabel": "Sets / distance:",
+      "sets": "10 x 200m at 70% effort, 60–90 seconds walk rest between reps. Run on grass, in trainers.",
+      "rest": "60–90 seconds walk rest between reps."
+     }
+    ]
+   },
+   {
+    "type": "strength",
+    "focus": "Strength day — lift",
+    "refs": [
+     {
+      "cardId": "card-sprints-d3-6",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Back Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "4 sets of 5 reps · 80–85% of the most you can lift once",
+      "rest": "3 minutes between sets."
+     },
+     {
+      "cardId": "card-sprints-d3-8",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Barbell Romanian Deadlift (RDL)",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps · 70% of the most you can lift once",
+      "rest": "2 minutes between sets."
+     }
+    ]
+   },
+   {
+    "type": "key",
+    "focus": "Hill day — longer hill sprints",
+    "refs": [
+     {
+      "cardId": "card-break-w2-6",
+      "view": "break",
+      "level": "w2",
+      "kind": "workout",
+      "title": "Break Hill Sprints — 6 x 30m",
+      "setsLabel": "Sets / distance:",
+      "sets": "6 x 30m up a gentle hill (5–10% slope) at full effort, from a standing start. Walk back down and rest 2–3 minutes between reps.",
+      "rest": "Walk back down slowly, then rest 2–3 minutes between reps. Never run back down the hill."
+     }
+    ]
+   },
+   {
+    "type": "easy",
+    "focus": "Tempo day — a little quicker",
+    "refs": [
+     {
+      "cardId": "card-break-w2-7",
+      "view": "break",
+      "level": "w2",
+      "kind": "workout",
+      "title": "Break Tempo — 8 x 100m at 75% effort",
+      "setsLabel": "Sets / distance:",
+      "sets": "8 x 100m at 75% effort, 45 seconds walk rest between reps. Run on grass, in trainers.",
+      "rest": "45 seconds walk rest between reps."
+     }
+    ]
+   },
+   {
+    "type": "strength",
+    "focus": "Strength day — lift",
+    "refs": [
+     {
+      "cardId": "card-sprints-d3-5",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Power Clean",
+      "setsLabel": "Sets / reps:",
+      "sets": "5 sets of 3 reps · 65–75% of the most you can lift once",
+      "rest": "2–3 minutes between sets."
+     },
+     {
+      "cardId": "card-sprints-d3-7",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Trap-Bar Deadlift",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 3 reps · 80–85% of the most you can lift once",
+      "rest": "3 minutes between sets."
+     }
+    ]
+   },
+   {
+    "type": "key",
+    "focus": "Jump day — pogo hops and depth jumps",
+    "refs": [
+     {
+      "cardId": "card-break-w2-8",
+      "view": "break",
+      "level": "w2",
+      "kind": "workout",
+      "title": "Break Plyo — Pogo Hops and Depth Jumps",
+      "setsLabel": "Sets / distance:",
+      "sets": "3 x 20 pogo hops in place, then 3 sets of 5 depth jumps from a low step (step off, land, jump straight up). Rest 2 minutes between sets. Stop if landings get loud.",
+      "rest": "2 minutes between sets."
+     }
+    ]
+   },
+   {
+    "type": "rest"
+   }
+  ],
+  "w3": [
+   {
+    "type": "key",
+    "focus": "Speed day — acceleration from a three-point start",
+    "refs": [
+     {
+      "cardId": "card-break-w3-9",
+      "view": "break",
+      "level": "w3",
+      "kind": "workout",
+      "title": "Break Acceleration — 6 x 30m from a Three-Point Start",
+      "setsLabel": "Sets / distance:",
+      "sets": "6 x 30m from a three-point start at 95% effort. Rest 3 minutes between reps. Run on flat grass or a track. If you have a track, wear spikes; on grass, wear trainers.",
+      "rest": "3 minutes between reps — about 1 minute of rest for every 10m you sprinted. Walk back is not enough on its own."
+     }
+    ]
+   },
+   {
+    "type": "strength",
+    "focus": "Strength day — lift",
+    "refs": [
+     {
+      "cardId": "card-sprints-d3-coach-13",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Push Press",
+      "setsLabel": "Sets / reps:",
+      "sets": "5 sets of 3 reps. Barbell. Dip your legs, then drive the bar overhead.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-15",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Romanian Deadlift",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps. Barbell or dumbbell.",
+      "rest": "1 minute between sets."
+     }
+    ]
+   },
+   {
+    "type": "key",
+    "focus": "Speed day — flying sprints",
+    "refs": [
+     {
+      "cardId": "card-break-w3-10",
+      "view": "break",
+      "level": "w3",
+      "kind": "workout",
+      "title": "Break Flying Sprints — 4 x Flying 20m",
+      "setsLabel": "Sets / distance:",
+      "sets": "4 x flying 20m (30m build-up, then 20m flat-out, then coast out) at full effort. Rest 3–5 minutes between reps. Run on a flat, straight stretch of grass or a track. Spikes only on a track.",
+      "rest": "3–5 minutes between reps — about 1 minute of rest for every 10m you sprinted."
+     }
+    ]
+   },
+   {
+    "type": "easy",
+    "focus": "Tempo day — long, easy 300m reps",
+    "refs": [
+     {
+      "cardId": "card-break-w3-11",
+      "view": "break",
+      "level": "w3",
+      "kind": "workout",
+      "title": "Break Tempo — 4 x 300m at 75% effort",
+      "setsLabel": "Sets / distance:",
+      "sets": "4 x 300m at 75% effort, 90 seconds walk rest between reps. Run on grass, in trainers.",
+      "rest": "90 seconds walk rest between reps."
+     }
+    ]
+   },
+   {
+    "type": "strength",
+    "focus": "Strength day — lift",
+    "refs": [
+     {
+      "cardId": "card-sprints-d3-coach-21",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Landmine Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 5 reps. One end of a barbell fixed in a landmine base, the other end held at your chest.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-39",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Dumbbell Bench Press",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 5 reps. Part of a superset with the Single-Leg Neutral Row and Double-Leg Eagles — do all three back to back, then rest, then repeat.",
+      "rest": "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."
+     }
+    ]
+   },
+   {
+    "type": "key",
+    "focus": "Speed endurance day — hold your speed",
+    "refs": [
+     {
+      "cardId": "card-break-w3-12",
+      "view": "break",
+      "level": "w3",
+      "kind": "workout",
+      "title": "Break Speed Endurance — 4 x 150m at 90% effort",
+      "setsLabel": "Sets / distance:",
+      "sets": "4 x 150m at 90% effort. Rest 6 minutes between reps. Run on a flat, straight stretch or a track. If you have a track, wear spikes; on grass, wear trainers.",
+      "rest": "6 minutes between reps. Walk and breathe until you are ready for the next rep — do not rush it."
+     }
+    ]
+   },
+   {
+    "type": "rest"
+   }
+  ],
+  "w4": [
+   {
+    "type": "key",
+    "focus": "Race-pace day — 200m reps, then 100s",
+    "refs": [
+     {
+      "cardId": "card-break-w4-13",
+      "view": "break",
+      "level": "w4",
+      "kind": "workout",
+      "title": "Break 200m Reps — 3 x 200m at 90% effort, then 2 x 100m at 95%",
+      "setsLabel": "Sets / distance:",
+      "sets": "3 x 200m at 90% effort, then 2 x 100m at 95% effort. Rest 4–5 minutes between the 200s; 3 minutes between the 100s. Run on a track if you can; on grass, wear trainers.",
+      "rest": "4–5 minutes between the 200s; 3 minutes between the 100s."
+     }
+    ]
+   },
+   {
+    "type": "strength",
+    "focus": "Strength day — lift, lighter week",
+    "refs": [
+     {
+      "cardId": "card-sprints-d3-coach-2",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Goblet Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps. Hold one dumbbell or kettlebell at your chest.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-31",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Single-Leg Romanian Deadlift",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 reps. Dumbbell. Stand on your left leg and hold the dumbbell in your right hand, then switch.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     }
+    ]
+   },
+   {
+    "type": "key",
+    "focus": "Sharpener — starts and flying sprints",
+    "refs": [
+     {
+      "cardId": "card-break-w4-14",
+      "view": "break",
+      "level": "w4",
+      "kind": "workout",
+      "title": "Break Starts and Flying Sprints",
+      "setsLabel": "Sets / distance:",
+      "sets": "4 x 30m from a standing start at 95% effort, 3 minutes rest, then 2 x flying 20m (30m build-up, 20m flat-out), 3 minutes rest. Run on flat grass or a track. Spikes only on a track.",
+      "rest": "3 minutes between every rep."
+     }
+    ]
+   },
+   {
+    "type": "easy",
+    "focus": "Easy day — the last easy day before the test",
+    "refs": [
+     {
+      "cardId": "card-break-w4-15",
+      "view": "break",
+      "level": "w4",
+      "kind": "workout",
+      "title": "Break Easy Tempo — 6 x 100m at 70% effort",
+      "setsLabel": "Sets / distance:",
+      "sets": "6 x 100m at 70% effort, 45 seconds walk rest between reps. Run on grass, in trainers. Keep it easy — this is the last easy day before the test.",
+      "rest": "45 seconds walk rest between reps."
+     }
+    ]
+   },
+   {
+    "type": "strength",
+    "focus": "Strength day — lift",
+    "refs": [
+     {
+      "cardId": "card-sprints-d3-coach-44",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Split Squat",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 5 reps each side. Dumbbell. Rear foot stays flat on the floor.",
+      "rest": "1 minute between sets."
+     },
+     {
+      "cardId": "card-sprints-d3-coach-58",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "lift",
+      "title": "Inverted Row",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 to 10 reps. Neutral grip — palms facing each other.",
+      "rest": "The coach's sheet does not list a rest for this lift."
+     }
+    ]
+   },
+   {
+    "type": "key",
+    "focus": "Test day — timed 60m and 150m",
+    "refs": [
+     {
+      "cardId": "card-break-w4-16",
+      "view": "break",
+      "level": "w4",
+      "kind": "workout",
+      "title": "Break Test — Timed 60m and 150m",
+      "setsLabel": "Sets / distance:",
+      "sets": "1 x 60m timed from a standing start, as fast as possible, full rest, then 1 x 150m timed, as fast as possible. Run on a track if you can, so the distances are exact. Measure the distance first if you run it on grass — use a measuring app or a marked field.",
+      "rest": "Full rest between the two timed runs — at least 10 minutes. Walk, breathe, and go again only when you are fully ready."
+     }
+    ]
+   },
+   {
+    "type": "rest",
+    "focus": "Rest — return to campus"
+   }
+  ]
+ }
+};
+/* __BREAK_PLAN_DATA_END__ */
 
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function dayHtml(dayName, day){
   if(!day) return '';
   if(day.type === 'rest'){
-    return '<article class="panel plan-day plan-day-rest"><div class="plan-day-head"><h3>' + esc(dayName) + '</h3><span class="plan-focus">Rest — no training</span></div>' +
+    return '<article class="panel plan-day plan-day-rest"><div class="plan-day-head"><h3>' + esc(dayName) + '</h3><span class="plan-focus">' + esc(day.focus || 'Rest — no training') + '</span></div>' +
       '<p class="plan-rest-text">' + esc(REST_TEXT) + '</p></article>';
   }
   var refs = (day.refs || []).map(function(r){
@@ -19421,6 +20224,25 @@ function weekHtml(event, level){
   var week = (PLANS[event] && PLANS[event][level]) || null;
   if(!week) return '';
   return week.map(function(day, i){ return dayHtml(DAYS[i], day); }).join('');
+}
+/* v3.62.0: the 4-week break block. BREAK_PLANS is { meta: [{week,
+ * title, dates}], weeks: {w1..w4: [7 day objects]} } in the same day
+ * shape as PLANS, so dayHtml renders both. The week-4 Sunday rest
+ * day carries its own focus ("Rest — return to campus"). */
+var BREAK_WEEKS = ['w1', 'w2', 'w3', 'w4'];
+function breakWeekHtml(weekKey){
+  var meta = null;
+  (BREAK_PLANS.meta || []).forEach(function(m){ if('w' + m.week === weekKey) meta = m; });
+  var week = (BREAK_PLANS.weeks && BREAK_PLANS.weeks[weekKey]) || null;
+  if(!week || !meta) return '';
+  return '<div class="break-week"><h3 class="break-week-title">' + esc(meta.title) +
+    ' <span class="break-week-dates">' + esc(meta.dates) + '</span></h3>' +
+    '<div class="plan-days">' + week.map(function(day, i){ return dayHtml(DAYS[i], day); }).join('') + '</div></div>';
+}
+function renderBreak(){
+  var box = document.getElementById('breakWeeks');
+  if(!box) return;
+  box.innerHTML = BREAK_WEEKS.map(breakWeekHtml).join('');
 }
 var curEvent = 'sprints', curLevel = 'hs';
 function render(){
@@ -19482,6 +20304,16 @@ function init(){
       jumpToCard(btn.getAttribute('data-card-id'), btn.getAttribute('data-view'), btn.getAttribute('data-level'));
     });
   }
+  var brk = document.getElementById('breakWeeks');
+  if(brk && !brk.dataset.ready){
+    brk.dataset.ready = '1';
+    brk.addEventListener('click', function(e){
+      var t = e.target || null, btn = null;
+      while(t && t !== brk){ if(t.getAttribute && t.getAttribute('data-card-id')){ btn = t; break; } t = t.parentNode; }
+      if(!btn) return;
+      jumpToCard(btn.getAttribute('data-card-id'), btn.getAttribute('data-view'), btn.getAttribute('data-level'));
+    });
+  }
   var why = document.getElementById('planWhyBtn');
   if(why && !why.dataset.ready){
     why.dataset.ready = '1';
@@ -19490,12 +20322,13 @@ function init(){
     });
   }
   render();
+  renderBreak();
 }
-window.TrackPlan = { PLANS: PLANS, EVENTS: EVENTS, LEVELS: LEVELS,
+window.TrackPlan = { PLANS: PLANS, BREAK_PLANS: BREAK_PLANS, BREAK_META: BREAK_PLANS.meta, BREAK_WEEKS: BREAK_WEEKS, EVENTS: EVENTS, LEVELS: LEVELS,
   setPlan: function(event, level){ if(PLANS[event] && PLANS[event][level]){ curEvent = event; curLevel = level; render(); return true; } return false; },
   getPlan: function(){ return { event: curEvent, level: curLevel }; },
   jumpToCard: jumpToCard,
-  _test: { dayHtml: dayHtml, weekHtml: weekHtml, summaryText: summaryText, countTypes: countTypes, REST_TEXT: REST_TEXT, COLLEGE_NOTE: COLLEGE_NOTE } };
+  _test: { dayHtml: dayHtml, weekHtml: weekHtml, breakWeekHtml: breakWeekHtml, renderBreak: renderBreak, summaryText: summaryText, countTypes: countTypes, REST_TEXT: REST_TEXT, COLLEGE_NOTE: COLLEGE_NOTE } };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
@@ -25139,7 +25972,12 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
  * wickets, hurdle drills), jumps, throws and lifts. A distance
  * that is not a race distance (20 m block starts, 30 m flys,
  * 110 m, 450 m) has no Times event, so there is no best to work
- * from — those cards stay plain too.
+ * from — those cards stay plain too. An effort % on such a
+ * distance (v3.62.0: the break 30 m reps) parses to no target
+ * at all, rather than a prompt for a best that cannot be
+ * logged. The Break tab (v3.62.0) is treated like the Sprints
+ * tab for the bare-distance rule, so the break test card shows
+ * its 60 m race pace.
  *
  * The user has their own stopwatch. This file builds no timer and
  * no input or button — it only shows the target time and the pace
@@ -25286,6 +26124,13 @@ function parseSet(text, opts){
     var low = parseInt(m[3], 10), high = m[4] ? parseInt(m[4], 10) : low;
     if(dist >= 10 && dist <= 5000 &&
        low >= 5 && low <= 100 && high >= 5 && high <= 100 && high >= low){
+      /* v3.62.0: an effort % on a distance Times does not carry
+       * (30 m, 20 m) has no best to work from, so there is no
+       * honest target — the card stays plain instead of showing
+       * a "log a 30 m best" prompt for a distance that cannot be
+       * logged. When Times is not loaded yet, keep the old
+       * behaviour (return the effort parse). */
+      if(window.TrackTimes && !eventExists(String(dist))) return null;
       var effort = (low + high) / 2;
       return { kind:'effort', distance: dist, effort: effort, effortLow: low, effortHigh: high,
         effortLabel: (low === high ? String(low) : low + '–' + high) + '%' };
@@ -25343,7 +26188,7 @@ function parseSet(text, opts){
     }
     return null;
   }
-  if(view === 'sprints' || view === 'distance' || view === 'hurdles'){
+  if(view === 'sprints' || view === 'distance' || view === 'hurdles' || view === 'break'){
     if(!/ins-and-outs/i.test(text) && !/\bfloat\b/i.test(text)){
       DIST_RE.lastIndex = 0;
       var dm;
@@ -25691,13 +26536,18 @@ function isLiftCard(card){
  *     Sprints tab (90% effort or more, or an endurance title, or
  *     "as fast as possible"), and jump approaches (Jumps tab, an
  *     approach named, and not a pole-vault drills card).
+ *  4b. bounds and plyo work (v3.62.0): a bounds or plyo title or
+ *     sets line is drills — the break bounds and plyo cards live
+ *     on the Break tab, where there is no tab fallthrough to
+ *     catch them.
  *  5. trainers, by tab: throws are thrown in trainers, except
  *     javelin, whose approach and throws are done in spikes; on the
  *     Distance tab, hills, then fartlek, then tempo, then
  *     race-pace and threshold intervals, then easy and long runs;
  *     on the Sprints tab, sled pulls and hill sprints, then
  *     drills, then easy tempo runs; on the Hurdles and Jumps tabs
- *     whatever is left is drills, bounding or plyo work.
+ *     whatever is left is drills, bounding or plyo work. The
+ *     Break tab classifies like Sprints here.
  *  6. any other workout: trainers. The rule set says trainers
  *     for all other workouts, so this is a rule, not a guess.
  * Null only for a card that cannot be read at all (no card, no
@@ -25738,7 +26588,7 @@ function classifyFootwear(cardEl){
      !/drill|walkover|mobility/i.test(text)) return result('hurdles');
   if(/wicket/i.test(text)) return result('wickets');
   if(/javelin/i.test(text)) return result('javelin');
-  if(view === 'sprints'){
+  if(view === 'sprints' || view === 'break'){
     var em = EFFORT_RE.exec(sets);
     var effort = 0;
     if(em){
@@ -25749,6 +26599,12 @@ function classifyFootwear(cardEl){
   }
   if(view === 'jumps' && !/pole vault/i.test(title) && /approach/i.test(text)) return result('jumps');
 
+  /* 4b. bounds and plyo work (v3.62.0). After the complex rule and
+   * the spikes rules, before the tab fallthrough — so the Hang
+   * Clean + Depth Jump Complex stays complex and the Jumps-tab
+   * bounds cards keep the drills kind they already had. */
+  if(/bound|broad jump|pogo|depth jump|plyo/i.test(text)) return result('drills');
+
   /* 5. trainers, by tab. */
   if(view === 'throws') return result('throws');
   if(view === 'distance'){
@@ -25758,7 +26614,7 @@ function classifyFootwear(cardEl){
     if(/race pace|threshold/i.test(text)) return result('intervals');
     return result('easy');
   }
-  if(view === 'sprints'){
+  if(view === 'sprints' || view === 'break'){
     if(/sled|hill/i.test(text)) return result('resisted');
     if(/skip/i.test(text)) return result('drills');
     return result('easy');
@@ -26077,11 +26933,15 @@ function viewOf(card){
  *     sprint-float (ins-and-outs), hurdle reps at speed, wickets,
  *     javelin, speed-endurance on the Sprints tab, jump
  *     approaches.
+ *  4b. bounds and plyo work (v3.62.0): a bounds or plyo title or
+ *     sets line is drills — the break bounds and plyo cards live
+ *     on the Break tab, where there is no tab fallthrough to
+ *     catch them.
  *  5. trainers, by tab: throws, then Distance (hills, fartlek,
  *     tempo, race-pace and threshold intervals, easy and long
  *     runs), then Sprints (sled pulls and hill sprints, drills,
  *     easy tempo runs), then Hurdles and Jumps (drills, bounding
- *     or plyo work).
+ *     or plyo work). The Break tab classifies like Sprints here.
  *  6. any other workout: general. No real card lands here. */
 function classifyKind(title, sets, text, view, liftCard){
   /* 1. lift cards. */
@@ -26105,7 +26965,7 @@ function classifyKind(title, sets, text, view, liftCard){
      !/drill|walkover|mobility/i.test(text)) return 'hurdles';
   if(/wicket/i.test(text)) return 'wickets';
   if(/javelin/i.test(text)) return 'javelin';
-  if(view === 'sprints'){
+  if(view === 'sprints' || view === 'break'){
     var em = EFFORT_RE.exec(sets);
     var effort = 0;
     if(em){
@@ -26116,6 +26976,12 @@ function classifyKind(title, sets, text, view, liftCard){
   }
   if(view === 'jumps' && !/pole vault/i.test(title) && /approach/i.test(text)) return 'jumps';
 
+  /* 4b. bounds and plyo work (v3.62.0). After the complex rule and
+   * the spikes rules, before the tab fallthrough — so the Hang
+   * Clean + Depth Jump Complex stays complex and the Jumps-tab
+   * bounds cards keep the drills kind they already had. */
+  if(/bound|broad jump|pogo|depth jump|plyo/i.test(text)) return 'drills';
+
   /* 5. trainers, by tab. */
   if(view === 'throws') return 'throws';
   if(view === 'distance'){
@@ -26125,7 +26991,7 @@ function classifyKind(title, sets, text, view, liftCard){
     if(/race pace|threshold/i.test(text)) return 'intervals';
     return 'easy';
   }
-  if(view === 'sprints'){
+  if(view === 'sprints' || view === 'break'){
     if(/sled|hill/i.test(text)) return 'resisted';
     if(/skip/i.test(text)) return 'drills';
     return 'easy';
@@ -27550,10 +28416,12 @@ else bind();
  *    instead — a day is never invented. Lifts get the same line:
  *    they are plan days too (Tuesdays and Fridays). The days are
  *    read from window.TrackPlan.PLANS at run time, so the line
- *    always matches the Plan tab. If the plan data is not there
- *    (for example in a test that loads this file on its own), the
- *    module does not crash — it simply writes no day line, and
- *    still writes the warmup section.
+ *    always matches the Plan tab. A card that is also in the
+ *    4-week break block (v3.62.0) lists its break week and day
+ *    after the weekly line: "Break Week 2 — Wednesday." If the
+ *    plan data is not there (for example in a test that loads
+ *    this file on its own), the module does not crash — it simply
+ *    writes no day line, and still writes the warmup section.
  *  - Warmup section: every card gets a "Warm up first:" section
  *    at the end, with 4–6 short steps matched to the kind of work
  *    on the card — sprint, lifting, easy run, hard run, throws,
@@ -27717,11 +28585,15 @@ var EFFORT_RE = /(\d+)\s*(?:[–\-]\s*(\d+)\s*)?%\s*effort/i;
  *     sprint-float (ins-and-outs), hurdle reps at speed, wickets,
  *     javelin, speed-endurance on the Sprints tab, jump
  *     approaches.
+ *  4b. bounds and plyo work (v3.62.0): a bounds or plyo title or
+ *     sets line is drills — the break bounds and plyo cards live
+ *     on the Break tab, where there is no tab fallthrough to
+ *     catch them.
  *  5. trainers, by tab: throws, then Distance (hills, fartlek,
  *     tempo, race-pace and threshold intervals, easy and long
  *     runs), then Sprints (sled pulls and hill sprints, drills,
  *     easy tempo runs), then Hurdles and Jumps (drills, bounding
- *     or plyo work).
+ *     or plyo work). The Break tab classifies like Sprints here.
  *  6. any other workout: general. No real card lands here. */
 function classifyKindFallback(title, sets, text, view, liftCard){
   /* 1. lift cards. */
@@ -27745,7 +28617,7 @@ function classifyKindFallback(title, sets, text, view, liftCard){
      !/drill|walkover|mobility/i.test(text)) return 'hurdles';
   if(/wicket/i.test(text)) return 'wickets';
   if(/javelin/i.test(text)) return 'javelin';
-  if(view === 'sprints'){
+  if(view === 'sprints' || view === 'break'){
     var em = EFFORT_RE.exec(sets);
     var effort = 0;
     if(em){
@@ -27756,6 +28628,12 @@ function classifyKindFallback(title, sets, text, view, liftCard){
   }
   if(view === 'jumps' && !/pole vault/i.test(title) && /approach/i.test(text)) return 'jumps';
 
+  /* 4b. bounds and plyo work (v3.62.0). After the complex rule and
+   * the spikes rules, before the tab fallthrough — so the Hang
+   * Clean + Depth Jump Complex stays complex and the Jumps-tab
+   * bounds cards keep the drills kind they already had. */
+  if(/bound|broad jump|pogo|depth jump|plyo/i.test(text)) return 'drills';
+
   /* 5. trainers, by tab. */
   if(view === 'throws') return 'throws';
   if(view === 'distance'){
@@ -27765,7 +28643,7 @@ function classifyKindFallback(title, sets, text, view, liftCard){
     if(/race pace|threshold/i.test(text)) return 'intervals';
     return 'easy';
   }
-  if(view === 'sprints'){
+  if(view === 'sprints' || view === 'break'){
     if(/sled|hill/i.test(text)) return 'resisted';
     if(/skip/i.test(text)) return 'drills';
     return 'easy';
@@ -27857,21 +28735,66 @@ function daysForCard(cardId){
   return out;
 }
 /* dayLineFor(cardId) -> the day line for a card, or null when
- * the plan data is not there (render nothing for the day line in
+ * neither plan is there (render nothing for the day line in
  * that case — the warmup still renders). One day: "Do this on
  * Mondays." Two days: "Do this on Mondays and Fridays." Three
  * or more: "Do this on Mondays, Wednesdays and Fridays." — no
- * Oxford comma. No day in the plan: the unplanned line, never
- * an invented day. */
+ * Oxford comma. Break days are listed after the weekly line,
+ * one sentence each: "Break Week 2 — Wednesday." A card in
+ * neither plan gets the unplanned line, never an invented day. */
 function dayLineFor(cardId){
   var days = daysForCard(cardId);
-  if(days === null) return null;
-  if(days.length === 0) return UNPLANNED_LINE;
-  var names = [];
-  for(var i=0; i<days.length; i++) names.push(DAYS[days[i]] + 's');
-  if(names.length === 1) return 'Do this on ' + names[0] + '.';
-  if(names.length === 2) return 'Do this on ' + names[0] + ' and ' + names[1] + '.';
-  return 'Do this on ' + names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] + '.';
+  var bdays = breakDaysForCard(cardId);
+  if(days === null && bdays === null) return null;
+  var parts = [];
+  if(days && days.length){
+    var names = [];
+    for(var i=0; i<days.length; i++) names.push(DAYS[days[i]] + 's');
+    if(names.length === 1) parts.push('Do this on ' + names[0] + '.');
+    else if(names.length === 2) parts.push('Do this on ' + names[0] + ' and ' + names[1] + '.');
+    else parts.push('Do this on ' + names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] + '.');
+  }
+  if(bdays){
+    for(var j=0; j<bdays.length; j++){
+      parts.push('Break Week ' + bdays[j].week + ' — ' + DAYS[bdays[j].day] + '.');
+    }
+  }
+  if(parts.length === 0) return UNPLANNED_LINE;
+  return parts.join(' ');
+}
+/* breakPlans() -> the break plan data, or null when it is not
+ * there (for example in a test that loads this file on its own,
+ * or in a build before the break block). */
+/* breakDaysForCard(cardId) -> the [{week, day}] the card is on
+ * in the break block, in week order, or null when the break
+ * data is not there at all. A card appears at most once per
+ * break week; a card that repeats across weeks (Goblet Squat)
+ * lists every week it appears in. */
+function breakPlans(){
+  if(typeof window === 'undefined' || !window.TrackPlan) return null;
+  return window.TrackPlan.BREAK_PLANS || null;
+}
+function breakDaysForCard(cardId){
+  var b = breakPlans();
+  if(!b) return null;
+  var weeks = b.weeks || null;
+  if(!weeks) return null;
+  var found = [];
+  for(var w in weeks){
+    if(!weeks.hasOwnProperty(w)) continue;
+    var week = weeks[w];
+    if(!week) continue;
+    var n = parseInt(w.replace(/[^0-9]/g, ''), 10);
+    for(var d=0; d<week.length && d<DAYS.length; d++){
+      var day = week[d];
+      if(!day || !day.refs) continue;
+      for(var r=0; r<day.refs.length; r++){
+        if(day.refs[r] && day.refs[r].cardId === cardId){ found.push({week: n, day: d}); break; }
+      }
+    }
+  }
+  found.sort(function(a, b){ return (a.week - b.week) || (a.day - b.day); });
+  return found;
 }
 
 /* ---------- writing the lines onto the cards ---------- */
@@ -27967,9 +28890,9 @@ if(typeof document !== 'undefined'){
   else init();
 }
 window.TrackWarmup = { refresh:refresh, classifyWarmup:classifyWarmup,
-  dayLineFor:dayLineFor, daysForCard:daysForCard, warmupFor:warmupFor,
+  dayLineFor:dayLineFor, daysForCard:daysForCard, breakDaysForCard:breakDaysForCard, warmupFor:warmupFor,
   _test:{ classifyWarmup:classifyWarmup, dayLineFor:dayLineFor,
-    daysForCard:daysForCard, warmupFor:warmupFor, classifyKind:classifyKind,
+    daysForCard:daysForCard, breakDaysForCard:breakDaysForCard, warmupFor:warmupFor, classifyKind:classifyKind,
     classifyKindFallback:classifyKindFallback, ROUTINES:ROUTINES,
     KIND_TO_ROUTINE:KIND_TO_ROUTINE, UNPLANNED_LINE:UNPLANNED_LINE, DAYS:DAYS } };
 })();

@@ -47,7 +47,12 @@
  * wickets, hurdle drills), jumps, throws and lifts. A distance
  * that is not a race distance (20 m block starts, 30 m flys,
  * 110 m, 450 m) has no Times event, so there is no best to work
- * from — those cards stay plain too.
+ * from — those cards stay plain too. An effort % on such a
+ * distance (v3.62.0: the break 30 m reps) parses to no target
+ * at all, rather than a prompt for a best that cannot be
+ * logged. The Break tab (v3.62.0) is treated like the Sprints
+ * tab for the bare-distance rule, so the break test card shows
+ * its 60 m race pace.
  *
  * The user has their own stopwatch. This file builds no timer and
  * no input or button — it only shows the target time and the pace
@@ -194,6 +199,13 @@ function parseSet(text, opts){
     var low = parseInt(m[3], 10), high = m[4] ? parseInt(m[4], 10) : low;
     if(dist >= 10 && dist <= 5000 &&
        low >= 5 && low <= 100 && high >= 5 && high <= 100 && high >= low){
+      /* v3.62.0: an effort % on a distance Times does not carry
+       * (30 m, 20 m) has no best to work from, so there is no
+       * honest target — the card stays plain instead of showing
+       * a "log a 30 m best" prompt for a distance that cannot be
+       * logged. When Times is not loaded yet, keep the old
+       * behaviour (return the effort parse). */
+      if(window.TrackTimes && !eventExists(String(dist))) return null;
       var effort = (low + high) / 2;
       return { kind:'effort', distance: dist, effort: effort, effortLow: low, effortHigh: high,
         effortLabel: (low === high ? String(low) : low + '–' + high) + '%' };
@@ -251,7 +263,7 @@ function parseSet(text, opts){
     }
     return null;
   }
-  if(view === 'sprints' || view === 'distance' || view === 'hurdles'){
+  if(view === 'sprints' || view === 'distance' || view === 'hurdles' || view === 'break'){
     if(!/ins-and-outs/i.test(text) && !/\bfloat\b/i.test(text)){
       DIST_RE.lastIndex = 0;
       var dm;

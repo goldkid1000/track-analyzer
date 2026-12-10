@@ -1626,6 +1626,14 @@ body[data-active-view="plan"] .view-plan{display:block}
 
 /* View rule — same pattern as Times / Plan. */
 body[data-active-view="progress"] .view-progress{display:block}
+
+/* ---- v3.62.0: Break tab — 4-week break block ---- */
+body[data-active-view="break"] .view-break{display:block}
+#breakWeeks{display:grid;gap:24px}
+.break-week-title{margin:0 0 12px;font-size:19px}
+.break-week-dates{display:block;font-size:14px;font-weight:600;color:var(--muted)}
+.break-cap{margin:0}
+.break-limits{margin:0}
 .prg-wrap{display:flex;flex-direction:column;gap:var(--gap-section);max-width:var(--content-max-narrow);margin:0 auto}
 .prg-hero h2{margin:0 0 8px}
 .prg-subhead{margin:18px 0 8px;font-size:16px}

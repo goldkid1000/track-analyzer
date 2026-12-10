@@ -251,11 +251,15 @@ function viewOf(card){
  *     sprint-float (ins-and-outs), hurdle reps at speed, wickets,
  *     javelin, speed-endurance on the Sprints tab, jump
  *     approaches.
+ *  4b. bounds and plyo work (v3.62.0): a bounds or plyo title or
+ *     sets line is drills — the break bounds and plyo cards live
+ *     on the Break tab, where there is no tab fallthrough to
+ *     catch them.
  *  5. trainers, by tab: throws, then Distance (hills, fartlek,
  *     tempo, race-pace and threshold intervals, easy and long
  *     runs), then Sprints (sled pulls and hill sprints, drills,
  *     easy tempo runs), then Hurdles and Jumps (drills, bounding
- *     or plyo work).
+ *     or plyo work). The Break tab classifies like Sprints here.
  *  6. any other workout: general. No real card lands here. */
 function classifyKind(title, sets, text, view, liftCard){
   /* 1. lift cards. */
@@ -279,7 +283,7 @@ function classifyKind(title, sets, text, view, liftCard){
      !/drill|walkover|mobility/i.test(text)) return 'hurdles';
   if(/wicket/i.test(text)) return 'wickets';
   if(/javelin/i.test(text)) return 'javelin';
-  if(view === 'sprints'){
+  if(view === 'sprints' || view === 'break'){
     var em = EFFORT_RE.exec(sets);
     var effort = 0;
     if(em){
@@ -290,6 +294,12 @@ function classifyKind(title, sets, text, view, liftCard){
   }
   if(view === 'jumps' && !/pole vault/i.test(title) && /approach/i.test(text)) return 'jumps';
 
+  /* 4b. bounds and plyo work (v3.62.0). After the complex rule and
+   * the spikes rules, before the tab fallthrough — so the Hang
+   * Clean + Depth Jump Complex stays complex and the Jumps-tab
+   * bounds cards keep the drills kind they already had. */
+  if(/bound|broad jump|pogo|depth jump|plyo/i.test(text)) return 'drills';
+
   /* 5. trainers, by tab. */
   if(view === 'throws') return 'throws';
   if(view === 'distance'){
@@ -299,7 +309,7 @@ function classifyKind(title, sets, text, view, liftCard){
     if(/race pace|threshold/i.test(text)) return 'intervals';
     return 'easy';
   }
-  if(view === 'sprints'){
+  if(view === 'sprints' || view === 'break'){
     if(/sled|hill/i.test(text)) return 'resisted';
     if(/skip/i.test(text)) return 'drills';
     return 'easy';

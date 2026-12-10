@@ -71,3 +71,4 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       !/\.kind-switcher[^{]*\{[^}]*animation:/.test(noComments) &&
       !/\.workout-card[^{]*\{[^}]*animation:/.test(noComments);
   })());
+

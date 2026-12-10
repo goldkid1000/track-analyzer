@@ -450,7 +450,7 @@
         }
       })());
 
-    // --- the full 537-card run, against the real cards and the real plan data ---
+    // --- the full 553-card run, against the real cards and the real plan data ---
     function decodeEnt(s){ return s.replace(/&amp;/g, '&').replace(/&#x27;/g, "'").replace(/&rsquo;/g, "'")
       .replace(/&lsquo;/g, "'").replace(/&ndash;/g, '–').replace(/&mdash;/g, '—').replace(/&quot;/g, '"'); }
     function stripTags(s){ return decodeEnt(s.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim(); }
@@ -464,9 +464,9 @@
       allCards.push({ id: am[1], isLift: am[2].indexOf('lift-card') >= 0,
         title: tM ? decodeEnt(tM[1]).trim() : '', sets: sM ? stripTags(sM[1]) : '' });
     }
-    /* The expected day line, worked out straight from PLANS here
-     * in the test — not through the module — so the module's
-     * lookup is checked against the data itself. */
+    /* The expected day line, worked out straight from PLANS and
+     * BREAK_PLANS here in the test — not through the module — so
+     * the module's lookup is checked against the data itself. */
     function expectedDays(cardId){
       var P = W.TrackPlan.PLANS, out = [];
       var order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -480,13 +480,36 @@
       }
       return out;
     }
+    function expectedBreakDays(cardId){
+      var B = W.TrackPlan.BREAK_PLANS, out = [];
+      if(!B || !B.weeks) return out;
+      var order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+      for(var w in B.weeks){
+        var week = B.weeks[w];
+        var n = parseInt(w.replace(/[^0-9]/g, ''), 10);
+        for(var d = 0; d < 7; d++){
+          var refs = week[d] && week[d].refs;
+          if(refs) for(var r = 0; r < refs.length; r++)
+            if(refs[r].cardId === cardId) out.push({ week: n, day: order[d] });
+        }
+      }
+      out.sort(function(a, b){ return a.week - b.week; });
+      return out;
+    }
     function expectedDayLine(cardId){
       var days = expectedDays(cardId);
-      if(days.length === 0) return UNPLANNED;
-      var names = days.map(function(d){ return d + 's'; });
-      if(names.length === 1) return 'Do this on ' + names[0] + '.';
-      if(names.length === 2) return 'Do this on ' + names[0] + ' and ' + names[1] + '.';
-      return 'Do this on ' + names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] + '.';
+      var bdays = expectedBreakDays(cardId);
+      var parts = [];
+      if(days.length){
+        var names = days.map(function(d){ return d + 's'; });
+        if(names.length === 1) parts.push('Do this on ' + names[0] + '.');
+        else if(names.length === 2) parts.push('Do this on ' + names[0] + ' and ' + names[1] + '.');
+        else parts.push('Do this on ' + names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] + '.');
+      }
+      for(var i = 0; i < bdays.length; i++)
+        parts.push('Break Week ' + bdays[i].week + ' — ' + bdays[i].day + '.');
+      if(parts.length === 0) return UNPLANNED;
+      return parts.join(' ');
     }
     var run177 = (function(){
       var doc = fakeDoc();
@@ -543,12 +566,12 @@
       });
       return res;
     })();
-    t('v3.59.0 warmup: all 537 real cards parse out of index.html (97 workouts, 440 lifts)',
-      allCards.length === 537 &&
+    t('v3.59.0 warmup: all 553 real cards parse out of index.html (113 workouts, 440 lifts)',
+      allCards.length === 553 &&
       allCards.filter(function(c){ return c.isLift; }).length === 440 &&
-      allCards.filter(function(c){ return !c.isLift; }).length === 97);
-    t('v3.59.0 warmup: every one of the 537 cards gets a day line and a warmup section, in the right order — 147 with a day, 390 not in the plan',
-      run177.dayLines === 537 && run177.unplanned === 390 && run177.warmups === 537 &&
+      allCards.filter(function(c){ return !c.isLift; }).length === 113);
+    t('v3.59.0 warmup: every one of the 553 cards gets a day line and a warmup section, in the right order — 174 with a day, 379 not in the plan',
+      run177.dayLines === 553 && run177.unplanned === 379 && run177.warmups === 553 &&
       run177.orderBad.length === 0, 'orderBad=' + run177.orderBad.slice(0, 3).join('; '));
     t('v3.59.0 warmup: every day line matches the Weekly Plan data (checked straight from PLANS)',
       run177.dayBad.length === 0, 'dayBad=' + run177.dayBad.slice(0, 3).join('; '));
@@ -584,8 +607,8 @@
       (() => { try{
         var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
         var bs = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
-        return idx.indexOf('<script src="js/warmup.js?v=3.61.0"></script>') >= 0 &&
-          idx.indexOf('js/progress.js?v=3.61.0') < idx.indexOf('js/warmup.js?v=3.61.0') &&
+        return idx.indexOf('<script src="js/warmup.js?v=3.62.0"></script>') >= 0 &&
+          idx.indexOf('js/progress.js?v=3.62.0') < idx.indexOf('js/warmup.js?v=3.62.0') &&
           bs.indexOf('"progress.js", "warmup.js"') >= 0;
       }catch(e){ return false; } })());
   })();

@@ -218,8 +218,11 @@
           two.indexOf('youtube.com/embed') === -1;
       })());
 
-    // --- no existing card changed vs v3.60.0 ---
-    t('v3.61.0 no-weights videos: no card text, sets, rest or main video changed vs v3.60.0 — all 537 cards hash to the v3.60.0 snapshot (97 workouts + 440 lifts, 401 embeds)',
+    // --- no existing card changed vs v3.61.0 (the 16 break cards
+    // sit after the old 537 in document order, so the first 537
+    // lines hash to the v3.61.0 snapshot; the break lines are
+    // hashed separately in the v3.62.0 break snippet) ---
+    t('v3.61.0 no-weights videos: no card text, sets, rest or main video changed vs v3.61.0 — the first 537 cards hash to the v3.61.0 snapshot, plus 16 new break cards (113 workouts + 440 lifts, 417 embeds)',
       (function(){
         try{
           var crypto = require('crypto');
@@ -239,8 +242,8 @@
             total++; if(isLift) lifts++;
             lines.push([id, hm ? clean(hm[1]) : '', clean(sm[1]), clean(rm[1]), vm ? vm[1] : 'none'].join('\t'));
           }
-          var hash = crypto.createHash('sha256').update(lines.join('\n'), 'utf8').digest('hex');
-          return total === 537 && lifts === 440 && total - lifts === 97 && embeds === 401 &&
+          var hash = crypto.createHash('sha256').update(lines.slice(0, 537).join('\n'), 'utf8').digest('hex');
+          return total === 553 && lifts === 440 && total - lifts === 113 && embeds === 417 &&
             hash === '7e9124105ca37914f9ea2d4c92cd429b1e04ab903875bebe34e997f92ec298e4';
         }catch(e){ return false; }
       })());
