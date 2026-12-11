@@ -1,0 +1,386 @@
+  // --- v3.71.0 Coach Willy's Break + sessions made in his style ---
+  (function(){
+    var PL = null, WARM = null, FW = null, ALT = null, TGT = null, SRCH = null, loadErr = '';
+    try{
+      if(!W.TrackPlan) load('js/plan.js');
+      if(!W.TrackWarmup) load('js/warmup.js');
+      if(!W.TrackFootwear) load('js/footwear.js');
+      if(!W.TrackAlternatives) load('js/alternatives.js');
+      if(!W.TrackTargets) load('js/targets.js');
+      if(!W.TrackSearch) load('js/search.js');
+      PL = W.TrackPlan; WARM = W.TrackWarmup; FW = W.TrackFootwear;
+      ALT = W.TrackAlternatives; TGT = W.TrackTargets; SRCH = W.TrackSearch;
+    }catch(e){ loadErr = e && e.message; }
+    t('v3.71.0 coach-break: modules load — plan, warmup, footwear, alternatives, targets, search',
+      !!PL && !!WARM && !!FW && !!ALT && !!TGT && !!SRCH, loadErr);
+    if(!PL || !WARM || !FW || !ALT || !TGT || !SRCH) return;
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    function clean(s){ return (s || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); }
+    function cardBlock(id){ var at = idxHtml.indexOf('<article id="' + id + '"'); if(at === -1) return null;
+      return idxHtml.slice(at, idxHtml.indexOf('</article>', at)); }
+    function cardFields(id){ var b = cardBlock(id); if(!b) return null;
+      var hm = /<h3[^>]*>([\s\S]*?)<\/h3>/.exec(b);
+      var sm = /class="coach-source"[^>]*>([\s\S]*?)<\/p>/.exec(b);
+      var tm = /class="workout-sets"[^>]*>([\s\S]*?)<\/p>/.exec(b);
+      var rm = /class="workout-rest"[^>]*>([\s\S]*?)<\/p>/.exec(b);
+      var vm = /youtube\.com\/embed\/([A-Za-z0-9_-]+)/.exec(b);
+      var lm = /youtube\.com\/watch\?v=([A-Za-z0-9_-]+)/.exec(b);
+      var bm = /class="level-badge">([^<]+)<\/span>/.exec(b);
+      return { block: b, title: hm ? clean(hm[1]) : '', source: sm ? clean(sm[1]) : '',
+        sets: tm ? clean(tm[1]) : '', rest: rm ? clean(rm[1]) : '',
+        video: vm ? vm[1] : null, link: lm ? lm[1] : null, badge: bm ? bm[1].trim() : '' }; }
+    function fakeCard(id, title, sets){
+      return { id: id,
+        classList: { contains: function(){ return false; } },
+        querySelector: function(sel){
+          if(sel === '.workout-sets') return { textContent: sets };
+          if(sel === 'h3') return { textContent: title };
+          return null;
+        } };
+    }
+    function countIn(hay, needle){ return hay.split(needle).length - 1; }
+
+    // [id, title, source, sets, rest, video, badge]
+    var NEW25 = [
+      ["card-break-coach-1", "Cardinal Sprint/Jump — Starts, Jumps and 3 x 80m", "Source: Coach Willy’s Thanksgiving sheet — 11/23 Cardinal, Sprint/Jump.", "Sets / distance: 5 x 30m from a 2-point start (2pt). Standing long jump x 6. Then jump drills: 3 peni-pop and 4 run-run-jump, as written on the sheet. Finish with speed endurance: 3 x 80m.", "Rest: The sheet does not name a rest for this session. Do not turn the speed work into conditioning; start each rep only when you are ready to run it well.", "31REGGTwYNo", "Cardinal · Sprint/Jump"],
+      ["card-break-coach-2", "Cardinal 60/200 — Starts, Jumps and 3 x 120m", "Source: Coach Willy’s Thanksgiving sheet — 11/23 Cardinal, 60/200.", "Sets / distance: 3 x 30m from a 2-point start (2pt), then 2 x 30m from a 3-point start (3pt). Standing long jump x 5. Then speed endurance: 3 x 120m.", "Rest: Rest 8 minutes between the 120m reps. The sheet does not name the rest for the starts or jumps.", "SE0SEbGSA-M", "Cardinal · 60/200"],
+      ["card-break-coach-3", "Cardinal 400 — Starts, Jumps, 200m and 150m", "Source: Coach Willy’s Thanksgiving sheet — 11/23 Cardinal, 400.", "Sets / distance: 5 x 30m from a 2-point start (2pt). Standing long jump x 3. Then speed endurance: 1 x 200m and 2 x 150m.", "Rest: Rest 15 minutes as written on the sheet. The sheet does not name the rest for the starts or jumps.", "31REGGTwYNo", "Cardinal · 400"],
+      ["card-break-coach-4", "Cardinal Combined — Hurdle Drills and 5 x 3 Hurdles", "Source: Coach Willy’s Thanksgiving sheet — 11/23 Cardinal, Combined.", "Sets / distance: 1 x 50m. Hurdle drills (hh drills). Then 5 reps over 3 hurdles (5x3h) at shortened marks and height.", "Rest: Rest 5 minutes as written on the sheet.", "39cDNDViZqg", "Cardinal · Combined"],
+      ["card-break-coach-5", "Redbird Sprint/Jump — A MARCH Mobility, General Strength and Lift", "Source: Coach Willy’s Thanksgiving sheet — 11/24 Redbird, Sprint/Jump.", "Sets / reps: Pick 6 A MARCH mobility exercises and 6 general strength exercises, then lift, as written on the sheet. The exercises were in a shared folder that is not in this app, so A MARCH is kept exactly as written.", "Rest: The sheet does not name a rest for this session. Keep the whole day easy enough to recover.", null, "Redbird · Sprint/Jump"],
+      ["card-break-coach-6", "Redbird 400/Combined — A MARCH Mobility and Extensive Tempo", "Source: Coach Willy’s Thanksgiving sheet — 11/24 Redbird, 400 and Combined.", "Sets / distance: Pick six A MARCH mobility exercises, as written on the sheet. Then extensive tempo: 5–6 x 1 minute on, 6 minutes off. Combined only: 20 dry glides or spins — shot glide or spin without throwing — and pause power position for 10, exactly as written; the sheet does not name the unit for 10.", "Rest: Tempo rest is 6 minutes off after each 1 minute on. The sheet does not name a rest for the mobility or dry work.", "Fd9MH4hT-1w", "Redbird · 400/Combined"],
+      ["card-break-coach-7", "Cardinal 60/200 — EFE and FEF", "Source: Coach Willy’s Thanksgiving sheet — 11/25 Cardinal, 60/200.", "Sets / distance: 4 x 15m and 4 x 30m accelerations. Then 3 x 60m EFE — easy-fast-easy — then 1 x FEF — fast-easy-fast. In the easy part, float tall and relaxed; do not brake or jog.", "Rest: Use appropriate rest for the weather, as written on the sheet.", "XFvdoTGTFmk", "Cardinal · 60/200"],
+      ["card-break-coach-8", "Cardinal Jump/Combined — Runway Development", "Source: Coach Willy’s Thanksgiving sheet — 11/25 Cardinal, Jump and Combined.", "Sets / distance: 3 x 15m and 3 x 30m accelerations. Then runway development: 6 x 50m.", "Rest: The sheet does not name a rest for this session. Take enough rest to keep every runway rep accurate.", "DvLRubOq5L0", "Cardinal · Jump/Combined"],
+      ["card-break-coach-9", "Cardinal 400 — 50m Starts and 3 x 150m", "Source: Coach Willy’s Thanksgiving sheet — 11/25 Cardinal, 400.", "Sets / distance: 3 x 50m, with starts written on the sheet as “2pt, 2pt, and drop into.” Then speed endurance: 3 x 150m.", "Rest: Rest 8–10 minutes between the 150m reps. The sheet does not name the rest for the 50m reps.", "31REGGTwYNo", "Cardinal · 400"],
+      ["card-break-coach-10", "Cardinal Sprint/Jump — Varied Starts, Jumps and Speed Endurance", "Source: Changed from the sheet so you don’t repeat the same session — 11/27 Cardinal, Sprint/Jump. The sheet repeated 5 x 30m and 3 x 80m; this card changes the acceleration distances and the last speed-endurance rep.", "Sets / distance: 3 x 20m and 2 x 30m from a 2-point start (2pt). Standing long jump x 6. Then jump drills: 3 peni-pop and 4 run-run-jump, as written on the sheet. Finish with speed endurance: 2 x 80m and 1 x 100m.", "Rest: The sheet does not name a rest for this session. Start each speed rep only when you are ready to run it well.", "31REGGTwYNo", "Cardinal · Sprint/Jump"],
+      ["card-break-coach-11", "Cardinal 60/200 — Varied Starts, Jumps and Speed Endurance", "Source: Changed from the sheet so you don’t repeat the same session — 11/27 Cardinal, 60/200. The sheet repeated the 11/23 starts and 3 x 120m; this card changes the start distances and the last speed-endurance rep.", "Sets / distance: 2 x 15m and 1 x 30m from a 2-point start (2pt), then 2 x 30m from a 3-point start (3pt). Standing long jump x 5. Then speed endurance: 2 x 120m and 1 x 100m.", "Rest: Rest 8 minutes between the speed-endurance reps. The sheet does not name the rest for the starts or jumps.", "SE0SEbGSA-M", "Cardinal · 60/200"],
+      ["card-break-coach-12", "Cardinal 400 — Extensive Tempo", "Source: Coach Willy’s Thanksgiving sheet — 11/27 Cardinal, 400.", "Sets / distance: Extensive tempo: 5 x 1 minute on, 5 minutes off.", "Rest: Rest 5 minutes off after each 1 minute on.", "-wbyIsHrE7g", "Cardinal · 400"],
+      ["card-break-coach-13", "Cardinal Combined — Starts, Jumps, Drills and 3 x 150m", "Source: Coach Willy’s Thanksgiving sheet — 11/27 Cardinal, Combined.", "Sets / distance: 5 x 30m from a 2-point start (2pt). Standing long jump x 6. Then jumps/drills: 3 peni-pop and 4 run-run-jump, as written on the sheet. Finish with speed endurance: 3 x 150m.", "Rest: The sheet does not name a rest for this session. Take enough rest to keep the 150m reps fast and smooth.", "qTE4UN-4hCM", "Cardinal · Combined"],
+      ["card-break-coach-14", "Redbird Sprint/Jump and 60/200 — Tempo", "Source: Coach Willy’s Thanksgiving sheet — 11/28 Redbird, Sprint/Jump and 60/200.", "Sets / distance: Tempo: 6–10 x 100m. The sheet does not name an effort, so keep it easy enough to recover.", "Rest: The sheet does not name a rest for this session. Walk and breathe until you can run the next rep relaxed.", "-wbyIsHrE7g", "Redbird · Sprint/Jump/60/200"],
+      ["card-break-coach-15", "Redbird Jump — Mobility and General Strength Circuit", "Source: Coach Willy’s Thanksgiving sheet — 11/28 Redbird, Jump.", "Sets / reps: Mobility/general strength circuit, as written on the sheet. The sheet does not name the exercises, so use Coach Willy’s circuit rather than inventing one here.", "Rest: The sheet does not name a rest for this session. Keep the circuit easy and controlled.", null, "Redbird · Jump"],
+      ["card-break-coach-16", "Cardinal 400 — Short Speed Reps", "Source: Coach Willy’s Thanksgiving sheet — 11/28 Cardinal, 400.", "Sets / distance: Short speed reps: 3 x 30m, then 6 x 50m.", "Rest: Rest 3 minutes as written on the sheet.", null, "Cardinal · 400"],
+      ["card-break-coach-17", "Redbird Combined — Extensive Tempo or Spin Bike", "Source: Coach Willy’s Thanksgiving sheet — 11/28 Redbird, Combined.", "Sets / distance: Choose one: extensive tempo 5–7 x 1 minute on, 5 minutes off; or spin bike 10 sets of 2 reps — 5 seconds fast off the saddle and 10 seconds easy on the saddle.", "Rest: Tempo rest is 5 minutes off after each 1 minute on. On the bike, the easy 10 seconds on the saddle is part of each rep; the sheet does not name extra rest between sets.", null, "Redbird · Combined"],
+      ["card-break-style-1", "Made in Coach Willy’s Style — Cardinal Sprint/Jump", "Source: Made in Coach Willy’s style — not from the Thanksgiving sheet. Cardinal, Sprint/Jump.", "Sets / distance: 2 x 15m, 2 x 20m and 2 x 30m from a 2-point start (2pt). Standing long jump x 5. Then jump drills: 3 peni-pop and 3 run-run-jump, kept as written. Finish with speed endurance: 2 x 100m.", "Rest: Rest 8 minutes between the 100m reps. Take full rest between starts and jumps.", "31REGGTwYNo", "Cardinal · Sprint/Jump"],
+      ["card-break-style-2", "Made in Coach Willy’s Style — Redbird Sprint/Jump", "Source: Made in Coach Willy’s style — not from the Thanksgiving sheet. Redbird, Sprint/Jump.", "Sets / distance: Pick 6 A MARCH mobility exercises, kept as written. Then extensive tempo: 4 x 1 minute on, 5 minutes off.", "Rest: Rest 5 minutes off after each 1 minute on.", "-wbyIsHrE7g", "Redbird · Sprint/Jump"],
+      ["card-break-style-3", "Made in Coach Willy’s Style — Cardinal 60/200", "Source: Made in Coach Willy’s style — not from the Thanksgiving sheet. Cardinal, 60/200.", "Sets / distance: 2 x 15m from a 2-point start (2pt), 2 x 20m from a 3-point start (3pt), and 2 x 30m from a 2-point start. Standing long jump x 4. Then speed endurance: 2 x 150m and 1 x 120m.", "Rest: Rest 8 minutes between the speed-endurance reps. Take full rest between starts and jumps.", "SE0SEbGSA-M", "Cardinal · 60/200"],
+      ["card-break-style-4", "Made in Coach Willy’s Style — Redbird 60/200", "Source: Made in Coach Willy’s style — not from the Thanksgiving sheet. Redbird, 60/200.", "Sets / distance: Pick 6 A MARCH mobility exercises, kept as written. Then extensive tempo: 5 x 1 minute on, 6 minutes off.", "Rest: Rest 6 minutes off after each 1 minute on.", "-wbyIsHrE7g", "Redbird · 60/200"],
+      ["card-break-style-5", "Made in Coach Willy’s Style — Cardinal 400", "Source: Made in Coach Willy’s style — not from the Thanksgiving sheet. Cardinal, 400.", "Sets / distance: 2 x 30m from a 2-point start (2pt), then 2 x 50m. Standing long jump x 3. Then speed endurance: 2 x 150m and 1 x 120m.", "Rest: Rest 10 minutes between the speed-endurance reps. Take full rest between starts and jumps.", "31REGGTwYNo", "Cardinal · 400"],
+      ["card-break-style-6", "Made in Coach Willy’s Style — Redbird 400", "Source: Made in Coach Willy’s style — not from the Thanksgiving sheet. Redbird, 400.", "Sets / distance: Pick 6 A MARCH mobility exercises, kept as written. Then tempo: 8 x 100m.", "Rest: Walk and breathe between reps until you can run the next one relaxed.", "-wbyIsHrE7g", "Redbird · 400"],
+      ["card-break-style-7", "Made in Coach Willy’s Style — Cardinal Combined", "Source: Made in Coach Willy’s style — not from the Thanksgiving sheet. Cardinal, Combined.", "Sets / distance: 2 x 30m from a 2-point start (2pt). Hurdle drills (hh drills), then 4 reps over 3 hurdles (4x3h) at shortened marks and height. Standing long jump x 4. Finish with speed endurance: 2 x 80m.", "Rest: Rest 8 minutes between the 80m reps. Take full rest between starts, hurdle reps and jumps.", "39cDNDViZqg", "Cardinal · Combined"],
+      ["card-break-style-8", "Made in Coach Willy’s Style — Redbird Combined", "Source: Made in Coach Willy’s style — not from the Thanksgiving sheet. Redbird, Combined.", "Sets / reps: Spin bike: 8 sets of 2 reps — 5 seconds fast off the saddle and 10 seconds easy on the saddle. Then 20 dry spins — shot spin without throwing — and pause power position for 10, kept as written.", "Rest: The easy 10 seconds on the saddle is part of each bike rep. Take enough rest before the dry spins to stay balanced.", null, "Redbird · Combined"]
+    ];
+    // [kind, shoes, warmup routine], aligned with NEW25.
+    var RUNTIME25 = [
+      ["speed", "spikes", "sprint"],
+      ["speed", "spikes", "sprint"],
+      ["speed", "spikes", "sprint"],
+      ["hurdles", "spikes", "hurdles"],
+      ["drills", "trainers", "drills"],
+      ["easy", "trainers", "lightRun"],
+      ["float", "spikes", "sprint"],
+      ["jumps", "spikes", "jumps"],
+      ["speed", "spikes", "sprint"],
+      ["speed", "spikes", "sprint"],
+      ["speed", "spikes", "sprint"],
+      ["easy", "trainers", "lightRun"],
+      ["speed", "spikes", "sprint"],
+      ["easy", "trainers", "lightRun"],
+      ["drills", "trainers", "drills"],
+      ["speed", "spikes", "sprint"],
+      ["easy", "trainers", "lightRun"],
+      ["speed", "spikes", "sprint"],
+      ["easy", "trainers", "lightRun"],
+      ["speed", "spikes", "sprint"],
+      ["easy", "trainers", "lightRun"],
+      ["speed", "spikes", "sprint"],
+      ["easy", "trainers", "lightRun"],
+      ["hurdles", "spikes", "hurdles"],
+      ["easy", "trainers", "lightRun"]
+    ];
+
+    t('v3.71.0 coach-break: all 25 new cards exist once with exact title, source, sets, rest, video and badge',
+      (function(){
+        if(NEW25.length !== 25) return false;
+        for(var i = 0; i < NEW25.length; i++){
+          var c = NEW25[i], f = cardFields(c[0]);
+          if(!f) return false;
+          if(countIn(idxHtml, '<article id="' + c[0] + '"') !== 1) return false;
+          if(f.title !== c[1] || f.source !== c[2] || f.sets !== c[3] || f.rest !== c[4]) return false;
+          if(f.video !== c[5] || f.badge !== c[6]) return false;
+          if(c[5] && f.link !== c[5]) return false;
+          if(!c[5] && (f.link || f.block.indexOf('No video yet:') === -1 ||
+             f.block.indexOf('left empty on purpose rather than filled with a guessed video') === -1)) return false;
+          if(f.block.indexOf('lift-card') !== -1) return false;
+        }
+        return true;
+      })());
+    t('v3.71.0 coach-break: the three sources stay separate — 15 sheet, 2 changed, 8 made in his style',
+      (function(){
+        var sheet = 0, changed = 0, style = 0;
+        for(var i = 0; i < NEW25.length; i++){
+          var f = cardFields(NEW25[i][0]);
+          if(!f) return false;
+          if(f.source.indexOf('Source: Coach Willy’s Thanksgiving sheet') === 0) sheet++;
+          else if(f.source.indexOf('Source: Changed from the sheet') === 0) changed++;
+          else if(f.source.indexOf('Source: Made in Coach Willy’s style — not from the Thanksgiving sheet.') === 0) style++;
+          else return false;
+        }
+        return sheet === 15 && changed === 2 && style === 8;
+      })());
+    t('v3.71.0 coach-break: Coach Willy section sits in Break before the winter weeks and explains Cardinal, Redbird, groups, rhythm and weather',
+      (function(){
+        var brk = idxHtml.indexOf('class="view-section view-break"');
+        var coach = idxHtml.indexOf('id="coachBreak"');
+        var winter = idxHtml.indexOf('id="breakWeeks"');
+        if(!(brk !== -1 && coach > brk && winter > coach)) return false;
+        var sec = idxHtml.slice(coach, idxHtml.indexOf('data-level-panel="coach"', coach));
+        var need = ['Coach Willy’s Break', '<strong>Cardinal</strong> is the hard speed day',
+          '<strong>Redbird</strong> is the easy recovery day',
+          'Sprint/Jump, 60/200, 400 and Combined',
+          'hard, easy, hard, OFF, hard, easy, OFF/travel',
+          'less than 40 degrees, complete accelerations and speed endurance only',
+          '“Coach Willy’s Thanksgiving sheet” means the session is from the sheet',
+          '“Changed from the sheet” means the repeated 11/27 session was varied',
+          '“Made in Coach Willy’s style” means a new session built from his pattern, not from the sheet'];
+        for(var i = 0; i < need.length; i++) if(sec.indexOf(need[i]) === -1) return false;
+        return true;
+      })());
+    t('v3.71.0 coach-break: standard shorthand is explained and peni-pop / A MARCH are kept without invented meanings',
+      (function(){
+        var coach = idxHtml.indexOf('id="coachBreak"');
+        var sec = idxHtml.slice(coach, idxHtml.indexOf('data-level-panel="coach"', coach));
+        var need = ['2pt and 3pt mean 2-point and 3-point starts',
+          'EFE means easy-fast-easy and FEF means fast-easy-fast',
+          'hh means hurdle, and 5x3h means 5 reps over 3 hurdles',
+          'Dry glides or spins mean shot glide or spin without throwing',
+          'Peni-pop and A MARCH are not explained on the sheet, so this app does not invent meanings for them'];
+        for(var i = 0; i < need.length; i++) if(sec.indexOf(need[i]) === -1) return false;
+        return true;
+      })());
+    t('v3.71.0 coach-break: schedule shows 11/23–11/29, shared sessions once, OFF days with no card, and 30 open buttons',
+      (function(){
+        var coach = idxHtml.indexOf('id="coachBreak"');
+        var sec = idxHtml.slice(coach, idxHtml.indexOf('data-level-panel="coach"', coach));
+        var dates = ['11/23','11/24','11/25','11/26','11/27','11/28','11/29'];
+        for(var i = 0; i < dates.length; i++) if(sec.indexOf('<h3>' + dates[i] + '</h3>') === -1) return false;
+        if(countIn(sec, 'Rest. No session card for this day.') !== 2) return false;
+        if(sec.indexOf('OFF / TRAVEL — be ready to go inside') === -1) return false;
+        if((sec.match(/class="tm-btn tm-ghost plan-open coach-open"/g) || []).length !== 30) return false;
+        var shared = [['400 / Combined','card-break-coach-6'],['Jump / Combined','card-break-coach-8'],
+          ['Sprint/Jump / 60/200','card-break-coach-14']];
+        for(var j = 0; j < shared.length; j++){
+          if(sec.indexOf(shared[j][0]) === -1) return false;
+          if(countIn(sec, 'data-card-id="' + shared[j][1] + '"') !== 1) return false;
+        }
+        for(var k = 0; k < NEW25.length; k++)
+          if(countIn(sec, 'data-card-id="' + NEW25[k][0] + '"') !== 1) return false;
+        return true;
+      })());
+    t('v3.71.0 coach-break: existing component cards are linked instead of copied',
+      (function(){
+        var coach = idxHtml.indexOf('id="coachBreak"');
+        var sec = idxHtml.slice(coach, idxHtml.indexOf('data-level-panel="coach"', coach));
+        var links = [['card-jumps-d2-9','jumps','d2'],['card-sprints-d1-9','sprints','d1'],
+          ['card-sprints-d2-10','sprints','d2'],['card-hurdles-d3-1','hurdles','d3'],
+          ['card-throws-hs-13','throws','hs']];
+        if(sec.indexOf('These existing cards were linked instead of copied.') === -1) return false;
+        for(var i = 0; i < links.length; i++){
+          var needle = 'data-card-id="' + links[i][0] + '" data-view="' + links[i][1] + '" data-level="' + links[i][2] + '"';
+          if(sec.indexOf(needle) === -1) return false;
+          if(!cardBlock(links[i][0])) return false;
+        }
+        return true;
+      })());
+    t('v3.71.0 coach-break: the repeated 11/27 Sprint/Jump and 60/200 sessions are varied and labelled',
+      (function(){
+        var a = cardFields('card-break-coach-1'), b = cardFields('card-break-coach-10');
+        var c = cardFields('card-break-coach-2'), d = cardFields('card-break-coach-11');
+        if(!a || !b || !c || !d) return false;
+        if(a.sets === b.sets || c.sets === d.sets) return false;
+        if(b.sets.indexOf('3 x 20m and 2 x 30m') === -1 || b.sets.indexOf('2 x 80m and 1 x 100m') === -1) return false;
+        if(d.sets.indexOf('2 x 15m and 1 x 30m') === -1 || d.sets.indexOf('2 x 120m and 1 x 100m') === -1) return false;
+        return b.source.indexOf('Changed from the sheet so you don’t repeat the same session') !== -1 &&
+          d.source.indexOf('Changed from the sheet so you don’t repeat the same session') !== -1;
+      })());
+    t('v3.71.0 coach-break: created set is one Cardinal and one Redbird session for each of the four groups',
+      (function(){
+        var seen = {};
+        for(var i = 17; i < NEW25.length; i++){
+          var f = cardFields(NEW25[i][0]);
+          if(!f || seen[f.badge]) return false;
+          seen[f.badge] = true;
+          if(f.title.indexOf('Made in Coach Willy’s Style — ') !== 0) return false;
+          if(f.source.indexOf('not from the Thanksgiving sheet') === -1) return false;
+        }
+        var want = ['Cardinal · Sprint/Jump','Redbird · Sprint/Jump','Cardinal · 60/200','Redbird · 60/200',
+          'Cardinal · 400','Redbird · 400','Cardinal · Combined','Redbird · Combined'];
+        for(var j = 0; j < want.length; j++) if(!seen[want[j]]) return false;
+        return Object.keys(seen).length === 8;
+      })());
+    t('v3.71.0 coach-break: created sessions stay inside Coach Willy elements and ranges, with no outside workout system',
+      (function(){
+        for(var i = 17; i < NEW25.length; i++){
+          var f = cardFields(NEW25[i][0]);
+          if(!f) return false;
+          if(/sled|wicket|fartlek|hill sprint|block start|kettlebell|deadlift/i.test(f.sets)) return false;
+          var dist = f.sets.match(/(\d+)m/g) || [];
+          for(var j = 0; j < dist.length; j++) if(parseInt(dist[j], 10) > 150) return false;
+          var rests = f.rest.match(/Rest (\d+) minutes/g) || [];
+          for(var k = 0; k < rests.length; k++) if(parseInt(rests[k].replace(/\D/g, ''), 10) > 10) return false;
+        }
+        var joined = NEW25.slice(17).map(function(c){ return cardFields(c[0]).sets; }).join(' ');
+        return joined.indexOf('peni-pop') !== -1 && joined.indexOf('A MARCH') !== -1 &&
+          joined.indexOf('extensive tempo') !== -1 && joined.indexOf('Spin bike') !== -1 &&
+          joined.indexOf('dry spins') !== -1 && joined.indexOf('shortened marks and height') !== -1;
+      })());
+    t('v3.71.0 coach-break: no new title or full sets line duplicates another new card',
+      (function(){
+        var titles = {}, sets = {};
+        for(var i = 0; i < NEW25.length; i++){
+          var f = cardFields(NEW25[i][0]);
+          if(!f || titles[f.title] || sets[f.sets]) return false;
+          titles[f.title] = true; sets[f.sets] = true;
+          if(countIn(idxHtml, '<h3>' + f.title + '</h3>') !== 1) return false;
+        }
+        return true;
+      })());
+    t('v3.71.0 coach-break: every new card has what-it-trains, four cues, no A/B skips and no stopwatch',
+      (function(){
+        var coach = idxHtml.indexOf('id="coachBreak"');
+        var sec = idxHtml.slice(coach, idxHtml.indexOf('data-level-panel="style"', coach));
+        if(/stopwatch/i.test(sec)) return false;
+        for(var i = 0; i < NEW25.length; i++){
+          var f = cardFields(NEW25[i][0]);
+          if(!f || f.block.indexOf('What it trains:') === -1) return false;
+          if((f.block.match(/<li>/g) || []).length !== 4) return false;
+          var own = f.block.replace(/<div class="workout-video">[\s\S]*?<\/div>/, '')
+            .replace(/<p class="workout-video-link">[\s\S]*?<\/p>/, '');
+          if(/a-skip|b-skip|stopwatch/i.test(own)) return false;
+        }
+        return true;
+      })());
+    t('v3.71.0 coach-break: videos are 20 checked embeds and 5 honest empty slots, with partial matches disclosed',
+      (function(){
+        var embeds = 0, empty = 0;
+        for(var i = 0; i < NEW25.length; i++){
+          var f = cardFields(NEW25[i][0]);
+          if(!f) return false;
+          if(f.video) embeds++; else empty++;
+        }
+        if(embeds !== 20 || empty !== 5) return false;
+        var partial = [
+          ['card-break-coach-1','run Coach Willy’s full distance'],
+          ['card-break-coach-2','use it for your 15–30m reps'],
+          ['card-break-coach-4','set your marks and height the way Coach Willy wrote them'],
+          ['card-break-coach-6','It does not cover the spin'],
+          ['card-break-coach-7','For easy–fast–easy, reverse the order'],
+          ['card-break-coach-8','Full-approach example'],
+          ['card-break-coach-12','not Coach Willy’s exact timing'],
+          ['card-break-coach-13','the starts, drills and speed endurance are on the card']
+        ];
+        for(var j = 0; j < partial.length; j++){
+          var p = cardFields(partial[j][0]);
+          if(!p || p.block.indexOf(partial[j][1]) === -1) return false;
+        }
+        return true;
+      })());
+    t('v3.71.0 coach-break: runtime kind, shoes, alternatives, warmup, day/source line and no invented target for every new card',
+      (function(){
+        if(!PL.COACH_BREAK || Object.keys(PL.COACH_BREAK).length !== 25) return false;
+        for(var i = 0; i < NEW25.length; i++){
+          var c = NEW25[i], f = cardFields(c[0]), r = RUNTIME25[i];
+          if(!f) return false;
+          var card = fakeCard(c[0], f.title, f.sets);
+          var fw = FW.classifyFootwear(card);
+          var alt = ALT.classifyAlternatives(card);
+          var warm = WARM.classifyWarmup(card);
+          if(!fw || fw.kind !== r[0] || fw.shoes !== r[1] || !fw.line) return false;
+          if(!alt || alt.kind !== r[0] || !alt.treadmill || !alt.bike || !alt.home) return false;
+          if(!alt.treadmill.line || !alt.bike.line || !alt.home.line) return false;
+          if(!warm || warm.kind !== r[0] || warm.routine !== r[2]) return false;
+          if(warm.steps.join(' ').indexOf('Do 30 seconds of high knees in place, 3 times.') === -1) return false;
+          if(/a-skip|b-skip/i.test(warm.steps.join(' '))) return false;
+          if(WARM.dayLineFor(c[0]) !== PL.COACH_BREAK[c[0]]) return false;
+          if(TGT.parseSet(f.sets, { view: 'break', title: f.title }) !== null) return false;
+        }
+        return true;
+      })());
+    t('v3.71.0 coach-break: search labels and Coach Break button handler are wired',
+      (function(){
+        var search = fs.readFileSync(ROOT + 'js/search.js', 'utf8');
+        var plan = fs.readFileSync(ROOT + 'js/plan.js', 'utf8');
+        return search.indexOf('coach:"Coach Willy\'s Break"') !== -1 &&
+          search.indexOf('style:"Made in Coach Willy\'s style"') !== -1 &&
+          plan.indexOf("document.getElementById('coachBreak')") !== -1 &&
+          plan.indexOf('jumpToCard(btn.getAttribute(\'data-card-id\')') !== -1 &&
+          typeof SRCH.jump === 'function';
+      })());
+    t('v3.71.0 coach-break: plan counts stay 361 Weekly Plan refs, 32 winter refs, 383 used, 254 unused of 637',
+      (function(){
+        var P = PL.PLANS, B = PL.BREAK_PLANS, refs = 0, used = {};
+        for(var e in P) for(var l in P[e]) for(var d = 0; d < P[e][l].length; d++)
+          (P[e][l][d].refs || []).forEach(function(r){ refs++; used[r.cardId] = true; });
+        var brefs = 0;
+        for(var w in B.weeks) for(var d2 = 0; d2 < B.weeks[w].length; d2++)
+          (B.weeks[w][d2].refs || []).forEach(function(r){ brefs++; used[r.cardId] = true; });
+        var arts = (idxHtml.match(/<article id="card-/g) || []).length;
+        return refs === 361 && brefs === 32 && arts === 637 &&
+          Object.keys(used).length === 383 && arts - Object.keys(used).length === 254;
+      })());
+    t('v3.71.0 coach-break: Weekly Plan Tuesday/Friday stay full and Sunday stays rest; winter lifts stay Tue/Thu only',
+      (function(){
+        var evs = Object.keys(PL.PLANS);
+        for(var i = 0; i < evs.length; i++){
+          var lvs = Object.keys(PL.PLANS[evs[i]]);
+          for(var j = 0; j < lvs.length; j++){
+            var week = PL.PLANS[evs[i]][lvs[j]];
+            if(!week || week.length !== 7) return false;
+            if(!(week[1].refs && week[1].refs.length)) return false;
+            if(!(week[4].refs && week[4].refs.length)) return false;
+            if(week[6].type !== 'rest') return false;
+          }
+        }
+        for(var w = 1; w <= 4; w++){
+          var types = PL.BREAK_PLANS.weeks['w' + w].map(function(d){ return d.type; }).join(',');
+          if(types !== 'key,strength,key,strength,easy,key,rest') return false;
+        }
+        return true;
+      })());
+    t('v3.71.0 coach-break: CSS keeps Coach Break single-column on phones, two-column only from 640px, reduced-motion rules remain',
+      (function(){
+        var css = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
+        return css.indexOf('.coach-break{display:grid;gap:12px;min-width:0}') !== -1 &&
+          css.indexOf('.coach-row{display:grid;grid-template-columns:minmax(0,1fr)') !== -1 &&
+          css.indexOf('.coach-open{justify-self:start;max-width:100%;white-space:normal') !== -1 &&
+          css.indexOf('@media (min-width:640px){.coach-row{grid-template-columns:180px minmax(0,1fr)') !== -1 &&
+          css.indexOf('@media (prefers-reduced-motion:reduce){.search-flash{animation:none') !== -1;
+      })());
+    t('v3.71.0 coach-break: version guards — version.json, changelog, update.js and all 22 stamps read 3.71.0',
+      (function(){
+        var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        if(v.version !== '3.71.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.71.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.70.0') return false;
+        if(upd.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(upd.indexOf('version: "3.71.0"') === -1 ||
+           upd.indexOf('version: "3.71.0"') > upd.indexOf('version: "3.70.0"')) return false;
+        if(v.notes.length !== 2) return false;
+        if(v.notes[0].indexOf('Thanksgiving break program') === -1) return false;
+        if(v.notes[1].indexOf('made in Coach Willy') === -1) return false;
+        if((idxHtml.match(/\?v=3\.71\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.70.0') >= 0) return false;
+        return true;
+      })());
+    t('v3.71.0 coach-break: single file inlines scripts and carries all 25 cards at version 3.71.0',
+      (function(){
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        if(single.indexOf('src="js/') !== -1) return false;
+        if(single.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(single.indexOf("var VERSION = '3.70.0'") !== -1) return false;
+        if(single.indexOf('id="coachBreak"') === -1) return false;
+        for(var i = 0; i < NEW25.length; i++)
+          if(single.indexOf('id="' + NEW25[i][0] + '"') === -1) return false;
+        return true;
+      })());
+  })();
+

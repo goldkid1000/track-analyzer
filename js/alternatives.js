@@ -297,6 +297,15 @@ function classifyKind(title, sets, text, view, liftCard){
    * call it an easy run with a treadmill version. */
   if(/foam roll/i.test(text)) return 'home';
 
+  /* v3.71.0 Coach Willy break sessions live on the Break tab, so
+   * their kind is read from the session itself: runway work is
+   * jumps, EFE/FEF is sprint-float, hurdle reps are hurdles, and
+   * A MARCH/general-strength recovery without tempo is drills. */
+  if(view === 'break' && /runway development/i.test(text)) return 'jumps';
+  if(view === 'break' && /\befe\b|\bfef\b/i.test(text)) return 'float';
+  if(view === 'break' && /hurdle drills|reps over 3 hurdles/i.test(text)) return 'hurdles';
+  if(view === 'break' && /a march mobility|mobility\/general strength/i.test(text) && !/tempo/i.test(text)) return 'drills';
+  if(view === 'break' && /short speed reps/i.test(text)) return 'speed';
   /* 2. strength complexes. */
   if(/contrast|complex/i.test(title) && !/sled|hill/i.test(text)) return 'complex';
 

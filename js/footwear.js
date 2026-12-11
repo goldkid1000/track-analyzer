@@ -179,6 +179,15 @@ function classifyFootwear(cardEl){
    * call it an easy run. */
   if(/foam roll/i.test(text)) return result('home');
 
+  /* v3.71.0 Coach Willy break sessions live on the Break tab, so
+   * their kind is read from the session itself: runway work is
+   * jumps, EFE/FEF is sprint-float, hurdle reps are hurdles, and
+   * A MARCH/general-strength recovery without tempo is drills. */
+  if(view === 'break' && /runway development/i.test(text)) return result('jumps');
+  if(view === 'break' && /\befe\b|\bfef\b/i.test(text)) return result('float');
+  if(view === 'break' && /hurdle drills|reps over 3 hurdles/i.test(text)) return result('hurdles');
+  if(view === 'break' && /a march mobility|mobility\/general strength/i.test(text) && !/tempo/i.test(text)) return result('drills');
+  if(view === 'break' && /short speed reps/i.test(text)) return result('speed');
   /* 2. strength complexes: one session, one pair of shoes.
    * A sled-pull contrast is resisted work, not a lift pairing. */
   if(/contrast|complex/i.test(title) && !/sled|hill/i.test(text)) return result('complex');

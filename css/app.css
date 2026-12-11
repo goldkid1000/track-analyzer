@@ -1652,6 +1652,22 @@ body[data-active-view="break"] .view-break{display:block}
 .break-week-dates{display:block;font-size:14px;font-weight:600;color:var(--muted)}
 .break-cap{margin:0}
 .break-limits{margin:0}
+
+/* ---- v3.71.0: Coach Willy's Break ---- */
+.coach-break{display:grid;gap:12px;min-width:0}
+.coach-break-head h2{margin:0 0 8px}
+.coach-break-note{margin:0 0 8px;color:var(--muted);font-size:15px;line-height:1.6;overflow-wrap:break-word}
+.coach-break-note:last-child{margin-bottom:0}
+.coach-break-note strong{color:var(--ink)}
+.coach-day-head{display:flex;flex-direction:column;gap:2px;margin-bottom:10px;min-width:0}
+.coach-day-head h3{margin:0;font-size:18px}
+.coach-day-head span{color:var(--accent-soft);font-size:14px;font-weight:700;line-height:1.45}
+.coach-row{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;border-top:1px solid var(--white-a10);padding-top:10px;margin-top:10px;min-width:0}
+.coach-group-name{font-weight:800;color:var(--ink);overflow-wrap:break-word}
+.coach-open{justify-self:start;max-width:100%;white-space:normal;text-align:left;line-height:1.35}
+.coach-source{margin:0 0 8px;color:var(--accent-soft);font-size:14px;font-weight:700;line-height:1.55;overflow-wrap:break-word}
+.coach-source strong{color:var(--ink)}
+@media (min-width:640px){.coach-row{grid-template-columns:180px minmax(0,1fr);align-items:center}.coach-open{justify-self:start}}
 .prg-wrap{display:flex;flex-direction:column;gap:var(--gap-section);max-width:var(--content-max-narrow);margin:0 auto}
 .prg-hero h2{margin:0 0 8px}
 .prg-subhead{margin:18px 0 8px;font-size:16px}

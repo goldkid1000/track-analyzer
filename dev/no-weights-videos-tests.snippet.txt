@@ -227,7 +227,7 @@
     // sit after the old 537 in document order, so the first 537
     // lines hash to the v3.61.0 snapshot; the break lines are
     // hashed separately in the v3.62.0 break snippet) ---
-    t('v3.61.0 no-weights videos: no card text, sets, rest or main video changed vs v3.61.0 — the 537 pre-v3.62.0 cards hash to the v3.61.0 snapshot, plus 16 break cards, 15 v3.65.0 cards, 10 v3.67.0 cards, 14 v3.69.0 cards and 20 v3.70.0 cards (160 workouts + 452 lifts, 476 embeds)',
+    t('v3.61.0 no-weights videos: no card text, sets, rest or main video changed vs v3.61.0 — the 537 pre-v3.62.0 cards hash to the v3.61.0 snapshot, plus 16 break cards, 15 v3.65.0 cards, 10 v3.67.0 cards, 14 v3.69.0 cards and 20 v3.70.0 cards (185 workouts + 452 lifts, 496 embeds)',
       (function(){
         try{
           var crypto = require('crypto');
@@ -269,7 +269,7 @@
               lines.push([id, hm ? clean(hm[1]) : '', clean(sm[1]), clean(rm[1]), vm ? vm[1] : 'none'].join('\t'));
           }
           var hash = crypto.createHash('sha256').update(lines.join('\n'), 'utf8').digest('hex');
-          return total === 612 && lifts === 452 && total - lifts === 160 && embeds === 476 &&
+          return total === 637 && lifts === 452 && total - lifts === 185 && embeds === 496 &&
             lines.length === 537 &&
             hash === '7e9124105ca37914f9ea2d4c92cd429b1e04ab903875bebe34e997f92ec298e4';
         }catch(e){ return false; }

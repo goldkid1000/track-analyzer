@@ -4998,6 +4998,37 @@ var BREAK_PLANS = {
 };
 /* __BREAK_PLAN_DATA_END__ */
 
+/* v3.71.0: Coach Willy's Thanksgiving break sessions and the
+ * sessions made in his style. These are not Weekly Plan refs and
+ * do not change the winter break block; the map only gives each
+ * card its honest day/source line. */
+var COACH_BREAK = {
+ "card-break-coach-1": "Coach Willy’s Thanksgiving sheet — 11/23 Cardinal, Sprint/Jump.",
+ "card-break-coach-2": "Coach Willy’s Thanksgiving sheet — 11/23 Cardinal, 60/200.",
+ "card-break-coach-3": "Coach Willy’s Thanksgiving sheet — 11/23 Cardinal, 400.",
+ "card-break-coach-4": "Coach Willy’s Thanksgiving sheet — 11/23 Cardinal, Combined.",
+ "card-break-coach-5": "Coach Willy’s Thanksgiving sheet — 11/24 Redbird, Sprint/Jump.",
+ "card-break-coach-6": "Coach Willy’s Thanksgiving sheet — 11/24 Redbird, 400 and Combined.",
+ "card-break-coach-7": "Coach Willy’s Thanksgiving sheet — 11/25 Cardinal, 60/200.",
+ "card-break-coach-8": "Coach Willy’s Thanksgiving sheet — 11/25 Cardinal, Jump and Combined.",
+ "card-break-coach-9": "Coach Willy’s Thanksgiving sheet — 11/25 Cardinal, 400.",
+ "card-break-coach-10": "Changed from Coach Willy’s Thanksgiving sheet — 11/27 Cardinal, Sprint/Jump.",
+ "card-break-coach-11": "Changed from Coach Willy’s Thanksgiving sheet — 11/27 Cardinal, 60/200.",
+ "card-break-coach-12": "Coach Willy’s Thanksgiving sheet — 11/27 Cardinal, 400.",
+ "card-break-coach-13": "Coach Willy’s Thanksgiving sheet — 11/27 Cardinal, Combined.",
+ "card-break-coach-14": "Coach Willy’s Thanksgiving sheet — 11/28 Redbird, Sprint/Jump and 60/200.",
+ "card-break-coach-15": "Coach Willy’s Thanksgiving sheet — 11/28 Redbird, Jump.",
+ "card-break-coach-16": "Coach Willy’s Thanksgiving sheet — 11/28, 400.",
+ "card-break-coach-17": "Coach Willy’s Thanksgiving sheet — 11/28 Redbird, Combined.",
+ "card-break-style-1": "Made in Coach Willy’s style — Cardinal, Sprint/Jump. Not from the Thanksgiving sheet.",
+ "card-break-style-2": "Made in Coach Willy’s style — Redbird, Sprint/Jump. Not from the Thanksgiving sheet.",
+ "card-break-style-3": "Made in Coach Willy’s style — Cardinal, 60/200. Not from the Thanksgiving sheet.",
+ "card-break-style-4": "Made in Coach Willy’s style — Redbird, 60/200. Not from the Thanksgiving sheet.",
+ "card-break-style-5": "Made in Coach Willy’s style — Cardinal, 400. Not from the Thanksgiving sheet.",
+ "card-break-style-6": "Made in Coach Willy’s style — Redbird, 400. Not from the Thanksgiving sheet.",
+ "card-break-style-7": "Made in Coach Willy’s style — Cardinal, Combined. Not from the Thanksgiving sheet.",
+ "card-break-style-8": "Made in Coach Willy’s style — Redbird, Combined. Not from the Thanksgiving sheet."
+};
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function dayHtml(dayName, day){
   if(!day) return '';
@@ -5123,6 +5154,16 @@ function init(){
       jumpToCard(btn.getAttribute('data-card-id'), btn.getAttribute('data-view'), btn.getAttribute('data-level'));
     });
   }
+  var coach = document.getElementById('coachBreak');
+  if(coach && !coach.dataset.ready){
+    coach.dataset.ready = '1';
+    coach.addEventListener('click', function(e){
+      var t = e.target || null, btn = null;
+      while(t && t !== coach){ if(t.getAttribute && t.getAttribute('data-card-id')){ btn = t; break; } t = t.parentNode; }
+      if(!btn) return;
+      jumpToCard(btn.getAttribute('data-card-id'), btn.getAttribute('data-view'), btn.getAttribute('data-level'));
+    });
+  }
   var why = document.getElementById('planWhyBtn');
   if(why && !why.dataset.ready){
     why.dataset.ready = '1';
@@ -5133,7 +5174,7 @@ function init(){
   render();
   renderBreak();
 }
-window.TrackPlan = { PLANS: PLANS, BREAK_PLANS: BREAK_PLANS, BREAK_META: BREAK_PLANS.meta, BREAK_WEEKS: BREAK_WEEKS, EVENTS: EVENTS, LEVELS: LEVELS,
+window.TrackPlan = { PLANS: PLANS, BREAK_PLANS: BREAK_PLANS, COACH_BREAK: COACH_BREAK, BREAK_META: BREAK_PLANS.meta, BREAK_WEEKS: BREAK_WEEKS, EVENTS: EVENTS, LEVELS: LEVELS,
   setPlan: function(event, level){ if(PLANS[event] && PLANS[event][level]){ curEvent = event; curLevel = level; render(); return true; } return false; },
   getPlan: function(){ return { event: curEvent, level: curLevel }; },
   jumpToCard: jumpToCard,

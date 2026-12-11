@@ -333,7 +333,7 @@
       })());
 
     // --- counts, version, single file, untouched tabs ---
-    t('v3.65.0 plan-fill: plan counts — 361 refs, 383 cards used, 229 unused of 612',
+    t('v3.65.0 plan-fill: plan counts — 361 refs, 383 cards used, 254 unused of 637',
       (function(){
         var P = PL.PLANS, B = PL.BREAK_PLANS, refs = 0, used = {};
         for(var e in P) for(var l in P[e]) for(var d = 0; d < P[e][l].length; d++)
@@ -342,8 +342,8 @@
         for(var w in B.weeks) for(var d2 = 0; d2 < B.weeks[w].length; d2++)
           (B.weeks[w][d2].refs || []).forEach(function(r){ brefs++; used[r.cardId] = true; });
         var arts = (idxHtml.match(/<article id="card-/g) || []).length;
-        return refs === 361 && brefs === 32 && arts === 612 &&
-          Object.keys(used).length === 383 && arts - Object.keys(used).length === 229;
+        return refs === 361 && brefs === 32 && arts === 637 &&
+          Object.keys(used).length === 383 && arts - Object.keys(used).length === 254;
       })());
     // [event, level, count text] for the 12 panels whose count changed
     var COUNTS = [
@@ -375,38 +375,38 @@
         }
         return true;
       })());
-    t('v3.70.0 plan-fill: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.68.0, no stale 3.67.0 stamp',
+    t('v3.71.0 plan-fill: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.71.0, no stale 3.70.0 stamp',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.70.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.70.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.69.0') return false;
-        if(upd.indexOf("var VERSION = '3.70.0'") === -1) return false;
-        if(upd.indexOf('version: "3.70.0"') === -1 ||
-           upd.indexOf('version: "3.70.0"') > upd.indexOf('version: "3.69.0"')) return false;
+        if(v.version !== '3.71.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.71.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.70.0') return false;
+        if(upd.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(upd.indexOf('version: "3.71.0"') === -1 ||
+           upd.indexOf('version: "3.71.0"') > upd.indexOf('version: "3.70.0"')) return false;
         if(v.notes.length !== 2) return false;
-        if(v.notes[0].indexOf('Tuesdays and Thursdays') === -1) return false;
-        if(v.notes[1].indexOf('12 new lifts') === -1) return false;
-        if((idxHtml.match(/\?v=3\.70\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.69.0') >= 0) return false;
+        if(v.notes[0].indexOf('Thanksgiving break program') === -1) return false;
+        if(v.notes[1].indexOf('made in Coach Willy') === -1) return false;
+        if((idxHtml.match(/\?v=3\.71\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.70.0') >= 0) return false;
         return true;
       })());
-    t('v3.70.0 plan-fill: the single file is rebuilt — it inlines every script, carries all 15 new cards and version 3.70.0',
+    t('v3.70.0 plan-fill: the single file is rebuilt — it inlines every script, carries all 15 new cards and version 3.71.0',
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         if(single.indexOf('src="js/') !== -1) return false;
-        if(single.indexOf("var VERSION = '3.70.0'") === -1) return false;
-        if(single.indexOf("var VERSION = '3.69.0'") !== -1) return false;
+        if(single.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(single.indexOf("var VERSION = '3.70.0'") !== -1) return false;
         for(var i = 0; i < NEW15.length; i++)
           if(single.indexOf('id="' + NEW15[i][0] + '"') === -1) return false;
         return true;
       })());
-    t('v3.65.0 plan-fill: Break tab and Coach Willy cards untouched — 16 break cards, 360 coach cards, 32 break refs, 14-ref coach Tue/Thu days',
+    t('v3.65.0 plan-fill: Break tab and Coach Willy cards present — 41 break cards, 360 coach cards, 32 break refs, 14-ref coach Tue/Thu days',
       (function(){
         var brk = (idxHtml.match(/<article id="card-break-/g) || []).length;
         var coach = (idxHtml.match(/-coach-/g) || []).length;
-        if(brk !== 16 || coach < 360) return false;
+        if(brk !== 41 || coach < 360) return false;
         var B = PL.BREAK_PLANS, brefs = 0;
         for(var w in B.weeks) for(var d = 0; d < B.weeks[w].length; d++)
           brefs += (B.weeks[w][d].refs || []).length;

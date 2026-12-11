@@ -335,33 +335,33 @@
           idxHtml.indexOf('10–15 ft') >= 0 &&
           idxHtml.indexOf('Skeleton: off — camera is off.') >= 0;
       }catch(e){ return false; } })());
-    t('v3.70.0 ui-analyzer: card content byte-identical — 614 article blocks hash to the v3.70.0 snapshot; Break + Coach Willy untouched',
+    t('v3.70.0 ui-analyzer: card content byte-identical — 639 article blocks hash to the v3.71.0 snapshot; Break + Coach Willy untouched',
       (() => { try{
         var blocks = idxHtml.match(/<article[\s\S]*?<\/article>/g) || [];
         var hash = crypto.createHash('sha256').update(blocks.join('\n')).digest('hex');
         var brk = (idxHtml.match(/<article id="card-break-/g) || []).length;
         var coach = (idxHtml.match(/-coach-/g) || []).length;
-        return blocks.length === 614 &&
-          hash === '0dd8ce59b9033838a4893305aae55494ebb2c1a4a8345ecc2d8c041197519777' &&
-          brk === 16 && coach >= 360;
+        return blocks.length === 639 &&
+          hash === '710f4637543137d3b90a303cef85bb48ae4bc5559f2a3c3f3225d0f19ba909fb' &&
+          brk === 41 && coach >= 360;
       }catch(e){ return false; } })());
 
     // --- Version guards for this version ---
-    t('v3.70.0 ui-analyzer: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.68.0',
+    t('v3.71.0 ui-analyzer: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.71.0',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.70.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.70.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.69.0') return false;
-        if(upd.indexOf("var VERSION = '3.70.0'") === -1) return false;
-        if(upd.indexOf('version: "3.70.0"') === -1 ||
-           upd.indexOf('version: "3.70.0"') > upd.indexOf('version: "3.69.0"')) return false;
+        if(v.version !== '3.71.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.71.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.70.0') return false;
+        if(upd.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(upd.indexOf('version: "3.71.0"') === -1 ||
+           upd.indexOf('version: "3.71.0"') > upd.indexOf('version: "3.70.0"')) return false;
         if(v.notes.length !== 2) return false;
-        if(v.notes[0].indexOf('Tuesdays and Thursdays') === -1) return false;
-        if(v.notes[1].indexOf('12 new lifts') === -1) return false;
-        if((idxHtml.match(/\?v=3\.70\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.69.0') >= 0) return false;
+        if(v.notes[0].indexOf('Thanksgiving break program') === -1) return false;
+        if(v.notes[1].indexOf('made in Coach Willy') === -1) return false;
+        if((idxHtml.match(/\?v=3\.71\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.70.0') >= 0) return false;
         return true;
       })());
 

@@ -1,5 +1,14 @@
 [
  {
+  "version": "3.71.0",
+  "date": "2026-12-11",
+  "notes": [
+   "Coach Willy’s Thanksgiving break program is now in the Break tab, organized his way: Cardinal hard days, Redbird easy days, and his four groups. The repeated Cardinal day is changed a little so you do not do the same session twice, and every change is labelled.",
+   "Eight new sessions were made in Coach Willy’s style from his own Cardinal and Redbird pattern. They are labelled plainly as made in his style, not from the Thanksgiving sheet. Videos are real and checked where one fits; unclear drills stay honestly empty."
+  ],
+  "notify": true
+ },
+ {
   "version": "3.70.0",
   "date": "2026-12-10",
   "notify": true,

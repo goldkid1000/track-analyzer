@@ -508,7 +508,7 @@
       })());
 
     // --- no existing card changed; search; version ---
-    t('v3.62.0 break: 612 cards in total — the 537 pre-v3.62.0 cards hash to the v3.61.0 snapshot, and the 16 break-card lines hash to their own pinned value',
+    t('v3.62.0 break: 637 cards in total — the 537 pre-v3.62.0 cards hash to the v3.61.0 snapshot, and the 16 break-card lines hash to their own pinned value',
       (function(){
         try{
           var crypto = require('crypto');
@@ -544,12 +544,12 @@
             if(!sm || !rm) return false;
             total++;
             var line = [id, hm ? clean(hm[1]) : '', clean(sm[1]), clean(rm[1]), vm ? vm[1] : 'none'].join('\t');
-            if(id.indexOf('card-break-') === 0) brkLines.push(line);
-            else if(NEW15.indexOf(id) === -1 && NEW10.indexOf(id) === -1 && NEW14.indexOf(id) === -1 && NEW20.indexOf(id) === -1) lines.push(line);
+            if(/^card-break-w[1-4]-/.test(id)) brkLines.push(line);
+            else if(NEW15.indexOf(id) === -1 && NEW10.indexOf(id) === -1 && NEW14.indexOf(id) === -1 && NEW20.indexOf(id) === -1 && id.indexOf('card-break-coach-') !== 0 && id.indexOf('card-break-style-') !== 0) lines.push(line);
           }
           var first = crypto.createHash('sha256').update(lines.join('\n'), 'utf8').digest('hex');
           var brk = crypto.createHash('sha256').update(brkLines.join('\n'), 'utf8').digest('hex');
-          return total === 612 && lines.length === 537 && brkLines.length === 16 &&
+          return total === 637 && lines.length === 537 && brkLines.length === 16 &&
             first === '7e9124105ca37914f9ea2d4c92cd429b1e04ab903875bebe34e997f92ec298e4' &&
             brk === '8bc5aefa5976bc438bd12b52d4a509794f585436a91be8b35e3241ac9c8506d9';
         }catch(e){ return false; }
@@ -567,15 +567,15 @@
         }
         return true;
       })());
-    t('v3.70.0 break: version guards — version.json, changelog and update.js read 3.68.0, and the rebuilt single file carries the break cards',
+    t('v3.71.0 break: version guards — version.json, changelog and update.js read 3.71.0, and the rebuilt single file carries the break cards',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '3.70.0' && v.updated === '2026-12-10' &&
-          cl[0].version === '3.70.0' && cl[1].version === '3.69.0' &&
-          upd.indexOf("var VERSION = '3.70.0'") >= 0 &&
+        return v.version === '3.71.0' && v.updated === '2026-12-11' &&
+          cl[0].version === '3.71.0' && cl[1].version === '3.70.0' &&
+          upd.indexOf("var VERSION = '3.71.0'") >= 0 &&
           single.indexOf('src="js/') === -1 &&
           single.indexOf('card-break-w1-1') >= 0 && single.indexOf('card-break-w4-16') >= 0 &&
           single.indexOf('Week 1 — Recover + rebuild base') >= 0 &&

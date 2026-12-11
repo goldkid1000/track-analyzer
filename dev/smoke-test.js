@@ -4305,13 +4305,13 @@ const W = sandbox;
   t('v3.47.0 css: reduced-motion guard still present',
     css470.indexOf('@media (prefers-reduced-motion:reduce)') >= 0);
   // Version stamps move together.
-  t('v3.70.0 stamps: version.json + update.js + index.html all read 3.70.0 (22 stamps: 1 CSS + 21 JS)',
+  t('v3.71.0 stamps: version.json + update.js + index.html all read 3.71.0 (22 stamps: 1 CSS + 21 JS)',
     (() => { try{
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      const n700 = (html470.match(/\?v=3\.70\.0/g) || []).length;
-      return v.version === '3.70.0' && upd.indexOf("var VERSION = '3.70.0'") >= 0 &&
-        n700 === 22 && html470.indexOf('?v=3.69.0') === -1;
+      const n700 = (html470.match(/\?v=3\.71\.0/g) || []).length;
+      return v.version === '3.71.0' && upd.indexOf("var VERSION = '3.71.0'") >= 0 &&
+        n700 === 22 && html470.indexOf('?v=3.70.0') === -1;
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 ================= */
@@ -4464,33 +4464,33 @@ const W = sandbox;
     }catch(e){ return false; } })());
   // Stamps: changelog + update.js fallback history top at 3.48.0 too,
   // and version.json carries the dated plain-language notes.
-  t('v3.70.0 stamps: changelog + update.js fallback history top at 3.70.0 with 2026-12-10 notes',
+  t('v3.71.0 stamps: changelog + update.js fallback history top at 3.71.0 with 2026-12-11 notes',
     (() => { try{
       const cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
-      return cl[0].version === '3.70.0' && cl[0].date === '2026-12-10' && cl[0].notify === true &&
-        cl[1].version === '3.69.0' &&
-        upd.indexOf('version: "3.70.0"') >= 0 &&
-        upd.indexOf('version: "3.70.0"') < upd.indexOf('version: "3.69.0"') &&
-        v.updated === '2026-12-10' && v.notes.length === 2 &&
-        v.notes.some(n => n.indexOf('Tuesdays and Thursdays') >= 0) &&
-        v.notes.some(n => n.indexOf('12 new lifts') >= 0) &&
-        cl[0].notes.some(n => n.indexOf('Tuesdays and Thursdays') >= 0) &&
-        cl[0].notes.some(n => n.indexOf('12 new lifts') >= 0) &&
-        upd.indexOf('Tuesdays and Thursdays') >= 0;
+      return cl[0].version === '3.71.0' && cl[0].date === '2026-12-11' && cl[0].notify === true &&
+        cl[1].version === '3.70.0' &&
+        upd.indexOf('version: "3.71.0"') >= 0 &&
+        upd.indexOf('version: "3.71.0"') < upd.indexOf('version: "3.70.0"') &&
+        v.updated === '2026-12-11' && v.notes.length === 2 &&
+        v.notes.some(n => n.indexOf('Thanksgiving break program') >= 0) &&
+        v.notes.some(n => n.indexOf('made in Coach Willy') >= 0) &&
+        cl[0].notes.some(n => n.indexOf('Thanksgiving break program') >= 0) &&
+        cl[0].notes.some(n => n.indexOf('made in Coach Willy') >= 0) &&
+        upd.indexOf('Thanksgiving break program') >= 0;
     }catch(e){ return false; } })());
   // Stamps: no stale CURRENT-version stamp anywhere — the 3.65.0
   // entries in changelog.json / update.js fallback history are
   // history and stay; what must be gone is any ?v=3.65.0 asset tag
   // or VERSION pin still pointing at the old release.
-  t('v3.70.0 stamps: no stale v3.69.0 asset tag or VERSION pin left',
+  t('v3.71.0 stamps: no stale v3.70.0 asset tag or VERSION pin left',
     (() => { try{
       const idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      return idx.indexOf('?v=3.69.0') === -1 && idx.indexOf('?v=3.70.0') >= 0 &&
-        upd.indexOf("var VERSION = '3.69.0'") === -1 &&
-        upd.indexOf('version: "3.70.0"') < upd.indexOf('version: "3.69.0"');
+      return idx.indexOf('?v=3.70.0') === -1 && idx.indexOf('?v=3.71.0') >= 0 &&
+        upd.indexOf("var VERSION = '3.70.0'") === -1 &&
+        upd.indexOf('version: "3.71.0"') < upd.indexOf('version: "3.70.0"');
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 phase 2: event tabs ================= */
@@ -4574,21 +4574,21 @@ const W = sandbox;
     })());
   // Each card shows what it trains, sets, rest and cues — the card
   // template fields — and each tab says once at the top that the
-  // videos need internet. v3.70.0: 160 workout cards + 452 lift-card
-  // instances = 612 cards; workouts use "Sets / distance", lifts
+  // videos need internet. v3.70.0: 185 workout cards + 452 lift-card
+  // instances = 637 cards; workouts use "Sets / distance", lifts
   // "Sets / reps" — and the 20 v3.70.0 cards all use "Sets / reps"
   // (12 lifts + 8 non-running workouts).
   t('v3.48.0 events: every card shows what it trains, sets, rest and coaching cues',
     (() => {
       const cards = (html470.match(/class="panel workout-card"/g) || []).length;
       const lifts = (html470.match(/class="panel workout-card lift-card"/g) || []).length;
-      return cards === 160 && lifts === 452 &&
-        (html470.match(/What it trains:<\/strong>/g) || []).length === 612 &&
-        (html470.match(/<strong>Rest:<\/strong>/g) || []).length === 612 &&
-        (html470.match(/<h4>Coaching cues<\/h4>/g) || []).length === 612 &&
-        (html470.match(/<strong>Sets \/ (distance|reps):<\/strong>/g) || []).length === 612 &&
-        (html470.match(/<strong>Sets \/ distance:<\/strong>/g) || []).length === 67 &&
-        (html470.match(/<strong>Sets \/ reps:<\/strong>/g) || []).length === 545;
+      return cards === 185 && lifts === 452 &&
+        (html470.match(/What it trains:<\/strong>/g) || []).length === 637 &&
+        (html470.match(/<strong>Rest:<\/strong>/g) || []).length === 637 &&
+        (html470.match(/<h4>Coaching cues<\/h4>/g) || []).length === 637 &&
+        (html470.match(/<strong>Sets \/ (distance|reps):<\/strong>/g) || []).length === 637 &&
+        (html470.match(/<strong>Sets \/ distance:<\/strong>/g) || []).length === 89 &&
+        (html470.match(/<strong>Sets \/ reps:<\/strong>/g) || []).length === 548;
     })());
   t('v3.48.0 events: every event tab says once, at the top, that videos need internet',
     EVENTS.every(v => {
@@ -4761,7 +4761,7 @@ const W = sandbox;
       });
       const rejected = ['yFu0zr_5Th8', '1IzxLVgvZi8', 'pAo4WrLlaLk', 'SUR9_PwoaOQ', 'wW1Uv17FKiQ', 'JbpqO9UEUNg', 'GhoHU-HUvlQ', '16HPzOWsQs4', 'xOPEyJc6wN8', 'I5dgLJCt17s'];
       return ok && rejected.every(id => html470.indexOf(id) === -1) &&
-        (html470.match(/workout-no-video/g) || []).length === 136;
+        (html470.match(/workout-no-video/g) || []).length === 141;
     })());
   t('v3.49.0 college: NCAA hours figures are present and accurate, and the wrong D3 figure appears nowhere',
     (() => {
@@ -4781,11 +4781,11 @@ const W = sandbox;
         !/18\s*(hrs|hours)/i.test(html470) &&
         html470.indexOf('18 hours per week') === -1;
     })());
-  t('v3.49.0 college: 160 workout cards and 476 video embeds in total — the 44 HS workouts and videos are untouched (v3.50.0 adds 80 lift cards and 80 lift embeds on top; v3.60.0 adds 360 coach lift cards, 228 with a video; v3.62.0 adds 16 break workouts, all with a video; v3.65.0 adds 15 workouts, all with a video; v3.67.0 adds 10 workouts, all with a video; v3.69.0 adds 14 workouts, all with a video; v3.70.0 adds 8 workouts and 12 lifts, all with a video)',
-    (html470.match(/class="panel workout-card"/g) || []).length === 160 &&
+  t('v3.49.0 college: 185 workout cards and 496 video embeds in total — the 44 HS workouts and videos are untouched (v3.50.0 adds 80 lift cards and 80 lift embeds on top; v3.60.0 adds 360 coach lift cards, 228 with a video; v3.62.0 adds 16 break workouts, all with a video; v3.65.0 adds 15 workouts, all with a video; v3.67.0 adds 10 workouts, all with a video; v3.69.0 adds 14 workouts, all with a video; v3.70.0 adds 8 workouts and 12 lifts, all with a video)',
+    (html470.match(/class="panel workout-card"/g) || []).length === 185 &&
     (html470.match(/class="panel workout-card lift-card"/g) || []).length === 452 &&
-    (html470.match(/youtube\.com\/embed\//g) || []).length === 476 &&
-    (html470.match(/Watch on YouTube:/g) || []).length === 476);
+    (html470.match(/youtube\.com\/embed\//g) || []).length === 496 &&
+    (html470.match(/Watch on YouTube:/g) || []).length === 496);
   t('v3.49.0 college: the empty-video slot and the College rules note have token-only styles',
     css480.indexOf('.workout-no-video{') >= 0 &&
     css480.indexOf('.college-rules{') >= 0 &&
@@ -6031,7 +6031,7 @@ const W = sandbox;
       html500.indexOf('300H Broken Intervals') >= 0);
 
     // --- full inventory: the real parser over every real workout card ---
-    t('v3.56.0 targets: inventory — all 160 workout cards in index.html give 19 effort + 8 race pace + 1 tempo + 11 race-pace reference = 39 lines, 121 cards plain',
+    t('v3.56.0 targets: inventory — all 185 workout cards in index.html give 19 effort + 8 race pace + 1 tempo + 11 race-pace reference = 39 lines, 146 cards plain',
       (function(){
         resetTargets56();
         var P = W.TrackTargets.parseSet;
@@ -6051,8 +6051,8 @@ const W = sandbox;
           counts[p ? p.kind : 'none']++;
           total++;
         }
-        return total === 160 && counts.effort === 19 && counts.racepace === 8 &&
-          counts.tempo === 1 && counts.ref === 11 && counts.none === 121;
+        return total === 185 && counts.effort === 19 && counts.racepace === 8 &&
+          counts.tempo === 1 && counts.ref === 11 && counts.none === 146;
       })());
 
     // --- refresh writes the new lines onto real-shaped cards ---
@@ -6581,7 +6581,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       css500.indexOf('.workout-shoes{') > css500.indexOf('.workout-target{'));
 
     // --- full inventory: the real classifier over every real card ---
-    t('v3.57.0 footwear: inventory — all 612 cards classify non-null (160 workouts + 452 lifts): 43 spikes, 112 flat, 457 trainers, none left to the catch-all',
+    t('v3.57.0 footwear: inventory — all 637 cards classify non-null (185 workouts + 452 lifts): 58 spikes, 112 flat, 467 trainers, none left to the catch-all',
       (function(){
         /* The targets inventory regex (class="panel workout-card")
          * misses lift cards, whose class is "panel workout-card
@@ -6607,14 +6607,14 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
           total++;
           if(isLift) lifts++;
         }
-        return total === 612 && lifts === 452 && total - lifts === 160 &&
-          counts.spikes === 43 && counts.flat === 112 && counts.trainers === 457 &&
+        return total === 637 && lifts === 452 && total - lifts === 185 &&
+          counts.spikes === 58 && counts.flat === 112 && counts.trainers === 467 &&
           (kinds.general || 0) === 0 &&
           kinds.blocks === 5 && kinds.flying === 4 && kinds.wickets === 1 &&
-          kinds.speed === 10 && kinds.hurdles === 10 && kinds.float === 1 &&
-          kinds.jumps === 9 && kinds.javelin === 3 && kinds.flat === 112 && kinds.lift === 344 &&
-          kinds.easy === 23 && kinds.tempo === 6 && kinds.intervals === 7 &&
-          kinds.fartlek === 3 && kinds.hills === 2 && kinds.drills === 31 && kinds.home === 11 &&
+          kinds.speed === 21 && kinds.hurdles === 12 && kinds.float === 2 &&
+          kinds.jumps === 10 && kinds.javelin === 3 && kinds.flat === 112 && kinds.lift === 344 &&
+          kinds.easy === 31 && kinds.tempo === 6 && kinds.intervals === 7 &&
+          kinds.fartlek === 3 && kinds.hills === 2 && kinds.drills === 33 && kinds.home === 11 &&
           kinds.throws === 23 && kinds.javelin === 3 && kinds.resisted === 4 && kinds.complex === 3;
       })());
 
@@ -7243,7 +7243,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       })());
 
     // --- full inventory: the real classifier over every real card ---
-    t('v3.58.0 alternatives: inventory — all 612 cards classify non-null (160 workouts + 452 lifts): 52 treadmill-or-outside versions, 104 "no treadmill version" lines, 156 bike versions, 612 home versions, 452 lift cards home-only plus the 4 Throws-tab strength sessions',
+    t('v3.58.0 alternatives: inventory — all 637 cards classify non-null (185 workouts + 452 lifts): 60 treadmill-or-outside versions, 121 "no treadmill version" lines, 181 bike versions, 637 home versions, 452 lift cards home-only plus the 4 Throws-tab strength sessions',
       (function(){
         if(!W.TrackTargets){ try{ load('js/targets.js'); }catch(e){ return false; } }
         if(!W.TrackTargets) return false;
@@ -7303,16 +7303,16 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
           if(r.isLift && (r.treadmill.line !== '' || r.bike.line !== '')) return false;
           if(!r.isLift && r.bike.line === '') return false;
         }
-        return total === 612 && counts.lifts === 452 && total - counts.lifts === 160 &&
-          counts.tmAvail === 52 && counts.tmNo === 104 &&
-          counts.bikeAvail === 156 && counts.homeAvail === 612 &&
+        return total === 637 && counts.lifts === 452 && total - counts.lifts === 185 &&
+          counts.tmAvail === 60 && counts.tmNo === 121 &&
+          counts.bikeAvail === 181 && counts.homeAvail === 637 &&
           counts.homeOnly === 456 &&
           (kinds.general || 0) === 0 &&
           kinds.blocks === 5 && kinds.flying === 4 && kinds.wickets === 1 &&
-          kinds.speed === 10 && kinds.hurdles === 10 && kinds.float === 1 &&
-          kinds.jumps === 9 && kinds.javelin === 3 && kinds.flat === 112 && kinds.lift === 344 &&
-          kinds.easy === 23 && kinds.tempo === 6 && kinds.intervals === 7 &&
-          kinds.fartlek === 3 && kinds.hills === 2 && kinds.drills === 31 && kinds.home === 11 &&
+          kinds.speed === 21 && kinds.hurdles === 12 && kinds.float === 2 &&
+          kinds.jumps === 10 && kinds.javelin === 3 && kinds.flat === 112 && kinds.lift === 344 &&
+          kinds.easy === 31 && kinds.tempo === 6 && kinds.intervals === 7 &&
+          kinds.fartlek === 3 && kinds.hills === 2 && kinds.drills === 33 && kinds.home === 11 &&
           kinds.throws === 23 && kinds.resisted === 4 && kinds.complex === 3;
       })());
 
@@ -8006,6 +8006,8 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       }
       for(var i = 0; i < bdays.length; i++)
         parts.push('Break Week ' + bdays[i].week + ' — ' + bdays[i].day + '.');
+      var coach = W.TrackPlan.COACH_BREAK && W.TrackPlan.COACH_BREAK[cardId];
+      if(coach) return coach;
       if(parts.length === 0) return UNPLANNED;
       return parts.join(' ');
     }
@@ -8064,12 +8066,12 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       });
       return res;
     })();
-    t('v3.59.0 warmup: all 612 real cards parse out of index.html (160 workouts, 452 lifts)',
-      allCards.length === 612 &&
+    t('v3.59.0 warmup: all 637 real cards parse out of index.html (185 workouts, 452 lifts)',
+      allCards.length === 637 &&
       allCards.filter(function(c){ return c.isLift; }).length === 452 &&
-      allCards.filter(function(c){ return !c.isLift; }).length === 160);
-    t('v3.59.0 warmup: every one of the 612 cards gets a day line and a warmup section, in the right order — 383 with a day, 229 not in the plan',
-      run177.dayLines === 612 && run177.unplanned === 229 && run177.warmups === 612 &&
+      allCards.filter(function(c){ return !c.isLift; }).length === 185);
+    t('v3.59.0 warmup: every one of the 637 cards gets a day line and a warmup section, in the right order — 408 with a day or coach source, 229 not in the plan',
+      run177.dayLines === 637 && run177.unplanned === 229 && run177.warmups === 637 &&
       run177.orderBad.length === 0, 'orderBad=' + run177.orderBad.slice(0, 3).join('; '));
     t('v3.59.0 warmup: every day line matches the Weekly Plan data (checked straight from PLANS)',
       run177.dayBad.length === 0, 'dayBad=' + run177.dayBad.slice(0, 3).join('; '));
@@ -8105,8 +8107,8 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       (() => { try{
         var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
         var bs = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
-        return idx.indexOf('<script src="js/warmup.js?v=3.70.0"></script>') >= 0 &&
-          idx.indexOf('js/progress.js?v=3.70.0') < idx.indexOf('js/warmup.js?v=3.70.0') &&
+        return idx.indexOf('<script src="js/warmup.js?v=3.71.0"></script>') >= 0 &&
+          idx.indexOf('js/progress.js?v=3.71.0') < idx.indexOf('js/warmup.js?v=3.71.0') &&
           bs.indexOf('"progress.js", "warmup.js"') >= 0;
       }catch(e){ return false; } })());
   })();
@@ -8438,12 +8440,12 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var old = OLD_LIFTS.slice().sort(function(a, b){ return a[0] < b[0] ? -1 : 1; });
         return JSON.stringify(all) === JSON.stringify(old);
       })());
-    t('v3.60.0 coach: card counts — 612 cards in total, 452 lift instances, 160 workouts',
+    t('v3.60.0 coach: card counts — 637 cards in total, 452 lift instances, 185 workouts',
       (function(){
         var arts = (idxHtml.match(/<article id="card-/g) || []).length;
         var lifts = (idxHtml.match(/class="panel workout-card lift-card"/g) || []).length;
         var workouts = (idxHtml.match(/class="panel workout-card"/g) || []).length;
-        return arts === 612 && lifts === 452 && workouts === 160 && arts === lifts + workouts;
+        return arts === 637 && lifts === 452 && workouts === 185 && arts === lifts + workouts;
       })());
     t('v3.60.0 coach: search finds them — every coach card\'s own text names Coach Willy, and the search index reads card text',
       (function(){
@@ -8482,33 +8484,33 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         return bs.indexOf('"progress.js", "warmup.js"') >= 0 &&
           bs.indexOf('coach') === -1;
       })());
-    t('v3.70.0 coach: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.68.0, no stale 3.67.0 stamp',
+    t('v3.71.0 coach: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.71.0, no stale 3.70.0 stamp',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        var n370 = (idxHtml.match(/\?v=3\.70\.0/g) || []).length;
-        if(v.version !== '3.70.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.70.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.69.0') return false;
-        if(upd.indexOf("var VERSION = '3.70.0'") === -1) return false;
-        if(upd.indexOf('version: "3.70.0"') === -1 ||
-           upd.indexOf('version: "3.70.0"') > upd.indexOf('version: "3.69.0"')) return false;
-        if(upd.indexOf("var VERSION = '3.69.0'") >= 0) return false;
-        if(n370 !== 22 || idxHtml.indexOf('?v=3.69.0') >= 0) return false;
+        var n370 = (idxHtml.match(/\?v=3\.71\.0/g) || []).length;
+        if(v.version !== '3.71.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.71.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.70.0') return false;
+        if(upd.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(upd.indexOf('version: "3.71.0"') === -1 ||
+           upd.indexOf('version: "3.71.0"') > upd.indexOf('version: "3.70.0"')) return false;
+        if(upd.indexOf("var VERSION = '3.70.0'") >= 0) return false;
+        if(n370 !== 22 || idxHtml.indexOf('?v=3.70.0') >= 0) return false;
         var css = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
-        if(css.indexOf('?v=3.69.0') >= 0) return false;
+        if(css.indexOf('?v=3.70.0') >= 0) return false;
         for(var i = 0; i < ['js/footwear.js', 'js/alternatives.js', 'js/warmup.js', 'js/progress.js'].length; i++){
           var src = fs.readFileSync(ROOT + ['js/footwear.js', 'js/alternatives.js', 'js/warmup.js', 'js/progress.js'][i], 'utf8');
           if(src.indexOf('?v=3.69.0') >= 0) return false;
         }
         return true;
       })());
-    t('v3.70.0 coach: the single file is rebuilt — it inlines every script, carries the coach cards and version 3.70.0, with no stale 3.69.0 VERSION pin',
+    t('v3.70.0 coach: the single file is rebuilt — it inlines every script, carries the coach cards and version 3.71.0, with no stale 3.70.0 VERSION pin',
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         return single.indexOf('src="js/') === -1 &&
-          single.indexOf("var VERSION = '3.70.0'") >= 0 &&
-          single.indexOf("var VERSION = '3.69.0'") === -1 &&
+          single.indexOf("var VERSION = '3.71.0'") >= 0 &&
+          single.indexOf("var VERSION = '3.70.0'") === -1 &&
           (single.match(/-coach-/g) || []).length >= 360 &&
           single.indexOf('Coach Willy — First Year, Lift 1') >= 0 &&
           single.indexOf('TrackWarmup') >= 0;
@@ -8744,7 +8746,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
     // sit after the old 537 in document order, so the first 537
     // lines hash to the v3.61.0 snapshot; the break lines are
     // hashed separately in the v3.62.0 break snippet) ---
-    t('v3.61.0 no-weights videos: no card text, sets, rest or main video changed vs v3.61.0 — the 537 pre-v3.62.0 cards hash to the v3.61.0 snapshot, plus 16 break cards, 15 v3.65.0 cards, 10 v3.67.0 cards, 14 v3.69.0 cards and 20 v3.70.0 cards (160 workouts + 452 lifts, 476 embeds)',
+    t('v3.61.0 no-weights videos: no card text, sets, rest or main video changed vs v3.61.0 — the 537 pre-v3.62.0 cards hash to the v3.61.0 snapshot, plus 16 break cards, 15 v3.65.0 cards, 10 v3.67.0 cards, 14 v3.69.0 cards and 20 v3.70.0 cards (185 workouts + 452 lifts, 496 embeds)',
       (function(){
         try{
           var crypto = require('crypto');
@@ -8786,7 +8788,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
               lines.push([id, hm ? clean(hm[1]) : '', clean(sm[1]), clean(rm[1]), vm ? vm[1] : 'none'].join('\t'));
           }
           var hash = crypto.createHash('sha256').update(lines.join('\n'), 'utf8').digest('hex');
-          return total === 612 && lifts === 452 && total - lifts === 160 && embeds === 476 &&
+          return total === 637 && lifts === 452 && total - lifts === 185 && embeds === 496 &&
             lines.length === 537 &&
             hash === '7e9124105ca37914f9ea2d4c92cd429b1e04ab903875bebe34e997f92ec298e4';
         }catch(e){ return false; }
@@ -9520,7 +9522,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       })());
 
     // --- no existing card changed; search; version ---
-    t('v3.62.0 break: 612 cards in total — the 537 pre-v3.62.0 cards hash to the v3.61.0 snapshot, and the 16 break-card lines hash to their own pinned value',
+    t('v3.62.0 break: 637 cards in total — the 537 pre-v3.62.0 cards hash to the v3.61.0 snapshot, and the 16 break-card lines hash to their own pinned value',
       (function(){
         try{
           var crypto = require('crypto');
@@ -9556,12 +9558,12 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
             if(!sm || !rm) return false;
             total++;
             var line = [id, hm ? clean(hm[1]) : '', clean(sm[1]), clean(rm[1]), vm ? vm[1] : 'none'].join('\t');
-            if(id.indexOf('card-break-') === 0) brkLines.push(line);
-            else if(NEW15.indexOf(id) === -1 && NEW10.indexOf(id) === -1 && NEW14.indexOf(id) === -1 && NEW20.indexOf(id) === -1) lines.push(line);
+            if(/^card-break-w[1-4]-/.test(id)) brkLines.push(line);
+            else if(NEW15.indexOf(id) === -1 && NEW10.indexOf(id) === -1 && NEW14.indexOf(id) === -1 && NEW20.indexOf(id) === -1 && id.indexOf('card-break-coach-') !== 0 && id.indexOf('card-break-style-') !== 0) lines.push(line);
           }
           var first = crypto.createHash('sha256').update(lines.join('\n'), 'utf8').digest('hex');
           var brk = crypto.createHash('sha256').update(brkLines.join('\n'), 'utf8').digest('hex');
-          return total === 612 && lines.length === 537 && brkLines.length === 16 &&
+          return total === 637 && lines.length === 537 && brkLines.length === 16 &&
             first === '7e9124105ca37914f9ea2d4c92cd429b1e04ab903875bebe34e997f92ec298e4' &&
             brk === '8bc5aefa5976bc438bd12b52d4a509794f585436a91be8b35e3241ac9c8506d9';
         }catch(e){ return false; }
@@ -9579,15 +9581,15 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         }
         return true;
       })());
-    t('v3.70.0 break: version guards — version.json, changelog and update.js read 3.68.0, and the rebuilt single file carries the break cards',
+    t('v3.71.0 break: version guards — version.json, changelog and update.js read 3.71.0, and the rebuilt single file carries the break cards',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '3.70.0' && v.updated === '2026-12-10' &&
-          cl[0].version === '3.70.0' && cl[1].version === '3.69.0' &&
-          upd.indexOf("var VERSION = '3.70.0'") >= 0 &&
+        return v.version === '3.71.0' && v.updated === '2026-12-11' &&
+          cl[0].version === '3.71.0' && cl[1].version === '3.70.0' &&
+          upd.indexOf("var VERSION = '3.71.0'") >= 0 &&
           single.indexOf('src="js/') === -1 &&
           single.indexOf('card-break-w1-1') >= 0 && single.indexOf('card-break-w4-16') >= 0 &&
           single.indexOf('Week 1 — Recover + rebuild base') >= 0 &&
@@ -9767,7 +9769,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
           T.summaryText('jumps', 'd3', P.jumps.d3) ===
           'Jumps · College D3 — 3 key sessions · 3 strength days · 1 rest day';
       })());
-    t('v3.63.0 coach-year: gen-plan counts — PLANS 361 refs, 383 cards used, 229 unused of 612',
+    t('v3.63.0 coach-year: gen-plan counts — PLANS 361 refs, 383 cards used, 254 unused of 637',
       (function(){
         var P = W.TrackPlan.PLANS, B = W.TrackPlan.BREAK_PLANS, refs = 0, used = {};
         for(var e in P) for(var l in P[e]) for(var d = 0; d < P[e][l].length; d++)
@@ -9776,8 +9778,8 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         for(var w in B.weeks) for(var d2 = 0; d2 < B.weeks[w].length; d2++)
           (B.weeks[w][d2].refs || []).forEach(function(r){ brefs++; used[r.cardId] = true; });
         var arts = (idxHtml.match(/<article id="card-/g) || []).length;
-        return refs === 361 && brefs === 32 && arts === 612 &&
-          Object.keys(used).length === 383 && arts - Object.keys(used).length === 229;
+        return refs === 361 && brefs === 32 && arts === 637 &&
+          Object.keys(used).length === 383 && arts - Object.keys(used).length === 254;
       })());
     t('v3.63.0 coach-year: the Plan tab renders the long Tuesday/Thursday — 14 refs each, Open buttons to the exact cards, duplicate titles shown twice',
       (function(){
@@ -10060,25 +10062,25 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         return bs.indexOf('"progress.js", "warmup.js"') >= 0 &&
           bs.indexOf('coach') === -1;
       })());
-    t('v3.70.0 coach-year: version guards — version.json, changelog, update.js and the single file read 3.69.0, with the v3.69.0 notes',
+    t('v3.71.0 coach-year: version guards — version.json, changelog, update.js and the single file read 3.71.0, with the v3.71.0 notes',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        if(v.version !== '3.70.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.70.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.69.0') return false;
-        if(upd.indexOf("var VERSION = '3.70.0'") === -1) return false;
-        if(upd.indexOf('version: "3.70.0"') === -1 ||
-           upd.indexOf('version: "3.70.0"') > upd.indexOf('version: "3.69.0"')) return false;
+        if(v.version !== '3.71.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.71.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.70.0') return false;
+        if(upd.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(upd.indexOf('version: "3.71.0"') === -1 ||
+           upd.indexOf('version: "3.71.0"') > upd.indexOf('version: "3.70.0"')) return false;
         if(v.notes.length !== 2) return false;
-        if(v.notes[0].indexOf('Tuesdays and Thursdays') === -1) return false;
-        if(v.notes[1].indexOf('12 new lifts') === -1) return false;
-        if((idxHtml.match(/\?v=3\.70\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.69.0') >= 0) return false;
+        if(v.notes[0].indexOf('Thanksgiving break program') === -1) return false;
+        if(v.notes[1].indexOf('made in Coach Willy') === -1) return false;
+        if((idxHtml.match(/\?v=3\.71\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.70.0') >= 0) return false;
         return single.indexOf('src="js/') === -1 &&
-          single.indexOf("var VERSION = '3.70.0'") >= 0 &&
-          single.indexOf("var VERSION = '3.69.0'") === -1 &&
+          single.indexOf("var VERSION = '3.71.0'") >= 0 &&
+          single.indexOf("var VERSION = '3.70.0'") === -1 &&
           single.indexOf('class="coach-year-switcher"') >= 0 &&
           single.indexOf('data-coach-year="1"') >= 0 &&
           single.indexOf('Strength day — Coach Willy Lift 1') >= 0;
@@ -10264,26 +10266,26 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       prgSrc64.toLowerCase().indexOf('stopwatch') === -1);
 
     // --- Version guards ---
-    t('v3.70.0 bar: version guards — version.json, changelog, update.js and the single file read 3.69.0, with the v3.69.0 notes',
+    t('v3.71.0 bar: version guards — version.json, changelog, update.js and the single file read 3.71.0, with the v3.71.0 notes',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
-        if(v.version !== '3.70.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.70.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.69.0') return false;
-        if(upd.indexOf("var VERSION = '3.70.0'") === -1) return false;
-        if(upd.indexOf('version: "3.70.0"') === -1 ||
-           upd.indexOf('version: "3.70.0"') > upd.indexOf('version: "3.69.0"')) return false;
+        if(v.version !== '3.71.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.71.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.70.0') return false;
+        if(upd.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(upd.indexOf('version: "3.71.0"') === -1 ||
+           upd.indexOf('version: "3.71.0"') > upd.indexOf('version: "3.70.0"')) return false;
         if(v.notes.length !== 2) return false;
-        if(v.notes[0].indexOf('Tuesdays and Thursdays') === -1) return false;
-        if(v.notes[1].indexOf('12 new lifts') === -1) return false;
-        if((idx.match(/\?v=3\.70\.0/g) || []).length !== 22) return false;
-        if(idx.indexOf('?v=3.69.0') >= 0) return false;
+        if(v.notes[0].indexOf('Thanksgiving break program') === -1) return false;
+        if(v.notes[1].indexOf('made in Coach Willy') === -1) return false;
+        if((idx.match(/\?v=3\.71\.0/g) || []).length !== 22) return false;
+        if(idx.indexOf('?v=3.70.0') >= 0) return false;
         return single.indexOf('src="js/') === -1 &&
-          single.indexOf("var VERSION = '3.70.0'") >= 0 &&
-          single.indexOf("var VERSION = '3.69.0'") === -1 &&
+          single.indexOf("var VERSION = '3.71.0'") >= 0 &&
+          single.indexOf("var VERSION = '3.70.0'") === -1 &&
           single.indexOf('prg-bar-fill') >= 0 &&
           single.indexOf('barPct') >= 0 &&
           single.indexOf('No lift logged yet — log one to see your bar.') >= 0;
@@ -10628,7 +10630,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       })());
 
     // --- counts, version, single file, untouched tabs ---
-    t('v3.65.0 plan-fill: plan counts — 361 refs, 383 cards used, 229 unused of 612',
+    t('v3.65.0 plan-fill: plan counts — 361 refs, 383 cards used, 254 unused of 637',
       (function(){
         var P = PL.PLANS, B = PL.BREAK_PLANS, refs = 0, used = {};
         for(var e in P) for(var l in P[e]) for(var d = 0; d < P[e][l].length; d++)
@@ -10637,8 +10639,8 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         for(var w in B.weeks) for(var d2 = 0; d2 < B.weeks[w].length; d2++)
           (B.weeks[w][d2].refs || []).forEach(function(r){ brefs++; used[r.cardId] = true; });
         var arts = (idxHtml.match(/<article id="card-/g) || []).length;
-        return refs === 361 && brefs === 32 && arts === 612 &&
-          Object.keys(used).length === 383 && arts - Object.keys(used).length === 229;
+        return refs === 361 && brefs === 32 && arts === 637 &&
+          Object.keys(used).length === 383 && arts - Object.keys(used).length === 254;
       })());
     // [event, level, count text] for the 12 panels whose count changed
     var COUNTS = [
@@ -10670,38 +10672,38 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         }
         return true;
       })());
-    t('v3.70.0 plan-fill: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.68.0, no stale 3.67.0 stamp',
+    t('v3.71.0 plan-fill: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.71.0, no stale 3.70.0 stamp',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.70.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.70.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.69.0') return false;
-        if(upd.indexOf("var VERSION = '3.70.0'") === -1) return false;
-        if(upd.indexOf('version: "3.70.0"') === -1 ||
-           upd.indexOf('version: "3.70.0"') > upd.indexOf('version: "3.69.0"')) return false;
+        if(v.version !== '3.71.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.71.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.70.0') return false;
+        if(upd.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(upd.indexOf('version: "3.71.0"') === -1 ||
+           upd.indexOf('version: "3.71.0"') > upd.indexOf('version: "3.70.0"')) return false;
         if(v.notes.length !== 2) return false;
-        if(v.notes[0].indexOf('Tuesdays and Thursdays') === -1) return false;
-        if(v.notes[1].indexOf('12 new lifts') === -1) return false;
-        if((idxHtml.match(/\?v=3\.70\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.69.0') >= 0) return false;
+        if(v.notes[0].indexOf('Thanksgiving break program') === -1) return false;
+        if(v.notes[1].indexOf('made in Coach Willy') === -1) return false;
+        if((idxHtml.match(/\?v=3\.71\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.70.0') >= 0) return false;
         return true;
       })());
-    t('v3.70.0 plan-fill: the single file is rebuilt — it inlines every script, carries all 15 new cards and version 3.70.0',
+    t('v3.70.0 plan-fill: the single file is rebuilt — it inlines every script, carries all 15 new cards and version 3.71.0',
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         if(single.indexOf('src="js/') !== -1) return false;
-        if(single.indexOf("var VERSION = '3.70.0'") === -1) return false;
-        if(single.indexOf("var VERSION = '3.69.0'") !== -1) return false;
+        if(single.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(single.indexOf("var VERSION = '3.70.0'") !== -1) return false;
         for(var i = 0; i < NEW15.length; i++)
           if(single.indexOf('id="' + NEW15[i][0] + '"') === -1) return false;
         return true;
       })());
-    t('v3.65.0 plan-fill: Break tab and Coach Willy cards untouched — 16 break cards, 360 coach cards, 32 break refs, 14-ref coach Tue/Thu days',
+    t('v3.65.0 plan-fill: Break tab and Coach Willy cards present — 41 break cards, 360 coach cards, 32 break refs, 14-ref coach Tue/Thu days',
       (function(){
         var brk = (idxHtml.match(/<article id="card-break-/g) || []).length;
         var coach = (idxHtml.match(/-coach-/g) || []).length;
-        if(brk !== 16 || coach < 360) return false;
+        if(brk !== 41 || coach < 360) return false;
         var B = PL.BREAK_PLANS, brefs = 0;
         for(var w in B.weeks) for(var d = 0; d < B.weeks[w].length; d++)
           brefs += (B.weeks[w][d].refs || []).length;
@@ -10946,7 +10948,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         }
         return true;
       })());
-    t('v3.67.0 home-calc: plan counts — 361 refs, 383 cards used, 229 unused of 612',
+    t('v3.67.0 home-calc: plan counts — 361 refs, 383 cards used, 254 unused of 637',
       (function(){
         var P = PL.PLANS, B = PL.BREAK_PLANS, refs = 0, used = {};
         for(var e in P) for(var l in P[e]) for(var d = 0; d < P[e][l].length; d++)
@@ -10955,8 +10957,8 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         for(var w in B.weeks) for(var d2 = 0; d2 < B.weeks[w].length; d2++)
           (B.weeks[w][d2].refs || []).forEach(function(r){ brefs++; used[r.cardId] = true; });
         var arts = (idxHtml.match(/<article id="card-/g) || []).length;
-        return refs === 361 && brefs === 32 && arts === 612 &&
-          Object.keys(used).length === 383 && arts - Object.keys(used).length === 229;
+        return refs === 361 && brefs === 32 && arts === 637 &&
+          Object.keys(used).length === 383 && arts - Object.keys(used).length === 254;
       })());
     // [event, level, count text] for the 10 panels whose count changed
     var COUNTS10 = [
@@ -11107,29 +11109,29 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         if(prgSrc.indexOf('localStorage') === -1) return false;
         return prgSrc.indexOf('Prilepin') >= 0 && prgSrc.indexOf('Tyazhelaya Atletika') >= 0;
       })());
-    t('v3.70.0 home-calc: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.68.0, no stale 3.67.0 stamp',
+    t('v3.71.0 home-calc: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.71.0, no stale 3.70.0 stamp',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.70.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.70.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.69.0') return false;
-        if(upd.indexOf("var VERSION = '3.70.0'") === -1) return false;
-        if(upd.indexOf('version: "3.70.0"') === -1 ||
-           upd.indexOf('version: "3.70.0"') > upd.indexOf('version: "3.69.0"')) return false;
+        if(v.version !== '3.71.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.71.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.70.0') return false;
+        if(upd.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(upd.indexOf('version: "3.71.0"') === -1 ||
+           upd.indexOf('version: "3.71.0"') > upd.indexOf('version: "3.70.0"')) return false;
         if(v.notes.length !== 2) return false;
-        if(v.notes[0].indexOf('Tuesdays and Thursdays') === -1) return false;
-        if(v.notes[1].indexOf('12 new lifts') === -1) return false;
-        if((idxHtml.match(/\?v=3\.70\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.69.0') >= 0) return false;
+        if(v.notes[0].indexOf('Thanksgiving break program') === -1) return false;
+        if(v.notes[1].indexOf('made in Coach Willy') === -1) return false;
+        if((idxHtml.match(/\?v=3\.71\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.70.0') >= 0) return false;
         return true;
       })());
-    t('v3.70.0 home-calc: the single file is rebuilt — it inlines every script, carries all 10 new cards and version 3.70.0',
+    t('v3.70.0 home-calc: the single file is rebuilt — it inlines every script, carries all 10 new cards and version 3.71.0',
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         if(single.indexOf('src="js/') !== -1) return false;
-        if(single.indexOf("var VERSION = '3.70.0'") === -1) return false;
-        if(single.indexOf("var VERSION = '3.69.0'") !== -1) return false;
+        if(single.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(single.indexOf("var VERSION = '3.70.0'") !== -1) return false;
         for(var i = 0; i < NEW10.length; i++)
           if(single.indexOf('id="' + NEW10[i][0] + '"') === -1) return false;
         if(single.indexOf('id="prgCalcLift"') === -1) return false;
@@ -11475,33 +11477,33 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
           idxHtml.indexOf('10–15 ft') >= 0 &&
           idxHtml.indexOf('Skeleton: off — camera is off.') >= 0;
       }catch(e){ return false; } })());
-    t('v3.70.0 ui-analyzer: card content byte-identical — 614 article blocks hash to the v3.70.0 snapshot; Break + Coach Willy untouched',
+    t('v3.70.0 ui-analyzer: card content byte-identical — 639 article blocks hash to the v3.71.0 snapshot; Break + Coach Willy untouched',
       (() => { try{
         var blocks = idxHtml.match(/<article[\s\S]*?<\/article>/g) || [];
         var hash = crypto.createHash('sha256').update(blocks.join('\n')).digest('hex');
         var brk = (idxHtml.match(/<article id="card-break-/g) || []).length;
         var coach = (idxHtml.match(/-coach-/g) || []).length;
-        return blocks.length === 614 &&
-          hash === '0dd8ce59b9033838a4893305aae55494ebb2c1a4a8345ecc2d8c041197519777' &&
-          brk === 16 && coach >= 360;
+        return blocks.length === 639 &&
+          hash === '710f4637543137d3b90a303cef85bb48ae4bc5559f2a3c3f3225d0f19ba909fb' &&
+          brk === 41 && coach >= 360;
       }catch(e){ return false; } })());
 
     // --- Version guards for this version ---
-    t('v3.70.0 ui-analyzer: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.68.0',
+    t('v3.71.0 ui-analyzer: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.71.0',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.70.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.70.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.69.0') return false;
-        if(upd.indexOf("var VERSION = '3.70.0'") === -1) return false;
-        if(upd.indexOf('version: "3.70.0"') === -1 ||
-           upd.indexOf('version: "3.70.0"') > upd.indexOf('version: "3.69.0"')) return false;
+        if(v.version !== '3.71.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.71.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.70.0') return false;
+        if(upd.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(upd.indexOf('version: "3.71.0"') === -1 ||
+           upd.indexOf('version: "3.71.0"') > upd.indexOf('version: "3.70.0"')) return false;
         if(v.notes.length !== 2) return false;
-        if(v.notes[0].indexOf('Tuesdays and Thursdays') === -1) return false;
-        if(v.notes[1].indexOf('12 new lifts') === -1) return false;
-        if((idxHtml.match(/\?v=3\.70\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.69.0') >= 0) return false;
+        if(v.notes[0].indexOf('Thanksgiving break program') === -1) return false;
+        if(v.notes[1].indexOf('made in Coach Willy') === -1) return false;
+        if((idxHtml.match(/\?v=3\.71\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.70.0') >= 0) return false;
         return true;
       })());
 
@@ -11630,10 +11632,10 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         }
         return PARTIAL.length === 7;
       })());
-    t('v3.69.0 day-theme: the tempo video is reused 11 times in total, and no new card reuses the three avoided videos',
+    t('v3.69.0 day-theme: the tempo video is reused 16 times in total, and no new card reuses the three avoided videos',
       (function(){
         var uses = (idxHtml.match(/-wbyIsHrE7g/g) || []).length;
-        if(uses !== 22) return false; // 11 embeds + 11 links
+        if(uses !== 32) return false; // 16 embeds + 16 links
         for(var i = 0; i < NEW14.length; i++){
           var f = cardFields(NEW14[i][0]);
           if(!f) return false;
@@ -11789,7 +11791,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         }
         return true;
       })());
-    t('v3.69.0 day-theme: plan counts — 361 refs, 383 cards used, 229 unused of 612',
+    t('v3.69.0 day-theme: plan counts — 361 refs, 383 cards used, 254 unused of 637',
       (function(){
         var P = PL.PLANS, B = PL.BREAK_PLANS, refs = 0, used = {};
         for(var e in P) for(var l in P[e]) for(var d = 0; d < P[e][l].length; d++)
@@ -11798,8 +11800,8 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         for(var w in B.weeks) for(var d2 = 0; d2 < B.weeks[w].length; d2++)
           (B.weeks[w][d2].refs || []).forEach(function(r){ brefs++; used[r.cardId] = true; });
         var arts = (idxHtml.match(/<article id="card-/g) || []).length;
-        return refs === 361 && brefs === 32 && arts === 612 &&
-          Object.keys(used).length === 383 && arts - Object.keys(used).length === 229;
+        return refs === 361 && brefs === 32 && arts === 637 &&
+          Object.keys(used).length === 383 && arts - Object.keys(used).length === 254;
       })());
     // [event, level, count text] for the 8 panels whose count changed
     var COUNTS8 = [
@@ -11827,29 +11829,29 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         }
         return true;
       })());
-    t('v3.70.0 day-theme: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.69.0, no stale 3.68.0 stamp',
+    t('v3.71.0 day-theme: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.71.0, no stale 3.70.0 stamp',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.70.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.70.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.69.0') return false;
-        if(upd.indexOf("var VERSION = '3.70.0'") === -1) return false;
-        if(upd.indexOf('version: "3.70.0"') === -1 ||
-           upd.indexOf('version: "3.70.0"') > upd.indexOf('version: "3.69.0"')) return false;
+        if(v.version !== '3.71.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.71.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.70.0') return false;
+        if(upd.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(upd.indexOf('version: "3.71.0"') === -1 ||
+           upd.indexOf('version: "3.71.0"') > upd.indexOf('version: "3.70.0"')) return false;
         if(v.notes.length !== 2) return false;
-        if(v.notes[0].indexOf('Tuesdays and Thursdays') === -1) return false;
-        if(v.notes[1].indexOf('12 new lifts') === -1) return false;
-        if((idxHtml.match(/\?v=3\.70\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.69.0') >= 0) return false;
+        if(v.notes[0].indexOf('Thanksgiving break program') === -1) return false;
+        if(v.notes[1].indexOf('made in Coach Willy') === -1) return false;
+        if((idxHtml.match(/\?v=3\.71\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.70.0') >= 0) return false;
         return true;
       })());
-    t('v3.70.0 day-theme: the single file is rebuilt — it inlines every script, carries all 14 new cards and version 3.70.0',
+    t('v3.70.0 day-theme: the single file is rebuilt — it inlines every script, carries all 14 new cards and version 3.71.0',
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         if(single.indexOf('src="js/') !== -1) return false;
-        if(single.indexOf("var VERSION = '3.70.0'") === -1) return false;
-        if(single.indexOf("var VERSION = '3.69.0'") !== -1) return false;
+        if(single.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(single.indexOf("var VERSION = '3.70.0'") !== -1) return false;
         for(var i = 0; i < NEW14.length; i++)
           if(single.indexOf('id="' + NEW14[i][0] + '"') === -1) return false;
         if(single.indexOf('Roll a soft ball along the floor') === -1) return false;
@@ -11959,7 +11961,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
           if((idxHtml.match(re) || []).length !== EXPECT[i][1]) return false;
         }
         for(var j = 0; j < NEW20.length; j++){
-          if((idxHtml.match(new RegExp('id="' + NEW20[j][0] + '"', 'g')) || []).length !== 1) return false;
+          if((idxHtml.match(new RegExp('<article id="' + NEW20[j][0] + '"', 'g')) || []).length !== 1) return false;
         }
         return true;
       })());
@@ -12148,7 +12150,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         }
         return true;
       })());
-    t('v3.70.0 break-lifts: plan counts — 361 refs, 383 cards used, 229 unused of 612',
+    t('v3.70.0 break-lifts: plan counts — 361 refs, 383 cards used, 254 unused of 637',
       (function(){
         var P = PL.PLANS, B = PL.BREAK_PLANS, refs = 0, used = {};
         for(var e in P) for(var l in P[e]) for(var d = 0; d < P[e][l].length; d++)
@@ -12157,8 +12159,8 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         for(var w in B.weeks) for(var d2 = 0; d2 < B.weeks[w].length; d2++)
           (B.weeks[w][d2].refs || []).forEach(function(r){ brefs++; used[r.cardId] = true; });
         var arts = (idxHtml.match(/<article id="card-/g) || []).length;
-        return refs === 361 && brefs === 32 && arts === 612 &&
-          Object.keys(used).length === 383 && arts - Object.keys(used).length === 229;
+        return refs === 361 && brefs === 32 && arts === 637 &&
+          Object.keys(used).length === 383 && arts - Object.keys(used).length === 254;
       })());
 
     // --- the Break Tue/Thu rule ---
@@ -12266,32 +12268,418 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         for(var i = 0; i < heads.length; i++) if(sec.indexOf(heads[i]) === -1) return false;
         return true;
       })());
-    t('v3.70.0 break-lifts: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.70.0, no stale 3.69.0 stamp',
+    t('v3.71.0 break-lifts: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.71.0, no stale 3.70.0 stamp',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.70.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.70.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.69.0') return false;
-        if(upd.indexOf("var VERSION = '3.70.0'") === -1) return false;
-        if(upd.indexOf('version: "3.70.0"') === -1 ||
-           upd.indexOf('version: "3.70.0"') > upd.indexOf('version: "3.69.0"')) return false;
+        if(v.version !== '3.71.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.71.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.70.0') return false;
+        if(upd.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(upd.indexOf('version: "3.71.0"') === -1 ||
+           upd.indexOf('version: "3.71.0"') > upd.indexOf('version: "3.70.0"')) return false;
         if(v.notes.length !== 2) return false;
-        if(v.notes[0].indexOf('Tuesdays and Thursdays') === -1) return false;
-        if(v.notes[1].indexOf('12 new lifts') === -1) return false;
-        if((idxHtml.match(/\?v=3\.70\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.69.0') >= 0) return false;
+        if(v.notes[0].indexOf('Thanksgiving break program') === -1) return false;
+        if(v.notes[1].indexOf('made in Coach Willy') === -1) return false;
+        if((idxHtml.match(/\?v=3\.71\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.70.0') >= 0) return false;
         return true;
       })());
-    t('v3.70.0 break-lifts: the single file is rebuilt — it inlines every script, carries all 20 new cards and version 3.70.0',
+    t('v3.70.0 break-lifts: the single file is rebuilt — it inlines every script, carries all 20 new cards and version 3.71.0',
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         if(single.indexOf('src="js/') !== -1) return false;
-        if(single.indexOf("var VERSION = '3.70.0'") === -1) return false;
-        if(single.indexOf("var VERSION = '3.69.0'") !== -1) return false;
+        if(single.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(single.indexOf("var VERSION = '3.70.0'") !== -1) return false;
         for(var i = 0; i < NEW20.length; i++)
           if(single.indexOf('id="' + NEW20[i][0] + '"') === -1) return false;
         if(single.indexOf('Carry two heavy objects, one in each hand') === -1) return false;
+        return true;
+      })());
+  })();
+
+  // --- v3.71.0 Coach Willy's Break + sessions made in his style ---
+  (function(){
+    var PL = null, WARM = null, FW = null, ALT = null, TGT = null, SRCH = null, loadErr = '';
+    try{
+      if(!W.TrackPlan) load('js/plan.js');
+      if(!W.TrackWarmup) load('js/warmup.js');
+      if(!W.TrackFootwear) load('js/footwear.js');
+      if(!W.TrackAlternatives) load('js/alternatives.js');
+      if(!W.TrackTargets) load('js/targets.js');
+      if(!W.TrackSearch) load('js/search.js');
+      PL = W.TrackPlan; WARM = W.TrackWarmup; FW = W.TrackFootwear;
+      ALT = W.TrackAlternatives; TGT = W.TrackTargets; SRCH = W.TrackSearch;
+    }catch(e){ loadErr = e && e.message; }
+    t('v3.71.0 coach-break: modules load — plan, warmup, footwear, alternatives, targets, search',
+      !!PL && !!WARM && !!FW && !!ALT && !!TGT && !!SRCH, loadErr);
+    if(!PL || !WARM || !FW || !ALT || !TGT || !SRCH) return;
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    function clean(s){ return (s || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); }
+    function cardBlock(id){ var at = idxHtml.indexOf('<article id="' + id + '"'); if(at === -1) return null;
+      return idxHtml.slice(at, idxHtml.indexOf('</article>', at)); }
+    function cardFields(id){ var b = cardBlock(id); if(!b) return null;
+      var hm = /<h3[^>]*>([\s\S]*?)<\/h3>/.exec(b);
+      var sm = /class="coach-source"[^>]*>([\s\S]*?)<\/p>/.exec(b);
+      var tm = /class="workout-sets"[^>]*>([\s\S]*?)<\/p>/.exec(b);
+      var rm = /class="workout-rest"[^>]*>([\s\S]*?)<\/p>/.exec(b);
+      var vm = /youtube\.com\/embed\/([A-Za-z0-9_-]+)/.exec(b);
+      var lm = /youtube\.com\/watch\?v=([A-Za-z0-9_-]+)/.exec(b);
+      var bm = /class="level-badge">([^<]+)<\/span>/.exec(b);
+      return { block: b, title: hm ? clean(hm[1]) : '', source: sm ? clean(sm[1]) : '',
+        sets: tm ? clean(tm[1]) : '', rest: rm ? clean(rm[1]) : '',
+        video: vm ? vm[1] : null, link: lm ? lm[1] : null, badge: bm ? bm[1].trim() : '' }; }
+    function fakeCard(id, title, sets){
+      return { id: id,
+        classList: { contains: function(){ return false; } },
+        querySelector: function(sel){
+          if(sel === '.workout-sets') return { textContent: sets };
+          if(sel === 'h3') return { textContent: title };
+          return null;
+        } };
+    }
+    function countIn(hay, needle){ return hay.split(needle).length - 1; }
+
+    // [id, title, source, sets, rest, video, badge]
+    var NEW25 = [
+      ["card-break-coach-1", "Cardinal Sprint/Jump — Starts, Jumps and 3 x 80m", "Source: Coach Willy’s Thanksgiving sheet — 11/23 Cardinal, Sprint/Jump.", "Sets / distance: 5 x 30m from a 2-point start (2pt). Standing long jump x 6. Then jump drills: 3 peni-pop and 4 run-run-jump, as written on the sheet. Finish with speed endurance: 3 x 80m.", "Rest: The sheet does not name a rest for this session. Do not turn the speed work into conditioning; start each rep only when you are ready to run it well.", "31REGGTwYNo", "Cardinal · Sprint/Jump"],
+      ["card-break-coach-2", "Cardinal 60/200 — Starts, Jumps and 3 x 120m", "Source: Coach Willy’s Thanksgiving sheet — 11/23 Cardinal, 60/200.", "Sets / distance: 3 x 30m from a 2-point start (2pt), then 2 x 30m from a 3-point start (3pt). Standing long jump x 5. Then speed endurance: 3 x 120m.", "Rest: Rest 8 minutes between the 120m reps. The sheet does not name the rest for the starts or jumps.", "SE0SEbGSA-M", "Cardinal · 60/200"],
+      ["card-break-coach-3", "Cardinal 400 — Starts, Jumps, 200m and 150m", "Source: Coach Willy’s Thanksgiving sheet — 11/23 Cardinal, 400.", "Sets / distance: 5 x 30m from a 2-point start (2pt). Standing long jump x 3. Then speed endurance: 1 x 200m and 2 x 150m.", "Rest: Rest 15 minutes as written on the sheet. The sheet does not name the rest for the starts or jumps.", "31REGGTwYNo", "Cardinal · 400"],
+      ["card-break-coach-4", "Cardinal Combined — Hurdle Drills and 5 x 3 Hurdles", "Source: Coach Willy’s Thanksgiving sheet — 11/23 Cardinal, Combined.", "Sets / distance: 1 x 50m. Hurdle drills (hh drills). Then 5 reps over 3 hurdles (5x3h) at shortened marks and height.", "Rest: Rest 5 minutes as written on the sheet.", "39cDNDViZqg", "Cardinal · Combined"],
+      ["card-break-coach-5", "Redbird Sprint/Jump — A MARCH Mobility, General Strength and Lift", "Source: Coach Willy’s Thanksgiving sheet — 11/24 Redbird, Sprint/Jump.", "Sets / reps: Pick 6 A MARCH mobility exercises and 6 general strength exercises, then lift, as written on the sheet. The exercises were in a shared folder that is not in this app, so A MARCH is kept exactly as written.", "Rest: The sheet does not name a rest for this session. Keep the whole day easy enough to recover.", null, "Redbird · Sprint/Jump"],
+      ["card-break-coach-6", "Redbird 400/Combined — A MARCH Mobility and Extensive Tempo", "Source: Coach Willy’s Thanksgiving sheet — 11/24 Redbird, 400 and Combined.", "Sets / distance: Pick six A MARCH mobility exercises, as written on the sheet. Then extensive tempo: 5–6 x 1 minute on, 6 minutes off. Combined only: 20 dry glides or spins — shot glide or spin without throwing — and pause power position for 10, exactly as written; the sheet does not name the unit for 10.", "Rest: Tempo rest is 6 minutes off after each 1 minute on. The sheet does not name a rest for the mobility or dry work.", "Fd9MH4hT-1w", "Redbird · 400/Combined"],
+      ["card-break-coach-7", "Cardinal 60/200 — EFE and FEF", "Source: Coach Willy’s Thanksgiving sheet — 11/25 Cardinal, 60/200.", "Sets / distance: 4 x 15m and 4 x 30m accelerations. Then 3 x 60m EFE — easy-fast-easy — then 1 x FEF — fast-easy-fast. In the easy part, float tall and relaxed; do not brake or jog.", "Rest: Use appropriate rest for the weather, as written on the sheet.", "XFvdoTGTFmk", "Cardinal · 60/200"],
+      ["card-break-coach-8", "Cardinal Jump/Combined — Runway Development", "Source: Coach Willy’s Thanksgiving sheet — 11/25 Cardinal, Jump and Combined.", "Sets / distance: 3 x 15m and 3 x 30m accelerations. Then runway development: 6 x 50m.", "Rest: The sheet does not name a rest for this session. Take enough rest to keep every runway rep accurate.", "DvLRubOq5L0", "Cardinal · Jump/Combined"],
+      ["card-break-coach-9", "Cardinal 400 — 50m Starts and 3 x 150m", "Source: Coach Willy’s Thanksgiving sheet — 11/25 Cardinal, 400.", "Sets / distance: 3 x 50m, with starts written on the sheet as “2pt, 2pt, and drop into.” Then speed endurance: 3 x 150m.", "Rest: Rest 8–10 minutes between the 150m reps. The sheet does not name the rest for the 50m reps.", "31REGGTwYNo", "Cardinal · 400"],
+      ["card-break-coach-10", "Cardinal Sprint/Jump — Varied Starts, Jumps and Speed Endurance", "Source: Changed from the sheet so you don’t repeat the same session — 11/27 Cardinal, Sprint/Jump. The sheet repeated 5 x 30m and 3 x 80m; this card changes the acceleration distances and the last speed-endurance rep.", "Sets / distance: 3 x 20m and 2 x 30m from a 2-point start (2pt). Standing long jump x 6. Then jump drills: 3 peni-pop and 4 run-run-jump, as written on the sheet. Finish with speed endurance: 2 x 80m and 1 x 100m.", "Rest: The sheet does not name a rest for this session. Start each speed rep only when you are ready to run it well.", "31REGGTwYNo", "Cardinal · Sprint/Jump"],
+      ["card-break-coach-11", "Cardinal 60/200 — Varied Starts, Jumps and Speed Endurance", "Source: Changed from the sheet so you don’t repeat the same session — 11/27 Cardinal, 60/200. The sheet repeated the 11/23 starts and 3 x 120m; this card changes the start distances and the last speed-endurance rep.", "Sets / distance: 2 x 15m and 1 x 30m from a 2-point start (2pt), then 2 x 30m from a 3-point start (3pt). Standing long jump x 5. Then speed endurance: 2 x 120m and 1 x 100m.", "Rest: Rest 8 minutes between the speed-endurance reps. The sheet does not name the rest for the starts or jumps.", "SE0SEbGSA-M", "Cardinal · 60/200"],
+      ["card-break-coach-12", "Cardinal 400 — Extensive Tempo", "Source: Coach Willy’s Thanksgiving sheet — 11/27 Cardinal, 400.", "Sets / distance: Extensive tempo: 5 x 1 minute on, 5 minutes off.", "Rest: Rest 5 minutes off after each 1 minute on.", "-wbyIsHrE7g", "Cardinal · 400"],
+      ["card-break-coach-13", "Cardinal Combined — Starts, Jumps, Drills and 3 x 150m", "Source: Coach Willy’s Thanksgiving sheet — 11/27 Cardinal, Combined.", "Sets / distance: 5 x 30m from a 2-point start (2pt). Standing long jump x 6. Then jumps/drills: 3 peni-pop and 4 run-run-jump, as written on the sheet. Finish with speed endurance: 3 x 150m.", "Rest: The sheet does not name a rest for this session. Take enough rest to keep the 150m reps fast and smooth.", "qTE4UN-4hCM", "Cardinal · Combined"],
+      ["card-break-coach-14", "Redbird Sprint/Jump and 60/200 — Tempo", "Source: Coach Willy’s Thanksgiving sheet — 11/28 Redbird, Sprint/Jump and 60/200.", "Sets / distance: Tempo: 6–10 x 100m. The sheet does not name an effort, so keep it easy enough to recover.", "Rest: The sheet does not name a rest for this session. Walk and breathe until you can run the next rep relaxed.", "-wbyIsHrE7g", "Redbird · Sprint/Jump/60/200"],
+      ["card-break-coach-15", "Redbird Jump — Mobility and General Strength Circuit", "Source: Coach Willy’s Thanksgiving sheet — 11/28 Redbird, Jump.", "Sets / reps: Mobility/general strength circuit, as written on the sheet. The sheet does not name the exercises, so use Coach Willy’s circuit rather than inventing one here.", "Rest: The sheet does not name a rest for this session. Keep the circuit easy and controlled.", null, "Redbird · Jump"],
+      ["card-break-coach-16", "Cardinal 400 — Short Speed Reps", "Source: Coach Willy’s Thanksgiving sheet — 11/28 Cardinal, 400.", "Sets / distance: Short speed reps: 3 x 30m, then 6 x 50m.", "Rest: Rest 3 minutes as written on the sheet.", null, "Cardinal · 400"],
+      ["card-break-coach-17", "Redbird Combined — Extensive Tempo or Spin Bike", "Source: Coach Willy’s Thanksgiving sheet — 11/28 Redbird, Combined.", "Sets / distance: Choose one: extensive tempo 5–7 x 1 minute on, 5 minutes off; or spin bike 10 sets of 2 reps — 5 seconds fast off the saddle and 10 seconds easy on the saddle.", "Rest: Tempo rest is 5 minutes off after each 1 minute on. On the bike, the easy 10 seconds on the saddle is part of each rep; the sheet does not name extra rest between sets.", null, "Redbird · Combined"],
+      ["card-break-style-1", "Made in Coach Willy’s Style — Cardinal Sprint/Jump", "Source: Made in Coach Willy’s style — not from the Thanksgiving sheet. Cardinal, Sprint/Jump.", "Sets / distance: 2 x 15m, 2 x 20m and 2 x 30m from a 2-point start (2pt). Standing long jump x 5. Then jump drills: 3 peni-pop and 3 run-run-jump, kept as written. Finish with speed endurance: 2 x 100m.", "Rest: Rest 8 minutes between the 100m reps. Take full rest between starts and jumps.", "31REGGTwYNo", "Cardinal · Sprint/Jump"],
+      ["card-break-style-2", "Made in Coach Willy’s Style — Redbird Sprint/Jump", "Source: Made in Coach Willy’s style — not from the Thanksgiving sheet. Redbird, Sprint/Jump.", "Sets / distance: Pick 6 A MARCH mobility exercises, kept as written. Then extensive tempo: 4 x 1 minute on, 5 minutes off.", "Rest: Rest 5 minutes off after each 1 minute on.", "-wbyIsHrE7g", "Redbird · Sprint/Jump"],
+      ["card-break-style-3", "Made in Coach Willy’s Style — Cardinal 60/200", "Source: Made in Coach Willy’s style — not from the Thanksgiving sheet. Cardinal, 60/200.", "Sets / distance: 2 x 15m from a 2-point start (2pt), 2 x 20m from a 3-point start (3pt), and 2 x 30m from a 2-point start. Standing long jump x 4. Then speed endurance: 2 x 150m and 1 x 120m.", "Rest: Rest 8 minutes between the speed-endurance reps. Take full rest between starts and jumps.", "SE0SEbGSA-M", "Cardinal · 60/200"],
+      ["card-break-style-4", "Made in Coach Willy’s Style — Redbird 60/200", "Source: Made in Coach Willy’s style — not from the Thanksgiving sheet. Redbird, 60/200.", "Sets / distance: Pick 6 A MARCH mobility exercises, kept as written. Then extensive tempo: 5 x 1 minute on, 6 minutes off.", "Rest: Rest 6 minutes off after each 1 minute on.", "-wbyIsHrE7g", "Redbird · 60/200"],
+      ["card-break-style-5", "Made in Coach Willy’s Style — Cardinal 400", "Source: Made in Coach Willy’s style — not from the Thanksgiving sheet. Cardinal, 400.", "Sets / distance: 2 x 30m from a 2-point start (2pt), then 2 x 50m. Standing long jump x 3. Then speed endurance: 2 x 150m and 1 x 120m.", "Rest: Rest 10 minutes between the speed-endurance reps. Take full rest between starts and jumps.", "31REGGTwYNo", "Cardinal · 400"],
+      ["card-break-style-6", "Made in Coach Willy’s Style — Redbird 400", "Source: Made in Coach Willy’s style — not from the Thanksgiving sheet. Redbird, 400.", "Sets / distance: Pick 6 A MARCH mobility exercises, kept as written. Then tempo: 8 x 100m.", "Rest: Walk and breathe between reps until you can run the next one relaxed.", "-wbyIsHrE7g", "Redbird · 400"],
+      ["card-break-style-7", "Made in Coach Willy’s Style — Cardinal Combined", "Source: Made in Coach Willy’s style — not from the Thanksgiving sheet. Cardinal, Combined.", "Sets / distance: 2 x 30m from a 2-point start (2pt). Hurdle drills (hh drills), then 4 reps over 3 hurdles (4x3h) at shortened marks and height. Standing long jump x 4. Finish with speed endurance: 2 x 80m.", "Rest: Rest 8 minutes between the 80m reps. Take full rest between starts, hurdle reps and jumps.", "39cDNDViZqg", "Cardinal · Combined"],
+      ["card-break-style-8", "Made in Coach Willy’s Style — Redbird Combined", "Source: Made in Coach Willy’s style — not from the Thanksgiving sheet. Redbird, Combined.", "Sets / reps: Spin bike: 8 sets of 2 reps — 5 seconds fast off the saddle and 10 seconds easy on the saddle. Then 20 dry spins — shot spin without throwing — and pause power position for 10, kept as written.", "Rest: The easy 10 seconds on the saddle is part of each bike rep. Take enough rest before the dry spins to stay balanced.", null, "Redbird · Combined"]
+    ];
+    // [kind, shoes, warmup routine], aligned with NEW25.
+    var RUNTIME25 = [
+      ["speed", "spikes", "sprint"],
+      ["speed", "spikes", "sprint"],
+      ["speed", "spikes", "sprint"],
+      ["hurdles", "spikes", "hurdles"],
+      ["drills", "trainers", "drills"],
+      ["easy", "trainers", "lightRun"],
+      ["float", "spikes", "sprint"],
+      ["jumps", "spikes", "jumps"],
+      ["speed", "spikes", "sprint"],
+      ["speed", "spikes", "sprint"],
+      ["speed", "spikes", "sprint"],
+      ["easy", "trainers", "lightRun"],
+      ["speed", "spikes", "sprint"],
+      ["easy", "trainers", "lightRun"],
+      ["drills", "trainers", "drills"],
+      ["speed", "spikes", "sprint"],
+      ["easy", "trainers", "lightRun"],
+      ["speed", "spikes", "sprint"],
+      ["easy", "trainers", "lightRun"],
+      ["speed", "spikes", "sprint"],
+      ["easy", "trainers", "lightRun"],
+      ["speed", "spikes", "sprint"],
+      ["easy", "trainers", "lightRun"],
+      ["hurdles", "spikes", "hurdles"],
+      ["easy", "trainers", "lightRun"]
+    ];
+
+    t('v3.71.0 coach-break: all 25 new cards exist once with exact title, source, sets, rest, video and badge',
+      (function(){
+        if(NEW25.length !== 25) return false;
+        for(var i = 0; i < NEW25.length; i++){
+          var c = NEW25[i], f = cardFields(c[0]);
+          if(!f) return false;
+          if(countIn(idxHtml, '<article id="' + c[0] + '"') !== 1) return false;
+          if(f.title !== c[1] || f.source !== c[2] || f.sets !== c[3] || f.rest !== c[4]) return false;
+          if(f.video !== c[5] || f.badge !== c[6]) return false;
+          if(c[5] && f.link !== c[5]) return false;
+          if(!c[5] && (f.link || f.block.indexOf('No video yet:') === -1 ||
+             f.block.indexOf('left empty on purpose rather than filled with a guessed video') === -1)) return false;
+          if(f.block.indexOf('lift-card') !== -1) return false;
+        }
+        return true;
+      })());
+    t('v3.71.0 coach-break: the three sources stay separate — 15 sheet, 2 changed, 8 made in his style',
+      (function(){
+        var sheet = 0, changed = 0, style = 0;
+        for(var i = 0; i < NEW25.length; i++){
+          var f = cardFields(NEW25[i][0]);
+          if(!f) return false;
+          if(f.source.indexOf('Source: Coach Willy’s Thanksgiving sheet') === 0) sheet++;
+          else if(f.source.indexOf('Source: Changed from the sheet') === 0) changed++;
+          else if(f.source.indexOf('Source: Made in Coach Willy’s style — not from the Thanksgiving sheet.') === 0) style++;
+          else return false;
+        }
+        return sheet === 15 && changed === 2 && style === 8;
+      })());
+    t('v3.71.0 coach-break: Coach Willy section sits in Break before the winter weeks and explains Cardinal, Redbird, groups, rhythm and weather',
+      (function(){
+        var brk = idxHtml.indexOf('class="view-section view-break"');
+        var coach = idxHtml.indexOf('id="coachBreak"');
+        var winter = idxHtml.indexOf('id="breakWeeks"');
+        if(!(brk !== -1 && coach > brk && winter > coach)) return false;
+        var sec = idxHtml.slice(coach, idxHtml.indexOf('data-level-panel="coach"', coach));
+        var need = ['Coach Willy’s Break', '<strong>Cardinal</strong> is the hard speed day',
+          '<strong>Redbird</strong> is the easy recovery day',
+          'Sprint/Jump, 60/200, 400 and Combined',
+          'hard, easy, hard, OFF, hard, easy, OFF/travel',
+          'less than 40 degrees, complete accelerations and speed endurance only',
+          '“Coach Willy’s Thanksgiving sheet” means the session is from the sheet',
+          '“Changed from the sheet” means the repeated 11/27 session was varied',
+          '“Made in Coach Willy’s style” means a new session built from his pattern, not from the sheet'];
+        for(var i = 0; i < need.length; i++) if(sec.indexOf(need[i]) === -1) return false;
+        return true;
+      })());
+    t('v3.71.0 coach-break: standard shorthand is explained and peni-pop / A MARCH are kept without invented meanings',
+      (function(){
+        var coach = idxHtml.indexOf('id="coachBreak"');
+        var sec = idxHtml.slice(coach, idxHtml.indexOf('data-level-panel="coach"', coach));
+        var need = ['2pt and 3pt mean 2-point and 3-point starts',
+          'EFE means easy-fast-easy and FEF means fast-easy-fast',
+          'hh means hurdle, and 5x3h means 5 reps over 3 hurdles',
+          'Dry glides or spins mean shot glide or spin without throwing',
+          'Peni-pop and A MARCH are not explained on the sheet, so this app does not invent meanings for them'];
+        for(var i = 0; i < need.length; i++) if(sec.indexOf(need[i]) === -1) return false;
+        return true;
+      })());
+    t('v3.71.0 coach-break: schedule shows 11/23–11/29, shared sessions once, OFF days with no card, and 30 open buttons',
+      (function(){
+        var coach = idxHtml.indexOf('id="coachBreak"');
+        var sec = idxHtml.slice(coach, idxHtml.indexOf('data-level-panel="coach"', coach));
+        var dates = ['11/23','11/24','11/25','11/26','11/27','11/28','11/29'];
+        for(var i = 0; i < dates.length; i++) if(sec.indexOf('<h3>' + dates[i] + '</h3>') === -1) return false;
+        if(countIn(sec, 'Rest. No session card for this day.') !== 2) return false;
+        if(sec.indexOf('OFF / TRAVEL — be ready to go inside') === -1) return false;
+        if((sec.match(/class="tm-btn tm-ghost plan-open coach-open"/g) || []).length !== 30) return false;
+        var shared = [['400 / Combined','card-break-coach-6'],['Jump / Combined','card-break-coach-8'],
+          ['Sprint/Jump / 60/200','card-break-coach-14']];
+        for(var j = 0; j < shared.length; j++){
+          if(sec.indexOf(shared[j][0]) === -1) return false;
+          if(countIn(sec, 'data-card-id="' + shared[j][1] + '"') !== 1) return false;
+        }
+        for(var k = 0; k < NEW25.length; k++)
+          if(countIn(sec, 'data-card-id="' + NEW25[k][0] + '"') !== 1) return false;
+        return true;
+      })());
+    t('v3.71.0 coach-break: existing component cards are linked instead of copied',
+      (function(){
+        var coach = idxHtml.indexOf('id="coachBreak"');
+        var sec = idxHtml.slice(coach, idxHtml.indexOf('data-level-panel="coach"', coach));
+        var links = [['card-jumps-d2-9','jumps','d2'],['card-sprints-d1-9','sprints','d1'],
+          ['card-sprints-d2-10','sprints','d2'],['card-hurdles-d3-1','hurdles','d3'],
+          ['card-throws-hs-13','throws','hs']];
+        if(sec.indexOf('These existing cards were linked instead of copied.') === -1) return false;
+        for(var i = 0; i < links.length; i++){
+          var needle = 'data-card-id="' + links[i][0] + '" data-view="' + links[i][1] + '" data-level="' + links[i][2] + '"';
+          if(sec.indexOf(needle) === -1) return false;
+          if(!cardBlock(links[i][0])) return false;
+        }
+        return true;
+      })());
+    t('v3.71.0 coach-break: the repeated 11/27 Sprint/Jump and 60/200 sessions are varied and labelled',
+      (function(){
+        var a = cardFields('card-break-coach-1'), b = cardFields('card-break-coach-10');
+        var c = cardFields('card-break-coach-2'), d = cardFields('card-break-coach-11');
+        if(!a || !b || !c || !d) return false;
+        if(a.sets === b.sets || c.sets === d.sets) return false;
+        if(b.sets.indexOf('3 x 20m and 2 x 30m') === -1 || b.sets.indexOf('2 x 80m and 1 x 100m') === -1) return false;
+        if(d.sets.indexOf('2 x 15m and 1 x 30m') === -1 || d.sets.indexOf('2 x 120m and 1 x 100m') === -1) return false;
+        return b.source.indexOf('Changed from the sheet so you don’t repeat the same session') !== -1 &&
+          d.source.indexOf('Changed from the sheet so you don’t repeat the same session') !== -1;
+      })());
+    t('v3.71.0 coach-break: created set is one Cardinal and one Redbird session for each of the four groups',
+      (function(){
+        var seen = {};
+        for(var i = 17; i < NEW25.length; i++){
+          var f = cardFields(NEW25[i][0]);
+          if(!f || seen[f.badge]) return false;
+          seen[f.badge] = true;
+          if(f.title.indexOf('Made in Coach Willy’s Style — ') !== 0) return false;
+          if(f.source.indexOf('not from the Thanksgiving sheet') === -1) return false;
+        }
+        var want = ['Cardinal · Sprint/Jump','Redbird · Sprint/Jump','Cardinal · 60/200','Redbird · 60/200',
+          'Cardinal · 400','Redbird · 400','Cardinal · Combined','Redbird · Combined'];
+        for(var j = 0; j < want.length; j++) if(!seen[want[j]]) return false;
+        return Object.keys(seen).length === 8;
+      })());
+    t('v3.71.0 coach-break: created sessions stay inside Coach Willy elements and ranges, with no outside workout system',
+      (function(){
+        for(var i = 17; i < NEW25.length; i++){
+          var f = cardFields(NEW25[i][0]);
+          if(!f) return false;
+          if(/sled|wicket|fartlek|hill sprint|block start|kettlebell|deadlift/i.test(f.sets)) return false;
+          var dist = f.sets.match(/(\d+)m/g) || [];
+          for(var j = 0; j < dist.length; j++) if(parseInt(dist[j], 10) > 150) return false;
+          var rests = f.rest.match(/Rest (\d+) minutes/g) || [];
+          for(var k = 0; k < rests.length; k++) if(parseInt(rests[k].replace(/\D/g, ''), 10) > 10) return false;
+        }
+        var joined = NEW25.slice(17).map(function(c){ return cardFields(c[0]).sets; }).join(' ');
+        return joined.indexOf('peni-pop') !== -1 && joined.indexOf('A MARCH') !== -1 &&
+          joined.indexOf('extensive tempo') !== -1 && joined.indexOf('Spin bike') !== -1 &&
+          joined.indexOf('dry spins') !== -1 && joined.indexOf('shortened marks and height') !== -1;
+      })());
+    t('v3.71.0 coach-break: no new title or full sets line duplicates another new card',
+      (function(){
+        var titles = {}, sets = {};
+        for(var i = 0; i < NEW25.length; i++){
+          var f = cardFields(NEW25[i][0]);
+          if(!f || titles[f.title] || sets[f.sets]) return false;
+          titles[f.title] = true; sets[f.sets] = true;
+          if(countIn(idxHtml, '<h3>' + f.title + '</h3>') !== 1) return false;
+        }
+        return true;
+      })());
+    t('v3.71.0 coach-break: every new card has what-it-trains, four cues, no A/B skips and no stopwatch',
+      (function(){
+        var coach = idxHtml.indexOf('id="coachBreak"');
+        var sec = idxHtml.slice(coach, idxHtml.indexOf('data-level-panel="style"', coach));
+        if(/stopwatch/i.test(sec)) return false;
+        for(var i = 0; i < NEW25.length; i++){
+          var f = cardFields(NEW25[i][0]);
+          if(!f || f.block.indexOf('What it trains:') === -1) return false;
+          if((f.block.match(/<li>/g) || []).length !== 4) return false;
+          var own = f.block.replace(/<div class="workout-video">[\s\S]*?<\/div>/, '')
+            .replace(/<p class="workout-video-link">[\s\S]*?<\/p>/, '');
+          if(/a-skip|b-skip|stopwatch/i.test(own)) return false;
+        }
+        return true;
+      })());
+    t('v3.71.0 coach-break: videos are 20 checked embeds and 5 honest empty slots, with partial matches disclosed',
+      (function(){
+        var embeds = 0, empty = 0;
+        for(var i = 0; i < NEW25.length; i++){
+          var f = cardFields(NEW25[i][0]);
+          if(!f) return false;
+          if(f.video) embeds++; else empty++;
+        }
+        if(embeds !== 20 || empty !== 5) return false;
+        var partial = [
+          ['card-break-coach-1','run Coach Willy’s full distance'],
+          ['card-break-coach-2','use it for your 15–30m reps'],
+          ['card-break-coach-4','set your marks and height the way Coach Willy wrote them'],
+          ['card-break-coach-6','It does not cover the spin'],
+          ['card-break-coach-7','For easy–fast–easy, reverse the order'],
+          ['card-break-coach-8','Full-approach example'],
+          ['card-break-coach-12','not Coach Willy’s exact timing'],
+          ['card-break-coach-13','the starts, drills and speed endurance are on the card']
+        ];
+        for(var j = 0; j < partial.length; j++){
+          var p = cardFields(partial[j][0]);
+          if(!p || p.block.indexOf(partial[j][1]) === -1) return false;
+        }
+        return true;
+      })());
+    t('v3.71.0 coach-break: runtime kind, shoes, alternatives, warmup, day/source line and no invented target for every new card',
+      (function(){
+        if(!PL.COACH_BREAK || Object.keys(PL.COACH_BREAK).length !== 25) return false;
+        for(var i = 0; i < NEW25.length; i++){
+          var c = NEW25[i], f = cardFields(c[0]), r = RUNTIME25[i];
+          if(!f) return false;
+          var card = fakeCard(c[0], f.title, f.sets);
+          var fw = FW.classifyFootwear(card);
+          var alt = ALT.classifyAlternatives(card);
+          var warm = WARM.classifyWarmup(card);
+          if(!fw || fw.kind !== r[0] || fw.shoes !== r[1] || !fw.line) return false;
+          if(!alt || alt.kind !== r[0] || !alt.treadmill || !alt.bike || !alt.home) return false;
+          if(!alt.treadmill.line || !alt.bike.line || !alt.home.line) return false;
+          if(!warm || warm.kind !== r[0] || warm.routine !== r[2]) return false;
+          if(warm.steps.join(' ').indexOf('Do 30 seconds of high knees in place, 3 times.') === -1) return false;
+          if(/a-skip|b-skip/i.test(warm.steps.join(' '))) return false;
+          if(WARM.dayLineFor(c[0]) !== PL.COACH_BREAK[c[0]]) return false;
+          if(TGT.parseSet(f.sets, { view: 'break', title: f.title }) !== null) return false;
+        }
+        return true;
+      })());
+    t('v3.71.0 coach-break: search labels and Coach Break button handler are wired',
+      (function(){
+        var search = fs.readFileSync(ROOT + 'js/search.js', 'utf8');
+        var plan = fs.readFileSync(ROOT + 'js/plan.js', 'utf8');
+        return search.indexOf('coach:"Coach Willy\'s Break"') !== -1 &&
+          search.indexOf('style:"Made in Coach Willy\'s style"') !== -1 &&
+          plan.indexOf("document.getElementById('coachBreak')") !== -1 &&
+          plan.indexOf('jumpToCard(btn.getAttribute(\'data-card-id\')') !== -1 &&
+          typeof SRCH.jump === 'function';
+      })());
+    t('v3.71.0 coach-break: plan counts stay 361 Weekly Plan refs, 32 winter refs, 383 used, 254 unused of 637',
+      (function(){
+        var P = PL.PLANS, B = PL.BREAK_PLANS, refs = 0, used = {};
+        for(var e in P) for(var l in P[e]) for(var d = 0; d < P[e][l].length; d++)
+          (P[e][l][d].refs || []).forEach(function(r){ refs++; used[r.cardId] = true; });
+        var brefs = 0;
+        for(var w in B.weeks) for(var d2 = 0; d2 < B.weeks[w].length; d2++)
+          (B.weeks[w][d2].refs || []).forEach(function(r){ brefs++; used[r.cardId] = true; });
+        var arts = (idxHtml.match(/<article id="card-/g) || []).length;
+        return refs === 361 && brefs === 32 && arts === 637 &&
+          Object.keys(used).length === 383 && arts - Object.keys(used).length === 254;
+      })());
+    t('v3.71.0 coach-break: Weekly Plan Tuesday/Friday stay full and Sunday stays rest; winter lifts stay Tue/Thu only',
+      (function(){
+        var evs = Object.keys(PL.PLANS);
+        for(var i = 0; i < evs.length; i++){
+          var lvs = Object.keys(PL.PLANS[evs[i]]);
+          for(var j = 0; j < lvs.length; j++){
+            var week = PL.PLANS[evs[i]][lvs[j]];
+            if(!week || week.length !== 7) return false;
+            if(!(week[1].refs && week[1].refs.length)) return false;
+            if(!(week[4].refs && week[4].refs.length)) return false;
+            if(week[6].type !== 'rest') return false;
+          }
+        }
+        for(var w = 1; w <= 4; w++){
+          var types = PL.BREAK_PLANS.weeks['w' + w].map(function(d){ return d.type; }).join(',');
+          if(types !== 'key,strength,key,strength,easy,key,rest') return false;
+        }
+        return true;
+      })());
+    t('v3.71.0 coach-break: CSS keeps Coach Break single-column on phones, two-column only from 640px, reduced-motion rules remain',
+      (function(){
+        var css = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
+        return css.indexOf('.coach-break{display:grid;gap:12px;min-width:0}') !== -1 &&
+          css.indexOf('.coach-row{display:grid;grid-template-columns:minmax(0,1fr)') !== -1 &&
+          css.indexOf('.coach-open{justify-self:start;max-width:100%;white-space:normal') !== -1 &&
+          css.indexOf('@media (min-width:640px){.coach-row{grid-template-columns:180px minmax(0,1fr)') !== -1 &&
+          css.indexOf('@media (prefers-reduced-motion:reduce){.search-flash{animation:none') !== -1;
+      })());
+    t('v3.71.0 coach-break: version guards — version.json, changelog, update.js and all 22 stamps read 3.71.0',
+      (function(){
+        var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        if(v.version !== '3.71.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.71.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.70.0') return false;
+        if(upd.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(upd.indexOf('version: "3.71.0"') === -1 ||
+           upd.indexOf('version: "3.71.0"') > upd.indexOf('version: "3.70.0"')) return false;
+        if(v.notes.length !== 2) return false;
+        if(v.notes[0].indexOf('Thanksgiving break program') === -1) return false;
+        if(v.notes[1].indexOf('made in Coach Willy') === -1) return false;
+        if((idxHtml.match(/\?v=3\.71\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.70.0') >= 0) return false;
+        return true;
+      })());
+    t('v3.71.0 coach-break: single file inlines scripts and carries all 25 cards at version 3.71.0',
+      (function(){
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        if(single.indexOf('src="js/') !== -1) return false;
+        if(single.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(single.indexOf("var VERSION = '3.70.0'") !== -1) return false;
+        if(single.indexOf('id="coachBreak"') === -1) return false;
+        for(var i = 0; i < NEW25.length; i++)
+          if(single.indexOf('id="' + NEW25[i][0] + '"') === -1) return false;
         return true;
       })());
   })();

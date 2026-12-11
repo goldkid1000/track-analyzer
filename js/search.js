@@ -59,7 +59,7 @@ function openWeb(kind, q){
 
 /* ---------- index from the live page ---------- */
 var VIEW_NAME = { sprints:'Sprints', distance:'Distance', throws:'Throws', jumps:'Jumps', hurdles:'Hurdles', break:'Break' };
-var LEVEL_NAME = { hs:'High school', d1:'College D1', d2:'College D2', d3:'College D3', w1:'Break Week 1', w2:'Break Week 2', w3:'Break Week 3', w4:'Break Week 4' };
+var LEVEL_NAME = { hs:'High school', d1:'College D1', d2:'College D2', d3:'College D3', w1:'Break Week 1', w2:'Break Week 2', w3:'Break Week 3', w4:'Break Week 4', coach:"Coach Willy's Break", style:"Made in Coach Willy's style" };
 function closest(el, sel){
   while(el){
     if(el.matches && el.matches(sel)) return el;

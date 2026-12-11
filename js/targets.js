@@ -263,6 +263,10 @@ function parseSet(text, opts){
     }
     return null;
   }
+  /* v3.71.0: Coach Willy break cards name no effort, so a bare
+   * distance must not become a race-pace target the coach never
+   * gave. The card stays plain unless an effort is named above. */
+  if(view === 'break' && /^(cardinal|redbird|made in coach willy)/i.test(String(opts.title || ''))) return null;
   if(view === 'sprints' || view === 'distance' || view === 'hurdles' || view === 'break'){
     if(!/ins-and-outs/i.test(text) && !/\bfloat\b/i.test(text)){
       DIST_RE.lastIndex = 0;

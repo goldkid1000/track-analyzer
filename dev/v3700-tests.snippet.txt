@@ -100,7 +100,7 @@
           if((idxHtml.match(re) || []).length !== EXPECT[i][1]) return false;
         }
         for(var j = 0; j < NEW20.length; j++){
-          if((idxHtml.match(new RegExp('id="' + NEW20[j][0] + '"', 'g')) || []).length !== 1) return false;
+          if((idxHtml.match(new RegExp('<article id="' + NEW20[j][0] + '"', 'g')) || []).length !== 1) return false;
         }
         return true;
       })());
@@ -289,7 +289,7 @@
         }
         return true;
       })());
-    t('v3.70.0 break-lifts: plan counts — 361 refs, 383 cards used, 229 unused of 612',
+    t('v3.70.0 break-lifts: plan counts — 361 refs, 383 cards used, 254 unused of 637',
       (function(){
         var P = PL.PLANS, B = PL.BREAK_PLANS, refs = 0, used = {};
         for(var e in P) for(var l in P[e]) for(var d = 0; d < P[e][l].length; d++)
@@ -298,8 +298,8 @@
         for(var w in B.weeks) for(var d2 = 0; d2 < B.weeks[w].length; d2++)
           (B.weeks[w][d2].refs || []).forEach(function(r){ brefs++; used[r.cardId] = true; });
         var arts = (idxHtml.match(/<article id="card-/g) || []).length;
-        return refs === 361 && brefs === 32 && arts === 612 &&
-          Object.keys(used).length === 383 && arts - Object.keys(used).length === 229;
+        return refs === 361 && brefs === 32 && arts === 637 &&
+          Object.keys(used).length === 383 && arts - Object.keys(used).length === 254;
       })());
 
     // --- the Break Tue/Thu rule ---
@@ -407,29 +407,29 @@
         for(var i = 0; i < heads.length; i++) if(sec.indexOf(heads[i]) === -1) return false;
         return true;
       })());
-    t('v3.70.0 break-lifts: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.70.0, no stale 3.69.0 stamp',
+    t('v3.71.0 break-lifts: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.71.0, no stale 3.70.0 stamp',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.70.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.70.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.69.0') return false;
-        if(upd.indexOf("var VERSION = '3.70.0'") === -1) return false;
-        if(upd.indexOf('version: "3.70.0"') === -1 ||
-           upd.indexOf('version: "3.70.0"') > upd.indexOf('version: "3.69.0"')) return false;
+        if(v.version !== '3.71.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.71.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.70.0') return false;
+        if(upd.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(upd.indexOf('version: "3.71.0"') === -1 ||
+           upd.indexOf('version: "3.71.0"') > upd.indexOf('version: "3.70.0"')) return false;
         if(v.notes.length !== 2) return false;
-        if(v.notes[0].indexOf('Tuesdays and Thursdays') === -1) return false;
-        if(v.notes[1].indexOf('12 new lifts') === -1) return false;
-        if((idxHtml.match(/\?v=3\.70\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.69.0') >= 0) return false;
+        if(v.notes[0].indexOf('Thanksgiving break program') === -1) return false;
+        if(v.notes[1].indexOf('made in Coach Willy') === -1) return false;
+        if((idxHtml.match(/\?v=3\.71\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.70.0') >= 0) return false;
         return true;
       })());
-    t('v3.70.0 break-lifts: the single file is rebuilt — it inlines every script, carries all 20 new cards and version 3.70.0',
+    t('v3.70.0 break-lifts: the single file is rebuilt — it inlines every script, carries all 20 new cards and version 3.71.0',
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         if(single.indexOf('src="js/') !== -1) return false;
-        if(single.indexOf("var VERSION = '3.70.0'") === -1) return false;
-        if(single.indexOf("var VERSION = '3.69.0'") !== -1) return false;
+        if(single.indexOf("var VERSION = '3.71.0'") === -1) return false;
+        if(single.indexOf("var VERSION = '3.70.0'") !== -1) return false;
         for(var i = 0; i < NEW20.length; i++)
           if(single.indexOf('id="' + NEW20[i][0] + '"') === -1) return false;
         if(single.indexOf('Carry two heavy objects, one in each hand') === -1) return false;

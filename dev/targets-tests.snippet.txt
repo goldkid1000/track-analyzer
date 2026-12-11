@@ -386,7 +386,7 @@
       html500.indexOf('300H Broken Intervals') >= 0);
 
     // --- full inventory: the real parser over every real workout card ---
-    t('v3.56.0 targets: inventory — all 160 workout cards in index.html give 19 effort + 8 race pace + 1 tempo + 11 race-pace reference = 39 lines, 121 cards plain',
+    t('v3.56.0 targets: inventory — all 185 workout cards in index.html give 19 effort + 8 race pace + 1 tempo + 11 race-pace reference = 39 lines, 146 cards plain',
       (function(){
         resetTargets56();
         var P = W.TrackTargets.parseSet;
@@ -406,8 +406,8 @@
           counts[p ? p.kind : 'none']++;
           total++;
         }
-        return total === 160 && counts.effort === 19 && counts.racepace === 8 &&
-          counts.tempo === 1 && counts.ref === 11 && counts.none === 121;
+        return total === 185 && counts.effort === 19 && counts.racepace === 8 &&
+          counts.tempo === 1 && counts.ref === 11 && counts.none === 146;
       })());
 
     // --- refresh writes the new lines onto real-shaped cards ---

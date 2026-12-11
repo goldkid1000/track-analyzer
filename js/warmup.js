@@ -219,6 +219,15 @@ function classifyKindFallback(title, sets, text, view, liftCard){
    * call it an easy run with a treadmill version. */
   if(/foam roll/i.test(text)) return 'home';
 
+  /* v3.71.0 Coach Willy break sessions live on the Break tab, so
+   * their kind is read from the session itself: runway work is
+   * jumps, EFE/FEF is sprint-float, hurdle reps are hurdles, and
+   * A MARCH/general-strength recovery without tempo is drills. */
+  if(view === 'break' && /runway development/i.test(text)) return 'jumps';
+  if(view === 'break' && /\befe\b|\bfef\b/i.test(text)) return 'float';
+  if(view === 'break' && /hurdle drills|reps over 3 hurdles/i.test(text)) return 'hurdles';
+  if(view === 'break' && /a march mobility|mobility\/general strength/i.test(text) && !/tempo/i.test(text)) return 'drills';
+  if(view === 'break' && /short speed reps/i.test(text)) return 'speed';
   /* 2. strength complexes. */
   if(/contrast|complex/i.test(title) && !/sled|hill/i.test(text)) return 'complex';
 
@@ -370,7 +379,14 @@ function daysForCard(cardId){
  * Oxford comma. Break days are listed after the weekly line,
  * one sentence each: "Break Week 2 — Wednesday." A card in
  * neither plan gets the unplanned line, never an invented day. */
+function coachLineFor(cardId){
+  if(typeof window === 'undefined' || !window.TrackPlan) return null;
+  var c = window.TrackPlan.COACH_BREAK || null;
+  return c && c[cardId] ? c[cardId] : null;
+}
 function dayLineFor(cardId){
+  var coach = coachLineFor(cardId);
+  if(coach) return coach;
   var days = daysForCard(cardId);
   var bdays = breakDaysForCard(cardId);
   if(days === null && bdays === null) return null;
@@ -518,9 +534,9 @@ if(typeof document !== 'undefined'){
   else init();
 }
 window.TrackWarmup = { refresh:refresh, classifyWarmup:classifyWarmup,
-  dayLineFor:dayLineFor, daysForCard:daysForCard, breakDaysForCard:breakDaysForCard, warmupFor:warmupFor,
+  dayLineFor:dayLineFor, daysForCard:daysForCard, breakDaysForCard:breakDaysForCard, coachLineFor:coachLineFor, warmupFor:warmupFor,
   _test:{ classifyWarmup:classifyWarmup, dayLineFor:dayLineFor,
-    daysForCard:daysForCard, breakDaysForCard:breakDaysForCard, warmupFor:warmupFor, classifyKind:classifyKind,
+    daysForCard:daysForCard, breakDaysForCard:breakDaysForCard, coachLineFor:coachLineFor, warmupFor:warmupFor, classifyKind:classifyKind,
     classifyKindFallback:classifyKindFallback, ROUTINES:ROUTINES,
     KIND_TO_ROUTINE:KIND_TO_ROUTINE, UNPLANNED_LINE:UNPLANNED_LINE, DAYS:DAYS } };
 })();
