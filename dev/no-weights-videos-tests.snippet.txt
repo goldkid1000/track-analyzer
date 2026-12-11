@@ -9,24 +9,25 @@
       typeof ALT._test.homeVideoLinkText === 'function' &&
       !!ALT._test.HOME_SUB_VIDEOS, altLoadErr);
     if(!ALT) return;
-    /* The 40 deduped substitute movements, from the v3.61.0
-     * research files: 33 with at least one verified video, 7
-     * honestly empty. Every video ID below was verified by opening
-     * its video page or by the exercise guide embedding it — none
-     * invented. */
+    /* The 41 deduped substitute movements, from the v3.61.0
+     * research files plus farmersCarry in v3.70.0: 34 with at least
+     * one verified video, 7 honestly empty. Every video ID below
+     * was verified by opening its video page or by the exercise
+     * guide embedding it — none invented. */
     var ALLOWED_IDS = ['64SmhiH0Xxg', '6CATjOmBjow', '8V-ZUMvQKr0', '9Lls1N0m8mU',
       '9NLyrC2joJs', 'CEes6CJXCPU', 'F-AaE8mw_pY', 'G5fqHk7zF3M', 'G9YM_ndFOEY',
-      'J1MfTMH_Vm4', 'JQZqPsmeesc', 'KayMvYmAyic', 'NKekqeudgWs', 'NnUTe5NSr-A',
+      'J1MfTMH_Vm4', 'JQZqPsmeesc', 'KayMvYmAyic', 'Kh0871u60z0', 'NKekqeudgWs', 'NnUTe5NSr-A',
       'Q_FnrwhkdpU', 'Rpp24lPfECA', 'U1uXbG-j1NI', 'U4s4mEQ5VqU', 'UejNxYlNkqo',
       '_wTnziOp_7g', 'bxSY805t8CQ', 'dL9ZzqtQI5c', 'fJFJuq9umuk', 'k3joOwL4cvg',
       'kkg0acmHXDI', 'klQ2RSalzRU', 'la0pLPq-3A8', 'mNTyphy6M6s', 'o9BC7lgN1bo',
       'rRbXxYuyVpo', 'rvqLVxYqEvo', 'u1Yc75YdiJA', 'uhz-ia-2UcM', 'wfhXnLILqdk',
       'yewlXtRs3K4'];
     /* [title, substitute video IDs in show order, '' when honestly
-     * empty]. All 69 unique lift titles, in the inventory's order. */
+     * empty]. All 74 unique lift titles, in the inventory's order. */
     var EXPECTED = [
       ['Back Squat', 'k3joOwL4cvg'],
       ['Barbell Bench Press', 'Q_FnrwhkdpU'],
+      ['Barbell Bent-Over Row', 'CEes6CJXCPU'],
       ['Barbell Romanian Deadlift (RDL)', 'JQZqPsmeesc'],
       ['Box Step-Up and Countermovement Jump', 'wfhXnLILqdk,mNTyphy6M6s'],
       ['Bulgarian Split Squat — bodyweight', 'yewlXtRs3K4'],
@@ -40,11 +41,13 @@
       ['Double-Arm or Single-Arm Hang', 'UejNxYlNkqo'],
       ['Double-Leg Eagles', ''],
       ['Double-Leg Eagles and Prone Pike Circuit', ''],
+      ['Deadlift', 'JQZqPsmeesc'],
       ['Dumbbell Bench Press', '8V-ZUMvQKr0'],
       ['Dumbbell Romanian Deadlift (RDL)', 'JQZqPsmeesc'],
       ['Dumbbell Row', 'CEes6CJXCPU'],
       ['Dumbbell Single-Leg Glute Bridge', 'J1MfTMH_Vm4'],
       ['Eagles', ''],
+      ['Farmers Carry', 'Kh0871u60z0'],
       ['Front Squat', 'k3joOwL4cvg'],
       ['Front-Foot-Elevated Dumbbell Split Squat', 'la0pLPq-3A8'],
       ['Goblet Squat', 'k3joOwL4cvg'],
@@ -53,6 +56,7 @@
       ['Hang High Pull or Hang Clean', 'U4s4mEQ5VqU,uhz-ia-2UcM'],
       ['Hip Thrust — glute bridge first, then barbell', 'J1MfTMH_Vm4'],
       ['Inverted Row', 'CEes6CJXCPU'],
+      ['Kettlebell Swing', 'U4s4mEQ5VqU,uhz-ia-2UcM'],
       ['Kickstand Romanian Deadlift', 'JQZqPsmeesc'],
       ['Kneeling Medicine Ball Twist', '9Lls1N0m8mU'],
       ['Kneeling Overhead Side Bend Circuit', 'dL9ZzqtQI5c'],
@@ -69,6 +73,7 @@
       ['Pallof Press', 'klQ2RSalzRU'],
       ['Power Clean', 'U4s4mEQ5VqU,uhz-ia-2UcM'],
       ['Power Clean Pull', 'U4s4mEQ5VqU,uhz-ia-2UcM'],
+      ['Pull-Up', 'CEes6CJXCPU'],
       ['Push Press', '9NLyrC2joJs'],
       ['Push-up Centerfolds', ''],
       ['Push-up Retraction', 'NKekqeudgWs'],
@@ -115,9 +120,9 @@
       }
       return found;
     }
-    t('v3.61.0 no-weights videos: all 69 unique lift titles map to their researched substitute video (62 with a video, 7 honestly empty)',
+    t('v3.61.0 no-weights videos: all 74 unique lift titles map to their researched substitute video (67 with a video, 7 honestly empty)',
       (function(){
-        if(EXPECTED.length !== 69) return false;
+        if(EXPECTED.length !== 74) return false;
         var setsByTitle = realLiftSets();
         if(!setsByTitle) return false;
         var seen = {}, withVideo = 0, empty = 0;
@@ -133,11 +138,11 @@
           if(want) withVideo++; else empty++;
         }
         var realTitles = Object.keys(setsByTitle);
-        if(realTitles.length !== 69) return false;
+        if(realTitles.length !== 74) return false;
         for(var j = 0; j < realTitles.length; j++){
           if(!seen[realTitles[j]]) return false;
         }
-        return withVideo === 62 && empty === 7;
+        return withVideo === 67 && empty === 7;
       })());
     t('v3.61.0 no-weights videos: the 7 honestly-empty titles are exactly the undefined coach-shorthand moves, and no other title is empty',
       (function(){
@@ -162,11 +167,11 @@
           idsFor('Back Squat 5x5 + Push Press — Lower-Body Strength Day') === 'k3joOwL4cvg,9NLyrC2joJs' &&
           idsFor('Bench Press + Incline + Rows — Upper-Body Strength Day') === '8V-ZUMvQKr0,CEes6CJXCPU';
       })());
-    t('v3.61.0 no-weights videos: the movement table holds 40 movements — 33 with a video, 7 empty — and 35 distinct verified IDs, every one used',
+    t('v3.61.0 no-weights videos: the movement table holds 41 movements — 34 with a video, 7 empty — and 36 distinct verified IDs, every one used',
       (function(){
         var table = ALT._test.HOME_SUB_VIDEOS;
         var keys = Object.keys(table);
-        if(keys.length !== 40) return false;
+        if(keys.length !== 41) return false;
         var withVideo = 0, empty = 0, used = {}, distinct = {};
         for(var i = 0; i < keys.length; i++){
           var mv = table[keys[i]];
@@ -184,8 +189,8 @@
           for(var m = 0; m < ids.length; m++) used[ids[m]] = true;
         }
         var distinctIds = Object.keys(distinct), usedIds = Object.keys(used);
-        if(withVideo !== 33 || empty !== 7) return false;
-        if(distinctIds.length !== 35 || usedIds.length !== 35) return false;
+        if(withVideo !== 34 || empty !== 7) return false;
+        if(distinctIds.length !== 36 || usedIds.length !== 36) return false;
         for(var n = 0; n < distinctIds.length; n++){
           if(!used[distinctIds[n]]) return false;
         }
@@ -200,9 +205,9 @@
           found++;
           if(ALLOWED_IDS.indexOf(m[1]) === -1) return false;
         }
-        /* 39 table entries (35 distinct IDs — 4 IDs serve two
+        /* 40 table entries (36 distinct IDs — 4 IDs serve two
          * movements each), all from the research files. */
-        return found === 39;
+        return found === 40;
       })());
     t('v3.61.0 no-weights videos: the watch-link line names the video and its channel, and a second half is cross-referenced in the same line (Box Step-Up precedent)',
       (function(){
@@ -222,7 +227,7 @@
     // sit after the old 537 in document order, so the first 537
     // lines hash to the v3.61.0 snapshot; the break lines are
     // hashed separately in the v3.62.0 break snippet) ---
-    t('v3.61.0 no-weights videos: no card text, sets, rest or main video changed vs v3.61.0 — the 537 pre-v3.62.0 cards hash to the v3.61.0 snapshot, plus 16 break cards, 15 v3.65.0 cards, 10 v3.67.0 cards and 14 v3.69.0 cards (152 workouts + 440 lifts, 456 embeds)',
+    t('v3.61.0 no-weights videos: no card text, sets, rest or main video changed vs v3.61.0 — the 537 pre-v3.62.0 cards hash to the v3.61.0 snapshot, plus 16 break cards, 15 v3.65.0 cards, 10 v3.67.0 cards, 14 v3.69.0 cards and 20 v3.70.0 cards (160 workouts + 452 lifts, 476 embeds)',
       (function(){
         try{
           var crypto = require('crypto');
@@ -243,6 +248,11 @@
             'card-jumps-hs-12', 'card-throws-d2-12', 'card-throws-d1-11', 'card-throws-d1-12',
             'card-hurdles-d2-10', 'card-hurdles-d2-11', 'card-throws-d2-11', 'card-distance-d3-10',
             'card-distance-d3-11', 'card-hurdles-hs-12'];
+          var NEW20 = ['card-throws-d1-13', 'card-throws-d2-14', 'card-throws-d3-10', 'card-distance-d1-12',
+            'card-distance-d2-12', 'card-distance-d3-12', 'card-hurdles-d1-11', 'card-hurdles-d2-12',
+            'card-hurdles-d3-10', 'card-sprints-hs-17', 'card-jumps-hs-13', 'card-throws-hs-14',
+            'card-sprints-d3-10', 'card-throws-hs-13', 'card-throws-d2-13', 'card-jumps-d2-10',
+            'card-jumps-d3-9', 'card-hurdles-hs-13', 'card-distance-hs-13', 'card-distance-d1-13'];
           function clean(s){ return (s || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); }
           while((m = re.exec(html500)) !== null){
             var block = m[0];
@@ -255,11 +265,11 @@
             if(!sm || !rm) return false;
             if(vm) embeds++;
             total++; if(isLift) lifts++;
-            if(NEW15.indexOf(id) === -1 && NEW10.indexOf(id) === -1 && NEW14.indexOf(id) === -1 && id.indexOf('card-break-') !== 0)
+            if(NEW15.indexOf(id) === -1 && NEW10.indexOf(id) === -1 && NEW14.indexOf(id) === -1 && NEW20.indexOf(id) === -1 && id.indexOf('card-break-') !== 0)
               lines.push([id, hm ? clean(hm[1]) : '', clean(sm[1]), clean(rm[1]), vm ? vm[1] : 'none'].join('\t'));
           }
           var hash = crypto.createHash('sha256').update(lines.join('\n'), 'utf8').digest('hex');
-          return total === 592 && lifts === 440 && total - lifts === 152 && embeds === 456 &&
+          return total === 612 && lifts === 452 && total - lifts === 160 && embeds === 476 &&
             lines.length === 537 &&
             hash === '7e9124105ca37914f9ea2d4c92cd429b1e04ab903875bebe34e997f92ec298e4';
         }catch(e){ return false; }

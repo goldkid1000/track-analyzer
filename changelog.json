@@ -1,5 +1,14 @@
 [
  {
+  "version": "3.70.0",
+  "date": "2026-12-10",
+  "notify": true,
+  "notes": [
+   "Break lifts move to Tuesdays and Thursdays only, and the Break tab gets a simpler layout — one clean view with the week, the day and what to do, in plain words. The event panels name both kinds in their count line, so you can see the workouts and the lifts at a glance.",
+   "12 new lifts and 8 new non-running workouts — deadlift, pull-up, barbell row, kettlebell swing and farmers carry, plus wall drives, throwing drills, jump drills, hurdle wall drills, a home strength circuit and foam rolling. Every new card has a real, checked video, and each new workout has a day in the Weekly Plan."
+  ]
+ },
+ {
   "version": "3.69.0",
   "date": "2026-12-10",
   "notify": true,

@@ -57,7 +57,7 @@
         sets:'6 x 15m up a gentle hill (about 5–10% slope) at full effort, from a standing start. Walk back down and rest 2 minutes between reps.',
         rest:'Walk back down slowly, then rest 2 minutes between reps. Never run back down the hill.',
         video:'mv-jj3uTPok' },
-      { id:'card-break-w1-3', week:1, day:'Thursday',
+      { id:'card-break-w1-3', week:1, day:'Friday',
         title:'Break Easy Run and Strides',
         sets:'20 minutes easy jogging, then 4 x 100m strides at about 80% speed, with a walk back between strides. You should still be able to talk in full sentences on the jog.',
         rest:'Walk back between strides (about 60–90 seconds).',
@@ -77,7 +77,7 @@
         sets:'6 x 30m up a gentle hill (5–10% slope) at full effort, from a standing start. Walk back down and rest 2–3 minutes between reps.',
         rest:'Walk back down slowly, then rest 2–3 minutes between reps. Never run back down the hill.',
         video:'mv-jj3uTPok' },
-      { id:'card-break-w2-7', week:2, day:'Thursday',
+      { id:'card-break-w2-7', week:2, day:'Friday',
         title:'Break Tempo — 8 x 100m at 75% effort',
         sets:'8 x 100m at 75% effort, 45 seconds walk rest between reps. Run on grass, in trainers.',
         rest:'45 seconds walk rest between reps.',
@@ -97,7 +97,7 @@
         sets:'4 x flying 20m (30m build-up, then 20m flat-out, then coast out) at full effort. Rest 3–5 minutes between reps. Run on a flat, straight stretch of grass or a track. Spikes only on a track.',
         rest:'3–5 minutes between reps — about 1 minute of rest for every 10m you sprinted.',
         video:'lir8gWbA8t8' },
-      { id:'card-break-w3-11', week:3, day:'Thursday',
+      { id:'card-break-w3-11', week:3, day:'Friday',
         title:'Break Tempo — 4 x 300m at 75% effort',
         sets:'4 x 300m at 75% effort, 90 seconds walk rest between reps. Run on grass, in trainers.',
         rest:'90 seconds walk rest between reps.',
@@ -117,7 +117,7 @@
         sets:'4 x 30m from a standing start at 95% effort, 3 minutes rest, then 2 x flying 20m (30m build-up, 20m flat-out), 3 minutes rest. Run on flat grass or a track. Spikes only on a track.',
         rest:'3 minutes between every rep.',
         video:'YIQabHlcS40' },
-      { id:'card-break-w4-15', week:4, day:'Thursday',
+      { id:'card-break-w4-15', week:4, day:'Friday',
         title:'Break Easy Tempo — 6 x 100m at 70% effort',
         sets:'6 x 100m at 70% effort, 45 seconds walk rest between reps. Run on grass, in trainers. Keep it easy — this is the last easy day before the test.',
         rest:'45 seconds walk rest between reps.',
@@ -398,8 +398,8 @@
     t('v3.62.0 break: the four Sprints D3 lifts in the break plan — two keep a weekly day first, two are break-only now that Coach Willy’s lifts took Tuesdays',
       WARM.dayLineFor('card-sprints-d3-6') === 'Break Week 2 — Tuesday.' &&
       WARM.dayLineFor('card-sprints-d3-8') === 'Do this on Fridays. Break Week 2 — Tuesday.' &&
-      WARM.dayLineFor('card-sprints-d3-5') === 'Break Week 2 — Friday.' &&
-      WARM.dayLineFor('card-sprints-d3-7') === 'Do this on Fridays. Break Week 2 — Friday.');
+      WARM.dayLineFor('card-sprints-d3-5') === 'Break Week 2 — Thursday.' &&
+      WARM.dayLineFor('card-sprints-d3-7') === 'Do this on Fridays. Break Week 2 — Thursday.');
     t('v3.62.0 break: a lift in two break weeks lists all three — Goblet Squat is Tuesdays in the plan, then Break Week 1 Tuesday and Break Week 4 Tuesday',
       WARM.dayLineFor('card-sprints-d3-coach-2') === 'Do this on Tuesdays. Break Week 1 — Tuesday. Break Week 4 — Tuesday.');
     t('v3.62.0 break: breakDaysForCard returns the week/day pairs, and a card in no plan still gets the unplanned line',
@@ -407,7 +407,7 @@
         var b = WARM.breakDaysForCard('card-sprints-d3-coach-2');
         if(!b || b.length !== 2 || b[0].week !== 1 || b[0].day !== 1 || b[1].week !== 4 || b[1].day !== 1) return false;
         var c = WARM.breakDaysForCard('card-break-w3-11');
-        if(!c || c.length !== 1 || c[0].week !== 3 || c[0].day !== 3) return false;
+        if(!c || c.length !== 1 || c[0].week !== 3 || c[0].day !== 4) return false;
         if(WARM.breakDaysForCard('card-jumps-d3-coach-29').length !== 0) return false;
         return WARM.dayLineFor('card-jumps-d3-coach-29') === WARM._test.UNPLANNED_LINE;
       })());
@@ -427,7 +427,7 @@
       })());
 
     // --- the break plan data ---
-    t('v3.62.0 break: BREAK_PLANS has 4 weeks with the right titles and dates, 7 days each, Mon hard / Tue lift / Wed hard / Thu easy / Fri lift / Sat hard / Sun rest',
+    t('v3.62.0 break: BREAK_PLANS has 4 weeks with the right titles and dates, 7 days each, Mon hard / Tue lift / Wed hard / Thu lift / Fri easy / Sat hard / Sun rest',
       (function(){
         var B = W.TrackPlan.BREAK_PLANS;
         if(!B || !B.weeks) return false;
@@ -442,7 +442,7 @@
           var week = B.weeks['w' + (i + 1)];
           if(!week || week.length !== 7) return false;
           var types = week.map(function(d){ return d.type; }).join(',');
-          if(types !== 'key,strength,key,easy,strength,key,rest') return false;
+          if(types !== 'key,strength,key,strength,easy,key,rest') return false;
         }
         return true;
       })());
@@ -452,13 +452,13 @@
         if(!B || !B.weeks) return false;
         var lifts = {
           w1: { 1: ['card-sprints-d3-coach-2', 'card-sprints-d3-coach-1'],
-                4: ['card-sprints-d3-coach-8', 'card-sprints-d3-coach-10'] },
+                3: ['card-sprints-d3-coach-8', 'card-sprints-d3-coach-10'] },
           w2: { 1: ['card-sprints-d3-6', 'card-sprints-d3-8'],
-                4: ['card-sprints-d3-5', 'card-sprints-d3-7'] },
+                3: ['card-sprints-d3-5', 'card-sprints-d3-7'] },
           w3: { 1: ['card-sprints-d3-coach-13', 'card-sprints-d3-coach-15'],
-                4: ['card-sprints-d3-coach-21', 'card-sprints-d3-coach-39'] },
+                3: ['card-sprints-d3-coach-21', 'card-sprints-d3-coach-39'] },
           w4: { 1: ['card-sprints-d3-coach-2', 'card-sprints-d3-coach-31'],
-                4: ['card-sprints-d3-coach-44', 'card-sprints-d3-coach-58'] }
+                3: ['card-sprints-d3-coach-44', 'card-sprints-d3-coach-58'] }
         };
         for(var w = 1; w <= 4; w++){
           var week = B.weeks['w' + w];
@@ -470,12 +470,12 @@
               var ref = day.refs[r];
               if(idxHtml.indexOf('id="' + ref.cardId + '"') === -1) return false;
               if(idxHtml.indexOf(ref.sets) === -1 || idxHtml.indexOf(ref.rest) === -1) return false;
-              if(d === 0 || d === 2 || d === 3 || d === 5){
-                var n = (w - 1) * 4 + (d === 0 ? 1 : d === 2 ? 2 : d === 3 ? 3 : 4);
+              if(d === 0 || d === 2 || d === 4 || d === 5){
+                var n = (w - 1) * 4 + (d === 0 ? 1 : d === 2 ? 2 : d === 4 ? 3 : 4);
                 if(ref.cardId !== 'card-break-w' + w + '-' + n) return false;
               }
             }
-            if(d === 1 || d === 4){
+            if(d === 1 || d === 3){
               var exp = lifts['w' + w][d];
               if(!exp || day.refs.map(function(x){ return x.cardId; }).join(',') !== exp.join(',')) return false;
             }
@@ -500,15 +500,15 @@
           w4.indexOf('Break Test — Timed 60m and 150m') >= 0 &&
           w4.indexOf('data-card-id="card-break-w4-16"') >= 0;
       })());
-    t('v3.62.0 break: the Weekly Plan data — PLANS still has 5 events x 4 levels x 7 days, now with 353 refs (v3.69.0 adds 14 refs: 3 Monday + 1 Tuesday + 3 Wednesday + 3 Thursday + 4 Saturday)',
+    t('v3.62.0 break: the Weekly Plan data — PLANS still has 5 events x 4 levels x 7 days, now with 361 refs (v3.69.0 adds 14 refs: 3 Monday + 1 Tuesday + 3 Wednesday + 3 Thursday + 4 Saturday; v3.70.0 adds 8 refs: 5 Monday + 1 Wednesday + 1 Thursday + 1 Saturday)',
       (function(){
         var P = W.TrackPlan.PLANS, refs = 0;
         for(var e in P) for(var l in P[e]) for(var d = 0; d < P[e][l].length; d++) refs += (P[e][l][d].refs || []).length;
-        return Object.keys(P).length === 5 && refs === 353;
+        return Object.keys(P).length === 5 && refs === 361;
       })());
 
     // --- no existing card changed; search; version ---
-    t('v3.62.0 break: 592 cards in total — the 537 pre-v3.62.0 cards hash to the v3.61.0 snapshot, and the 16 break-card lines hash to their own pinned value',
+    t('v3.62.0 break: 612 cards in total — the 537 pre-v3.62.0 cards hash to the v3.61.0 snapshot, and the 16 break-card lines hash to their own pinned value',
       (function(){
         try{
           var crypto = require('crypto');
@@ -528,6 +528,11 @@
             'card-jumps-hs-12', 'card-throws-d2-12', 'card-throws-d1-11', 'card-throws-d1-12',
             'card-hurdles-d2-10', 'card-hurdles-d2-11', 'card-throws-d2-11', 'card-distance-d3-10',
             'card-distance-d3-11', 'card-hurdles-hs-12'];
+          var NEW20 = ['card-throws-d1-13', 'card-throws-d2-14', 'card-throws-d3-10', 'card-distance-d1-12',
+            'card-distance-d2-12', 'card-distance-d3-12', 'card-hurdles-d1-11', 'card-hurdles-d2-12',
+            'card-hurdles-d3-10', 'card-sprints-hs-17', 'card-jumps-hs-13', 'card-throws-hs-14',
+            'card-sprints-d3-10', 'card-throws-hs-13', 'card-throws-d2-13', 'card-jumps-d2-10',
+            'card-jumps-d3-9', 'card-hurdles-hs-13', 'card-distance-hs-13', 'card-distance-d1-13'];
           function clean(s){ return (s || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); }
           while((m = re.exec(idxHtml)) !== null){
             var block = m[0];
@@ -540,11 +545,11 @@
             total++;
             var line = [id, hm ? clean(hm[1]) : '', clean(sm[1]), clean(rm[1]), vm ? vm[1] : 'none'].join('\t');
             if(id.indexOf('card-break-') === 0) brkLines.push(line);
-            else if(NEW15.indexOf(id) === -1 && NEW10.indexOf(id) === -1 && NEW14.indexOf(id) === -1) lines.push(line);
+            else if(NEW15.indexOf(id) === -1 && NEW10.indexOf(id) === -1 && NEW14.indexOf(id) === -1 && NEW20.indexOf(id) === -1) lines.push(line);
           }
           var first = crypto.createHash('sha256').update(lines.join('\n'), 'utf8').digest('hex');
           var brk = crypto.createHash('sha256').update(brkLines.join('\n'), 'utf8').digest('hex');
-          return total === 592 && lines.length === 537 && brkLines.length === 16 &&
+          return total === 612 && lines.length === 537 && brkLines.length === 16 &&
             first === '7e9124105ca37914f9ea2d4c92cd429b1e04ab903875bebe34e997f92ec298e4' &&
             brk === '8bc5aefa5976bc438bd12b52d4a509794f585436a91be8b35e3241ac9c8506d9';
         }catch(e){ return false; }
@@ -562,15 +567,15 @@
         }
         return true;
       })());
-    t('v3.69.0 break: version guards — version.json, changelog and update.js read 3.68.0, and the rebuilt single file carries the break cards',
+    t('v3.70.0 break: version guards — version.json, changelog and update.js read 3.68.0, and the rebuilt single file carries the break cards',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '3.69.0' && v.updated === '2026-12-10' &&
-          cl[0].version === '3.69.0' && cl[1].version === '3.68.0' &&
-          upd.indexOf("var VERSION = '3.69.0'") >= 0 &&
+        return v.version === '3.70.0' && v.updated === '2026-12-10' &&
+          cl[0].version === '3.70.0' && cl[1].version === '3.69.0' &&
+          upd.indexOf("var VERSION = '3.70.0'") >= 0 &&
           single.indexOf('src="js/') === -1 &&
           single.indexOf('card-break-w1-1') >= 0 && single.indexOf('card-break-w4-16') >= 0 &&
           single.indexOf('Week 1 — Recover + rebuild base') >= 0 &&

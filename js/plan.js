@@ -1020,6 +1020,16 @@ var PLANS = {
       "setsLabel": "Sets / distance:",
       "sets": "6–8 x 30–40m over wickets (start with wickets 1.6m apart and widen them as you get faster)",
       "rest": "2–3 minutes between reps"
+     },
+     {
+      "cardId": "card-sprints-d3-10",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "workout",
+      "title": "Wall Drive Drill — 3 x 6 Switches Each Leg",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 6 switches each leg. Hands on a wall or a rack, body leaning at 45 degrees. Drive one knee up, then switch to the other knee, fast.",
+      "rest": "Rest 30–60 seconds between sets."
      }
     ]
    },
@@ -1471,6 +1481,16 @@ var PLANS = {
       "setsLabel": "Sets / distance:",
       "sets": "20–30 minutes very easy, then 4–6 x 100m strides at about 80% speed",
       "rest": "Walk or jog slowly for 60–90 seconds between strides"
+     },
+     {
+      "cardId": "card-distance-hs-13",
+      "view": "distance",
+      "level": "hs",
+      "kind": "workout",
+      "title": "Home Bodyweight Strength Circuit for Runners — 2 Rounds",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 rounds of: squats 12, reverse lunges 8 each leg, glute bridges 15, single-leg calf raises 12 each leg, side planks 30 seconds each side, plank 40 seconds.",
+      "rest": "Rest 30–60 seconds between sets, and 1 minute between rounds."
      }
     ]
    },
@@ -1664,6 +1684,16 @@ var PLANS = {
       "setsLabel": "Sets / distance:",
       "sets": "One continuous run, 90–120 minutes, at easy conversational pace",
       "rest": "This is one long run — take the next day easy"
+     },
+     {
+      "cardId": "card-distance-d1-13",
+      "view": "distance",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Saturday Recovery — Foam Rolling and Easy Mobility",
+      "setsLabel": "Sets / reps:",
+      "sets": "10 minutes of rolling: calves 60 seconds each leg, hamstrings 60 seconds each leg, glutes 60 seconds each side, quads 60 seconds each leg, upper back 60 seconds. Roll slowly — about 1 inch per second — and breathe.",
+      "rest": "Move slowly from one area to the next. Rest as long as you need between areas."
      }
     ]
    },
@@ -1979,6 +2009,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets x 4–6 standing throws (high quality, not tired throws)",
       "rest": "1–2 minutes between sets. Walk to get the shot back. That is part of the rest."
+     },
+     {
+      "cardId": "card-throws-hs-13",
+      "view": "throws",
+      "level": "hs",
+      "kind": "workout",
+      "title": "Glide-to-Power Freeze — Shot Put, 3 x 4",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 sets of 4 glides across the circle, freezing in the power position for 2 seconds each time. Do not release the shot — this is footwork only, not a throw.",
+      "rest": "Rest as long as you need between sets. Reset your feet and the shot before every glide."
      }
     ]
    },
@@ -2271,6 +2311,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "6–8 full 3-turn throws — alternate competition weight and heavy hammer each set",
       "rest": "2–3 minutes between throws"
+     },
+     {
+      "cardId": "card-throws-d2-13",
+      "view": "throws",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Discus Half-Turn to Power Position — 2 x 4",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 4 half-turns in the circle, landing in the power position each time. Do not release the discus — this is footwork only, not a throw.",
+      "rest": "Rest as long as you need between sets. Reset your feet before every turn."
      }
     ]
    },
@@ -3077,6 +3127,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 x 60m single-leg hops (alternate legs each series), then 3 x 60m alternating bounds",
       "rest": "2–3 minutes between series. Walk back is part of the rest."
+     },
+     {
+      "cardId": "card-jumps-d2-10",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Standing Triple Jump — 8 Jumps + Hop-Step Drills 3 x 5",
+      "setsLabel": "Sets / reps:",
+      "sets": "8 standing triple jumps into the pit or onto grass, then 3 sets of 5 hop-step drills. Take a full rest between jumps.",
+      "rest": "Rest as long as you need between jumps. Full rest between sets of hop-step drills."
      }
     ]
    },
@@ -3468,6 +3528,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 rounds of: 3 standing long jumps + 3 standing triple jumps + 5 vertical jumps",
       "rest": "2 minutes between rounds"
+     },
+     {
+      "cardId": "card-jumps-d3-9",
+      "view": "jumps",
+      "level": "d3",
+      "kind": "workout",
+      "title": "High Jump Scissor Kick — 6 Clearances over a Low Bar",
+      "setsLabel": "Sets / reps:",
+      "sets": "6 scissor-kick clearances over a low elastic bar or rope, from a 2-step run-up. Alternate sides — 3 from the left, 3 from the right.",
+      "rest": "Rest as long as you need between jumps."
      }
     ]
    },
@@ -3893,6 +3963,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets x 10 trail-leg drills each leg (2 stationary drills, then a walking drill, then a side-walking drill)",
       "rest": "30–60 seconds between sets"
+     },
+     {
+      "cardId": "card-hurdles-hs-13",
+      "view": "hurdles",
+      "level": "hs",
+      "kind": "workout",
+      "title": "Hurdle Wall Drills — Lead Leg and Trail Leg, 3 x 8 Each Leg",
+      "setsLabel": "Sets / reps:",
+      "sets": "Lead leg: 3 sets of 8 drives each leg, facing a wall. Trail leg: 3 sets of 8 drives each leg, side-on to the wall. Knee up first, then snap the lower leg down, toe up.",
+      "rest": "Rest as long as you need between sets — about 1 minute."
      }
     ]
    },
@@ -4489,22 +4569,6 @@ var BREAK_PLANS = {
     ]
    },
    {
-    "type": "easy",
-    "focus": "Easy day — slow run, then strides",
-    "refs": [
-     {
-      "cardId": "card-break-w1-3",
-      "view": "break",
-      "level": "w1",
-      "kind": "workout",
-      "title": "Break Easy Run and Strides",
-      "setsLabel": "Sets / distance:",
-      "sets": "20 minutes easy jogging, then 4 x 100m strides at about 80% speed, with a walk back between strides. You should still be able to talk in full sentences on the jog.",
-      "rest": "Walk back between strides (about 60–90 seconds)."
-     }
-    ]
-   },
-   {
     "type": "strength",
     "focus": "Strength day — lift",
     "refs": [
@@ -4527,6 +4591,22 @@ var BREAK_PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 6 to 10 reps. Palms-down grip. Hang under a low bar and pull your chest to it.",
       "rest": "The coach's sheet does not list a rest for this lift."
+     }
+    ]
+   },
+   {
+    "type": "easy",
+    "focus": "Easy day — slow run, then strides",
+    "refs": [
+     {
+      "cardId": "card-break-w1-3",
+      "view": "break",
+      "level": "w1",
+      "kind": "workout",
+      "title": "Break Easy Run and Strides",
+      "setsLabel": "Sets / distance:",
+      "sets": "20 minutes easy jogging, then 4 x 100m strides at about 80% speed, with a walk back between strides. You should still be able to talk in full sentences on the jog.",
+      "rest": "Walk back between strides (about 60–90 seconds)."
      }
     ]
    },
@@ -4610,22 +4690,6 @@ var BREAK_PLANS = {
     ]
    },
    {
-    "type": "easy",
-    "focus": "Tempo day — a little quicker",
-    "refs": [
-     {
-      "cardId": "card-break-w2-7",
-      "view": "break",
-      "level": "w2",
-      "kind": "workout",
-      "title": "Break Tempo — 8 x 100m at 75% effort",
-      "setsLabel": "Sets / distance:",
-      "sets": "8 x 100m at 75% effort, 45 seconds walk rest between reps. Run on grass, in trainers.",
-      "rest": "45 seconds walk rest between reps."
-     }
-    ]
-   },
-   {
     "type": "strength",
     "focus": "Strength day — lift",
     "refs": [
@@ -4648,6 +4712,22 @@ var BREAK_PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 3 reps · 80–85% of the most you can lift once",
       "rest": "3 minutes between sets."
+     }
+    ]
+   },
+   {
+    "type": "easy",
+    "focus": "Tempo day — a little quicker",
+    "refs": [
+     {
+      "cardId": "card-break-w2-7",
+      "view": "break",
+      "level": "w2",
+      "kind": "workout",
+      "title": "Break Tempo — 8 x 100m at 75% effort",
+      "setsLabel": "Sets / distance:",
+      "sets": "8 x 100m at 75% effort, 45 seconds walk rest between reps. Run on grass, in trainers.",
+      "rest": "45 seconds walk rest between reps."
      }
     ]
    },
@@ -4731,22 +4811,6 @@ var BREAK_PLANS = {
     ]
    },
    {
-    "type": "easy",
-    "focus": "Tempo day — long, easy 300m reps",
-    "refs": [
-     {
-      "cardId": "card-break-w3-11",
-      "view": "break",
-      "level": "w3",
-      "kind": "workout",
-      "title": "Break Tempo — 4 x 300m at 75% effort",
-      "setsLabel": "Sets / distance:",
-      "sets": "4 x 300m at 75% effort, 90 seconds walk rest between reps. Run on grass, in trainers.",
-      "rest": "90 seconds walk rest between reps."
-     }
-    ]
-   },
-   {
     "type": "strength",
     "focus": "Strength day — lift",
     "refs": [
@@ -4769,6 +4833,22 @@ var BREAK_PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 5 reps. Part of a superset with the Single-Leg Neutral Row and Double-Leg Eagles — do all three back to back, then rest, then repeat.",
       "rest": "Do all three moves back to back, then rest. The coach's sheet does not list a rest time."
+     }
+    ]
+   },
+   {
+    "type": "easy",
+    "focus": "Tempo day — long, easy 300m reps",
+    "refs": [
+     {
+      "cardId": "card-break-w3-11",
+      "view": "break",
+      "level": "w3",
+      "kind": "workout",
+      "title": "Break Tempo — 4 x 300m at 75% effort",
+      "setsLabel": "Sets / distance:",
+      "sets": "4 x 300m at 75% effort, 90 seconds walk rest between reps. Run on grass, in trainers.",
+      "rest": "90 seconds walk rest between reps."
      }
     ]
    },
@@ -4852,22 +4932,6 @@ var BREAK_PLANS = {
     ]
    },
    {
-    "type": "easy",
-    "focus": "Easy day — the last easy day before the test",
-    "refs": [
-     {
-      "cardId": "card-break-w4-15",
-      "view": "break",
-      "level": "w4",
-      "kind": "workout",
-      "title": "Break Easy Tempo — 6 x 100m at 70% effort",
-      "setsLabel": "Sets / distance:",
-      "sets": "6 x 100m at 70% effort, 45 seconds walk rest between reps. Run on grass, in trainers. Keep it easy — this is the last easy day before the test.",
-      "rest": "45 seconds walk rest between reps."
-     }
-    ]
-   },
-   {
     "type": "strength",
     "focus": "Strength day — lift",
     "refs": [
@@ -4890,6 +4954,22 @@ var BREAK_PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets of 6 to 10 reps. Neutral grip — palms facing each other.",
       "rest": "The coach's sheet does not list a rest for this lift."
+     }
+    ]
+   },
+   {
+    "type": "easy",
+    "focus": "Easy day — the last easy day before the test",
+    "refs": [
+     {
+      "cardId": "card-break-w4-15",
+      "view": "break",
+      "level": "w4",
+      "kind": "workout",
+      "title": "Break Easy Tempo — 6 x 100m at 70% effort",
+      "setsLabel": "Sets / distance:",
+      "sets": "6 x 100m at 70% effort, 45 seconds walk rest between reps. Run on grass, in trainers. Keep it easy — this is the last easy day before the test.",
+      "rest": "45 seconds walk rest between reps."
      }
     ]
    },

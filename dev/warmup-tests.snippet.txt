@@ -574,20 +574,20 @@
       });
       return res;
     })();
-    t('v3.59.0 warmup: all 592 real cards parse out of index.html (152 workouts, 440 lifts)',
-      allCards.length === 592 &&
-      allCards.filter(function(c){ return c.isLift; }).length === 440 &&
-      allCards.filter(function(c){ return !c.isLift; }).length === 152);
-    t('v3.59.0 warmup: every one of the 592 cards gets a day line and a warmup section, in the right order — 375 with a day, 217 not in the plan',
-      run177.dayLines === 592 && run177.unplanned === 217 && run177.warmups === 592 &&
+    t('v3.59.0 warmup: all 612 real cards parse out of index.html (160 workouts, 452 lifts)',
+      allCards.length === 612 &&
+      allCards.filter(function(c){ return c.isLift; }).length === 452 &&
+      allCards.filter(function(c){ return !c.isLift; }).length === 160);
+    t('v3.59.0 warmup: every one of the 612 cards gets a day line and a warmup section, in the right order — 383 with a day, 229 not in the plan',
+      run177.dayLines === 612 && run177.unplanned === 229 && run177.warmups === 612 &&
       run177.orderBad.length === 0, 'orderBad=' + run177.orderBad.slice(0, 3).join('; '));
     t('v3.59.0 warmup: every day line matches the Weekly Plan data (checked straight from PLANS)',
       run177.dayBad.length === 0, 'dayBad=' + run177.dayBad.slice(0, 3).join('; '));
     t('v3.59.0 warmup: every warmup matches its kind, the same kind always gets the same steps, and the kind matches the alternatives classifier',
       run177.warmBad.length === 0 && run177.kindBad.length === 0,
       'warmBad=' + run177.warmBad.slice(0, 3).join('; ') + ' kindBad=' + run177.kindBad.slice(0, 3).join('; '));
-    t('v3.59.0 warmup: the lifting warmup covers all 440 lift cards plus the 4 Throws-tab strength sessions (444)',
-      run177.lifting === 444 &&
+    t('v3.59.0 warmup: the lifting warmup covers all 452 lift cards plus the 4 Throws-tab strength sessions (456)',
+      run177.lifting === 456 &&
       ['card-throws-hs-1', 'card-throws-d1-1', 'card-throws-d2-1', 'card-throws-d3-1'].every(function(id){
         var i = allCards.findIndex(function(c){ return c.id === id; });
         return i >= 0 && WARM.classifyWarmup(
@@ -615,8 +615,8 @@
       (() => { try{
         var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
         var bs = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
-        return idx.indexOf('<script src="js/warmup.js?v=3.69.0"></script>') >= 0 &&
-          idx.indexOf('js/progress.js?v=3.69.0') < idx.indexOf('js/warmup.js?v=3.69.0') &&
+        return idx.indexOf('<script src="js/warmup.js?v=3.70.0"></script>') >= 0 &&
+          idx.indexOf('js/progress.js?v=3.70.0') < idx.indexOf('js/warmup.js?v=3.70.0') &&
           bs.indexOf('"progress.js", "warmup.js"') >= 0;
       }catch(e){ return false; } })());
   })();

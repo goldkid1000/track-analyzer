@@ -145,6 +145,12 @@ var HOME_DRILLS_LEADTRAIL = 'At home: Do the lead-leg and trail-leg drills in pl
 var HOME_DRILLS_MOBILITY = 'At home: Do the mobility drill on the floor, as written. This needs no equipment.';
 var HOME_DRILLS_STRENGTH = 'At home: Do the split squats and the walkovers at home, as written. This needs no equipment.';
 var HOME_DRILLS_WALL = 'At home: Do the wall drills without a band, for the same number of reps as the card. Drills can be done in place.';
+/* v3.70.0: wall drives are a drill, not a band-resisted wall drill —
+ * the "without a band" line does not fit them. */
+var HOME_DRILLS_WALLDRIVE = 'At home: Do the wall drives in place, for the same number of reps as the card. Drills can be done in place.';
+/* v3.70.0: the scissor kick is a jump action, not a hurdle-leg drill —
+ * the lead/trail fallback would be wrong for it. */
+var HOME_DRILLS_SCISSOR = 'At home: Do the scissor-kick action in place, without a bar, for the same number of jumps as the card. This is preparation, not the jump itself.';
 var HOME_DRILLS_WALKOVER = 'At home: Do the walkovers over a low, sturdy object, for the same number of reps as the card. This is the same drill, at a lower height.';
 var HOME_DRILLS_BOX = 'At home: Do squat jumps and tuck jumps in place, for the same number of jumps as the card. This is the same kind of jumping, without a box.';
 var HOME_DRILLS_PENULT = 'At home: Practise the penultimate step and the take-off swing in place, without a pit. This is preparation, not the jump itself.';
@@ -193,6 +199,9 @@ var HOME_LIFT_SOFTBALL = 'At home: Throw a soft ball against a wall, for the sam
  * and twists use a backpack for weight; a hang needs a bar; the
  * suspension-trainer squat holds something steady instead. */
 var HOME_LIFT_TABLE_ROW = 'At home: Do rows by pulling your chest up to a sturdy table, for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.';
+/* v3.70.0: a farmers carry is not bodyweight — at home, carry two heavy
+ * objects, one in each hand. The "as written" line would be wrong here. */
+var HOME_LIFT_CARRY = 'At home: Carry two heavy objects, one in each hand — full water jugs or loaded bags work — for the same distance. This is the same carry, not the same weights.';
 var HOME_LIFT_SIDEBEND = 'At home: Hold a backpack filled with books overhead and bend side to side, for the same sets and reps as the card. This trains the same muscles, but it is a substitute, not the same lift.';
 var HOME_LIFT_SIDEBEND_CIRCUIT = 'At home: Hold a backpack filled with books and bend side to side, and do the rest of the circuit as written. This is a substitute, not the same lift.';
 var HOME_LIFT_TWIST_SQUAT = 'At home: Hold a backpack filled with books and twist side to side, then do lateral squats with no weight. This is a substitute, not the same lift.';
@@ -210,8 +219,9 @@ var HOME_LIFT_STEP_JUMP = 'At home: Step up and down on a low sturdy step, then 
  * Press" and "Pallof Press" do not match. v3.60.0 adds the coach's
  * heavy barbell lifts: the plain Romanian deadlift and the Romanian
  * deadlift to high pull, the kickstand Romanian deadlift, the hang high
- * pull, the landmine squat and landmine push jerk, and the standing press. */
-var FLAT_LIFT_RE = /^(power clean|hang clean|hang snatch|hang high pull|back squat|front squat|trap-bar deadlift|barbell romanian deadlift|romanian deadlift|kickstand romanian deadlift|landmine squat|landmine push jerk|standing press|push press)/;
+ * pull, the landmine squat and landmine push jerk, and the standing press.
+ * v3.70.0 adds the plain deadlift: a heavy barbell lift, flat shoes. */
+var FLAT_LIFT_RE = /^(power clean|hang clean|hang snatch|hang high pull|back squat|front squat|deadlift|trap-bar deadlift|barbell romanian deadlift|romanian deadlift|kickstand romanian deadlift|landmine squat|landmine push jerk|standing press|push press)/;
 /* A running effort percent: "90% effort", "90–95% effort". Only
  * the first pair counts. Lift percents ("80–85% of the most you
  * can lift once") and jump percents ("85–95% of your personal
@@ -244,6 +254,9 @@ function viewOf(card){
  *     home, on the floor — its "outside" alternative is the
  *     track version. Before the complex rule, so a home plyo
  *     circuit is not answered as a strength session or a drill.
+ *     v3.70.0 adds foam rolling here too: a foam-rolling session
+ *     is done on the floor, like a home workout — never a
+ *     treadmill run.
  *  2. strength complexes: a workout card that pairs a lift with
  *     a sprint or jumps in the same session ("Contrast",
  *     "Complex") is complex — unless it is a sled-pull contrast,
@@ -259,7 +272,9 @@ function viewOf(card){
  *  4b. bounds and plyo work (v3.62.0): a bounds or plyo title or
  *     sets line is drills — the break bounds and plyo cards live
  *     on the Break tab, where there is no tab fallthrough to
- *     catch them.
+ *     catch them. v3.70.0 adds wall drives here too: a wall drive
+ *     has no "skip" and no effort percent, so the Sprints
+ *     fallthrough would call it an easy run.
  *  5. trainers, by tab: throws, then Distance (hills, fartlek,
  *     tempo, race-pace and threshold intervals, easy and long
  *     runs), then Sprints (sled pulls and hill sprints, drills,
@@ -276,6 +291,11 @@ function classifyKind(title, sets, text, view, liftCard){
    * at home, on the floor. No existing card title or sets line
    * says "home", so this catches only the home cards. */
   if(/\bhome\b/i.test(title)) return 'home';
+
+  /* v3.70.0: a foam-rolling session is done on the floor, like a
+   * home workout. Without this the Distance fallthrough would
+   * call it an easy run with a treadmill version. */
+  if(/foam roll/i.test(text)) return 'home';
 
   /* 2. strength complexes. */
   if(/contrast|complex/i.test(title) && !/sled|hill/i.test(text)) return 'complex';
@@ -314,6 +334,11 @@ function classifyKind(title, sets, text, view, liftCard){
    * Clean + Depth Jump Complex stays complex and the Jumps-tab
    * bounds cards keep the drills kind they already had. */
   if(/bound|broad jump|pogo|depth jump|plyo/i.test(text)) return 'drills';
+
+  /* v3.70.0: wall drives are a drill, not an easy run. Before the
+   * tab fallthrough, so the Sprints tab does not answer them as
+   * easy tempo running. */
+  if(/wall drive/i.test(text)) return 'drills';
 
   /* 5. trainers, by tab. */
   if(view === 'throws') return 'throws';
@@ -354,6 +379,10 @@ function outsideFor(kind, title, sets){
   if(/ankle|foot/i.test(title)) return { available:true, line:'Outside: Do the calf raises on a step and the hops on the track or on grass, as written.' };
   if(/hurdle/i.test(title)) return { available:true, line:'Outside: Do the drills on the track, as written.' };
   if(/bodyweight strength/i.test(title)) return { available:true, line:'Outside: Do the circuit on the track infield or on grass, as written.' };
+  /* v3.70.0: foam rolling is done on the track infield or on grass
+   * after a run. Before the mobility rule — the foam card's title
+   * also says mobility, and "do the stretches" would be wrong. */
+  if(/foam roll/i.test(title)) return { available:true, line:'Outside: Do the rolling on the track infield or on grass after a run, as written.' };
   if(/mobility/i.test(title)) return { available:true, line:'Outside: Do the stretches on the track after a run, as written.' };
   return { available:true, line:'Outside: Do it on the track or on grass, as written.' };
 }
@@ -505,6 +534,11 @@ function homeForThrowsStrength(title){
  *  at your chest); trap-bar, barbell, dumbbell, plain and
  *  kickstand Romanian deadlifts and the Romanian deadlift to
  *  high pull (single-leg Romanian deadlifts with no weight);
+ *  the plain deadlift (v3.70.0 — single-leg Romanian deadlifts
+ *  with no weight); the pull-up (v3.70.0 — rows to a sturdy
+ *  table); the kettlebell swing (v3.70.0 — jump squats and broad
+ *  jumps); the farmers carry (v3.70.0 — carry two heavy objects,
+ *  one in each hand);
  *  anything whose sets say bodyweight (as written). */
 function homeForLift(title, sets){
   var t = lower(title), s = lower(sets);
@@ -516,6 +550,7 @@ function homeForLift(title, sets){
   if(/pallof press/i.test(t)) return HOME_LIFT_DEADBUG;
   if(/push press|standing press|single-arm dumbbell press|push jerk/i.test(t)) return HOME_LIFT_PIKE;
   if(/^(power clean|hang clean|hang snatch|hang high pull)/i.test(t)) return HOME_LIFT_POWER;
+  if(/kettlebell swing/i.test(t)) return HOME_LIFT_POWER;
   if(/barbell bench press/i.test(t)) return HOME_LIFT_PUSHUP_PACK;
   if(/bench press/i.test(t)) return HOME_LIFT_PUSHUP;
   if(/bench/i.test(t)) return HOME_LIFT_PUSHUP;
@@ -529,6 +564,10 @@ function homeForLift(title, sets){
   if(/medicine ball/i.test(t)) return HOME_LIFT_SOFTBALL;
   if(/\brow\b/i.test(t)) return HOME_LIFT_TABLE_ROW;
   if(/pull-up hold|\bhang$/i.test(t)) return HOME_LIFT_HANG;
+  /* v3.70.0: a plain pull-up is rows to a sturdy table. After the
+   * pull-up-hold rule, so "Two-Hand Pull-up Hold" still gets the
+   * hang line. */
+  if(/pull-up/i.test(t)) return HOME_LIFT_TABLE_ROW;
   if(/trx single-leg squat/i.test(t)) return HOME_LIFT_TRX_SQUAT;
   if(/overhead squat/i.test(t)) return HOME_LIFT_OH_SQUAT;
   if(/box step-up/i.test(t)) return HOME_LIFT_STEP_JUMP;
@@ -539,13 +578,15 @@ function homeForLift(title, sets){
   if(/back squat|front squat|goblet squat|landmine squat/i.test(t)) return HOME_LIFT_SQUAT;
   if(/trap-bar deadlift|barbell romanian deadlift|dumbbell romanian deadlift/i.test(t)) return HOME_LIFT_RDL;
   if(/^(romanian deadlift|kickstand romanian deadlift)/i.test(t)) return HOME_LIFT_RDL;
+  if(/^deadlift/i.test(t)) return HOME_LIFT_RDL;
+  if(/farmers carry/i.test(t)) return HOME_LIFT_CARRY;
   if(/bodyweight/i.test(s)) return HOME_LIFT_ASWRITTEN;
   return HOME_LIFT_ASWRITTEN;
 }
 
 /* ---------- substitute videos for "No weights at home?" (v3.61.0) ---------- */
-/* One entry per deduped substitute movement (40, from the v3.61.0
- * research files). name is the plain name of the movement, used
+/* One entry per deduped substitute movement (41 — 40 from the v3.61.0
+ * research files, plus farmersCarry in v3.70.0). name is the plain name of the movement, used
  * when the substitute is two movements at once. videos are the
  * verified YouTube videos for the movement, in show order: the
  * first is the embed, a second is cross-referenced in the
@@ -636,7 +677,11 @@ var HOME_SUB_VIDEOS = {
   kneeLift: { name:'standing knee lift', videos:[
     { id:'Rpp24lPfECA', title:'Standing Knee Raise', channel:null } ] },
   trxSquat: { name:'single-leg squat holding steady', videos:[
-    { id:'_wTnziOp_7g', title:'How To Do A TRX Squat— Single Leg [TRX LEG WORKOUT]', channel:'Fit Father Project' } ] }
+    { id:'_wTnziOp_7g', title:'How To Do A TRX Squat— Single Leg [TRX LEG WORKOUT]', channel:'Fit Father Project' } ] },
+  /* v3.70.0: the farmers carry substitute IS the same move with
+   * dumbbells, so the video is the card's own video. */
+  farmersCarry: { name:'farmer\'s carry', videos:[
+    { id:'Kh0871u60z0', title:'Farmer Carry: Gym Shorts (How To)', channel:'Barbell Logic' } ] }
 };
 /* homeVideosForLift(title, homeLine) -> [movement, ...] (usually
  * one). The home line already names the substitute, so it picks
@@ -689,6 +734,7 @@ function homeVideosForLift(title, homeLine){
   if(homeLine === HOME_LIFT_OH_SQUAT) return [HOME_SUB_VIDEOS.overheadSquat];
   if(homeLine === HOME_LIFT_KNEE) return [HOME_SUB_VIDEOS.kneeLift];
   if(homeLine === HOME_LIFT_TRX_SQUAT) return [HOME_SUB_VIDEOS.trxSquat];
+  if(homeLine === HOME_LIFT_CARRY) return [HOME_SUB_VIDEOS.farmersCarry];
   return [];
 }
 /* homeVideosForThrowsStrength(title) -> [movement, ...]. The four
@@ -767,16 +813,21 @@ function homeVideoLinkText(parts){
  *  jumps: hitch-kick, the four phases, take-off drills, high
  *    jump, full approaches and triple jump each name their own
  *    in-place work.
- *  drills: A-skips, wall drills, lead and trail legs, pole vault
- *    (carry, swing, or wall plants), multi-jump, lateral bounds,
- *    bounding ladder, single-leg hops, bounding, hurdle hops,
- *    box and depth jumps, penultimate step, walkovers, the
- *    hurdle-strength circuit, and mobility, each in turn.
+ *  drills: A-skips, wall drives (v3.70.0 — in place, not the
+ *    band-resisted wall drills), wall drills, lead and trail
+ *    legs, pole vault (carry, swing, or wall plants), multi-jump,
+ *    lateral bounds, bounding ladder, single-leg hops, bounding,
+ *    hurdle hops, box and depth jumps, penultimate step,
+ *    walkovers, the hurdle-strength circuit, mobility, and triple
+ *    jump (v3.70.0 — standing triple jumps in place), and the
+ *    scissor kick (v3.70.0 — the scissor-kick action in place,
+ *    without a bar), each in turn.
  *  throws: the circuit, South African, medicine ball (backwards
  *    over your head, or against a wall), overweight and
- *    underweight, glide, 5-point, spin, power position, standing
- *    throw, hammer winds and turns, and discus turns, each in
- *    turn. */
+ *    underweight, glide, 5-point, spin, discus turns (v3.70.0 —
+ *    before the power-position rule, whose line says "without a
+ *    shot"), power position, standing throw, hammer winds and
+ *    turns, each in turn. */
 function homeForWorkout(kind, title, sets, text){
   /* A home workout is already at home — the line says so, and
    * the outside version lives in the first slot instead. */
@@ -824,7 +875,18 @@ function homeForWorkout(kind, title, sets, text){
   }
   if(kind === 'drills'){
     if(/a-skip/i.test(title)) return HOME_DRILLS_ASKIP;
+    /* v3.70.0: wall drives are a drill done in place. Before the
+     * wall-drill rule — its "without a band" line does not fit
+     * wall drives. */
+    if(/wall drive/i.test(title)) return HOME_DRILLS_WALLDRIVE;
     if(/wall-drill|wall drill/i.test(title)) return HOME_DRILLS_WALL;
+    /* v3.70.0: standing triple jumps in place. Before the
+     * bounding rule — the title names no bound. */
+    if(/triple jump/i.test(title)) return HOME_JUMPS_TRIPLE;
+    /* v3.70.0: the scissor kick is a jump action, not a hurdle-leg
+     * drill. Before the lead/trail rules — the fallback would say
+     * "lead-leg and trail-leg drills", which is wrong here. */
+    if(/scissor/i.test(title)) return HOME_DRILLS_SCISSOR;
     /* "Lead and Trail Leg Together" names both legs without the
      * words "lead leg" next to each other, so test for both words. */
     if(/lead/i.test(title) && /trail/i.test(title)) return HOME_DRILLS_LEADTRAIL;
@@ -859,16 +921,19 @@ function homeForWorkout(kind, title, sets, text){
     if(/glide/i.test(title)) return HOME_THROWS_GLIDE;
     if(/5-point/i.test(title)) return HOME_THROWS_FIVE;
     if(/spin/i.test(title)) return HOME_THROWS_SPIN;
+    /* v3.69.0: the bowling drill has no turns — rolling a soft
+     * ball on the floor is the honest at-home version. Before
+     * the discus rule, so it is not answered with turns. */
+    if(/bowling/i.test(title)) return HOME_THROWS_BOWLING;
+    /* v3.70.0: discus before the power-position rule — the
+     * half-turn card names the power position, and that line says
+     * "without a shot", which is wrong for a discus. */
+    if(/discus/i.test(title)) return HOME_THROWS_TURNS;
     if(/power position/i.test(title)) return HOME_THROWS_POWER;
     if(/standing throw/i.test(title)) return HOME_THROWS_STANDING;
     if(/hammer/i.test(title)){
       return /full throw/i.test(title) ? HOME_THROWS_HAMMER_THROWS : HOME_THROWS_HAMMER_REPS;
     }
-    /* v3.69.0: the bowling drill has no turns — rolling a soft
-     * ball on the floor is the honest at-home version. Before
-     * the discus rule, so it is not answered with turns. */
-    if(/bowling/i.test(title)) return HOME_THROWS_BOWLING;
-    if(/discus/i.test(title)) return HOME_THROWS_TURNS;
     return HOME_THROWS_POWER;
   }
   /* 'general' and anything unknown: an easy bodyweight circuit. */

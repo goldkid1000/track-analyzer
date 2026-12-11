@@ -226,7 +226,7 @@
         }
         return true;
       })());
-    t('v3.67.0 home-calc: plan counts — 353 refs, 375 cards used, 217 unused of 592',
+    t('v3.67.0 home-calc: plan counts — 361 refs, 383 cards used, 229 unused of 612',
       (function(){
         var P = PL.PLANS, B = PL.BREAK_PLANS, refs = 0, used = {};
         for(var e in P) for(var l in P[e]) for(var d = 0; d < P[e][l].length; d++)
@@ -235,21 +235,21 @@
         for(var w in B.weeks) for(var d2 = 0; d2 < B.weeks[w].length; d2++)
           (B.weeks[w][d2].refs || []).forEach(function(r){ brefs++; used[r.cardId] = true; });
         var arts = (idxHtml.match(/<article id="card-/g) || []).length;
-        return refs === 353 && brefs === 32 && arts === 592 &&
-          Object.keys(used).length === 375 && arts - Object.keys(used).length === 217;
+        return refs === 361 && brefs === 32 && arts === 612 &&
+          Object.keys(used).length === 383 && arts - Object.keys(used).length === 229;
       })());
     // [event, level, count text] for the 10 panels whose count changed
     var COUNTS10 = [
-      ['sprints', 'hs', '12 workouts — high-school level'],
-      ['sprints', 'd1', '6 workouts — NCAA Division I'],
-      ['sprints', 'd2', '6 workouts — NCAA Division II'],
-      ['sprints', 'd3', '5 workouts — NCAA Division III'],
-      ['distance', 'd1', '7 workouts — NCAA Division I'],
-      ['distance', 'd2', '7 workouts — NCAA Division II'],
-      ['throws', 'd1', '8 workouts — NCAA Division I'],
-      ['jumps', 'd1', '6 workouts — NCAA Division I'],
-      ['hurdles', 'd1', '6 workouts — NCAA Division I'],
-      ['jumps', 'd2', '5 workouts — NCAA Division II']
+      ['sprints', 'hs', '12 workouts + 5 lifts — high-school level'],
+      ['sprints', 'd1', '6 workouts + 64 lifts — NCAA Division I'],
+      ['sprints', 'd2', '6 workouts + 64 lifts — NCAA Division II'],
+      ['sprints', 'd3', '6 workouts + 64 lifts — NCAA Division III'],
+      ['distance', 'd1', '8 workouts + 5 lifts — NCAA Division I'],
+      ['distance', 'd2', '7 workouts + 5 lifts — NCAA Division II'],
+      ['throws', 'd1', '8 workouts + 5 lifts — NCAA Division I'],
+      ['jumps', 'd1', '6 workouts + 64 lifts — NCAA Division I'],
+      ['hurdles', 'd1', '6 workouts + 5 lifts — NCAA Division I'],
+      ['jumps', 'd2', '6 workouts + 64 lifts — NCAA Division II']
     ];
     t('v3.67.0 home-calc: the 10 panel count lines name the new workout totals',
       (function(){
@@ -376,8 +376,8 @@
           if(h.indexOf('one-rep max') === -1) return false;
         }
         // The picker starts empty in HTML and is filled by render() —
-        // so the 69-option snippet count stays 69.
-        if((prgHtml.match(/<option value="/g) || []).length !== 69) return false;
+        // so the 74-option snippet count stays 74.
+        if((prgHtml.match(/<option value="/g) || []).length !== 74) return false;
         // No slider and no stopwatch anywhere in the calculator panel.
         var panelStart = idxHtml.indexOf('How many sets and reps?');
         var panelEnd = idxHtml.indexOf('Log a lift', panelStart);
@@ -387,29 +387,29 @@
         if(prgSrc.indexOf('localStorage') === -1) return false;
         return prgSrc.indexOf('Prilepin') >= 0 && prgSrc.indexOf('Tyazhelaya Atletika') >= 0;
       })());
-    t('v3.69.0 home-calc: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.68.0, no stale 3.67.0 stamp',
+    t('v3.70.0 home-calc: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.68.0, no stale 3.67.0 stamp',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.69.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.69.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.68.0') return false;
-        if(upd.indexOf("var VERSION = '3.69.0'") === -1) return false;
-        if(upd.indexOf('version: "3.69.0"') === -1 ||
-           upd.indexOf('version: "3.69.0"') > upd.indexOf('version: "3.68.0"')) return false;
+        if(v.version !== '3.70.0' || v.updated !== '2026-12-10') return false;
+        if(cl[0].version !== '3.70.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.69.0') return false;
+        if(upd.indexOf("var VERSION = '3.70.0'") === -1) return false;
+        if(upd.indexOf('version: "3.70.0"') === -1 ||
+           upd.indexOf('version: "3.70.0"') > upd.indexOf('version: "3.69.0"')) return false;
         if(v.notes.length !== 2) return false;
-        if(v.notes[0].indexOf('Day-themed') === -1) return false;
-        if(v.notes[1].indexOf('Saturday') === -1) return false;
-        if((idxHtml.match(/\?v=3\.69\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.68.0') >= 0) return false;
+        if(v.notes[0].indexOf('Tuesdays and Thursdays') === -1) return false;
+        if(v.notes[1].indexOf('12 new lifts') === -1) return false;
+        if((idxHtml.match(/\?v=3\.70\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.69.0') >= 0) return false;
         return true;
       })());
-    t('v3.69.0 home-calc: the single file is rebuilt — it inlines every script, carries all 10 new cards and version 3.69.0',
+    t('v3.70.0 home-calc: the single file is rebuilt — it inlines every script, carries all 10 new cards and version 3.70.0',
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         if(single.indexOf('src="js/') !== -1) return false;
-        if(single.indexOf("var VERSION = '3.69.0'") === -1) return false;
-        if(single.indexOf("var VERSION = '3.68.0'") !== -1) return false;
+        if(single.indexOf("var VERSION = '3.70.0'") === -1) return false;
+        if(single.indexOf("var VERSION = '3.69.0'") !== -1) return false;
         for(var i = 0; i < NEW10.length; i++)
           if(single.indexOf('id="' + NEW10[i][0] + '"') === -1) return false;
         if(single.indexOf('id="prgCalcLift"') === -1) return false;

@@ -75,8 +75,9 @@ var LINES = {
  * match — those are trainers lifts. v3.60.0 adds the coach's heavy
  * barbell lifts: the plain Romanian deadlift and the Romanian deadlift
  * to high pull, the kickstand Romanian deadlift, the hang high pull,
- * the landmine squat and landmine push jerk, and the standing press. */
-var FLAT_LIFT_RE = /^(power clean|hang clean|hang snatch|hang high pull|back squat|front squat|trap-bar deadlift|barbell romanian deadlift|romanian deadlift|kickstand romanian deadlift|landmine squat|landmine push jerk|standing press|push press)/;
+ * the landmine squat and landmine push jerk, and the standing press.
+ * v3.70.0 adds the plain deadlift: a heavy barbell lift, flat shoes. */
+var FLAT_LIFT_RE = /^(power clean|hang clean|hang snatch|hang high pull|back squat|front squat|deadlift|trap-bar deadlift|barbell romanian deadlift|romanian deadlift|kickstand romanian deadlift|landmine squat|landmine push jerk|standing press|push press)/;
 /* A running effort percent: "90% effort", "90–95% effort". Only
  * the first pair counts. Lift percents ("80–85% of the most you
  * can lift once") and jump percents ("85–95% of your personal
@@ -109,6 +110,9 @@ function isLiftCard(card){
  *     home, on the floor — trainers, with the reason said
  *     plainly. Before the complex rule, so a home plyo circuit
  *     is not answered as a strength session or a drill.
+ *     v3.70.0 adds foam rolling here too: a foam-rolling session
+ *     is done on the floor, like a home workout — never a
+ *     treadmill run.
  *  2. strength complexes: a workout card that pairs a lift with
  *     a sprint or jumps in the same session ("Contrast", "Complex")
  *     is done in trainers — you do the whole session in one pair
@@ -131,7 +135,9 @@ function isLiftCard(card){
  *  4b. bounds and plyo work (v3.62.0): a bounds or plyo title or
  *     sets line is drills — the break bounds and plyo cards live
  *     on the Break tab, where there is no tab fallthrough to
- *     catch them.
+ *     catch them. v3.70.0 adds wall drives here too: a wall drive
+ *     has no "skip" and no effort percent, so the Sprints
+ *     fallthrough would call it an easy run.
  *  5. trainers, by tab: throws are thrown in trainers, except
  *     javelin, whose approach and throws are done in spikes; on the
  *     Distance tab, hills, then fartlek, then tempo, then
@@ -167,6 +173,11 @@ function classifyFootwear(cardEl){
    * at home, on the floor. No existing card title or sets line
    * says "home", so this catches only the home cards. */
   if(/\bhome\b/i.test(title)) return result('home');
+
+  /* v3.70.0: a foam-rolling session is done on the floor, like a
+   * home workout. Without this the Distance fallthrough would
+   * call it an easy run. */
+  if(/foam roll/i.test(text)) return result('home');
 
   /* 2. strength complexes: one session, one pair of shoes.
    * A sled-pull contrast is resisted work, not a lift pairing. */
@@ -206,6 +217,11 @@ function classifyFootwear(cardEl){
    * Clean + Depth Jump Complex stays complex and the Jumps-tab
    * bounds cards keep the drills kind they already had. */
   if(/bound|broad jump|pogo|depth jump|plyo/i.test(text)) return result('drills');
+
+  /* v3.70.0: wall drives are a drill, not an easy run. Before the
+   * tab fallthrough, so the Sprints tab does not answer them as
+   * easy tempo running. */
+  if(/wall drive/i.test(text)) return result('drills');
 
   /* 5. trainers, by tab. */
   if(view === 'throws') return result('throws');

@@ -44,7 +44,8 @@
       {
         "focus": "Long run day — slow and long",
         "refs": [
-          "Long Run 90–120 Minutes — Aerobic Base"
+          "Long Run 90–120 Minutes — Aerobic Base",
+          "Saturday Recovery — Foam Rolling and Easy Mobility"
         ],
         "type": "key"
       },
@@ -181,7 +182,8 @@
       {
         "focus": "Easy day — slow, then a few fast strides",
         "refs": [
-          "Recovery Run + Strides"
+          "Recovery Run + Strides",
+          "Home Bodyweight Strength Circuit for Runners — 2 Rounds"
         ],
         "type": "easy"
       },
@@ -379,7 +381,8 @@
       {
         "focus": "Hurdle day — trail leg",
         "refs": [
-          "Trail Leg — Knee to Armpit, Flat and Fast"
+          "Trail Leg — Knee to Armpit, Flat and Fast",
+          "Hurdle Wall Drills — Lead Leg and Trail Leg, 3 x 8 Each Leg"
         ],
         "type": "key"
       },
@@ -549,7 +552,8 @@
       {
         "focus": "Jump day — power",
         "refs": [
-          "Single-Leg Hops + Bounding Series 3x60m — Elastic Strength"
+          "Single-Leg Hops + Bounding Series 3x60m — Elastic Strength",
+          "Standing Triple Jump — 8 Jumps + Hop-Step Drills 3 x 5"
         ],
         "type": "key"
       },
@@ -681,7 +685,8 @@
       {
         "focus": "Jump day — power",
         "refs": [
-          "Multi-Jump Circuit — Standing LJ + Standing TJ + Vertical Jump"
+          "Multi-Jump Circuit — Standing LJ + Standing TJ + Vertical Jump",
+          "High Jump Scissor Kick — 6 Clearances over a Low Bar"
         ],
         "type": "key"
       },
@@ -1130,7 +1135,8 @@
       {
         "focus": "Speed day — top speed, over the wickets",
         "refs": [
-          "Wicket Runs — Max-Velocity Technique"
+          "Wicket Runs — Max-Velocity Technique",
+          "Wall Drive Drill — 3 x 6 Switches Each Leg"
         ],
         "type": "key"
       },
@@ -1371,7 +1377,8 @@
       {
         "focus": "Throwing day — full throws",
         "refs": [
-          "Hammer 3-Turn Full Throws with Heavy Hammer — Full Throws"
+          "Hammer 3-Turn Full Throws with Heavy Hammer — Full Throws",
+          "Discus Half-Turn to Power Position — 2 x 4"
         ],
         "type": "key"
       },
@@ -1472,7 +1479,8 @@
       {
         "focus": "Throwing day — technique",
         "refs": [
-          "Standing Shot Put — Power Position"
+          "Standing Shot Put — Power Position",
+          "Glide-to-Power Freeze — Shot Put, 3 x 4"
         ],
         "type": "key"
       },
@@ -1575,15 +1583,6 @@
           ]
         },
         {
-          "type": "easy",
-          "focus": "Easy day — slow run, then strides",
-          "refs": [
-            {
-              "cardId": "card-break-w1-3"
-            }
-          ]
-        },
-        {
           "type": "strength",
           "focus": "Strength day — lift",
           "refs": [
@@ -1592,6 +1591,15 @@
             },
             {
               "cardId": "card-sprints-d3-coach-10"
+            }
+          ]
+        },
+        {
+          "type": "easy",
+          "focus": "Easy day — slow run, then strides",
+          "refs": [
+            {
+              "cardId": "card-break-w1-3"
             }
           ]
         },
@@ -1640,15 +1648,6 @@
           ]
         },
         {
-          "type": "easy",
-          "focus": "Tempo day — a little quicker",
-          "refs": [
-            {
-              "cardId": "card-break-w2-7"
-            }
-          ]
-        },
-        {
           "type": "strength",
           "focus": "Strength day — lift",
           "refs": [
@@ -1657,6 +1656,15 @@
             },
             {
               "cardId": "card-sprints-d3-7"
+            }
+          ]
+        },
+        {
+          "type": "easy",
+          "focus": "Tempo day — a little quicker",
+          "refs": [
+            {
+              "cardId": "card-break-w2-7"
             }
           ]
         },
@@ -1705,15 +1713,6 @@
           ]
         },
         {
-          "type": "easy",
-          "focus": "Tempo day — long, easy 300m reps",
-          "refs": [
-            {
-              "cardId": "card-break-w3-11"
-            }
-          ]
-        },
-        {
           "type": "strength",
           "focus": "Strength day — lift",
           "refs": [
@@ -1722,6 +1721,15 @@
             },
             {
               "cardId": "card-sprints-d3-coach-39"
+            }
+          ]
+        },
+        {
+          "type": "easy",
+          "focus": "Tempo day — long, easy 300m reps",
+          "refs": [
+            {
+              "cardId": "card-break-w3-11"
             }
           ]
         },
@@ -1770,15 +1778,6 @@
           ]
         },
         {
-          "type": "easy",
-          "focus": "Easy day — the last easy day before the test",
-          "refs": [
-            {
-              "cardId": "card-break-w4-15"
-            }
-          ]
-        },
-        {
           "type": "strength",
           "focus": "Strength day — lift",
           "refs": [
@@ -1787,6 +1786,15 @@
             },
             {
               "cardId": "card-sprints-d3-coach-58"
+            }
+          ]
+        },
+        {
+          "type": "easy",
+          "focus": "Easy day — the last easy day before the test",
+          "refs": [
+            {
+              "cardId": "card-break-w4-15"
             }
           ]
         },

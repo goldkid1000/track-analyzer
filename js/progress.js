@@ -46,11 +46,12 @@
 var LS = 'trackAnalyzer.lifts.v1';
 var BAR_LBS = 45;
 var PLATES = [45, 35, 25, 20, 10, 5, 2.5];
-/* The 69 distinct lift-card titles in index.html, alphabetical.
+/* The 74 distinct lift-card titles in index.html, alphabetical.
  * Copied exactly from the cards — never invented. */
 var LIFTS = [
   'Back Squat',
   'Barbell Bench Press',
+  'Barbell Bent-Over Row',
   'Barbell Romanian Deadlift (RDL)',
   'Box Step-Up and Countermovement Jump',
   'Bulgarian Split Squat — bodyweight',
@@ -61,6 +62,7 @@ var LIFTS = [
   'Copenhagen Plank',
   'Crab Hip and RKC Plank Circuit',
   'Crab, Pike and Plank Circuit',
+  'Deadlift',
   'Double-Arm or Single-Arm Hang',
   'Double-Leg Eagles',
   'Double-Leg Eagles and Prone Pike Circuit',
@@ -69,6 +71,7 @@ var LIFTS = [
   'Dumbbell Row',
   'Dumbbell Single-Leg Glute Bridge',
   'Eagles',
+  'Farmers Carry',
   'Front Squat',
   'Front-Foot-Elevated Dumbbell Split Squat',
   'Goblet Squat',
@@ -77,6 +80,7 @@ var LIFTS = [
   'Hang High Pull or Hang Clean',
   'Hip Thrust — glute bridge first, then barbell',
   'Inverted Row',
+  'Kettlebell Swing',
   'Kickstand Romanian Deadlift',
   'Kneeling Medicine Ball Twist',
   'Kneeling Overhead Side Bend Circuit',
@@ -93,6 +97,7 @@ var LIFTS = [
   'Pallof Press',
   'Power Clean',
   'Power Clean Pull',
+  'Pull-Up',
   'Push Press',
   'Push-up Centerfolds',
   'Push-up Retraction',
