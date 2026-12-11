@@ -1669,6 +1669,22 @@ body[data-active-view="break"] .view-break{display:block}
 .break-week-dates{display:block;font-size:14px;font-weight:600;color:var(--muted)}
 .break-cap{margin:0}
 .break-limits{margin:0}
+
+/* ---- v3.71.0: Coach Willy's Break ---- */
+.coach-break{display:grid;gap:12px;min-width:0}
+.coach-break-head h2{margin:0 0 8px}
+.coach-break-note{margin:0 0 8px;color:var(--muted);font-size:15px;line-height:1.6;overflow-wrap:break-word}
+.coach-break-note:last-child{margin-bottom:0}
+.coach-break-note strong{color:var(--ink)}
+.coach-day-head{display:flex;flex-direction:column;gap:2px;margin-bottom:10px;min-width:0}
+.coach-day-head h3{margin:0;font-size:18px}
+.coach-day-head span{color:var(--accent-soft);font-size:14px;font-weight:700;line-height:1.45}
+.coach-row{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;border-top:1px solid var(--white-a10);padding-top:10px;margin-top:10px;min-width:0}
+.coach-group-name{font-weight:800;color:var(--ink);overflow-wrap:break-word}
+.coach-open{justify-self:start;max-width:100%;white-space:normal;text-align:left;line-height:1.35}
+.coach-source{margin:0 0 8px;color:var(--accent-soft);font-size:14px;font-weight:700;line-height:1.55;overflow-wrap:break-word}
+.coach-source strong{color:var(--ink)}
+@media (min-width:640px){.coach-row{grid-template-columns:180px minmax(0,1fr);align-items:center}.coach-open{justify-self:start}}
 .prg-wrap{display:flex;flex-direction:column;gap:var(--gap-section);max-width:var(--content-max-narrow);margin:0 auto}
 .prg-hero h2{margin:0 0 8px}
 .prg-subhead{margin:18px 0 8px;font-size:16px}
@@ -12190,6 +12206,478 @@ body[data-active-view="break"] .view-break{display:block}
         </div>
         <p class="lift-note break-cap">Barbell loads on break are capped at bar + 10s (65 lbs) or bar + 20s (85 lbs) — the plates you have. Do not chase the percent on the card. The cards name percents of a one-rep max (for example "80–85% of the most you can lift once"). On break, use the heaviest of your two loads that you can lift with clean form for every rep, and stop there. If a card’s dose needs more weight than 85 lbs to feel like work, do the extra reps slowly instead of adding weight you do not have.</p>
         <p class="ai-note break-limits">What this block cannot do: no block starts, no wicket runs, no hurdle reps, and no true top-speed sprinting in spikes without a track. The substitutes on the cards — 3-point starts, flying sprints on grass, hill sprints — are named as substitutes, not the real thing.</p>
+        <div id="coachBreak" class="coach-break">
+          <div class="panel coach-break-head">
+            <p class="ev-kicker">Break · Coach Willy</p>
+            <h2>Coach Willy’s Break</h2>
+            <p class="coach-break-note">Coach Willy’s Thanksgiving sheet, organized his way. <strong>Cardinal</strong> is the hard speed day. <strong>Redbird</strong> is the easy recovery day. His four groups are Sprint/Jump, 60/200, 400 and Combined. The week runs hard, easy, hard, OFF, hard, easy, OFF/travel.</p>
+            <p class="coach-break-note"><strong>Weather rule:</strong> if it is less than 40 degrees, complete accelerations and speed endurance only.</p>
+            <p class="coach-break-note"><strong>How to tell the cards apart:</strong> “Coach Willy’s Thanksgiving sheet” means the session is from the sheet. “Changed from the sheet” means the repeated 11/27 session was varied so you do not do the same one twice. “Made in Coach Willy’s style” means a new session built from his pattern, not from the sheet.</p>
+            <p class="coach-break-note">Unclear shorthand stays as written. 2pt and 3pt mean 2-point and 3-point starts. EFE means easy-fast-easy and FEF means fast-easy-fast. hh means hurdle, and 5x3h means 5 reps over 3 hurdles. Dry glides or spins mean shot glide or spin without throwing. Peni-pop and A MARCH are not explained on the sheet, so this app does not invent meanings for them.</p>
+          </div>
+          <div class="panel coach-day">
+            <div class="coach-day-head"><h3>11/23</h3><span>Cardinal — hard speed day</span></div>
+            <div class="coach-row"><span class="coach-group-name">Sprint/Jump</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-coach-1" data-view="break" data-level="coach">Starts, jumps and 3 x 80m</button></div>
+            <div class="coach-row"><span class="coach-group-name">60/200</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-coach-2" data-view="break" data-level="coach">Starts, jumps and 3 x 120m</button></div>
+            <div class="coach-row"><span class="coach-group-name">400</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-coach-3" data-view="break" data-level="coach">Starts, jumps, 200m and 150m</button></div>
+            <div class="coach-row"><span class="coach-group-name">Combined</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-coach-4" data-view="break" data-level="coach">Hurdle drills and 5 x 3 hurdles</button></div>
+          </div>
+          <div class="panel coach-day">
+            <div class="coach-day-head"><h3>11/24</h3><span>Redbird — easy recovery day</span></div>
+            <div class="coach-row"><span class="coach-group-name">Sprint/Jump</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-coach-5" data-view="break" data-level="coach">A MARCH, general strength and lift</button></div>
+            <div class="coach-row"><span class="coach-group-name">400 / Combined</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-coach-6" data-view="break" data-level="coach">A MARCH and extensive tempo</button></div>
+          </div>
+          <div class="panel coach-day">
+            <div class="coach-day-head"><h3>11/25</h3><span>Cardinal — hard speed day</span></div>
+            <div class="coach-row"><span class="coach-group-name">60/200</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-coach-7" data-view="break" data-level="coach">EFE and FEF</button></div>
+            <div class="coach-row"><span class="coach-group-name">Jump / Combined</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-coach-8" data-view="break" data-level="coach">Runway development</button></div>
+            <div class="coach-row"><span class="coach-group-name">400</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-coach-9" data-view="break" data-level="coach">50m reps and 3 x 150m</button></div>
+          </div>
+          <div class="panel coach-day">
+            <div class="coach-day-head"><h3>11/26</h3><span>OFF</span></div>
+            <p class="coach-break-note">Rest. No session card for this day.</p>
+          </div>
+          <div class="panel coach-day">
+            <div class="coach-day-head"><h3>11/27</h3><span>Cardinal — hard speed day, varied where the sheet repeated</span></div>
+            <div class="coach-row"><span class="coach-group-name">Sprint/Jump</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-coach-10" data-view="break" data-level="coach">Changed: varied starts and speed endurance</button></div>
+            <div class="coach-row"><span class="coach-group-name">60/200</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-coach-11" data-view="break" data-level="coach">Changed: varied starts and speed endurance</button></div>
+            <div class="coach-row"><span class="coach-group-name">400</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-coach-12" data-view="break" data-level="coach">Extensive tempo</button></div>
+            <div class="coach-row"><span class="coach-group-name">Combined</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-coach-13" data-view="break" data-level="coach">Starts, jumps, drills and 3 x 150m</button></div>
+          </div>
+          <div class="panel coach-day">
+            <div class="coach-day-head"><h3>11/28</h3><span>Redbird — easy recovery day</span></div>
+            <div class="coach-row"><span class="coach-group-name">Sprint/Jump / 60/200</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-coach-14" data-view="break" data-level="coach">Tempo 6–10 x 100m</button></div>
+            <div class="coach-row"><span class="coach-group-name">Jump</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-coach-15" data-view="break" data-level="coach">Mobility/general strength circuit</button></div>
+            <div class="coach-row"><span class="coach-group-name">400</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-coach-16" data-view="break" data-level="coach">3 x 30m and 6 x 50m</button></div>
+            <div class="coach-row"><span class="coach-group-name">Combined</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-coach-17" data-view="break" data-level="coach">Extensive tempo or spin bike</button></div>
+          </div>
+          <div class="panel coach-day">
+            <div class="coach-day-head"><h3>11/29</h3><span>OFF / TRAVEL — be ready to go inside</span></div>
+            <p class="coach-break-note">Rest. No session card for this day.</p>
+          </div>
+          <div class="panel coach-day">
+            <div class="coach-day-head"><h3>Made in Coach Willy’s style</h3><span>New sessions from his Cardinal and Redbird pattern — not from the Thanksgiving sheet</span></div>
+            <p class="coach-break-note">Use them in his rhythm: Cardinal hard, Redbird easy, Cardinal hard, then OFF. One new Cardinal and one new Redbird session for each group.</p>
+            <div class="coach-row"><span class="coach-group-name">Sprint/Jump</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-style-1" data-view="break" data-level="style">Cardinal — ladder, jumps, drills, 2 x 100m</button></div>
+            <div class="coach-row"><span class="coach-group-name">Sprint/Jump</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-style-2" data-view="break" data-level="style">Redbird — A MARCH and extensive tempo</button></div>
+            <div class="coach-row"><span class="coach-group-name">60/200</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-style-3" data-view="break" data-level="style">Cardinal — mixed starts and speed endurance</button></div>
+            <div class="coach-row"><span class="coach-group-name">60/200</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-style-4" data-view="break" data-level="style">Redbird — A MARCH and 5 x 1 minute tempo</button></div>
+            <div class="coach-row"><span class="coach-group-name">400</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-style-5" data-view="break" data-level="style">Cardinal — starts, jumps and speed endurance</button></div>
+            <div class="coach-row"><span class="coach-group-name">400</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-style-6" data-view="break" data-level="style">Redbird — A MARCH and 8 x 100m tempo</button></div>
+            <div class="coach-row"><span class="coach-group-name">Combined</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-style-7" data-view="break" data-level="style">Cardinal — starts, hurdles, jumps and 2 x 80m</button></div>
+            <div class="coach-row"><span class="coach-group-name">Combined</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-break-style-8" data-view="break" data-level="style">Redbird — spin bike and dry spins</button></div>
+          </div>
+          <div class="panel coach-day">
+            <div class="coach-day-head"><h3>Already in the app</h3><span>Parts Coach Willy uses that already have their own cards</span></div>
+            <p class="coach-break-note">These existing cards were linked instead of copied. Coach Willy’s full sessions above are still their own cards because the whole session is different.</p>
+            <div class="coach-row"><span class="coach-group-name">Standing long jump</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-jumps-d2-9" data-view="jumps" data-level="d2">Open the standing long jump card</button></div>
+            <div class="coach-row"><span class="coach-group-name">Tempo</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-sprints-d1-9" data-view="sprints" data-level="d1">Open the 10 x 100m tempo card</button></div>
+            <div class="coach-row"><span class="coach-group-name">Acceleration</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-sprints-d2-10" data-view="sprints" data-level="d2">Open the acceleration card</button></div>
+            <div class="coach-row"><span class="coach-group-name">5 x 3 hurdles</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-hurdles-d3-1" data-view="hurdles" data-level="d3">Open the lowered-height hurdle card</button></div>
+            <div class="coach-row"><span class="coach-group-name">Glide to power</span><button type="button" class="tm-btn tm-ghost plan-open coach-open" data-card-id="card-throws-hs-13" data-view="throws" data-level="hs">Open the glide-to-power freeze card</button></div>
+          </div>
+        </div>
+        <div class="ev-level" data-level-panel="coach">
+          <p class="ev-level-head"><span class="level-badge">Coach Willy’s Break</span><span class="ev-level-count">17 workouts — Thanksgiving sheet, with the repeated day varied</span></p>
+          <article id="card-break-coach-1" class="panel workout-card">
+            <div class="workout-head"><h3>Cardinal Sprint/Jump — Starts, Jumps and 3 x 80m</h3><span class="level-badge">Cardinal · Sprint/Jump</span></div>
+            <p class="coach-source"><strong>Source:</strong> Coach Willy’s Thanksgiving sheet — 11/23 Cardinal, Sprint/Jump.</p>
+            <p class="workout-why"><strong>What it trains:</strong> A hard speed day: short accelerations, standing long jumps, jump drills, then speed endurance.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 5 x 30m from a 2-point start (2pt). Standing long jump x 6. Then jump drills: 3 peni-pop and 4 run-run-jump, as written on the sheet. Finish with speed endurance: 3 x 80m.</p>
+            <p class="workout-rest"><strong>Rest:</strong> The sheet does not name a rest for this session. Do not turn the speed work into conditioning; start each rep only when you are ready to run it well.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Push out tall from the 2-point start; do not stand straight up on the first step.</li>
+              <li>Stick every standing long jump landing before you walk back.</li>
+              <li>Keep peni-pop and run-run-jump exactly as Coach Willy taught them — the sheet does not explain the shorthand.</li>
+              <li>Run the 80m reps fast and smooth, not tense.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/31REGGTwYNo" title="10×2 point start for 10-20m #100m #sprint #athlete #athletics #race #track #sprinting #training" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=31REGGTwYNo" target="_blank" rel="noopener">Watch on YouTube: 10×2 point start for 10-20m #100m #sprint #athlete #athletics #race #track #sprinting #training — Video shows the 2-point start over 10–20m — run Coach Willy’s full distance.</a></p>
+          </article>
+          <article id="card-break-coach-2" class="panel workout-card">
+            <div class="workout-head"><h3>Cardinal 60/200 — Starts, Jumps and 3 x 120m</h3><span class="level-badge">Cardinal · 60/200</span></div>
+            <p class="coach-source"><strong>Source:</strong> Coach Willy’s Thanksgiving sheet — 11/23 Cardinal, 60/200.</p>
+            <p class="workout-why"><strong>What it trains:</strong> A hard speed day for short sprinters: accelerations, standing long jumps, then longer speed endurance.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 3 x 30m from a 2-point start (2pt), then 2 x 30m from a 3-point start (3pt). Standing long jump x 5. Then speed endurance: 3 x 120m.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 8 minutes between the 120m reps. The sheet does not name the rest for the starts or jumps.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Make the first steps powerful, then rise into tall sprinting.</li>
+              <li>Use the same start shape on every rep.</li>
+              <li>Stick the standing long jump landings.</li>
+              <li>Take the full 8 minutes — the 120m reps are speed endurance, not tired running.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/SE0SEbGSA-M" title="Take Your 40 Yard Dash and 3 Point Starts to the Next Level" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=SE0SEbGSA-M" target="_blank" rel="noopener">Watch on YouTube: Take Your 40 Yard Dash and 3 Point Starts to the Next Level — Same 3-point start Coach Willy wants; the video talks about the 40, so use it for your 15–30m reps.</a></p>
+          </article>
+          <article id="card-break-coach-3" class="panel workout-card">
+            <div class="workout-head"><h3>Cardinal 400 — Starts, Jumps, 200m and 150m</h3><span class="level-badge">Cardinal · 400</span></div>
+            <p class="coach-source"><strong>Source:</strong> Coach Willy’s Thanksgiving sheet — 11/23 Cardinal, 400.</p>
+            <p class="workout-why"><strong>What it trains:</strong> A hard speed day for long sprinters: accelerations, standing long jumps, then long speed endurance.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 5 x 30m from a 2-point start (2pt). Standing long jump x 3. Then speed endurance: 1 x 200m and 2 x 150m.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 15 minutes as written on the sheet. The sheet does not name the rest for the starts or jumps.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Accelerate with power, then run tall.</li>
+              <li>Stick every standing long jump landing.</li>
+              <li>Stay relaxed through the 200m; do not force the last part.</li>
+              <li>Take the long rest so the 150m reps stay fast.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/31REGGTwYNo" title="10×2 point start for 10-20m #100m #sprint #athlete #athletics #race #track #sprinting #training" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=31REGGTwYNo" target="_blank" rel="noopener">Watch on YouTube: 10×2 point start for 10-20m #100m #sprint #athlete #athletics #race #track #sprinting #training — Video shows the 2-point start over 10–20m — run Coach Willy’s full distance.</a></p>
+          </article>
+          <article id="card-break-coach-4" class="panel workout-card">
+            <div class="workout-head"><h3>Cardinal Combined — Hurdle Drills and 5 x 3 Hurdles</h3><span class="level-badge">Cardinal · Combined</span></div>
+            <p class="coach-source"><strong>Source:</strong> Coach Willy’s Thanksgiving sheet — 11/23 Cardinal, Combined.</p>
+            <p class="workout-why"><strong>What it trains:</strong> A hard technical day for combined events: one short run, hurdle drills, then short hurdle reps.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 1 x 50m. Hurdle drills (hh drills). Then 5 reps over 3 hurdles (5x3h) at shortened marks and height.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 5 minutes as written on the sheet.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Run tall into the hurdles; do not reach for the first hurdle.</li>
+              <li>Keep the shortened marks and lower height — this is rhythm work.</li>
+              <li>Snap the lead leg down and keep sprinting between hurdles.</li>
+              <li>Stop a rep if your rhythm falls apart; reset and go again.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/39cDNDViZqg" title="Hurdle Training - Drills and Block Starts with Tia Outlaw and Shamali Whittle" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=39cDNDViZqg" target="_blank" rel="noopener">Watch on YouTube: Hurdle Training - Drills and Block Starts with Tia Outlaw and Shamali Whittle — Video shows lowered hurdles and shortened spacing — set your marks and height the way Coach Willy wrote them.</a></p>
+          </article>
+          <article id="card-break-coach-5" class="panel workout-card">
+            <div class="workout-head"><h3>Redbird Sprint/Jump — A MARCH Mobility, General Strength and Lift</h3><span class="level-badge">Redbird · Sprint/Jump</span></div>
+            <p class="coach-source"><strong>Source:</strong> Coach Willy’s Thanksgiving sheet — 11/24 Redbird, Sprint/Jump.</p>
+            <p class="workout-why"><strong>What it trains:</strong> An easy recovery day: mobility, general strength and lifting, not speed work.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> Pick 6 A MARCH mobility exercises and 6 general strength exercises, then lift, as written on the sheet. The exercises were in a shared folder that is not in this app, so A MARCH is kept exactly as written.</p>
+            <p class="workout-rest"><strong>Rest:</strong> The sheet does not name a rest for this session. Keep the whole day easy enough to recover.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Move slowly and stay in control.</li>
+              <li>Do not turn general strength into a hard conditioning circuit.</li>
+              <li>Use the shared-folder exercises Coach Willy gave you; this card does not invent replacements.</li>
+              <li>Finish feeling looser than when you started.</li>
+            </ul>
+            <p class="workout-no-video"><strong>No video yet:</strong> No checked video is shown: the A MARCH and general-strength exercises were in Coach Willy’s shared folder, which is not in this app. This slot is left empty on purpose rather than filled with a guessed video.</p>
+          </article>
+          <article id="card-break-coach-6" class="panel workout-card">
+            <div class="workout-head"><h3>Redbird 400/Combined — A MARCH Mobility and Extensive Tempo</h3><span class="level-badge">Redbird · 400/Combined</span></div>
+            <p class="coach-source"><strong>Source:</strong> Coach Willy’s Thanksgiving sheet — 11/24 Redbird, 400 and Combined.</p>
+            <p class="workout-why"><strong>What it trains:</strong> An easy recovery day: mobility and extensive tempo. Combined athletes add dry shot work.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> Pick six A MARCH mobility exercises, as written on the sheet. Then extensive tempo: 5–6 x 1 minute on, 6 minutes off. Combined only: 20 dry glides or spins — shot glide or spin without throwing — and pause power position for 10, exactly as written; the sheet does not name the unit for 10.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Tempo rest is 6 minutes off after each 1 minute on. The sheet does not name a rest for the mobility or dry work.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Keep the tempo easy and relaxed; this is recovery running.</li>
+              <li>Run tall and smooth for the full minute.</li>
+              <li>On dry glides or spins, pause balanced in the power position.</li>
+              <li>Do not add a throw — dry means without throwing.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/Fd9MH4hT-1w" title="Athletics 365 XL - Throwing: Section 22 Stage 8 Silver" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=Fd9MH4hT-1w" target="_blank" rel="noopener">Watch on YouTube: Athletics 365 XL - Throwing: Section 22 Stage 8 Silver — Video shows the glide start and footwork; pause in the power position as written. It does not cover the spin.</a></p>
+          </article>
+          <article id="card-break-coach-7" class="panel workout-card">
+            <div class="workout-head"><h3>Cardinal 60/200 — EFE and FEF</h3><span class="level-badge">Cardinal · 60/200</span></div>
+            <p class="coach-source"><strong>Source:</strong> Coach Willy’s Thanksgiving sheet — 11/25 Cardinal, 60/200.</p>
+            <p class="workout-why"><strong>What it trains:</strong> A hard speed day built around changing speed without braking: easy-fast-easy and fast-easy-fast.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 4 x 15m and 4 x 30m accelerations. Then 3 x 60m EFE — easy-fast-easy — then 1 x FEF — fast-easy-fast. In the easy part, float tall and relaxed; do not brake or jog.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Use appropriate rest for the weather, as written on the sheet.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Build into the fast part; do not jump straight to full speed.</li>
+              <li>Float tall in the easy part — relaxed, not slow jogging.</li>
+              <li>Keep your arms and face relaxed when the speed changes.</li>
+              <li>If cold weather makes full speed unsafe, use the sheet’s weather rule and keep the work controlled.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/XFvdoTGTFmk" title="How To Run Faster - Fly, Float, Fly" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=XFvdoTGTFmk" target="_blank" rel="noopener">Watch on YouTube: How To Run Faster - Fly, Float, Fly — Video shows fast–easy–fast (fly-float-fly). For easy–fast–easy, reverse the order. “Easy” means float tall and relaxed — do not brake or jog.</a></p>
+          </article>
+          <article id="card-break-coach-8" class="panel workout-card">
+            <div class="workout-head"><h3>Cardinal Jump/Combined — Runway Development</h3><span class="level-badge">Cardinal · Jump/Combined</span></div>
+            <p class="coach-source"><strong>Source:</strong> Coach Willy’s Thanksgiving sheet — 11/25 Cardinal, Jump and Combined.</p>
+            <p class="workout-why"><strong>What it trains:</strong> A hard runway day: short accelerations, then repeated runway development.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 3 x 15m and 3 x 30m accelerations. Then runway development: 6 x 50m.</p>
+            <p class="workout-rest"><strong>Rest:</strong> The sheet does not name a rest for this session. Take enough rest to keep every runway rep accurate.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Run the same rhythm every time.</li>
+              <li>Check your marks instead of guessing.</li>
+              <li>Stay tall through the last steps; do not reach for the board.</li>
+              <li>If a rep is off, reset rather than forcing the jump.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/DvLRubOq5L0" title="The Phases of the Long Jump - An Overview!" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=DvLRubOq5L0" target="_blank" rel="noopener">Watch on YouTube: The Phases of the Long Jump - An Overview! — Full-approach example — use Coach Willy’s runway marks and checks to build yours.</a></p>
+          </article>
+          <article id="card-break-coach-9" class="panel workout-card">
+            <div class="workout-head"><h3>Cardinal 400 — 50m Starts and 3 x 150m</h3><span class="level-badge">Cardinal · 400</span></div>
+            <p class="coach-source"><strong>Source:</strong> Coach Willy’s Thanksgiving sheet — 11/25 Cardinal, 400.</p>
+            <p class="workout-why"><strong>What it trains:</strong> A hard speed day for long sprinters: longer accelerations, then speed endurance.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 3 x 50m, with starts written on the sheet as “2pt, 2pt, and drop into.” Then speed endurance: 3 x 150m.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 8–10 minutes between the 150m reps. The sheet does not name the rest for the 50m reps.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Use a 2-point start where the sheet says 2pt.</li>
+              <li>Keep “drop into” exactly as Coach Willy taught it; the sheet does not explain it.</li>
+              <li>Run the 150m reps fast and relaxed.</li>
+              <li>Take the full rest so speed stays high.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/31REGGTwYNo" title="10×2 point start for 10-20m #100m #sprint #athlete #athletics #race #track #sprinting #training" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=31REGGTwYNo" target="_blank" rel="noopener">Watch on YouTube: 10×2 point start for 10-20m #100m #sprint #athlete #athletics #race #track #sprinting #training — Video shows the 2-point start over 10–20m — run Coach Willy’s full distance.</a></p>
+          </article>
+          <article id="card-break-coach-10" class="panel workout-card">
+            <div class="workout-head"><h3>Cardinal Sprint/Jump — Varied Starts, Jumps and Speed Endurance</h3><span class="level-badge">Cardinal · Sprint/Jump</span></div>
+            <p class="coach-source"><strong>Source:</strong> Changed from the sheet so you don’t repeat the same session — 11/27 Cardinal, Sprint/Jump. The sheet repeated 5 x 30m and 3 x 80m; this card changes the acceleration distances and the last speed-endurance rep.</p>
+            <p class="workout-why"><strong>What it trains:</strong> The same hard Cardinal pattern as 11/23, varied inside Coach Willy’s own distances so it is not the same session twice.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 3 x 20m and 2 x 30m from a 2-point start (2pt). Standing long jump x 6. Then jump drills: 3 peni-pop and 4 run-run-jump, as written on the sheet. Finish with speed endurance: 2 x 80m and 1 x 100m.</p>
+            <p class="workout-rest"><strong>Rest:</strong> The sheet does not name a rest for this session. Start each speed rep only when you are ready to run it well.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Make the 20m reps sharp and the 30m reps tall.</li>
+              <li>Stick every standing long jump landing.</li>
+              <li>Keep peni-pop and run-run-jump exactly as Coach Willy taught them.</li>
+              <li>Stay smooth on the 100m; do not strain to finish.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/31REGGTwYNo" title="10×2 point start for 10-20m #100m #sprint #athlete #athletics #race #track #sprinting #training" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=31REGGTwYNo" target="_blank" rel="noopener">Watch on YouTube: 10×2 point start for 10-20m #100m #sprint #athlete #athletics #race #track #sprinting #training — Video shows the 2-point start over 10–20m — run Coach Willy’s full distance.</a></p>
+          </article>
+          <article id="card-break-coach-11" class="panel workout-card">
+            <div class="workout-head"><h3>Cardinal 60/200 — Varied Starts, Jumps and Speed Endurance</h3><span class="level-badge">Cardinal · 60/200</span></div>
+            <p class="coach-source"><strong>Source:</strong> Changed from the sheet so you don’t repeat the same session — 11/27 Cardinal, 60/200. The sheet repeated the 11/23 starts and 3 x 120m; this card changes the start distances and the last speed-endurance rep.</p>
+            <p class="workout-why"><strong>What it trains:</strong> The same hard Cardinal pattern as 11/23, varied inside Coach Willy’s own distances so it is not the same session twice.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 2 x 15m and 1 x 30m from a 2-point start (2pt), then 2 x 30m from a 3-point start (3pt). Standing long jump x 5. Then speed endurance: 2 x 120m and 1 x 100m.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 8 minutes between the speed-endurance reps. The sheet does not name the rest for the starts or jumps.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Keep the short starts powerful and clean.</li>
+              <li>Use the same 3-point start shape on both reps.</li>
+              <li>Stick the standing long jump landings.</li>
+              <li>Take the full 8 minutes before the 100m.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/SE0SEbGSA-M" title="Take Your 40 Yard Dash and 3 Point Starts to the Next Level" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=SE0SEbGSA-M" target="_blank" rel="noopener">Watch on YouTube: Take Your 40 Yard Dash and 3 Point Starts to the Next Level — Same 3-point start Coach Willy wants; the video talks about the 40, so use it for your 15–30m reps.</a></p>
+          </article>
+          <article id="card-break-coach-12" class="panel workout-card">
+            <div class="workout-head"><h3>Cardinal 400 — Extensive Tempo</h3><span class="level-badge">Cardinal · 400</span></div>
+            <p class="coach-source"><strong>Source:</strong> Coach Willy’s Thanksgiving sheet — 11/27 Cardinal, 400.</p>
+            <p class="workout-why"><strong>What it trains:</strong> The 400 group’s session on this Cardinal day is extensive tempo, written exactly as Coach Willy gave it.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> Extensive tempo: 5 x 1 minute on, 5 minutes off.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 5 minutes off after each 1 minute on.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Keep every minute controlled and relaxed.</li>
+              <li>Run tall; do not turn tempo into a race.</li>
+              <li>Use the full 5 minutes off.</li>
+              <li>Finish able to do one more rep the same way.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/-wbyIsHrE7g" title="Tempo Running for Recovery &amp; Regeneration" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=-wbyIsHrE7g" target="_blank" rel="noopener">Watch on YouTube: Tempo Running for Recovery &amp; Regeneration — Video shows easy tempo running form and effort, not Coach Willy’s exact timing — follow the timing on this card.</a></p>
+          </article>
+          <article id="card-break-coach-13" class="panel workout-card">
+            <div class="workout-head"><h3>Cardinal Combined — Starts, Jumps, Drills and 3 x 150m</h3><span class="level-badge">Cardinal · Combined</span></div>
+            <p class="coach-source"><strong>Source:</strong> Coach Willy’s Thanksgiving sheet — 11/27 Cardinal, Combined.</p>
+            <p class="workout-why"><strong>What it trains:</strong> A hard combined-events day: accelerations, standing long jumps, jump drills, then speed endurance.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 5 x 30m from a 2-point start (2pt). Standing long jump x 6. Then jumps/drills: 3 peni-pop and 4 run-run-jump, as written on the sheet. Finish with speed endurance: 3 x 150m.</p>
+            <p class="workout-rest"><strong>Rest:</strong> The sheet does not name a rest for this session. Take enough rest to keep the 150m reps fast and smooth.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Push out tall from the 2-point start.</li>
+              <li>Stick every standing long jump landing.</li>
+              <li>Keep peni-pop and run-run-jump exactly as Coach Willy taught them.</li>
+              <li>Stay relaxed through the 150m reps; do not force the finish.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/qTE4UN-4hCM" title="PHYSICAL FITNESS TEST FOR POWER | STANDING LONG JUMP" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=qTE4UN-4hCM" target="_blank" rel="noopener">Watch on YouTube: PHYSICAL FITNESS TEST FOR POWER | STANDING LONG JUMP — Video shows the standing long jump step by step; the starts, drills and speed endurance are on the card.</a></p>
+          </article>
+          <article id="card-break-coach-14" class="panel workout-card">
+            <div class="workout-head"><h3>Redbird Sprint/Jump and 60/200 — Tempo</h3><span class="level-badge">Redbird · Sprint/Jump/60/200</span></div>
+            <p class="coach-source"><strong>Source:</strong> Coach Willy’s Thanksgiving sheet — 11/28 Redbird, Sprint/Jump and 60/200.</p>
+            <p class="workout-why"><strong>What it trains:</strong> An easy recovery tempo day. The sheet names the reps but not an effort or rest.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> Tempo: 6–10 x 100m. The sheet does not name an effort, so keep it easy enough to recover.</p>
+            <p class="workout-rest"><strong>Rest:</strong> The sheet does not name a rest for this session. Walk and breathe until you can run the next rep relaxed.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Run smooth and tall.</li>
+              <li>Keep the effort easy; this is a Redbird day.</li>
+              <li>Stop at the low end of the range if your legs feel heavy.</li>
+              <li>Finish feeling better, not tired.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/-wbyIsHrE7g" title="Tempo Running for Recovery &amp; Regeneration" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=-wbyIsHrE7g" target="_blank" rel="noopener">Watch on YouTube: Tempo Running for Recovery &amp; Regeneration — Video shows easy tempo running form and effort, not Coach Willy’s exact timing — follow the timing on this card.</a></p>
+          </article>
+          <article id="card-break-coach-15" class="panel workout-card">
+            <div class="workout-head"><h3>Redbird Jump — Mobility and General Strength Circuit</h3><span class="level-badge">Redbird · Jump</span></div>
+            <p class="coach-source"><strong>Source:</strong> Coach Willy’s Thanksgiving sheet — 11/28 Redbird, Jump.</p>
+            <p class="workout-why"><strong>What it trains:</strong> An easy recovery circuit for jumpers: mobility and general strength, not jumping.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> Mobility/general strength circuit, as written on the sheet. The sheet does not name the exercises, so use Coach Willy’s circuit rather than inventing one here.</p>
+            <p class="workout-rest"><strong>Rest:</strong> The sheet does not name a rest for this session. Keep the circuit easy and controlled.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Move slowly through every position.</li>
+              <li>Keep general strength light enough to recover.</li>
+              <li>Do not add jumps to an easy day.</li>
+              <li>Finish loose and fresh.</li>
+            </ul>
+            <p class="workout-no-video"><strong>No video yet:</strong> No checked video is shown: the sheet names a mobility/general strength circuit but does not name its exercises. This slot is left empty on purpose rather than filled with a guessed video.</p>
+          </article>
+          <article id="card-break-coach-16" class="panel workout-card">
+            <div class="workout-head"><h3>Cardinal 400 — Short Speed Reps</h3><span class="level-badge">Cardinal · 400</span></div>
+            <p class="coach-source"><strong>Source:</strong> Coach Willy’s Thanksgiving sheet — 11/28 Cardinal, 400.</p>
+            <p class="workout-why"><strong>What it trains:</strong> Short speed reps for the 400 group, written on the sheet’s Redbird date exactly as Coach Willy gave them.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> Short speed reps: 3 x 30m, then 6 x 50m.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 3 minutes as written on the sheet.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Accelerate cleanly on the 30m reps.</li>
+              <li>Run tall and relaxed on the 50m reps.</li>
+              <li>Take the 3-minute rest; do not rush the next rep.</li>
+              <li>Stop if your form falls apart.</li>
+            </ul>
+            <p class="workout-no-video"><strong>No video yet:</strong> No checked video is shown: the sheet does not name the start type, so a start video would guess at Coach Willy’s instruction. This slot is left empty on purpose rather than filled with a guessed video.</p>
+          </article>
+          <article id="card-break-coach-17" class="panel workout-card">
+            <div class="workout-head"><h3>Redbird Combined — Extensive Tempo or Spin Bike</h3><span class="level-badge">Redbird · Combined</span></div>
+            <p class="coach-source"><strong>Source:</strong> Coach Willy’s Thanksgiving sheet — 11/28 Redbird, Combined.</p>
+            <p class="workout-why"><strong>What it trains:</strong> An easy recovery day with two choices Coach Willy wrote: extensive tempo or the spin bike.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> Choose one: extensive tempo 5–7 x 1 minute on, 5 minutes off; or spin bike 10 sets of 2 reps — 5 seconds fast off the saddle and 10 seconds easy on the saddle.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Tempo rest is 5 minutes off after each 1 minute on. On the bike, the easy 10 seconds on the saddle is part of each rep; the sheet does not name extra rest between sets.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Keep the tempo easy and relaxed.</li>
+              <li>On the bike, stand for the fast 5 seconds and sit for the easy 10 seconds.</li>
+              <li>Do not turn either choice into hard intervals.</li>
+              <li>Finish recovered, not drained.</li>
+            </ul>
+            <p class="workout-no-video"><strong>No video yet:</strong> No checked video is shown: no verified spin-bike video matched this easy extensive-tempo timing, and a tempo video would not show the bike choice. This slot is left empty on purpose rather than filled with a guessed video.</p>
+          </article>
+        </div>
+        <div class="ev-level" data-level-panel="style">
+          <p class="ev-level-head"><span class="level-badge">Made in Coach Willy’s style</span><span class="ev-level-count">8 workouts — new Cardinal and Redbird sessions from his pattern</span></p>
+          <article id="card-break-style-1" class="panel workout-card">
+            <div class="workout-head"><h3>Made in Coach Willy’s Style — Cardinal Sprint/Jump</h3><span class="level-badge">Cardinal · Sprint/Jump</span></div>
+            <p class="coach-source"><strong>Source:</strong> Made in Coach Willy’s style — not from the Thanksgiving sheet. Cardinal, Sprint/Jump.</p>
+            <p class="workout-why"><strong>What it trains:</strong> A new hard day from Coach Willy’s pattern: acceleration ladder, standing long jumps, jump drills, then speed endurance.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 2 x 15m, 2 x 20m and 2 x 30m from a 2-point start (2pt). Standing long jump x 5. Then jump drills: 3 peni-pop and 3 run-run-jump, kept as written. Finish with speed endurance: 2 x 100m.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 8 minutes between the 100m reps. Take full rest between starts and jumps.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Make each longer start stay tall after the first steps.</li>
+              <li>Stick every standing long jump landing.</li>
+              <li>Keep peni-pop and run-run-jump exactly as Coach Willy taught them.</li>
+              <li>Run both 100m reps smooth and fast.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/31REGGTwYNo" title="10×2 point start for 10-20m #100m #sprint #athlete #athletics #race #track #sprinting #training" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=31REGGTwYNo" target="_blank" rel="noopener">Watch on YouTube: 10×2 point start for 10-20m #100m #sprint #athlete #athletics #race #track #sprinting #training — Video shows the 2-point start over 10–20m — run Coach Willy’s full distance.</a></p>
+          </article>
+          <article id="card-break-style-2" class="panel workout-card">
+            <div class="workout-head"><h3>Made in Coach Willy’s Style — Redbird Sprint/Jump</h3><span class="level-badge">Redbird · Sprint/Jump</span></div>
+            <p class="coach-source"><strong>Source:</strong> Made in Coach Willy’s style — not from the Thanksgiving sheet. Redbird, Sprint/Jump.</p>
+            <p class="workout-why"><strong>What it trains:</strong> A new easy day from Coach Willy’s pattern: A MARCH mobility with extensive tempo.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> Pick 6 A MARCH mobility exercises, kept as written. Then extensive tempo: 4 x 1 minute on, 5 minutes off.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 5 minutes off after each 1 minute on.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Move slowly through the mobility work.</li>
+              <li>Keep the tempo easy and relaxed.</li>
+              <li>Run tall for the full minute.</li>
+              <li>Finish loose and recovered.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/-wbyIsHrE7g" title="Tempo Running for Recovery &amp; Regeneration" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=-wbyIsHrE7g" target="_blank" rel="noopener">Watch on YouTube: Tempo Running for Recovery &amp; Regeneration — Video shows easy tempo running form and effort, not Coach Willy’s exact timing — follow the timing on this card.</a></p>
+          </article>
+          <article id="card-break-style-3" class="panel workout-card">
+            <div class="workout-head"><h3>Made in Coach Willy’s Style — Cardinal 60/200</h3><span class="level-badge">Cardinal · 60/200</span></div>
+            <p class="coach-source"><strong>Source:</strong> Made in Coach Willy’s style — not from the Thanksgiving sheet. Cardinal, 60/200.</p>
+            <p class="workout-why"><strong>What it trains:</strong> A new hard day from Coach Willy’s pattern: mixed starts, standing long jumps, then speed endurance.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 2 x 15m from a 2-point start (2pt), 2 x 20m from a 3-point start (3pt), and 2 x 30m from a 2-point start. Standing long jump x 4. Then speed endurance: 2 x 150m and 1 x 120m.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 8 minutes between the speed-endurance reps. Take full rest between starts and jumps.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Keep the same push-out shape as the start distance grows.</li>
+              <li>Stick every standing long jump landing.</li>
+              <li>Stay relaxed through the 150m reps.</li>
+              <li>Take the full rest before the 120m.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/SE0SEbGSA-M" title="Take Your 40 Yard Dash and 3 Point Starts to the Next Level" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=SE0SEbGSA-M" target="_blank" rel="noopener">Watch on YouTube: Take Your 40 Yard Dash and 3 Point Starts to the Next Level — Same 3-point start Coach Willy wants; the video talks about the 40, so use it for your 15–30m reps.</a></p>
+          </article>
+          <article id="card-break-style-4" class="panel workout-card">
+            <div class="workout-head"><h3>Made in Coach Willy’s Style — Redbird 60/200</h3><span class="level-badge">Redbird · 60/200</span></div>
+            <p class="coach-source"><strong>Source:</strong> Made in Coach Willy’s style — not from the Thanksgiving sheet. Redbird, 60/200.</p>
+            <p class="workout-why"><strong>What it trains:</strong> A new easy day from Coach Willy’s pattern: A MARCH mobility with extensive tempo.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> Pick 6 A MARCH mobility exercises, kept as written. Then extensive tempo: 5 x 1 minute on, 6 minutes off.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 6 minutes off after each 1 minute on.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Keep mobility slow and controlled.</li>
+              <li>Keep tempo easy enough to talk in short sentences.</li>
+              <li>Run tall and smooth.</li>
+              <li>Finish fresh for the next Cardinal day.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/-wbyIsHrE7g" title="Tempo Running for Recovery &amp; Regeneration" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=-wbyIsHrE7g" target="_blank" rel="noopener">Watch on YouTube: Tempo Running for Recovery &amp; Regeneration — Video shows easy tempo running form and effort, not Coach Willy’s exact timing — follow the timing on this card.</a></p>
+          </article>
+          <article id="card-break-style-5" class="panel workout-card">
+            <div class="workout-head"><h3>Made in Coach Willy’s Style — Cardinal 400</h3><span class="level-badge">Cardinal · 400</span></div>
+            <p class="coach-source"><strong>Source:</strong> Made in Coach Willy’s style — not from the Thanksgiving sheet. Cardinal, 400.</p>
+            <p class="workout-why"><strong>What it trains:</strong> A new hard day from Coach Willy’s pattern: accelerations, standing long jumps, then long speed endurance.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 2 x 30m from a 2-point start (2pt), then 2 x 50m. Standing long jump x 3. Then speed endurance: 2 x 150m and 1 x 120m.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 10 minutes between the speed-endurance reps. Take full rest between starts and jumps.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Accelerate powerfully, then run tall.</li>
+              <li>Stick every standing long jump landing.</li>
+              <li>Stay relaxed through the 150m reps.</li>
+              <li>Use the long rest so the 120m stays fast.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/31REGGTwYNo" title="10×2 point start for 10-20m #100m #sprint #athlete #athletics #race #track #sprinting #training" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=31REGGTwYNo" target="_blank" rel="noopener">Watch on YouTube: 10×2 point start for 10-20m #100m #sprint #athlete #athletics #race #track #sprinting #training — Video shows the 2-point start over 10–20m — run Coach Willy’s full distance.</a></p>
+          </article>
+          <article id="card-break-style-6" class="panel workout-card">
+            <div class="workout-head"><h3>Made in Coach Willy’s Style — Redbird 400</h3><span class="level-badge">Redbird · 400</span></div>
+            <p class="coach-source"><strong>Source:</strong> Made in Coach Willy’s style — not from the Thanksgiving sheet. Redbird, 400.</p>
+            <p class="workout-why"><strong>What it trains:</strong> A new easy day from Coach Willy’s pattern: A MARCH mobility with tempo.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> Pick 6 A MARCH mobility exercises, kept as written. Then tempo: 8 x 100m.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Walk and breathe between reps until you can run the next one relaxed.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Keep mobility slow and controlled.</li>
+              <li>Keep every 100m easy and smooth.</li>
+              <li>Run tall; do not chase a time.</li>
+              <li>Finish recovered, not tired.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/-wbyIsHrE7g" title="Tempo Running for Recovery &amp; Regeneration" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=-wbyIsHrE7g" target="_blank" rel="noopener">Watch on YouTube: Tempo Running for Recovery &amp; Regeneration — Video shows easy tempo running form and effort, not Coach Willy’s exact timing — follow the timing on this card.</a></p>
+          </article>
+          <article id="card-break-style-7" class="panel workout-card">
+            <div class="workout-head"><h3>Made in Coach Willy’s Style — Cardinal Combined</h3><span class="level-badge">Cardinal · Combined</span></div>
+            <p class="coach-source"><strong>Source:</strong> Made in Coach Willy’s style — not from the Thanksgiving sheet. Cardinal, Combined.</p>
+            <p class="workout-why"><strong>What it trains:</strong> A new hard day from Coach Willy’s pattern: accelerations, hurdle work, standing long jumps and speed endurance.</p>
+            <p class="workout-sets"><strong>Sets / distance:</strong> 2 x 30m from a 2-point start (2pt). Hurdle drills (hh drills), then 4 reps over 3 hurdles (4x3h) at shortened marks and height. Standing long jump x 4. Finish with speed endurance: 2 x 80m.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 8 minutes between the 80m reps. Take full rest between starts, hurdle reps and jumps.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Run tall into the hurdles.</li>
+              <li>Keep the shortened marks and lower height for rhythm.</li>
+              <li>Stick every standing long jump landing.</li>
+              <li>Run the 80m reps fast and smooth.</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/39cDNDViZqg" title="Hurdle Training - Drills and Block Starts with Tia Outlaw and Shamali Whittle" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=39cDNDViZqg" target="_blank" rel="noopener">Watch on YouTube: Hurdle Training - Drills and Block Starts with Tia Outlaw and Shamali Whittle — Video shows lowered hurdles and shortened spacing — set your marks and height the way Coach Willy wrote them.</a></p>
+          </article>
+          <article id="card-break-style-8" class="panel workout-card">
+            <div class="workout-head"><h3>Made in Coach Willy’s Style — Redbird Combined</h3><span class="level-badge">Redbird · Combined</span></div>
+            <p class="coach-source"><strong>Source:</strong> Made in Coach Willy’s style — not from the Thanksgiving sheet. Redbird, Combined.</p>
+            <p class="workout-why"><strong>What it trains:</strong> A new easy day from Coach Willy’s pattern: spin-bike tempo with dry shot work.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> Spin bike: 8 sets of 2 reps — 5 seconds fast off the saddle and 10 seconds easy on the saddle. Then 20 dry spins — shot spin without throwing — and pause power position for 10, kept as written.</p>
+            <p class="workout-rest"><strong>Rest:</strong> The easy 10 seconds on the saddle is part of each bike rep. Take enough rest before the dry spins to stay balanced.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Stand for the fast 5 seconds and sit for the easy 10 seconds.</li>
+              <li>Keep the bike work easy overall; this is a Redbird day.</li>
+              <li>Pause balanced in the power position after each dry spin.</li>
+              <li>Do not add a throw — dry means without throwing.</li>
+            </ul>
+            <p class="workout-no-video"><strong>No video yet:</strong> No checked video is shown: no verified spin-bike video matched this easy timing, and the available glide video does not show dry spins. This slot is left empty on purpose rather than filled with a guessed video.</p>
+          </article>
+        </div>
         <div id="breakWeeks"></div>
         <div class="ev-level" data-level-panel="w1">
           <p class="ev-level-head"><span class="level-badge">Break · Week 1</span><span class="ev-level-count">4 workouts — Recover + rebuild base</span></p>
@@ -16898,9 +17386,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '3.70.0';
+var VERSION = '3.71.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "3.71.0", date: "2026-12-11", notes: ["Coach Willy’s Thanksgiving break program is now in the Break tab, organized his way: Cardinal hard days, Redbird easy days, and his four groups. The repeated Cardinal day is changed a little so you do not do the same session twice, and every change is labelled.", "Eight new sessions were made in Coach Willy’s style from his own Cardinal and Redbird pattern. They are labelled plainly as made in his style, not from the Thanksgiving sheet. Videos are real and checked where one fits; unclear drills stay honestly empty."] },
   { version: "3.70.0", date: "2026-12-10", notes: ["Break lifts move to Tuesdays and Thursdays only, and the Break tab gets a simpler layout — one clean view with the week, the day and what to do, in plain words. The event panels name both kinds in their count line, so you can see the workouts and the lifts at a glance.", "12 new lifts and 8 new non-running workouts — deadlift, pull-up, barbell row, kettlebell swing and farmers carry, plus wall drives, throwing drills, jump drills, hurdle wall drills, a home strength circuit and foam rolling. Every new card has a real, checked video, and each new workout has a day in the Weekly Plan."] },
   { version: "3.69.0", date: "2026-12-10", notes: ["Day-themed workouts across all five events — Monday acceleration from blocks and standing starts, a light Tuesday release drill after lifts, Wednesday tempo, Thursday technique and strides, and 14 new workouts in total. Every new workout has a real, checked video, and each one has a day in the Weekly Plan.", "Saturday is now an easy recovery day — easy tempo runs, an easy run and mobility, never a hard session — right after Friday's workout and before Sunday rest."] },
   { version: "3.68.0", date: "2026-12-10", notes: ["The whole app has a fresh, consistent look — every tab, the tab bar, the headers and the camera screen now share the same spacing, type and card style, still emerald on black. No workout, lift or plan content changed.", "The AI Analyzer now shows a Form Score for each analysis — the middle score of your measured frames, with the three scores underneath and the formula in plain words — plus Early, Middle and Late cards for each rep, a 'Work on this first' link that opens the exact drill card, form history in Progress, a Focus card with a 14-day retest nudge, a film guide, a small ask box that only answers from your own logs, and one-tap delete of analyzer data. The skeleton rig now says plainly when it is locked on you, and measures faster on phones that can take it."] },
@@ -18364,7 +18853,7 @@ function openWeb(kind, q){
 
 /* ---------- index from the live page ---------- */
 var VIEW_NAME = { sprints:'Sprints', distance:'Distance', throws:'Throws', jumps:'Jumps', hurdles:'Hurdles', break:'Break' };
-var LEVEL_NAME = { hs:'High school', d1:'College D1', d2:'College D2', d3:'College D3', w1:'Break Week 1', w2:'Break Week 2', w3:'Break Week 3', w4:'Break Week 4' };
+var LEVEL_NAME = { hs:'High school', d1:'College D1', d2:'College D2', d3:'College D3', w1:'Break Week 1', w2:'Break Week 2', w3:'Break Week 3', w4:'Break Week 4', coach:"Coach Willy's Break", style:"Made in Coach Willy's style" };
 function closest(el, sel){
   while(el){
     if(el.matches && el.matches(sel)) return el;
@@ -23611,6 +24100,37 @@ var BREAK_PLANS = {
 };
 /* __BREAK_PLAN_DATA_END__ */
 
+/* v3.71.0: Coach Willy's Thanksgiving break sessions and the
+ * sessions made in his style. These are not Weekly Plan refs and
+ * do not change the winter break block; the map only gives each
+ * card its honest day/source line. */
+var COACH_BREAK = {
+ "card-break-coach-1": "Coach Willy’s Thanksgiving sheet — 11/23 Cardinal, Sprint/Jump.",
+ "card-break-coach-2": "Coach Willy’s Thanksgiving sheet — 11/23 Cardinal, 60/200.",
+ "card-break-coach-3": "Coach Willy’s Thanksgiving sheet — 11/23 Cardinal, 400.",
+ "card-break-coach-4": "Coach Willy’s Thanksgiving sheet — 11/23 Cardinal, Combined.",
+ "card-break-coach-5": "Coach Willy’s Thanksgiving sheet — 11/24 Redbird, Sprint/Jump.",
+ "card-break-coach-6": "Coach Willy’s Thanksgiving sheet — 11/24 Redbird, 400 and Combined.",
+ "card-break-coach-7": "Coach Willy’s Thanksgiving sheet — 11/25 Cardinal, 60/200.",
+ "card-break-coach-8": "Coach Willy’s Thanksgiving sheet — 11/25 Cardinal, Jump and Combined.",
+ "card-break-coach-9": "Coach Willy’s Thanksgiving sheet — 11/25 Cardinal, 400.",
+ "card-break-coach-10": "Changed from Coach Willy’s Thanksgiving sheet — 11/27 Cardinal, Sprint/Jump.",
+ "card-break-coach-11": "Changed from Coach Willy’s Thanksgiving sheet — 11/27 Cardinal, 60/200.",
+ "card-break-coach-12": "Coach Willy’s Thanksgiving sheet — 11/27 Cardinal, 400.",
+ "card-break-coach-13": "Coach Willy’s Thanksgiving sheet — 11/27 Cardinal, Combined.",
+ "card-break-coach-14": "Coach Willy’s Thanksgiving sheet — 11/28 Redbird, Sprint/Jump and 60/200.",
+ "card-break-coach-15": "Coach Willy’s Thanksgiving sheet — 11/28 Redbird, Jump.",
+ "card-break-coach-16": "Coach Willy’s Thanksgiving sheet — 11/28, 400.",
+ "card-break-coach-17": "Coach Willy’s Thanksgiving sheet — 11/28 Redbird, Combined.",
+ "card-break-style-1": "Made in Coach Willy’s style — Cardinal, Sprint/Jump. Not from the Thanksgiving sheet.",
+ "card-break-style-2": "Made in Coach Willy’s style — Redbird, Sprint/Jump. Not from the Thanksgiving sheet.",
+ "card-break-style-3": "Made in Coach Willy’s style — Cardinal, 60/200. Not from the Thanksgiving sheet.",
+ "card-break-style-4": "Made in Coach Willy’s style — Redbird, 60/200. Not from the Thanksgiving sheet.",
+ "card-break-style-5": "Made in Coach Willy’s style — Cardinal, 400. Not from the Thanksgiving sheet.",
+ "card-break-style-6": "Made in Coach Willy’s style — Redbird, 400. Not from the Thanksgiving sheet.",
+ "card-break-style-7": "Made in Coach Willy’s style — Cardinal, Combined. Not from the Thanksgiving sheet.",
+ "card-break-style-8": "Made in Coach Willy’s style — Redbird, Combined. Not from the Thanksgiving sheet."
+};
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function dayHtml(dayName, day){
   if(!day) return '';
@@ -23736,6 +24256,16 @@ function init(){
       jumpToCard(btn.getAttribute('data-card-id'), btn.getAttribute('data-view'), btn.getAttribute('data-level'));
     });
   }
+  var coach = document.getElementById('coachBreak');
+  if(coach && !coach.dataset.ready){
+    coach.dataset.ready = '1';
+    coach.addEventListener('click', function(e){
+      var t = e.target || null, btn = null;
+      while(t && t !== coach){ if(t.getAttribute && t.getAttribute('data-card-id')){ btn = t; break; } t = t.parentNode; }
+      if(!btn) return;
+      jumpToCard(btn.getAttribute('data-card-id'), btn.getAttribute('data-view'), btn.getAttribute('data-level'));
+    });
+  }
   var why = document.getElementById('planWhyBtn');
   if(why && !why.dataset.ready){
     why.dataset.ready = '1';
@@ -23746,7 +24276,7 @@ function init(){
   render();
   renderBreak();
 }
-window.TrackPlan = { PLANS: PLANS, BREAK_PLANS: BREAK_PLANS, BREAK_META: BREAK_PLANS.meta, BREAK_WEEKS: BREAK_WEEKS, EVENTS: EVENTS, LEVELS: LEVELS,
+window.TrackPlan = { PLANS: PLANS, BREAK_PLANS: BREAK_PLANS, COACH_BREAK: COACH_BREAK, BREAK_META: BREAK_PLANS.meta, BREAK_WEEKS: BREAK_WEEKS, EVENTS: EVENTS, LEVELS: LEVELS,
   setPlan: function(event, level){ if(PLANS[event] && PLANS[event][level]){ curEvent = event; curLevel = level; render(); return true; } return false; },
   getPlan: function(){ return { event: curEvent, level: curLevel }; },
   jumpToCard: jumpToCard,
@@ -30243,6 +30773,10 @@ function parseSet(text, opts){
     }
     return null;
   }
+  /* v3.71.0: Coach Willy break cards name no effort, so a bare
+   * distance must not become a race-pace target the coach never
+   * gave. The card stays plain unless an effort is named above. */
+  if(view === 'break' && /^(cardinal|redbird|made in coach willy)/i.test(String(opts.title || ''))) return null;
   if(view === 'sprints' || view === 'distance' || view === 'hurdles' || view === 'break'){
     if(!/ins-and-outs/i.test(text) && !/\bfloat\b/i.test(text)){
       DIST_RE.lastIndex = 0;
@@ -30647,6 +31181,15 @@ function classifyFootwear(cardEl){
    * call it an easy run. */
   if(/foam roll/i.test(text)) return result('home');
 
+  /* v3.71.0 Coach Willy break sessions live on the Break tab, so
+   * their kind is read from the session itself: runway work is
+   * jumps, EFE/FEF is sprint-float, hurdle reps are hurdles, and
+   * A MARCH/general-strength recovery without tempo is drills. */
+  if(view === 'break' && /runway development/i.test(text)) return result('jumps');
+  if(view === 'break' && /\befe\b|\bfef\b/i.test(text)) return result('float');
+  if(view === 'break' && /hurdle drills|reps over 3 hurdles/i.test(text)) return result('hurdles');
+  if(view === 'break' && /a march mobility|mobility\/general strength/i.test(text) && !/tempo/i.test(text)) return result('drills');
+  if(view === 'break' && /short speed reps/i.test(text)) return result('speed');
   /* 2. strength complexes: one session, one pair of shoes.
    * A sled-pull contrast is resisted work, not a lift pairing. */
   if(/contrast|complex/i.test(title) && !/sled|hill/i.test(text)) return result('complex');
@@ -31065,6 +31608,15 @@ function classifyKind(title, sets, text, view, liftCard){
    * call it an easy run with a treadmill version. */
   if(/foam roll/i.test(text)) return 'home';
 
+  /* v3.71.0 Coach Willy break sessions live on the Break tab, so
+   * their kind is read from the session itself: runway work is
+   * jumps, EFE/FEF is sprint-float, hurdle reps are hurdles, and
+   * A MARCH/general-strength recovery without tempo is drills. */
+  if(view === 'break' && /runway development/i.test(text)) return 'jumps';
+  if(view === 'break' && /\befe\b|\bfef\b/i.test(text)) return 'float';
+  if(view === 'break' && /hurdle drills|reps over 3 hurdles/i.test(text)) return 'hurdles';
+  if(view === 'break' && /a march mobility|mobility\/general strength/i.test(text) && !/tempo/i.test(text)) return 'drills';
+  if(view === 'break' && /short speed reps/i.test(text)) return 'speed';
   /* 2. strength complexes. */
   if(/contrast|complex/i.test(title) && !/sled|hill/i.test(text)) return 'complex';
 
@@ -33195,6 +33747,15 @@ function classifyKindFallback(title, sets, text, view, liftCard){
    * call it an easy run with a treadmill version. */
   if(/foam roll/i.test(text)) return 'home';
 
+  /* v3.71.0 Coach Willy break sessions live on the Break tab, so
+   * their kind is read from the session itself: runway work is
+   * jumps, EFE/FEF is sprint-float, hurdle reps are hurdles, and
+   * A MARCH/general-strength recovery without tempo is drills. */
+  if(view === 'break' && /runway development/i.test(text)) return 'jumps';
+  if(view === 'break' && /\befe\b|\bfef\b/i.test(text)) return 'float';
+  if(view === 'break' && /hurdle drills|reps over 3 hurdles/i.test(text)) return 'hurdles';
+  if(view === 'break' && /a march mobility|mobility\/general strength/i.test(text) && !/tempo/i.test(text)) return 'drills';
+  if(view === 'break' && /short speed reps/i.test(text)) return 'speed';
   /* 2. strength complexes. */
   if(/contrast|complex/i.test(title) && !/sled|hill/i.test(text)) return 'complex';
 
@@ -33346,7 +33907,14 @@ function daysForCard(cardId){
  * Oxford comma. Break days are listed after the weekly line,
  * one sentence each: "Break Week 2 — Wednesday." A card in
  * neither plan gets the unplanned line, never an invented day. */
+function coachLineFor(cardId){
+  if(typeof window === 'undefined' || !window.TrackPlan) return null;
+  var c = window.TrackPlan.COACH_BREAK || null;
+  return c && c[cardId] ? c[cardId] : null;
+}
 function dayLineFor(cardId){
+  var coach = coachLineFor(cardId);
+  if(coach) return coach;
   var days = daysForCard(cardId);
   var bdays = breakDaysForCard(cardId);
   if(days === null && bdays === null) return null;
@@ -33494,9 +34062,9 @@ if(typeof document !== 'undefined'){
   else init();
 }
 window.TrackWarmup = { refresh:refresh, classifyWarmup:classifyWarmup,
-  dayLineFor:dayLineFor, daysForCard:daysForCard, breakDaysForCard:breakDaysForCard, warmupFor:warmupFor,
+  dayLineFor:dayLineFor, daysForCard:daysForCard, breakDaysForCard:breakDaysForCard, coachLineFor:coachLineFor, warmupFor:warmupFor,
   _test:{ classifyWarmup:classifyWarmup, dayLineFor:dayLineFor,
-    daysForCard:daysForCard, breakDaysForCard:breakDaysForCard, warmupFor:warmupFor, classifyKind:classifyKind,
+    daysForCard:daysForCard, breakDaysForCard:breakDaysForCard, coachLineFor:coachLineFor, warmupFor:warmupFor, classifyKind:classifyKind,
     classifyKindFallback:classifyKindFallback, ROUTINES:ROUTINES,
     KIND_TO_ROUTINE:KIND_TO_ROUTINE, UNPLANNED_LINE:UNPLANNED_LINE, DAYS:DAYS } };
 })();
