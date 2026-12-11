@@ -5164,6 +5164,16 @@ function init(){
       jumpToCard(btn.getAttribute('data-card-id'), btn.getAttribute('data-view'), btn.getAttribute('data-level'));
     });
   }
+  var whole = document.getElementById('myWholePlan');
+  if(whole && !whole.dataset.ready){
+    whole.dataset.ready = '1';
+    whole.addEventListener('click', function(e){
+      var t = e.target || null, btn = null;
+      while(t && t !== whole){ if(t.getAttribute && t.getAttribute('data-card-id')){ btn = t; break; } t = t.parentNode; }
+      if(!btn) return;
+      jumpToCard(btn.getAttribute('data-card-id'), btn.getAttribute('data-view'), btn.getAttribute('data-level'));
+    });
+  }
   var why = document.getElementById('planWhyBtn');
   if(why && !why.dataset.ready){
     why.dataset.ready = '1';

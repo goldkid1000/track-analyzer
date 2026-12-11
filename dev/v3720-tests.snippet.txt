@@ -1,0 +1,109 @@
+  // --- v3.72.0 My Whole Plan: personalized break plan Dec 11 – Jan 10 ---
+  (function(){
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    var start = idxHtml.indexOf('id="myWholePlan"');
+    var end = idxHtml.indexOf('id="coachBreak"');
+    var sec = (start === -1 || end === -1 || end < start) ? '' : idxHtml.slice(start, end);
+    function rows(){
+      var out = [], re = /<div class="whole-plan-row" data-date="([^"]+)" data-day-type="([^"]+)">([\s\S]*?)(?=<div class="whole-plan-row"|<\/div>\s*<div class="panel whole-plan-week">|<\/div>\s*<p class="lift-note)/g, m;
+      while((m = re.exec(sec)) !== null) out.push({ date: m[1], type: m[2], body: m[3] });
+      return out;
+    }
+    var R = rows();
+    function cardsIn(body){
+      var out = [], re = /data-card-id="([^"]+)" data-view="([^"]+)" data-level="([^"]+)"/g, m;
+      while((m = re.exec(body)) !== null) out.push({ id: m[1], view: m[2], level: m[3] });
+      return out;
+    }
+    t('v3.72.0 whole-plan: section sits in the Break tab before Coach Willy’s Break',
+      start !== -1 && end !== -1 && start < end &&
+      idxHtml.indexOf('My Whole Plan — Fri Dec 11 to Sun Jan 10') !== -1);
+    t('v3.72.0 whole-plan: every date Fri Dec 11, 2026 to Sun Jan 10, 2027 appears exactly once (31 days)',
+      (function(){
+        if(R.length !== 31) return false;
+        var want = [], d = new Date(Date.UTC(2026, 11, 11));
+        for(var i = 0; i < 31; i++){ want.push(d.toISOString().slice(0, 10)); d.setUTCDate(d.getUTCDate() + 1); }
+        return R.every(function(r, i){ return r.date === want[i]; });
+      })());
+    t('v3.72.0 whole-plan: Wed Dec 9 done and Thu Dec 10 missed (travel home) are stated, with no doubling up',
+      sec.indexOf('Wednesday Dec 9 workout done') !== -1 &&
+      sec.indexOf('Thursday Dec 10 missed because you were going home') !== -1 &&
+      sec.indexOf('does not pretend it happened') !== -1 &&
+      sec.indexOf('do not double up a hard day to make it up') !== -1 &&
+      sec.indexOf('Tuesday Dec 15, covers the main lifts') !== -1);
+    t('v3.72.0 whole-plan: lifts only on Tuesdays and Thursdays',
+      R.every(function(r){
+        var dow = new Date(r.date + 'T12:00:00Z').getUTCDay(); // 2 Tue, 4 Thu
+        return r.type !== 'lift' || dow === 2 || dow === 4;
+      }) && R.filter(function(r){ return r.type === 'lift'; }).length === 8);
+    t('v3.72.0 whole-plan: Sundays are rest with no session button; return Sun Jan 10 named',
+      R.filter(function(r){ return new Date(r.date + 'T12:00:00Z').getUTCDay() === 0; })
+        .every(function(r){ return r.type === 'rest' && cardsIn(r.body).length === 0; }) &&
+      sec.indexOf('Rest — return to campus') !== -1);
+    t('v3.72.0 whole-plan: every Saturday is easy, never Cardinal or lift',
+      R.filter(function(r){ return new Date(r.date + 'T12:00:00Z').getUTCDay() === 6; })
+        .every(function(r){ return r.type === 'easy'; }));
+    t('v3.72.0 whole-plan: Cardinal hard days and Redbird easy days alternate in the coach rhythm',
+      R.filter(function(r){ return r.type === 'cardinal'; }).length === 8 &&
+      R.filter(function(r){ return r.type === 'redbird'; }).length === 5 &&
+      sec.indexOf('Cardinal') !== -1 && sec.indexOf('Redbird') !== -1);
+    t('v3.72.0 whole-plan: every non-rest day links to a real card in the app',
+      R.every(function(r){
+        var cs = cardsIn(r.body);
+        if(r.type === 'rest') return cs.length === 0;
+        return cs.length >= 1 && cs.every(function(c){
+          return idxHtml.indexOf('<article id="' + c.id + '"') !== -1 && !!c.view && !!c.level;
+        });
+      }));
+    t('v3.72.0 whole-plan: no workout session repeats across the plan (lifts may return lighter in week 4)',
+      (function(){
+        var seen = {}, dup = false;
+        R.forEach(function(r){
+          if(r.type === 'lift') return;
+          cardsIn(r.body).forEach(function(c){ if(seen[c.id]) dup = true; seen[c.id] = 1; });
+        });
+        return !dup;
+      })());
+    t('v3.72.0 whole-plan: weather rule, home alternatives and plate cap are stated',
+      sec.indexOf('below 40 degrees, accelerations and speed endurance only') !== -1 &&
+      sec.indexOf('honest home alternative') !== -1 &&
+      sec.indexOf('bar + 10s (65 lbs) or bar + 20s (85 lbs)') !== -1);
+    t('v3.72.0 whole-plan: timed test Wed Jan 6 and sharpen/return arc are in the plan',
+      sec.indexOf('Timed 60m and 150m test') !== -1 &&
+      R.some(function(r){ return r.date === '2027-01-06' && r.body.indexOf('card-break-w4-16') !== -1; }) &&
+      sec.indexOf('recover, build, bring speed back, then sharpen') !== -1);
+    t('v3.72.0 whole-plan: click handler wired in plan.js; no A/B-skips or stopwatch added by the section',
+      (function(){
+        var plan = fs.readFileSync(ROOT + 'js/plan.js', 'utf8');
+        var low = sec.toLowerCase();
+        return plan.indexOf("getElementById('myWholePlan')") !== -1 &&
+          low.indexOf('a-skip') === -1 && low.indexOf('b-skip') === -1 &&
+          sec.indexOf('your own stopwatch') !== -1;
+      })());
+    t('v3.72.0 whole-plan: phone CSS present, single-column rows, no new animation',
+      (function(){
+        var css = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
+        var at = css.indexOf('.whole-plan-row{');
+        return at !== -1 && css.indexOf('grid-template-columns:minmax(0,1fr)', at) !== -1 &&
+          css.slice(at, at + 900).indexOf('@keyframes') === -1 &&
+          css.slice(at, at + 900).indexOf('animation') === -1;
+      })());
+    t('v3.72.0 whole-plan: version guards — version.json, changelog, update.js and all 22 stamps read 3.72.0',
+      (function(){
+        var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        return v.version === '3.72.0' && v.updated === '2026-12-11' &&
+          cl[0].version === '3.72.0' && cl[1].version === '3.71.0' &&
+          upd.indexOf("var VERSION = '3.72.0'") !== -1 &&
+          upd.indexOf('version: "3.72.0"') < upd.indexOf('version: "3.71.0"') &&
+          v.notes[0].indexOf('whole plan') !== -1 && v.notes[1].indexOf('Thursday Dec 10') !== -1 &&
+          (idxHtml.match(/\?v=3\.72\.0/g) || []).length === 22 &&
+          idxHtml.indexOf('?v=3.71.0') === -1 &&
+          single.indexOf('id="myWholePlan"') !== -1 &&
+          single.indexOf("var VERSION = '3.72.0'") !== -1 &&
+          single.indexOf('src="js/') === -1;
+      })());
+  })();
+

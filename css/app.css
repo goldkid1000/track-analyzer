@@ -1800,3 +1800,14 @@ body[data-active-view="break"] .view-break{display:block}
 .ai-ask input{width:100%}
 #bsFrameVideo{width:100%;border-radius:var(--radius-md);background:var(--black)}
 #bsFrameStep video{width:100%}
+
+/* ---- v3.72.0: My Whole Plan ---- */
+.whole-plan{margin-bottom:12px}
+.whole-plan-week-title{margin:0 0 4px;font-size:18px;overflow-wrap:break-word}
+.whole-plan-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;border-top:1px solid var(--white-a10);padding-top:10px;margin-top:10px;min-width:0}
+.whole-plan-day strong{display:block;color:var(--ink);font-size:16px}
+.whole-plan-day span{display:block;color:var(--accent-soft);font-size:14px;font-weight:700;line-height:1.45;margin:2px 0 4px}
+.whole-plan-day p{margin:0;color:var(--muted);font-size:15px;line-height:1.6;overflow-wrap:break-word}
+.whole-plan-links{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.whole-plan-open{max-width:100%}
+@media (min-width:640px){.whole-plan-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
