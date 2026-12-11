@@ -83,6 +83,19 @@
  *   'searching' (camera on, no body found yet) or 'off' (no camera).
  *   The Analyzer HUD shows that state in plain words, so the athlete
  *   always knows whether the skeleton is actually on them.
+ * v3.75.0 (Dec 11 block-start videos: leg identity in the crouch):
+ * - LEG SWAP GUARD. In a crouched set the two legs overlap and the
+ *   model can swap left/right leg joints for a frame — the blue leg
+ *   jumps to the orange leg's spot and back, which reads as jitter
+ *   and breaks trust in the rig sync. guardLegSwaps() spots the
+ *   swap signature (each twin landed where the other just was,
+ *   after an implausible jump) and holds those joints at their
+ *   previous spot for that one frame. A real leg crossing persists,
+ *   so the same signature on the next inference is accepted — fast
+ *   drive movement is delayed by at most one inference, never
+ *   frozen. Low-visibility leg joints also get a small jitter
+ *   deadband. Unseen joints are untouched: nothing is drawn that
+ *   the model did not see.
  * - What is NOT claimed: pose still runs at device speed (typically
  *   15–30/sec per feed on a phone); the 120Hz number is the rig
  *   REDRAW rate only, and the UI says exactly that.
@@ -365,6 +378,7 @@ function Rig(opts){
   this.faultJoints = [];
   this.hasTarget = false;
   this.everLocked = false; /* v3.68.0: a body was locked at least once — lock state can say 'lost' instead of 'searching' */
+  this.legSwapState = { streak: 0 }; /* v3.75.0: leg swap guard streak */
   this.cleared = true;
   this.ctx = null;
   this.sizeCheckedAt = 0;
@@ -483,6 +497,7 @@ function findRigByCanvas(canvas){
 function setTargetOnRig(rig, poseDict, hands, faultJoints){
   snapshotPrev(rig);
   var poseAny = fillPoseFromDict(rig.poseTarget, poseDict);
+  if(poseAny && rig.prevT) guardLegSwaps(rig.posePrev, rig.poseTarget, rig.legSwapState); /* v3.75.0: fresh prev only */
   var handsArr = hands || [];
   var handAny = false;
   for(var h = 0; h < 2; h++){
@@ -532,6 +547,66 @@ function copyHandStore(dst, src){
     /* Hand stores have no .v (visibility) — pose stores do. */
     dst.has[i] = src.has[i]; dst.x[i] = src.x[i]; dst.y[i] = src.y[i];
   }
+}
+/* v3.75.0: leg identity swap guard (see header). Pure over the two
+ * stores plus a small state object { streak } the rig carries, so
+ * the smoke test can drive it directly. Mutates target in place:
+ * swapped twin joints (knees 25/26, ankles 27/28, heels 29/30,
+ * feet 31/32) are held at their previous positions for one frame.
+ * Signature, per pair: both joints seen before and now, each moved
+ * over 0.07 of the frame from its own previous spot, and each
+ * landed within 0.045 of its TWIN's previous spot (and closer to
+ * the twin's spot than half its own jump). That is an identity
+ * swap, not movement: real legs crossing pass through each other
+ * over several inferences and do not teleport onto each other's
+ * exact previous spots in one step. If the signature repeats on
+ * the next inference it is a real crossing and is accepted
+ * (streak escape), so the drive is never frozen. Separately, a
+ * low-visibility (< 0.65) leg joint that moved under 0.008 of the
+ * frame is held still — sub-pixel jitter on a half-seen joint.
+ * Returns how many joints were held. */
+var LEG_TWIN_PAIRS = [[25, 26], [27, 28], [29, 30], [31, 32]];
+function guardLegSwaps(prev, target, state){
+  if(!prev || !target) return 0;
+  state = state || { streak: 0 };
+  function dist(store, i, x, y){ return Math.hypot(store.x[i] - x, store.y[i] - y); }
+  var swapped = [];
+  for(var p = 0; p < LEG_TWIN_PAIRS.length; p++){
+    var a = LEG_TWIN_PAIRS[p][0], b = LEG_TWIN_PAIRS[p][1];
+    if(!prev.has[a] || !prev.has[b] || !target.has[a] || !target.has[b]) continue;
+    var jumpA = dist(target, a, prev.x[a], prev.y[a]);
+    var jumpB = dist(target, b, prev.x[b], prev.y[b]);
+    if(jumpA <= 0.07 || jumpB <= 0.07) continue;
+    var nearTwinA = dist(target, a, prev.x[b], prev.y[b]);
+    var nearTwinB = dist(target, b, prev.x[a], prev.y[a]);
+    if(nearTwinA < 0.045 && nearTwinB < 0.045 &&
+       nearTwinA < jumpA / 2 && nearTwinB < jumpB / 2) swapped.push([a, b]);
+  }
+  var held = 0;
+  if(swapped.length && state.streak < 1){
+    state.streak++;
+    for(var q = 0; q < swapped.length; q++){
+      for(var r = 0; r < 2; r++){
+        var idx = swapped[q][r];
+        target.x[idx] = prev.x[idx]; target.y[idx] = prev.y[idx];
+        held++;
+      }
+    }
+    return held;
+  }
+  state.streak = 0;
+  /* Jitter deadband for half-seen leg joints (not on a swap frame). */
+  for(var p2 = 0; p2 < LEG_TWIN_PAIRS.length; p2++){
+    for(var r2 = 0; r2 < 2; r2++){
+      var j = LEG_TWIN_PAIRS[p2][r2];
+      if(!prev.has[j] || !target.has[j]) continue;
+      if(target.v[j] >= 0.65) continue;
+      if(dist(target, j, prev.x[j], prev.y[j]) < 0.008){
+        target.x[j] = prev.x[j]; target.y[j] = prev.y[j]; held++;
+      }
+    }
+  }
+  return held;
 }
 /* Interpolate one pose store: display = prev + (target - prev) * alpha.
  * A joint that only exists in the target snaps in; a joint that only
@@ -1109,6 +1184,7 @@ function runInference(rig){
     if(out){
       snapshotPrev(rig);
       var poseAny = fillPoseFromArray(rig.poseTarget, out.poseLm);
+      if(poseAny && rig.prevT) guardLegSwaps(rig.posePrev, rig.poseTarget, rig.legSwapState); /* v3.75.0: fresh prev only */
       /* Keep only confident hands: handedness score >= 0.6 and wrist
        * in frame. Phantom hands draw nothing — no spiderwebs. */
       var keptHands = [];
@@ -1342,6 +1418,8 @@ window.TrackRig = {
       /* v3.68.0 */ lastInferMs: quality.lastInferMs, adaptive: quality.adaptive }; },
     /* v3.68.0 rig sync hooks */
     lockStateFor: lockStateFor,
+    /* v3.75.0 leg swap guard */
+    guardLegSwaps: guardLegSwaps,
     noteInferDuration: noteInferDuration,
     setQuality: function(q){ if(q && typeof q.interval === 'number') quality.interval = q.interval; if(q && typeof q.lastInferMs !== 'undefined') quality.lastInferMs = q.lastInferMs; },
     /* v3.0.0 fps honesty hooks */

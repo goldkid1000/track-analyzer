@@ -1,5 +1,14 @@
 [
  {
+  "version": "3.75.0",
+  "date": "2026-12-11",
+  "notes": [
+   "Block starts get their own checks in the deep report, from your Dec 11 videos and Coach Willmott's cues: rocking while you load in set, hips above your shoulders, torso rising too fast, and back-leg timing — each one measured from your frames or plainly marked not measured. Back-leg timing needs a slow-motion clip with both feet in view when you film a block start; the live camera is too sparse and the app says so instead of guessing.",
+   "The set position is now scored as a set, not as a drive, and popping up early beats the generic overstride label on a block start. The skeleton rig holds a leg joint for one frame if the two legs swap places in the crouch, so the blue and orange legs stop jumping. Film guide: square side-on, waist height, about 12–15 ft back, blocks toward the side you run from so the first 10m stays in frame, slow-motion 60 or 120 fps if your phone offers it. No workout, lift or plan content changed."
+  ],
+  "notify": true
+ },
+ {
   "version": "3.74.0",
   "date": "2026-12-11",
   "notes": [

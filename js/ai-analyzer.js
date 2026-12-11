@@ -881,6 +881,29 @@ function extractAI(lm){
   if(visOf(lm[15]) > 0.58) barWs.push(lm[15].y);
   if(visOf(lm[16]) > 0.58) barWs.push(lm[16].y);
   if(barWs.length) barY = (barWs.reduce(function(a, b){ return a + b; }, 0) / barWs.length) / torso;
+  /* v3.75.0: measured fields for block-start checks, from the Dec 11
+   * block-start videos + Coach Willmott's cues (back leg leaves a
+   * snap too soon, rocking while loading, torso rising too fast).
+   * Rule-based measurement only — no trained model. Every field is
+   * visibility-gated: a joint the model cannot genuinely see
+   * (visibility <= 0.58, the same bar as the rest of extractAI)
+   * reads null, never a guessed position. kneeAngleL/R are the
+   * TRUE per-side knee angles (left leg, right leg); the older
+   * kneeL/kneeR near/far fields below are kept unchanged for the
+   * consumers that already read them. hipAboveShoulder is in torso
+   * units, positive when the hips sit higher than the shoulders
+   * (the set position). torsoRiseAngle is the hip-to-shoulder line
+   * against horizontal, forward positive: negative in a good set
+   * (shoulders low and forward), near 0 early in the drive, toward
+   * 90 standing tall — so a fast rise is a fast climb in this one
+   * number. */
+  var kneeAngleL = chainVis(23, 25, 27) > 0.58 ? ang(lm[23], lm[25], lm[27]) : null;
+  var kneeAngleR = chainVis(24, 26, 28) > 0.58 ? ang(lm[24], lm[26], lm[28]) : null;
+  function ankleField(i){
+    var v = visOf(lm[i]);
+    return v > 0.58 ? { x: lm[i].x, y: lm[i].y, v: v } : { x: null, y: null, v: v };
+  }
+  var ankL = ankleField(27), ankR = ankleField(28);
   var thighSep = kneeFar === null ? NaN
     : Math.acos(clamp(((lm[25].x - hip.x) * (lm[26].x - hip.x) + (lm[25].y - hip.y) * (lm[26].y - hip.y)) /
       (Math.hypot(lm[25].x - hip.x, lm[25].y - hip.y) * Math.hypot(lm[26].x - hip.x, lm[26].y - hip.y) || 1), -1, 1)) * 180 / Math.PI;
@@ -918,7 +941,16 @@ function extractAI(lm){
      * reaches classify: a frame whose leg chain is unseen is
      * rejected as missing above, so this is never a guessed joint. */
     ankleY: lm[ankI].y,
-    sideRatio: Math.abs(lm[11].x - lm[12].x) / (Math.abs(lm[11].y - lm[12].y) + 0.03)
+    sideRatio: Math.abs(lm[11].x - lm[12].x) / (Math.abs(lm[11].y - lm[12].y) + 0.03),
+    /* v3.75.0 block-start fields (see above). */
+    facing: facing,
+    shoulderX: sh.x, shoulderY: sh.y,
+    hipAboveShoulder: (sh.y - hip.y) / torso,
+    torsoRiseAngle: Math.atan2(hip.y - sh.y, (sh.x - hip.x) * facing) * 180 / Math.PI,
+    kneeAngleL: kneeAngleL, kneeAngleR: kneeAngleR,
+    ankleLX: ankL.x, ankleLY: ankL.y, ankleLVis: ankL.v,
+    ankleRX: ankR.x, ankleRY: ankR.y, ankleRVis: ankR.v,
+    wristLVis: visOf(lm[15]), wristRVis: visOf(lm[16])
   };
 }
 /* v3.50.0: the drill mapping — one place where a drill mode renames
@@ -1271,8 +1303,27 @@ function scoreFrame(activity, f){
   if(activity === 'sprint' || activity === 'drill' || activity === 'moving'){
     metrics = [band(f.lean, 8, 25, 15), ceilS(f.shinReach, 0.12, 0.35), band(f.thighSep, 70, 125, 60)];
     labels = ['Trunk angle', 'Foot strike', 'Thigh separation'];
-  } else if(activity === 'block-start' || activity === 'set'){
-    metrics = [band(f.lean, 28, 55, 25), floorS(f.armSplit, 0.65, 0.5), floorS(Math.max(f.kneeL, f.kneeR), 150, 35)];
+  } else if(activity === 'set'){
+    /* v3.75.0: the set is scored as a set, not as a drive. The old
+     * shared branch scored set frames on drive shape (lean 28-55,
+     * hands apart, rear leg extended) — a good still set failed all
+     * three. Set shape: hips above shoulders, torso low and forward
+     * (torsoRiseAngle at or below horizontal), front knee bent.
+     * Metrics the frame cannot measure are null and excluded. */
+    var setKnees = [f.kneeAngleL, f.kneeAngleR].filter(function(v){ return typeof v === 'number' && isFinite(v); });
+    var frontKneeSet = setKnees.length ? Math.min.apply(null, setKnees)
+      : (typeof f.kneeFront === 'number' && isFinite(f.kneeFront) ? f.kneeFront : null);
+    metrics = [typeof f.hipAboveShoulder === 'number' ? floorS(f.hipAboveShoulder, 0.15, 0.35) : null,
+      typeof f.torsoRiseAngle === 'number' ? band(f.torsoRiseAngle, -35, 5, 25) : null,
+      frontKneeSet !== null ? band(frontKneeSet, 75, 125, 40) : null];
+    labels = ['Hips above shoulders', 'Torso angle in set', 'Front knee bend'];
+  } else if(activity === 'block-start'){
+    /* v3.75.0: drive scoring unchanged in shape; rear extension now
+     * reads the true per-side knee angles when they were measured,
+     * falling back to the older near/far fields on old samples. */
+    var driveKnees = [f.kneeAngleL, f.kneeAngleR].filter(function(v){ return typeof v === 'number' && isFinite(v); });
+    var rearExt = driveKnees.length ? Math.max.apply(null, driveKnees) : Math.max(f.kneeL, f.kneeR);
+    metrics = [band(f.lean, 28, 55, 25), floorS(f.armSplit, 0.65, 0.5), floorS(rearExt, 150, 35)];
     labels = ['Projection', 'Hand separation', 'Rear-leg extension'];
   } else if(activity === 'squat'){
     /* v2.9.0 HONESTY FIX: the third metric used to be a placeholder 100
@@ -1366,8 +1417,14 @@ function scoreFrame(activity, f){
     else if(f.elbow < 50 || f.elbow > 130) tripped = 'elbowShape';
     else if(f.crossing > 0.3) tripped = 'armCross';
   }
+  /* v3.75.0: on a block start, popping up beats the generic
+   * overstride label — the first steps reach by nature, and Coach
+   * Willmott's Dec 11 cue was torso rise, not foot strike. A set
+   * frame with clearly low hips trips its own set fault. */
+  else if(activity === 'block-start' && (f.lean < 20 ||
+    (typeof f.torsoRiseAngle === 'number' && f.torsoRiseAngle > 60))) tripped = 'earlyRise';
+  else if(activity === 'set' && typeof f.hipAboveShoulder === 'number' && f.hipAboveShoulder < -0.05) tripped = 'hipsLowSet';
   else if(running && f.shinReach > 0.12) tripped = 'overstride';
-  else if((activity === 'block-start' || activity === 'set') && f.lean < 20) tripped = 'earlyRise';
   /* v3.39.0: a crossed-arms sit-up is a deliberate hold, not a
    * fault — crossedArms is set in the sit-up metric branch above
    * (var hoists, so it is undefined — falsy — for every other
@@ -3148,12 +3205,22 @@ var CHECK_LABEL = {
   elbowShape: 'Elbow shape', tallPosture: 'Posture', footRecovery: 'Foot recovery',
   thighSep: 'Thigh separation', squatDepth: 'Squat depth', hingeBack: 'Hinge back',
   squatKnee: 'Knee tracking', armSplit: 'Hand separation',
-  armHeight: 'Hands staying low'
+  armHeight: 'Hands staying low',
+  /* v3.75.0 block-start checks */
+  setRocking: 'Rocking in set', hipsLowSet: 'Hips low in set',
+  backLegEarly: 'Back leg leaving early', torsoRiseFast: 'Torso rising too fast'
 };
 /* Faults with no knowledge-base entry: plain cue + drill here so the
  * deep report never falls back to "Work on this one rep at a time." */
 var LOCAL_FAULT = {
-  armHeight: { fault: 'Hands staying low', cue: 'Drive the hands up to your chin, then back to your hip.', drill: '2 × 15 seconds seated arm action' }
+  armHeight: { fault: 'Hands staying low', cue: 'Drive the hands up to your chin, then back to your hip.', drill: '2 × 15 seconds seated arm action' },
+  /* v3.75.0: block-start faults from Coach Willmott's Dec 11 cues,
+   * in plain words. Drills name work already in the app; the deep
+   * report only links one when the drill resolver finds a real card. */
+  setRocking: { fault: 'Rocking in set', cue: 'Get set and stay still — no rocking while you load.', drill: '3 × 5-second set-position holds' },
+  hipsLowSet: { fault: 'Hips low in set', cue: 'Lift your hips above your shoulders without drifting your shoulders past your hands.', drill: '3 × 5-second set-position holds' },
+  backLegEarly: { fault: 'Back leg leaving early', cue: 'Wait a touch longer — your back leg left early. Push with both feet and finish long through the back block.', drill: 'Block starts — 10m to 30m' },
+  torsoRiseFast: { fault: 'Torso rising too fast', cue: 'Push with both feet and give your torso time to come up.', drill: 'Wall drive drill — 3 x 6 switches' }
 };
 function findFault(check){
   if(window.TrackKB){
@@ -3388,6 +3455,203 @@ function firstMovementMs(frames, rep){
   }
   return null;
 }
+/* v3.75.0: block-start checks, tuned from the athlete's Dec 11
+ * block-start videos and Coach Willmott's ground truth on them:
+ * back leg comes off the block a snap too soon (wait a touch longer
+ * for torso projection), rocking a tad while loading (make sure
+ * set), arm action good, push with both feet and allow the torso
+ * time to come up slightly more. Pure and rule-based over the
+ * stored frames — no trained model, nothing learned from the
+ * videos. Every check says measured or not measured, with the
+ * reason; a check that cannot be seen is never guessed.
+ * Thresholds (all in torso units or degrees, so camera distance
+ * cancels out):
+ * - Set stillness: final set samples (last 1.5s of set, >= 4
+ *   samples spanning >= 300ms); sustained fore-aft range of hips or
+ *   shoulders over 0.10 torso lengths = rocking. Sustained range
+ *   drops the single extremes, so one glitched frame cannot trip it.
+ * - Hips vs shoulders: median hipAboveShoulder in set; above 0.15
+ *   hips clearly above shoulders, -0.05..0.15 about level, below
+ *   -0.05 hips low.
+ * - Torso rise: median set torsoRiseAngle vs the early drive (first
+ *   600ms, sustained max); flagged only on a clear fast rise —
+ *   climb over 40 degrees AND already past 30 degrees from
+ *   horizontal. A normal gradual rise is reported, not faulted.
+ * - Back-leg timing: only when BOTH ankles were genuinely visible
+ *   in set (>= 3 samples each) and sampling is dense (median
+ *   interval <= 100ms — a slowed clip; the live camera is too sparse
+ *   and gets "not measured", never an inferred gap). Front/back
+ *   ankle comes from the set position and facing; a foot "leaves"
+ *   when it has moved over 0.35 torso lengths from its set spot and
+ *   stays moved on the next sample. Rear foot leaving over 180ms
+ *   before the front foot is the early back leg the coach named;
+ *   the rear foot normally leaves first, so a small gap is fine. */
+var BLOCK_FILM_GUIDE = 'Film block starts square side-on, phone at waist height, about 12–15 ft back. Put the blocks toward the side you run from, so the first 10m stays in frame. Keep your whole body and both feet in view. Use slow-motion (60 or 120 fps) if your phone offers it — that is what makes back-leg timing measurable.';
+function blockStartChecks(frames, rep){
+  function feat(fr){ return fr ? (fr.f || fr) : null; }
+  function num(v){ return typeof v === 'number' && isFinite(v); }
+  var startT = rep && num(rep.startT) ? rep.startT : null;
+  var endT = rep && num(rep.endT) ? rep.endT : null;
+  var all = (frames || []).filter(function(fr){ return fr && num(fr.t) && feat(fr); })
+    .slice().sort(function(a, b){ return a.t - b.t; });
+  var setFrames = all.filter(function(fr){
+    return fr.activity === 'set' && (startT === null || fr.t <= startT);
+  });
+  var driveFrames = all.filter(function(fr){
+    if(fr.activity === 'block-start') return startT === null || (fr.t >= startT - 1 && (endT === null || fr.t <= endT));
+    return startT !== null && fr.t >= startT && (endT === null || fr.t <= endT) && fr.activity !== 'set';
+  });
+  var setEnd = setFrames.length ? setFrames[setFrames.length - 1].t : null;
+  var finalSet = setEnd === null ? [] : setFrames.filter(function(fr){ return fr.t >= setEnd - 1500; }).slice(-16);
+  var driveStart = startT !== null ? startT : (driveFrames.length ? driveFrames[0].t : null);
+  function vals(list, key){
+    return list.map(function(fr){ return feat(fr)[key]; }).filter(num);
+  }
+  function med(list, key){ var v = vals(list, key); return v.length ? median(v) : null; }
+  var torsoMed = med(finalSet.concat(driveFrames.slice(0, 8)), 'torso');
+  function check(key, label, measured, status, line, cue, drill){
+    return { key: key, label: label, measured: measured, status: status,
+      line: line, cue: cue || '', drill: drill || '' };
+  }
+  var out = [];
+  /* 1. Set stillness / rocking */
+  (function(){
+    var hipXs = vals(finalSet, 'hipX'), shXs = vals(finalSet, 'shoulderX');
+    var span = finalSet.length >= 2 ? finalSet[finalSet.length - 1].t - finalSet[0].t : 0;
+    if(finalSet.length < 4 || span < 300 || !torsoMed || hipXs.length < 4){
+      out.push(check('setRocking', 'Set stillness', false, 'not-measured',
+        'Set stillness: not measured — need a few clear set frames before the start.'));
+      return;
+    }
+    var rock = Math.max(sustainedRange(hipXs), shXs.length >= 4 ? sustainedRange(shXs) : 0) / torsoMed;
+    if(rock > 0.10){
+      out.push(check('setRocking', 'Set stillness', true, 'warn',
+        'Set stillness: measured — hips/shoulders drifted fore and aft about ' + rock.toFixed(2) + ' torso lengths while set (rocking).',
+        LOCAL_FAULT.setRocking.cue, LOCAL_FAULT.setRocking.drill));
+    } else {
+      out.push(check('setRocking', 'Set stillness', true, 'good',
+        'Set stillness: measured — steady in set (drift about ' + rock.toFixed(2) + ' torso lengths).'));
+    }
+  })();
+  /* 2. Hips vs shoulders in set */
+  (function(){
+    var v = vals(finalSet, 'hipAboveShoulder');
+    if(v.length < 3){
+      out.push(check('hipsLowSet', 'Hips in set', false, 'not-measured',
+        'Hips in set: not measured — no clear set frames.'));
+      return;
+    }
+    var m = median(v);
+    if(m < -0.05){
+      out.push(check('hipsLowSet', 'Hips in set', true, 'warn',
+        'Hips in set: measured — hips sat below your shoulders in set.',
+        LOCAL_FAULT.hipsLowSet.cue, LOCAL_FAULT.hipsLowSet.drill));
+    } else if(m <= 0.15){
+      out.push(check('hipsLowSet', 'Hips in set', true, 'warn',
+        'Hips in set: measured — hips were about level with your shoulders, not clearly above.',
+        LOCAL_FAULT.hipsLowSet.cue, LOCAL_FAULT.hipsLowSet.drill));
+    } else {
+      out.push(check('hipsLowSet', 'Hips in set', true, 'good',
+        'Hips in set: measured — hips above your shoulders in set.'));
+    }
+  })();
+  /* 3. Torso rise, set vs early drive */
+  (function(){
+    var setV = vals(finalSet, 'torsoRiseAngle');
+    var early = driveStart === null ? [] : driveFrames.filter(function(fr){ return fr.t <= driveStart + 600; });
+    var earlyV = vals(early, 'torsoRiseAngle');
+    if(setV.length < 3 || earlyV.length < 2){
+      out.push(check('torsoRiseFast', 'Torso rise', false, 'not-measured',
+        'Torso rise: not measured — need clear set and first-drive frames.'));
+      return;
+    }
+    var setA = median(setV);
+    var sorted = earlyV.slice().sort(function(a, b){ return a - b; });
+    var earlyA = sorted.length >= 3 ? sorted[sorted.length - 2] : sorted[sorted.length - 1];
+    var climb = earlyA - setA;
+    if(climb > 40 && earlyA > 30){
+      out.push(check('torsoRiseFast', 'Torso rise', true, 'warn',
+        'Torso rise: measured — torso climbed about ' + Math.round(climb) + '° in the first part of the drive (fast rise).',
+        LOCAL_FAULT.torsoRiseFast.cue, LOCAL_FAULT.torsoRiseFast.drill));
+    } else {
+      out.push(check('torsoRiseFast', 'Torso rise', true, 'good',
+        'Torso rise: measured — torso came up gradually (about ' + Math.round(climb) + '° in the first part of the drive).'));
+    }
+  })();
+  /* 4. Back-leg timing */
+  (function(){
+    function notMeasured(reason){
+      out.push(check('backLegEarly', 'Back-leg timing', false, 'not-measured',
+        'Back-leg timing: not measured — ' + reason));
+    }
+    var windowFrames = finalSet.concat(driveStart === null ? driveFrames
+      : driveFrames.filter(function(fr){ return fr.t <= driveStart + 1200; }));
+    var times = windowFrames.map(function(fr){ return fr.t; }).sort(function(a, b){ return a - b; });
+    var gaps = [];
+    for(var i = 1; i < times.length; i++) if(times[i] > times[i - 1]) gaps.push(times[i] - times[i - 1]);
+    if(!gaps.length || median(gaps) > 100){
+      notMeasured('frames are too far apart to time the feet. Film in slow-motion (60 or 120 fps) and upload the clip.');
+      return;
+    }
+    function ankleSet(side){
+      var pts = finalSet.map(function(fr){ var f = feat(fr);
+        return { x: f['ankle' + side + 'X'], y: f['ankle' + side + 'Y'], v: f['ankle' + side + 'Vis'] }; })
+        .filter(function(p){ return num(p.x) && num(p.y) && num(p.v) && p.v > 0.58; });
+      if(pts.length < 3) return null;
+      return { x: median(pts.map(function(p){ return p.x; })),
+        y: median(pts.map(function(p){ return p.y; })) };
+    }
+    var baseL = ankleSet('L'), baseR = ankleSet('R');
+    if(!baseL || !baseR || !torsoMed){
+      notMeasured('both feet were not clearly visible in set. Film square side-on with both feet in frame.');
+      return;
+    }
+    var facingVals = vals(finalSet, 'facing');
+    var facing = facingVals.length ? Math.sign(median(facingVals)) : 0;
+    if(!facing){
+      notMeasured('the running direction could not be read from the set frames.');
+      return;
+    }
+    if(Math.abs(baseL.x - baseR.x) < 0.20 * torsoMed){
+      notMeasured('the two feet sat too close together in this view to tell front from back.');
+      return;
+    }
+    var frontSide = (baseL.x * facing) > (baseR.x * facing) ? 'L' : 'R';
+    var rearSide = frontSide === 'L' ? 'R' : 'L';
+    function leaveTime(side, base){
+      var seq = driveFrames.filter(function(fr){ return driveStart === null || fr.t <= driveStart + 1200; });
+      for(var j = 0; j < seq.length; j++){
+        var f = feat(seq[j]);
+        var x = f['ankle' + side + 'X'], y = f['ankle' + side + 'Y'], v = f['ankle' + side + 'Vis'];
+        if(!num(x) || !num(y) || !num(v) || v <= 0.58) continue;
+        var disp = Math.hypot(x - base.x, y - base.y);
+        if(disp <= 0.35 * torsoMed) continue;
+        var next = seq[j + 1] ? feat(seq[j + 1]) : null;
+        if(!next) return null; /* one last frame cannot confirm a leave */
+        var nx = next['ankle' + side + 'X'], ny = next['ankle' + side + 'Y'], nv = next['ankle' + side + 'Vis'];
+        if(num(nx) && num(ny) && num(nv) && nv > 0.58 &&
+           Math.hypot(nx - base.x, ny - base.y) > 0.30 * torsoMed) return seq[j].t;
+      }
+      return null;
+    }
+    var rearLeave = leaveTime(rearSide, rearSide === 'L' ? baseL : baseR);
+    var frontLeave = leaveTime(frontSide, frontSide === 'L' ? baseL : baseR);
+    if(rearLeave === null || frontLeave === null){
+      notMeasured('both feet leaving the blocks was not seen clearly in the first part of the drive.');
+      return;
+    }
+    var gapMs = frontLeave - rearLeave;
+    if(gapMs > 180){
+      out.push(check('backLegEarly', 'Back-leg timing', true, 'warn',
+        'Back-leg timing: measured — back foot left about ' + Math.round(gapMs) + ' ms before the front foot.',
+        LOCAL_FAULT.backLegEarly.cue, LOCAL_FAULT.backLegEarly.drill));
+    } else {
+      out.push(check('backLegEarly', 'Back-leg timing', true, 'good',
+        'Back-leg timing: measured — back foot left about ' + Math.round(gapMs) + ' ms before the front foot, inside the range to aim for.'));
+    }
+  })();
+  return out;
+}
 /* v3.50.0: per-step breakdown for wicket runs and A-skips, from the
  * rep's own stored frames — never from the wicket count (the app
  * cannot see the wickets). Steps are split on thighSep peaks (one
@@ -3568,8 +3832,20 @@ function buildDeepReport(reps, frames2count, opts){
     }
     if(pctMeas < 40) qualityNote += ' That is a low yield — a higher, steadier camera a little further back usually measures far more of the start.';
   }
+  /* v3.75.0: block-start checks per block-start rep, from the
+   * stored frames (opts.frames, passed by runDeepAnalysis). Without
+   * frames there is no set to measure, so the section stays empty
+   * rather than guessing from drive samples alone. */
+  var blockStarts = [];
+  if(opts.frames && opts.frames.length){
+    reps.forEach(function(r, i){
+      if(r.activity === 'block-start')
+        blockStarts.push({ rep: i + 1, checks: blockStartChecks(opts.frames, r) });
+    });
+  }
   return {
     reps: reps, faultList: faultList, strengths: strengths, measurements: measurements,
+    blockStarts: blockStarts, blockFilmGuide: blockStarts.length ? BLOCK_FILM_GUIDE : '',
     wicket: wicket,
     qualityNote: qualityNote,
     totalReps: reps.length, spanSecs: span, ref: opts.ref || '',
@@ -4006,7 +4282,7 @@ function answerQuestion(q, ctx){
     return 'Tell me which fault — for example, "Which drill fixes overstriding?"';
   }
   if(/film|how to|set up|camera/.test(s))
-    return 'Film side-on, square to the lane, about 10–15 ft back, with your whole body in frame. One athlete, steady phone, normal speed, one rep of 5–10 seconds.';
+    return BLOCK_FILM_GUIDE + ' One athlete, steady phone, one rep of 5–10 seconds.';
   if(/focus/.test(s)){
     var f = ctx.focus || null;
     if(f) return 'Your focus right now is ' + f.fault + ' — ' + f.cue + ' Drill: ' + f.drill + '.';
@@ -4228,6 +4504,20 @@ function renderDeepReport(report){
      * scores underneath; no score when too few frames were measured. */
     html += formScoreHtml(report.formScore);
     html += '<h5>Per-rep breakdown</h5><ul>' + report.measurements.map(function(m){ return '<li>' + escHtml(m) + '</li>'; }).join('') + '</ul>';
+    /* v3.75.0: block-start checks — measured vs not measured, plain
+     * cue on a warning, drill linked only when a real card matches. */
+    if(report.blockStarts && report.blockStarts.length){
+      html += '<h5>Block-start checks</h5>';
+      report.blockStarts.forEach(function(bs){
+        html += '<p>Rep ' + bs.rep + ' (block start)</p><ul>' + bs.checks.map(function(c){
+          var line = '<li>' + escHtml(c.line);
+          if(c.status === 'warn' && c.cue) line += ' Cue: “' + escHtml(c.cue) + '”';
+          if(c.status === 'warn' && c.drill) line += ' Drill: ' + escHtml(c.drill) + '.' + drillCardLinkHtml(c.drill, 'Open drill');
+          return line + '</li>';
+        }).join('') + '</ul>';
+      });
+      if(report.blockFilmGuide) html += '<p class="ai-note">' + escHtml(report.blockFilmGuide) + '</p>';
+    }
     /* v3.68.0: phase cards — Early / Middle / Late thirds BY TIME
      * (plus a Start card for block starts). The honest label line
      * sits right above them: these are not race distances. */
@@ -4396,7 +4686,7 @@ function runDeepAnalysis(){
       if(AI.lastSession && AI.clipMode && vidEl && isFinite(vidEl.duration) && vidEl.duration > 0)
         AI.lastSession.clipMs = Math.round(vidEl.duration * 1000);
       var report = buildDeepReport(state.reps, frames2count, {
-        ref: ref,
+        ref: ref, frames: frames1, /* v3.75.0 block-start checks */
         best: AI.lastSession ? AI.lastSession.bestFrames : [],
         worst: AI.deep.worst,
         quality: AI.quality ? {
@@ -5545,7 +5835,9 @@ window.TrackAI = { setBlockStarts: setBlockStarts, getBlockStarts: function(){ r
     /* v3.34.0 */ benchRepTick: benchRepTick,
     /* v3.36.0 */ situpRepTick: situpRepTick,
     /* v3.19.0 */ sustainedRange: sustainedRange,
-    /* v3.31.0 */ firstMovementMs: firstMovementMs, MOVE_DISP: MOVE_DISP, runDeepAnalysis: runDeepAnalysis,
+    /* v3.31.0 */ firstMovementMs: firstMovementMs,
+  /* v3.31.0 */ firstMovementMs: firstMovementMs, MOVE_DISP: MOVE_DISP, runDeepAnalysis: runDeepAnalysis,
+    /* v3.75.0 */ blockStartChecks: blockStartChecks, BLOCK_FILM_GUIDE: BLOCK_FILM_GUIDE,
     /* v3.33.0 */ snapshotVideo: snapshotVideo, maybeCaptureSet: maybeCaptureSet, freezeSetFrame: freezeSetFrame,
     attachSetFrames: attachSetFrames,
     /* v3.32.0 */ setSquatDip: function(v){ AI.squat.dip = v; },
@@ -5584,6 +5876,7 @@ window.TrackAIQuality = { extractAI: extractAI, gatePose: gatePose, poseHipTorso
 window.TrackAIDeep = { segmentReps: segmentReps, buildDeepReport: buildDeepReport, pickVideos: pickVideos, absorbFrame: absorbFrame,
   /* v3.23.0 */ strideRate: strideRate,
   /* v3.31.0 */ firstMovementMs: firstMovementMs,
+  /* v3.75.0 */ blockStartChecks: blockStartChecks, BLOCK_FILM_GUIDE: BLOCK_FILM_GUIDE,
   /* v3.50.0 */ wicketSteps: wicketSteps,
   /* v3.68.0 */ formScoreForReport: formScoreForReport, formScoreForRep: formScoreForRep,
   phaseCardsForRep: phaseCardsForRep, resolveDrillCard: resolveDrillCard };
