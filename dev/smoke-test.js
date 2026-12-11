@@ -4305,13 +4305,13 @@ const W = sandbox;
   t('v3.47.0 css: reduced-motion guard still present',
     css470.indexOf('@media (prefers-reduced-motion:reduce)') >= 0);
   // Version stamps move together.
-  t('v3.72.0 stamps: version.json + update.js + index.html all read 3.72.0 (22 stamps: 1 CSS + 21 JS)',
+  t('v3.73.0 stamps: version.json + update.js + index.html all read 3.73.0 (22 stamps: 1 CSS + 21 JS)',
     (() => { try{
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      const n700 = (html470.match(/\?v=3\.72\.0/g) || []).length;
-      return v.version === '3.72.0' && upd.indexOf("var VERSION = '3.72.0'") >= 0 &&
-        n700 === 22 && html470.indexOf('?v=3.71.0') === -1;
+      const n700 = (html470.match(/\?v=3\.73\.0/g) || []).length;
+      return v.version === '3.73.0' && upd.indexOf("var VERSION = '3.73.0'") >= 0 &&
+        n700 === 22 && html470.indexOf('?v=3.72.0') === -1;
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 ================= */
@@ -4464,15 +4464,15 @@ const W = sandbox;
     }catch(e){ return false; } })());
   // Stamps: changelog + update.js fallback history top at 3.48.0 too,
   // and version.json carries the dated plain-language notes.
-  t('v3.72.0 stamps: changelog + update.js fallback history top at 3.72.0 with 2026-12-11 notes',
+  t('v3.73.0 stamps: changelog + update.js fallback history top at 3.73.0 with 2026-12-11 notes',
     (() => { try{
       const cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
-      return cl[0].version === '3.72.0' && cl[0].date === '2026-12-11' && cl[0].notify === true &&
-        cl[1].version === '3.71.0' &&
-        upd.indexOf('version: "3.72.0"') >= 0 &&
-        upd.indexOf('version: "3.72.0"') < upd.indexOf('version: "3.71.0"') &&
+      return cl[0].version === '3.73.0' && cl[0].date === '2026-12-11' && cl[0].notify === true &&
+        cl[1].version === '3.72.0' &&
+        upd.indexOf('version: "3.73.0"') >= 0 &&
+        upd.indexOf('version: "3.73.0"') < upd.indexOf('version: "3.72.0"') &&
         v.updated === '2026-12-11' && v.notes.length === 2 &&
         v.notes.some(n => n.indexOf('whole plan') >= 0) &&
         v.notes.some(n => n.indexOf('Thursday Dec 10') >= 0) &&
@@ -4484,13 +4484,13 @@ const W = sandbox;
   // entries in changelog.json / update.js fallback history are
   // history and stay; what must be gone is any ?v=3.65.0 asset tag
   // or VERSION pin still pointing at the old release.
-  t('v3.72.0 stamps: no stale v3.71.0 asset tag or VERSION pin left',
+  t('v3.73.0 stamps: no stale v3.72.0 asset tag or VERSION pin left',
     (() => { try{
       const idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      return idx.indexOf('?v=3.71.0') === -1 && idx.indexOf('?v=3.72.0') >= 0 &&
-        upd.indexOf("var VERSION = '3.71.0'") === -1 &&
-        upd.indexOf('version: "3.72.0"') < upd.indexOf('version: "3.71.0"');
+      return idx.indexOf('?v=3.72.0') === -1 && idx.indexOf('?v=3.73.0') >= 0 &&
+        upd.indexOf("var VERSION = '3.72.0'") === -1 &&
+        upd.indexOf('version: "3.73.0"') < upd.indexOf('version: "3.72.0"');
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 phase 2: event tabs ================= */
@@ -8107,8 +8107,8 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       (() => { try{
         var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
         var bs = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
-        return idx.indexOf('<script src="js/warmup.js?v=3.72.0"></script>') >= 0 &&
-          idx.indexOf('js/progress.js?v=3.72.0') < idx.indexOf('js/warmup.js?v=3.72.0') &&
+        return idx.indexOf('<script src="js/warmup.js?v=3.73.0"></script>') >= 0 &&
+          idx.indexOf('js/progress.js?v=3.73.0') < idx.indexOf('js/warmup.js?v=3.73.0') &&
           bs.indexOf('"progress.js", "warmup.js"') >= 0;
       }catch(e){ return false; } })());
   })();
@@ -8484,33 +8484,33 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         return bs.indexOf('"progress.js", "warmup.js"') >= 0 &&
           bs.indexOf('coach') === -1;
       })());
-    t('v3.72.0 coach: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.72.0, no stale 3.71.0 stamp',
+    t('v3.73.0 coach: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.73.0, no stale 3.72.0 stamp',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        var n370 = (idxHtml.match(/\?v=3\.72\.0/g) || []).length;
-        if(v.version !== '3.72.0' || v.updated !== '2026-12-11') return false;
-        if(cl[0].version !== '3.72.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.71.0') return false;
-        if(upd.indexOf("var VERSION = '3.72.0'") === -1) return false;
-        if(upd.indexOf('version: "3.72.0"') === -1 ||
-           upd.indexOf('version: "3.72.0"') > upd.indexOf('version: "3.71.0"')) return false;
-        if(upd.indexOf("var VERSION = '3.71.0'") >= 0) return false;
-        if(n370 !== 22 || idxHtml.indexOf('?v=3.71.0') >= 0) return false;
+        var n370 = (idxHtml.match(/\?v=3\.73\.0/g) || []).length;
+        if(v.version !== '3.73.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.73.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.72.0') return false;
+        if(upd.indexOf("var VERSION = '3.73.0'") === -1) return false;
+        if(upd.indexOf('version: "3.73.0"') === -1 ||
+           upd.indexOf('version: "3.73.0"') > upd.indexOf('version: "3.72.0"')) return false;
+        if(upd.indexOf("var VERSION = '3.72.0'") >= 0) return false;
+        if(n370 !== 22 || idxHtml.indexOf('?v=3.72.0') >= 0) return false;
         var css = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
-        if(css.indexOf('?v=3.71.0') >= 0) return false;
+        if(css.indexOf('?v=3.72.0') >= 0) return false;
         for(var i = 0; i < ['js/footwear.js', 'js/alternatives.js', 'js/warmup.js', 'js/progress.js'].length; i++){
           var src = fs.readFileSync(ROOT + ['js/footwear.js', 'js/alternatives.js', 'js/warmup.js', 'js/progress.js'][i], 'utf8');
           if(src.indexOf('?v=3.69.0') >= 0) return false;
         }
         return true;
       })());
-    t('v3.70.0 coach: the single file is rebuilt — it inlines every script, carries the coach cards and version 3.72.0, with no stale 3.71.0 VERSION pin',
+    t('v3.70.0 coach: the single file is rebuilt — it inlines every script, carries the coach cards and version 3.73.0, with no stale 3.72.0 VERSION pin',
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         return single.indexOf('src="js/') === -1 &&
-          single.indexOf("var VERSION = '3.72.0'") >= 0 &&
-          single.indexOf("var VERSION = '3.71.0'") === -1 &&
+          single.indexOf("var VERSION = '3.73.0'") >= 0 &&
+          single.indexOf("var VERSION = '3.72.0'") === -1 &&
           (single.match(/-coach-/g) || []).length >= 360 &&
           single.indexOf('Coach Willy — First Year, Lift 1') >= 0 &&
           single.indexOf('TrackWarmup') >= 0;
@@ -9581,15 +9581,15 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         }
         return true;
       })());
-    t('v3.72.0 break: version guards — version.json, changelog and update.js read 3.71.0, and the rebuilt single file carries the break cards',
+    t('v3.73.0 break: version guards — version.json, changelog and update.js read 3.72.0, and the rebuilt single file carries the break cards',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '3.72.0' && v.updated === '2026-12-11' &&
-          cl[0].version === '3.72.0' && cl[1].version === '3.71.0' &&
-          upd.indexOf("var VERSION = '3.72.0'") >= 0 &&
+        return v.version === '3.73.0' && v.updated === '2026-12-11' &&
+          cl[0].version === '3.73.0' && cl[1].version === '3.72.0' &&
+          upd.indexOf("var VERSION = '3.73.0'") >= 0 &&
           single.indexOf('src="js/') === -1 &&
           single.indexOf('card-break-w1-1') >= 0 && single.indexOf('card-break-w4-16') >= 0 &&
           single.indexOf('Week 1 — Recover + rebuild base') >= 0 &&
@@ -10062,25 +10062,25 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         return bs.indexOf('"progress.js", "warmup.js"') >= 0 &&
           bs.indexOf('coach') === -1;
       })());
-    t('v3.72.0 coach-year: version guards — version.json, changelog, update.js and the single file read 3.71.0, with the v3.72.0 notes',
+    t('v3.73.0 coach-year: version guards — version.json, changelog, update.js and the single file read 3.72.0, with the v3.73.0 notes',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        if(v.version !== '3.72.0' || v.updated !== '2026-12-11') return false;
-        if(cl[0].version !== '3.72.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.71.0') return false;
-        if(upd.indexOf("var VERSION = '3.72.0'") === -1) return false;
-        if(upd.indexOf('version: "3.72.0"') === -1 ||
-           upd.indexOf('version: "3.72.0"') > upd.indexOf('version: "3.71.0"')) return false;
+        if(v.version !== '3.73.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.73.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.72.0') return false;
+        if(upd.indexOf("var VERSION = '3.73.0'") === -1) return false;
+        if(upd.indexOf('version: "3.73.0"') === -1 ||
+           upd.indexOf('version: "3.73.0"') > upd.indexOf('version: "3.72.0"')) return false;
         if(v.notes.length !== 2) return false;
         if(v.notes[0].indexOf('whole plan') === -1) return false;
         if(v.notes[1].indexOf('Thursday Dec 10') === -1) return false;
-        if((idxHtml.match(/\?v=3\.72\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.71.0') >= 0) return false;
+        if((idxHtml.match(/\?v=3\.73\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.72.0') >= 0) return false;
         return single.indexOf('src="js/') === -1 &&
-          single.indexOf("var VERSION = '3.72.0'") >= 0 &&
-          single.indexOf("var VERSION = '3.71.0'") === -1 &&
+          single.indexOf("var VERSION = '3.73.0'") >= 0 &&
+          single.indexOf("var VERSION = '3.72.0'") === -1 &&
           single.indexOf('class="coach-year-switcher"') >= 0 &&
           single.indexOf('data-coach-year="1"') >= 0 &&
           single.indexOf('Strength day — Coach Willy Lift 1') >= 0;
@@ -10266,26 +10266,26 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       prgSrc64.toLowerCase().indexOf('stopwatch') === -1);
 
     // --- Version guards ---
-    t('v3.72.0 bar: version guards — version.json, changelog, update.js and the single file read 3.71.0, with the v3.72.0 notes',
+    t('v3.73.0 bar: version guards — version.json, changelog, update.js and the single file read 3.72.0, with the v3.73.0 notes',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
-        if(v.version !== '3.72.0' || v.updated !== '2026-12-11') return false;
-        if(cl[0].version !== '3.72.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.71.0') return false;
-        if(upd.indexOf("var VERSION = '3.72.0'") === -1) return false;
-        if(upd.indexOf('version: "3.72.0"') === -1 ||
-           upd.indexOf('version: "3.72.0"') > upd.indexOf('version: "3.71.0"')) return false;
+        if(v.version !== '3.73.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.73.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.72.0') return false;
+        if(upd.indexOf("var VERSION = '3.73.0'") === -1) return false;
+        if(upd.indexOf('version: "3.73.0"') === -1 ||
+           upd.indexOf('version: "3.73.0"') > upd.indexOf('version: "3.72.0"')) return false;
         if(v.notes.length !== 2) return false;
         if(v.notes[0].indexOf('whole plan') === -1) return false;
         if(v.notes[1].indexOf('Thursday Dec 10') === -1) return false;
-        if((idx.match(/\?v=3\.72\.0/g) || []).length !== 22) return false;
-        if(idx.indexOf('?v=3.71.0') >= 0) return false;
+        if((idx.match(/\?v=3\.73\.0/g) || []).length !== 22) return false;
+        if(idx.indexOf('?v=3.72.0') >= 0) return false;
         return single.indexOf('src="js/') === -1 &&
-          single.indexOf("var VERSION = '3.72.0'") >= 0 &&
-          single.indexOf("var VERSION = '3.71.0'") === -1 &&
+          single.indexOf("var VERSION = '3.73.0'") >= 0 &&
+          single.indexOf("var VERSION = '3.72.0'") === -1 &&
           single.indexOf('prg-bar-fill') >= 0 &&
           single.indexOf('barPct') >= 0 &&
           single.indexOf('No lift logged yet — log one to see your bar.') >= 0;
@@ -10672,29 +10672,29 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         }
         return true;
       })());
-    t('v3.72.0 plan-fill: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.72.0, no stale 3.71.0 stamp',
+    t('v3.73.0 plan-fill: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.73.0, no stale 3.72.0 stamp',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.72.0' || v.updated !== '2026-12-11') return false;
-        if(cl[0].version !== '3.72.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.71.0') return false;
-        if(upd.indexOf("var VERSION = '3.72.0'") === -1) return false;
-        if(upd.indexOf('version: "3.72.0"') === -1 ||
-           upd.indexOf('version: "3.72.0"') > upd.indexOf('version: "3.71.0"')) return false;
+        if(v.version !== '3.73.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.73.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.72.0') return false;
+        if(upd.indexOf("var VERSION = '3.73.0'") === -1) return false;
+        if(upd.indexOf('version: "3.73.0"') === -1 ||
+           upd.indexOf('version: "3.73.0"') > upd.indexOf('version: "3.72.0"')) return false;
         if(v.notes.length !== 2) return false;
         if(v.notes[0].indexOf('whole plan') === -1) return false;
         if(v.notes[1].indexOf('Thursday Dec 10') === -1) return false;
-        if((idxHtml.match(/\?v=3\.72\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.71.0') >= 0) return false;
+        if((idxHtml.match(/\?v=3\.73\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.72.0') >= 0) return false;
         return true;
       })());
-    t('v3.70.0 plan-fill: the single file is rebuilt — it inlines every script, carries all 15 new cards and version 3.71.0',
+    t('v3.70.0 plan-fill: the single file is rebuilt — it inlines every script, carries all 15 new cards and version 3.72.0',
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         if(single.indexOf('src="js/') !== -1) return false;
-        if(single.indexOf("var VERSION = '3.72.0'") === -1) return false;
-        if(single.indexOf("var VERSION = '3.71.0'") !== -1) return false;
+        if(single.indexOf("var VERSION = '3.73.0'") === -1) return false;
+        if(single.indexOf("var VERSION = '3.72.0'") !== -1) return false;
         for(var i = 0; i < NEW15.length; i++)
           if(single.indexOf('id="' + NEW15[i][0] + '"') === -1) return false;
         return true;
@@ -11109,29 +11109,29 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         if(prgSrc.indexOf('localStorage') === -1) return false;
         return prgSrc.indexOf('Prilepin') >= 0 && prgSrc.indexOf('Tyazhelaya Atletika') >= 0;
       })());
-    t('v3.72.0 home-calc: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.72.0, no stale 3.71.0 stamp',
+    t('v3.73.0 home-calc: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.73.0, no stale 3.72.0 stamp',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.72.0' || v.updated !== '2026-12-11') return false;
-        if(cl[0].version !== '3.72.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.71.0') return false;
-        if(upd.indexOf("var VERSION = '3.72.0'") === -1) return false;
-        if(upd.indexOf('version: "3.72.0"') === -1 ||
-           upd.indexOf('version: "3.72.0"') > upd.indexOf('version: "3.71.0"')) return false;
+        if(v.version !== '3.73.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.73.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.72.0') return false;
+        if(upd.indexOf("var VERSION = '3.73.0'") === -1) return false;
+        if(upd.indexOf('version: "3.73.0"') === -1 ||
+           upd.indexOf('version: "3.73.0"') > upd.indexOf('version: "3.72.0"')) return false;
         if(v.notes.length !== 2) return false;
         if(v.notes[0].indexOf('whole plan') === -1) return false;
         if(v.notes[1].indexOf('Thursday Dec 10') === -1) return false;
-        if((idxHtml.match(/\?v=3\.72\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.71.0') >= 0) return false;
+        if((idxHtml.match(/\?v=3\.73\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.72.0') >= 0) return false;
         return true;
       })());
-    t('v3.70.0 home-calc: the single file is rebuilt — it inlines every script, carries all 10 new cards and version 3.71.0',
+    t('v3.70.0 home-calc: the single file is rebuilt — it inlines every script, carries all 10 new cards and version 3.72.0',
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         if(single.indexOf('src="js/') !== -1) return false;
-        if(single.indexOf("var VERSION = '3.72.0'") === -1) return false;
-        if(single.indexOf("var VERSION = '3.71.0'") !== -1) return false;
+        if(single.indexOf("var VERSION = '3.73.0'") === -1) return false;
+        if(single.indexOf("var VERSION = '3.72.0'") !== -1) return false;
         for(var i = 0; i < NEW10.length; i++)
           if(single.indexOf('id="' + NEW10[i][0] + '"') === -1) return false;
         if(single.indexOf('id="prgCalcLift"') === -1) return false;
@@ -11489,21 +11489,21 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       }catch(e){ return false; } })());
 
     // --- Version guards for this version ---
-    t('v3.72.0 ui-analyzer: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.71.0',
+    t('v3.73.0 ui-analyzer: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.72.0',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.72.0' || v.updated !== '2026-12-11') return false;
-        if(cl[0].version !== '3.72.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.71.0') return false;
-        if(upd.indexOf("var VERSION = '3.72.0'") === -1) return false;
-        if(upd.indexOf('version: "3.72.0"') === -1 ||
-           upd.indexOf('version: "3.72.0"') > upd.indexOf('version: "3.71.0"')) return false;
+        if(v.version !== '3.73.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.73.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.72.0') return false;
+        if(upd.indexOf("var VERSION = '3.73.0'") === -1) return false;
+        if(upd.indexOf('version: "3.73.0"') === -1 ||
+           upd.indexOf('version: "3.73.0"') > upd.indexOf('version: "3.72.0"')) return false;
         if(v.notes.length !== 2) return false;
         if(v.notes[0].indexOf('whole plan') === -1) return false;
         if(v.notes[1].indexOf('Thursday Dec 10') === -1) return false;
-        if((idxHtml.match(/\?v=3\.72\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.71.0') >= 0) return false;
+        if((idxHtml.match(/\?v=3\.73\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.72.0') >= 0) return false;
         return true;
       })());
 
@@ -11829,29 +11829,29 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         }
         return true;
       })());
-    t('v3.72.0 day-theme: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.72.0, no stale 3.71.0 stamp',
+    t('v3.73.0 day-theme: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.73.0, no stale 3.72.0 stamp',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.72.0' || v.updated !== '2026-12-11') return false;
-        if(cl[0].version !== '3.72.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.71.0') return false;
-        if(upd.indexOf("var VERSION = '3.72.0'") === -1) return false;
-        if(upd.indexOf('version: "3.72.0"') === -1 ||
-           upd.indexOf('version: "3.72.0"') > upd.indexOf('version: "3.71.0"')) return false;
+        if(v.version !== '3.73.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.73.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.72.0') return false;
+        if(upd.indexOf("var VERSION = '3.73.0'") === -1) return false;
+        if(upd.indexOf('version: "3.73.0"') === -1 ||
+           upd.indexOf('version: "3.73.0"') > upd.indexOf('version: "3.72.0"')) return false;
         if(v.notes.length !== 2) return false;
         if(v.notes[0].indexOf('whole plan') === -1) return false;
         if(v.notes[1].indexOf('Thursday Dec 10') === -1) return false;
-        if((idxHtml.match(/\?v=3\.72\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.71.0') >= 0) return false;
+        if((idxHtml.match(/\?v=3\.73\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.72.0') >= 0) return false;
         return true;
       })());
-    t('v3.70.0 day-theme: the single file is rebuilt — it inlines every script, carries all 14 new cards and version 3.71.0',
+    t('v3.70.0 day-theme: the single file is rebuilt — it inlines every script, carries all 14 new cards and version 3.72.0',
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         if(single.indexOf('src="js/') !== -1) return false;
-        if(single.indexOf("var VERSION = '3.72.0'") === -1) return false;
-        if(single.indexOf("var VERSION = '3.71.0'") !== -1) return false;
+        if(single.indexOf("var VERSION = '3.73.0'") === -1) return false;
+        if(single.indexOf("var VERSION = '3.72.0'") !== -1) return false;
         for(var i = 0; i < NEW14.length; i++)
           if(single.indexOf('id="' + NEW14[i][0] + '"') === -1) return false;
         if(single.indexOf('Roll a soft ball along the floor') === -1) return false;
@@ -12268,29 +12268,29 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         for(var i = 0; i < heads.length; i++) if(sec.indexOf(heads[i]) === -1) return false;
         return true;
       })());
-    t('v3.72.0 break-lifts: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.72.0, no stale 3.71.0 stamp',
+    t('v3.73.0 break-lifts: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.73.0, no stale 3.72.0 stamp',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.72.0' || v.updated !== '2026-12-11') return false;
-        if(cl[0].version !== '3.72.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.71.0') return false;
-        if(upd.indexOf("var VERSION = '3.72.0'") === -1) return false;
-        if(upd.indexOf('version: "3.72.0"') === -1 ||
-           upd.indexOf('version: "3.72.0"') > upd.indexOf('version: "3.71.0"')) return false;
+        if(v.version !== '3.73.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.73.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.72.0') return false;
+        if(upd.indexOf("var VERSION = '3.73.0'") === -1) return false;
+        if(upd.indexOf('version: "3.73.0"') === -1 ||
+           upd.indexOf('version: "3.73.0"') > upd.indexOf('version: "3.72.0"')) return false;
         if(v.notes.length !== 2) return false;
         if(v.notes[0].indexOf('whole plan') === -1) return false;
         if(v.notes[1].indexOf('Thursday Dec 10') === -1) return false;
-        if((idxHtml.match(/\?v=3\.72\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.71.0') >= 0) return false;
+        if((idxHtml.match(/\?v=3\.73\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.72.0') >= 0) return false;
         return true;
       })());
-    t('v3.70.0 break-lifts: the single file is rebuilt — it inlines every script, carries all 20 new cards and version 3.72.0',
+    t('v3.70.0 break-lifts: the single file is rebuilt — it inlines every script, carries all 20 new cards and version 3.73.0',
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         if(single.indexOf('src="js/') !== -1) return false;
-        if(single.indexOf("var VERSION = '3.72.0'") === -1) return false;
-        if(single.indexOf("var VERSION = '3.71.0'") !== -1) return false;
+        if(single.indexOf("var VERSION = '3.73.0'") === -1) return false;
+        if(single.indexOf("var VERSION = '3.72.0'") !== -1) return false;
         for(var i = 0; i < NEW20.length; i++)
           if(single.indexOf('id="' + NEW20[i][0] + '"') === -1) return false;
         if(single.indexOf('Carry two heavy objects, one in each hand') === -1) return false;
@@ -12654,29 +12654,29 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
           css.indexOf('@media (min-width:640px){.coach-row{grid-template-columns:180px minmax(0,1fr)') !== -1 &&
           css.indexOf('@media (prefers-reduced-motion:reduce){.search-flash{animation:none') !== -1;
       })());
-    t('v3.72.0 coach-break: version guards — version.json, changelog, update.js and all 22 stamps read 3.71.0',
+    t('v3.73.0 coach-break: version guards — version.json, changelog, update.js and all 22 stamps read 3.72.0',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.72.0' || v.updated !== '2026-12-11') return false;
-        if(cl[0].version !== '3.72.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.71.0') return false;
-        if(upd.indexOf("var VERSION = '3.72.0'") === -1) return false;
-        if(upd.indexOf('version: "3.72.0"') === -1 ||
-           upd.indexOf('version: "3.72.0"') > upd.indexOf('version: "3.71.0"')) return false;
+        if(v.version !== '3.73.0' || v.updated !== '2026-12-11') return false;
+        if(cl[0].version !== '3.73.0' || cl[0].date !== '2026-12-11' || cl[1].version !== '3.72.0') return false;
+        if(upd.indexOf("var VERSION = '3.73.0'") === -1) return false;
+        if(upd.indexOf('version: "3.73.0"') === -1 ||
+           upd.indexOf('version: "3.73.0"') > upd.indexOf('version: "3.72.0"')) return false;
         if(v.notes.length !== 2) return false;
         if(v.notes[0].indexOf('whole plan') === -1) return false;
         if(v.notes[1].indexOf('Thursday Dec 10') === -1) return false;
-        if((idxHtml.match(/\?v=3\.72\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.71.0') >= 0) return false;
+        if((idxHtml.match(/\?v=3\.73\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.72.0') >= 0) return false;
         return true;
       })());
-    t('v3.72.0 coach-break: single file inlines scripts and carries all 25 cards at version 3.72.0',
+    t('v3.73.0 coach-break: single file inlines scripts and carries all 25 cards at version 3.73.0',
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         if(single.indexOf('src="js/') !== -1) return false;
-        if(single.indexOf("var VERSION = '3.72.0'") === -1) return false;
-        if(single.indexOf("var VERSION = '3.71.0'") !== -1) return false;
+        if(single.indexOf("var VERSION = '3.73.0'") === -1) return false;
+        if(single.indexOf("var VERSION = '3.72.0'") !== -1) return false;
         if(single.indexOf('id="coachBreak"') === -1) return false;
         for(var i = 0; i < NEW25.length; i++)
           if(single.indexOf('id="' + NEW25[i][0] + '"') === -1) return false;
@@ -12726,12 +12726,17 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       R.filter(function(r){ return new Date(r.date + 'T12:00:00Z').getUTCDay() === 0; })
         .every(function(r){ return r.type === 'rest' && cardsIn(r.body).length === 0; }) &&
       sec.indexOf('Rest — return to campus') !== -1);
-    t('v3.72.0 whole-plan: every Saturday is easy, never Cardinal or lift',
+    t('v3.73.0 whole-plan: every Saturday is a real workout day, never easy or rest',
+      R.filter(function(r){ return new Date(r.date + 'T12:00:00Z').getUTCDay() === 6; }).length === 5 &&
       R.filter(function(r){ return new Date(r.date + 'T12:00:00Z').getUTCDay() === 6; })
-        .every(function(r){ return r.type === 'easy'; }));
-    t('v3.72.0 whole-plan: Cardinal hard days and Redbird easy days alternate in the coach rhythm',
+        .every(function(r){ return r.type === 'saturday' && cardsIn(r.body).length >= 1; }) &&
+      R.every(function(r){ return r.type !== 'easy'; }));
+    t('v3.73.0 whole-plan: day-type counts — Cardinal 8, Redbird 5, Saturday workout 5, lift 8, rest 5',
       R.filter(function(r){ return r.type === 'cardinal'; }).length === 8 &&
       R.filter(function(r){ return r.type === 'redbird'; }).length === 5 &&
+      R.filter(function(r){ return r.type === 'saturday'; }).length === 5 &&
+      R.filter(function(r){ return r.type === 'lift'; }).length === 8 &&
+      R.filter(function(r){ return r.type === 'rest'; }).length === 5 &&
       sec.indexOf('Cardinal') !== -1 && sec.indexOf('Redbird') !== -1);
     t('v3.72.0 whole-plan: every non-rest day links to a real card in the app',
       R.every(function(r){
@@ -12774,21 +12779,129 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
           css.slice(at, at + 900).indexOf('@keyframes') === -1 &&
           css.slice(at, at + 900).indexOf('animation') === -1;
       })());
-    t('v3.72.0 whole-plan: version guards — version.json, changelog, update.js and all 22 stamps read 3.72.0',
+    t('v3.73.0 whole-plan: version guards — version.json, changelog, update.js and all 22 stamps read 3.73.0',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '3.72.0' && v.updated === '2026-12-11' &&
-          cl[0].version === '3.72.0' && cl[1].version === '3.71.0' &&
-          upd.indexOf("var VERSION = '3.72.0'") !== -1 &&
-          upd.indexOf('version: "3.72.0"') < upd.indexOf('version: "3.71.0"') &&
+        return v.version === '3.73.0' && v.updated === '2026-12-11' &&
+          cl[0].version === '3.73.0' && cl[1].version === '3.72.0' &&
+          upd.indexOf("var VERSION = '3.73.0'") !== -1 &&
+          upd.indexOf('version: "3.73.0"') < upd.indexOf('version: "3.72.0"') &&
           v.notes[0].indexOf('whole plan') !== -1 && v.notes[1].indexOf('Thursday Dec 10') !== -1 &&
-          (idxHtml.match(/\?v=3\.72\.0/g) || []).length === 22 &&
-          idxHtml.indexOf('?v=3.71.0') === -1 &&
+          (idxHtml.match(/\?v=3\.73\.0/g) || []).length === 22 &&
+          idxHtml.indexOf('?v=3.72.0') === -1 &&
           single.indexOf('id="myWholePlan"') !== -1 &&
-          single.indexOf("var VERSION = '3.72.0'") !== -1 &&
+          single.indexOf("var VERSION = '3.73.0'") !== -1 &&
+          single.indexOf('src="js/') === -1;
+      })());
+  })();
+
+  // --- v3.73.0 My Whole Plan Saturdays: real workout days Dec 12 – Jan 9 ---
+  (function(){
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    var start = idxHtml.indexOf('id="myWholePlan"');
+    var end = idxHtml.indexOf('id="coachBreak"');
+    var sec = (start === -1 || end === -1 || end < start) ? '' : idxHtml.slice(start, end);
+    function rows(){
+      var out = [], re = /<div class="whole-plan-row" data-date="([^"]+)" data-day-type="([^"]+)">([\s\S]*?)(?=<div class="whole-plan-row"|<\/div>\s*<div class="panel whole-plan-week">|<\/div>\s*<p class="lift-note)/g, m;
+      while((m = re.exec(sec)) !== null) out.push({ date: m[1], type: m[2], body: m[3] });
+      return out;
+    }
+    var R = rows();
+    function cardsIn(body){
+      var out = [], re = /data-card-id="([^"]+)" data-view="([^"]+)" data-level="([^"]+)"/g, m;
+      while((m = re.exec(body)) !== null) out.push({ id: m[1], view: m[2], level: m[3] });
+      return out;
+    }
+    var SATS = [
+      ['2026-12-12', 'card-distance-hs-13', 'distance', 'hs', 'Saturday workout — general strength'],
+      ['2026-12-19', 'card-sprints-hs-15', 'sprints', 'hs', 'Saturday workout — tempo'],
+      ['2026-12-26', 'card-break-w3-12', 'break', 'w3', 'Saturday workout — speed endurance'],
+      ['2027-01-02', 'card-break-coach-11', 'break', 'coach', 'Saturday workout — Cardinal'],
+      ['2027-01-09', 'card-break-w4-14', 'break', 'w4', 'Saturday workout — sharpener']
+    ];
+    t('v3.73.0 saturdays: the five Saturdays link the exact reused workout cards with correct view and level',
+      SATS.every(function(s){
+        var r = R.filter(function(x){ return x.date === s[0]; })[0];
+        if(!r || r.type !== 'saturday') return false;
+        var cs = cardsIn(r.body);
+        return cs.length === 1 && cs[0].id === s[1] && cs[0].view === s[2] && cs[0].level === s[3] &&
+          r.body.indexOf(s[4]) !== -1;
+      }));
+    t('v3.73.0 saturdays: each Saturday card sits in the panel its button names and is a workout card, not a lift',
+      (function(){
+        var panel = {}, view = null, level = null, m;
+        var re = /<section class="view-section view-([a-z]+)"|<div class="ev-level" data-level-panel="([^"]+)"|<article id="(card-[^"]+)" class="panel ([a-z-]+)"/g;
+        while((m = re.exec(idxHtml)) !== null){
+          if(m[1]){ view = m[1]; level = null; }
+          else if(m[2]) level = m[2];
+          else if(m[3]) panel[m[3]] = { view: view, level: level, kind: m[4] };
+        }
+        return SATS.every(function(s){
+          var p = panel[s[1]];
+          return p && p.view === s[2] && p.level === s[3] && p.kind === 'workout-card';
+        });
+      })());
+    t('v3.73.0 saturdays: header says Saturdays are workout days with ramp, full middle and moderate Jan 9 — never easy Saturdays',
+      sec.indexOf('Saturdays are workout days now') !== -1 &&
+      sec.indexOf('real sessions, not easy mobility') !== -1 &&
+      sec.indexOf('Saturday Dec 12 ramps in with general strength after travel') !== -1 &&
+      sec.indexOf('the middle Saturdays carry full sessions') !== -1 &&
+      sec.indexOf('Saturday Jan 9 stays moderate so you return fresh') !== -1 &&
+      sec.indexOf('Sunday rest protects Monday') !== -1 &&
+      sec.indexOf('easy Saturdays') === -1 && sec.indexOf('Easy Saturday') === -1);
+    t('v3.73.0 saturdays: load honesty in the rows — Dec 12 ramp, middle Saturdays full, Jan 9 moderate before the return',
+      (function(){
+        function row(d){ return R.filter(function(x){ return x.date === d; })[0]; }
+        return row('2026-12-12').body.indexOf('Ramp-in workout after travel') !== -1 &&
+          row('2026-12-12').body.indexOf('no sprinting, so Monday stays fresh') !== -1 &&
+          row('2026-12-19').body.indexOf('Full tempo session') !== -1 &&
+          row('2026-12-26').body.indexOf('4 x 150m at 90% effort') !== -1 &&
+          row('2026-12-26').body.indexOf('your own stopwatch') !== -1 &&
+          row('2027-01-02').body.indexOf('Full Cardinal session') !== -1 &&
+          row('2027-01-09').body.indexOf('Real but moderate') !== -1 &&
+          row('2027-01-09').body.indexOf('you return tomorrow') !== -1;
+      })());
+    t('v3.73.0 saturdays: no session repeats in the 31 days and the five replaced easy cards are gone from the plan',
+      (function(){
+        var seen = {}, dup = false;
+        R.forEach(function(r){
+          if(r.type === 'lift') return;
+          cardsIn(r.body).forEach(function(c){ if(seen[c.id]) dup = true; seen[c.id] = 1; });
+        });
+        var freed = ['card-distance-d1-13', 'card-sprints-hs-16', 'card-hurdles-hs-12', 'card-distance-d3-11', 'card-hurdles-d2-11'];
+        return !dup && freed.every(function(id){ return sec.indexOf(id) === -1; });
+      })());
+    t('v3.73.0 saturdays: rhythm holds — Saturday workout, Sunday rest, lifts only Tue/Thu, Redbird Fridays unchanged',
+      R.every(function(r, i){
+        var dow = new Date(r.date + 'T12:00:00Z').getUTCDay();
+        if(dow === 6) return r.type === 'saturday';
+        if(dow === 0) return r.type === 'rest' && cardsIn(r.body).length === 0;
+        if(r.type === 'lift') return dow === 2 || dow === 4;
+        if(dow === 5) return r.type === 'redbird';
+        return true;
+      }) && R.length === 31);
+    t('v3.73.0 saturdays: no new cards and no new Weekly Plan refs — 637 cards stay 637',
+      (idxHtml.match(/<article id="card-/g) || []).length === 637 &&
+      sec.indexOf('a-skip') === -1 && sec.toLowerCase().indexOf('b-skip') === -1);
+    t('v3.73.0 saturdays: version guards — version.json, changelog, update.js and all 22 stamps read 3.73.0',
+      (function(){
+        var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        return v.version === '3.73.0' && v.updated === '2026-12-11' &&
+          cl[0].version === '3.73.0' && cl[1].version === '3.72.0' &&
+          upd.indexOf("var VERSION = '3.73.0'") !== -1 &&
+          upd.indexOf('version: "3.73.0"') < upd.indexOf('version: "3.72.0"') &&
+          v.notes[0].indexOf('whole plan') !== -1 && v.notes[0].indexOf('Saturdays') !== -1 &&
+          v.notes[1].indexOf('Thursday Dec 10') !== -1 &&
+          (idxHtml.match(/\?v=3\.73\.0/g) || []).length === 22 &&
+          idxHtml.indexOf('?v=3.72.0') === -1 &&
+          single.indexOf('Saturday workout — sharpener') !== -1 &&
+          single.indexOf("var VERSION = '3.73.0'") !== -1 &&
           single.indexOf('src="js/') === -1;
       })());
   })();

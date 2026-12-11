@@ -1,5 +1,14 @@
 [
  {
+  "version": "3.73.0",
+  "date": "2026-12-11",
+  "notes": [
+   "Saturdays in your whole plan are now real workout days, not easy days: general strength on Dec 12, a full tempo session on Dec 19, speed endurance on Dec 26, a full Cardinal session on Jan 2 and a moderate sharpener on Jan 9. The plan still runs Friday Dec 11 to Sunday Jan 10, with Sunday rest protecting Monday.",
+   "Wednesday Dec 9 is still marked done and Thursday Dec 10 missed because you were going home, with no doubling up to make it up. Saturday Dec 12 ramps in after travel and Saturday Jan 9 stays moderate three days after the timed test, so you return fresh on Sunday Jan 10."
+  ],
+  "notify": true
+ },
+ {
   "version": "3.72.0",
   "date": "2026-12-11",
   "notes": [

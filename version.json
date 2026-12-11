@@ -1,9 +1,9 @@
 {
- "version": "3.72.0",
+ "version": "3.73.0",
  "updated": "2026-12-11",
  "notify": true,
  "notes": [
-  "Your whole plan for the break is now at the top of the Break tab: every day from Friday Dec 11 to Sunday Jan 10, built Coach Willy’s way — Cardinal hard days, Redbird easy days, lifts only on Tuesdays and Thursdays, easy Saturdays, Sunday rest — with a button on each day that opens the exact workout or lift card.",
-  "Wednesday Dec 9 is marked done and Thursday Dec 10 is marked missed because you were going home. The plan does not double up a hard day to make Thursday up: the next lift day, Tuesday Dec 15, covers the main lifts, and the weeks recover, build, bring speed back and sharpen to a timed 60m and 150m test before you return."
+  "Saturdays in your whole plan are now real workout days, not easy days: general strength on Dec 12, a full tempo session on Dec 19, speed endurance on Dec 26, a full Cardinal session on Jan 2 and a moderate sharpener on Jan 9. The plan still runs Friday Dec 11 to Sunday Jan 10, with Sunday rest protecting Monday.",
+  "Wednesday Dec 9 is still marked done and Thursday Dec 10 missed because you were going home, with no doubling up to make it up. Saturday Dec 12 ramps in after travel and Saturday Jan 9 stays moderate three days after the timed test, so you return fresh on Sunday Jan 10."
  ]
 }
