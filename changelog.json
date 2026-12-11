@@ -1,5 +1,14 @@
 [
  {
+  "version": "3.74.0",
+  "date": "2026-12-11",
+  "notes": [
+   "Your whole plan is now built for a 200m and 400m runner: Cardinal hard days keep Coach Willy's starts and jumps, then the main set is 150m, 200m and 300m speed endurance and split runs with long rests, progressing from controlled reps to race-pace work. Saturdays stay real workout days and Sunday rest still protects Monday.",
+   "Wednesday Jan 6 is now a timed 300m and 150m test on your own stopwatch — the 300m compares with your 37.47 best — instead of a 60m test. Wednesday Dec 9 is still marked done and Thursday Dec 10 missed because you were going home, with no doubling up."
+  ],
+  "notify": true
+ },
+ {
   "version": "3.73.0",
   "date": "2026-12-11",
   "notes": [

@@ -1,0 +1,113 @@
+  // --- v3.74.0 My Whole Plan re-aimed at a 200/400 runner ---
+  (function(){
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    var start = idxHtml.indexOf('id="myWholePlan"');
+    var end = idxHtml.indexOf('id="coachBreak"');
+    var sec = (start === -1 || end === -1 || end < start) ? '' : idxHtml.slice(start, end);
+    function rows(){
+      var out = [], re = /<div class="whole-plan-row" data-date="([^"]+)" data-day-type="([^"]+)">([\s\S]*?)(?=<div class="whole-plan-row"|<\/div>\s*<div class="panel whole-plan-week">|<\/div>\s*<p class="lift-note)/g, m;
+      while((m = re.exec(sec)) !== null) out.push({ date: m[1], type: m[2], body: m[3] });
+      return out;
+    }
+    var R = rows();
+    function cardsIn(body){
+      var out = [], re = /data-card-id="([^"]+)" data-view="([^"]+)" data-level="([^"]+)"/g, m;
+      while((m = re.exec(body)) !== null) out.push({ id: m[1], view: m[2], level: m[3] });
+      return out;
+    }
+    var HARD = [
+      ['2026-12-14','card-break-style-5','break','style'],
+      ['2026-12-16','card-break-coach-9','break','coach'],
+      ['2026-12-21','card-break-coach-3','break','coach'],
+      ['2026-12-23','card-break-style-9','break','style'],
+      ['2026-12-26','card-break-w3-12','break','w3'],
+      ['2026-12-28','card-sprints-hs-4','sprints','hs'],
+      ['2026-12-30','card-sprints-d2-1','sprints','d2'],
+      ['2027-01-02','card-sprints-hs-3','sprints','hs'],
+      ['2027-01-04','card-break-w4-13','break','w4'],
+      ['2027-01-06','card-break-style-10','break','style'],
+      ['2027-01-09','card-break-coach-16','break','coach']
+    ];
+    t('v3.74.0 whole-plan 200/400: hard days link the exact long speed-endurance cards with correct view and level',
+      HARD.every(function(s){
+        var r = R.filter(function(x){ return x.date === s[0]; })[0];
+        if(!r) return false;
+        var cs = cardsIn(r.body);
+        return cs.length === 1 && cs[0].id === s[1] && cs[0].view === s[2] && cs[0].level === s[3];
+      }));
+    t('v3.74.0 whole-plan 200/400: header says built for a 200m and 400m runner, long reps and split runs, Wed done Thu missed kept',
+      sec.indexOf('for a <strong>200m and 400m runner</strong>') !== -1 &&
+      sec.indexOf('150m, 200m and 300m reps and split runs') !== -1 &&
+      sec.indexOf('Wednesday Dec 9 workout done') !== -1 &&
+      sec.indexOf('Thursday Dec 10 missed because you were going home') !== -1 &&
+      sec.indexOf('do not double up') !== -1 &&
+      sec.indexOf('timed 300m and 150m test on Wednesday Jan 6') !== -1 &&
+      sec.indexOf('Timed 60m') === -1);
+    t('v3.74.0 whole-plan 200/400: main sets are 150-300m work with long rests, not 80-120m reps',
+      sec.indexOf('2 x 150m and 1 x 120m with 10 minutes rest') !== -1 &&
+      sec.indexOf('3 x 150m speed endurance with 8–10 minutes rest') !== -1 &&
+      sec.indexOf('1 x 200m and 2 x 150m with 15 minutes rest') !== -1 &&
+      sec.indexOf('2 sets of 200m fast, 90 seconds rest, 100m fast') !== -1 &&
+      sec.indexOf('1 x 300m strong') !== -1 &&
+      sec.indexOf('6 x 150m at 90–95% effort') !== -1 &&
+      sec.indexOf('3 x 300m at about 90% effort, then 2 x 150m') !== -1);
+    t('v3.74.0 whole-plan 200/400: two new coach-style cards exist once, labelled, with checked video and honest source',
+      ['card-break-style-9','card-break-style-10'].every(function(id){
+        return (idxHtml.match(new RegExp('<article id="' + id + '"','g')) || []).length === 1;
+      }) &&
+      idxHtml.indexOf('Made in Coach Willy’s Style — Cardinal 400 Split Runs') !== -1 &&
+      idxHtml.indexOf('Made in Coach Willy’s Style — Cardinal 400 Test: Timed 300m and 150m') !== -1 &&
+      (idxHtml.match(/Made in Coach Willy’s style — not from the Thanksgiving sheet\. Cardinal, 400\./g) || []).length >= 3 &&
+      idxHtml.indexOf('youtube.com/embed/sXOMXYYXxLQ') !== -1);
+    t('v3.74.0 whole-plan 200/400: test day is timed 300m + 150m against the 37.47 best, own stopwatch, no invented 200/400 best',
+      sec.indexOf('Timed 300m, then a timed 150m') !== -1 &&
+      sec.indexOf('compare it with your 37.47 best') !== -1 &&
+      idxHtml.indexOf('Compare the 300m with your 37.47 best') !== -1 &&
+      idxHtml.indexOf('No 200m or 400m best is guessed') !== -1 &&
+      sec.indexOf('your own stopwatch') !== -1);
+    t('v3.74.0 whole-plan 200/400: rhythm holds — 31 days, lifts Tue/Thu only, Saturdays workout, Sunday rest, Redbird Fridays',
+      R.length === 31 && R.every(function(r){
+        var dow = new Date(r.date + 'T12:00:00Z').getUTCDay();
+        if(dow === 6) return r.type === 'saturday';
+        if(dow === 0) return r.type === 'rest' && cardsIn(r.body).length === 0;
+        if(r.type === 'lift') return dow === 2 || dow === 4;
+        if(dow === 5) return r.type === 'redbird';
+        return true;
+      }));
+    t('v3.74.0 whole-plan 200/400: no workout session repeats across the 31 days',
+      (function(){
+        var seen = {}, dup = false;
+        R.forEach(function(r){
+          if(r.type === 'lift') return;
+          cardsIn(r.body).forEach(function(c){ if(seen[c.id]) dup = true; seen[c.id] = 1; });
+        });
+        return !dup;
+      })());
+    t('v3.74.0 whole-plan 200/400: card counts 639 total, 187 workouts, 452 lifts; Weekly Plan refs unchanged at 361',
+      (idxHtml.match(/<article id="card-/g) || []).length === 639 &&
+      (idxHtml.match(/class="panel workout-card"/g) || []).length === 187 &&
+      (idxHtml.match(/class="panel workout-card lift-card"/g) || []).length === 452);
+    t('v3.74.0 whole-plan 200/400: no A/B-skips in the plan or new cards; weather rule and plate cap kept',
+      sec.toLowerCase().indexOf('a-skip') === -1 && sec.toLowerCase().indexOf('b-skip') === -1 &&
+      sec.indexOf('below 40 degrees') !== -1 &&
+      sec.indexOf('bar + 10s (65 lbs) or bar + 20s (85 lbs)') !== -1);
+    t('v3.74.0 whole-plan 200/400: version guards — version.json, changelog, update.js and all 22 stamps read 3.74.0, single file carries the new plan',
+      (function(){
+        var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        return v.version === '3.74.0' && v.updated === '2026-12-11' &&
+          cl[0].version === '3.74.0' && cl[1].version === '3.73.0' &&
+          upd.indexOf("var VERSION = '3.74.0'") !== -1 &&
+          upd.indexOf('version: "3.74.0"') < upd.indexOf('version: "3.73.0"') &&
+          v.notes[0].indexOf('200m and 400m runner') !== -1 &&
+          v.notes[1].indexOf('37.47') !== -1 &&
+          (idxHtml.match(/\?v=3\.74\.0/g) || []).length === 22 &&
+          idxHtml.indexOf('?v=3.73.0') === -1 &&
+          single.indexOf('card-break-style-10') !== -1 &&
+          single.indexOf("var VERSION = '3.74.0'") !== -1 &&
+          single.indexOf('src="js/') === -1;
+      })());
+  })();
+

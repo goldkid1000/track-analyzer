@@ -5027,7 +5027,9 @@ var COACH_BREAK = {
  "card-break-style-5": "Made in Coach Willy’s style — Cardinal, 400. Not from the Thanksgiving sheet.",
  "card-break-style-6": "Made in Coach Willy’s style — Redbird, 400. Not from the Thanksgiving sheet.",
  "card-break-style-7": "Made in Coach Willy’s style — Cardinal, Combined. Not from the Thanksgiving sheet.",
- "card-break-style-8": "Made in Coach Willy’s style — Redbird, Combined. Not from the Thanksgiving sheet."
+ "card-break-style-8": "Made in Coach Willy’s style — Redbird, Combined. Not from the Thanksgiving sheet.",
+ "card-break-style-9": "Made in Coach Willy’s style — Cardinal, 400. Not from the Thanksgiving sheet.",
+ "card-break-style-10": "Made in Coach Willy’s style — Cardinal, 400. Not from the Thanksgiving sheet."
 };
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function dayHtml(dayName, day){
