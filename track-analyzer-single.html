@@ -207,6 +207,23 @@
   --glass-sidebar-2:rgba(7,8,10,.75);
   --glass-control:rgba(9,15,12,.78);
   --glass-control-2:rgba(10,16,13,.82);
+  /* --- v3.68.0 UI rework: one spacing scale, one type scale, one
+   * radius scale for the whole app — every tab, header, card and
+   * control reads from these, so the app looks like one design. */
+  --space-1:4px;
+  --space-2:8px;
+  --space-3:12px;
+  --space-4:16px;
+  --space-5:24px;
+  --space-6:32px;
+  --type-xs:11px;
+  --type-sm:13px;
+  --type-base:15px;
+  --type-lg:17px;
+  --type-xl:20px;
+  --radius-sm:10px;
+  --radius-md:14px;
+  --radius-lg:18px;
 }
 
 *{box-sizing:border-box}
@@ -1723,6 +1740,68 @@ body[data-active-view="break"] .view-break{display:block}
 .coach-year-switcher button[aria-pressed="true"]{background:linear-gradient(180deg,var(--accent-bright),var(--accent) 60%,var(--accent-deep));color:var(--white);box-shadow:0 4px 14px var(--accent-glow)}
 .coach-year-caption{margin:0 0 12px;font-size:14px;line-height:1.5;color:var(--muted)}
 
+/* ============ v3.68.0 — full UI / layout rework ============
+ * One designed app, not 14 different pages. RESTYLE ONLY: no card
+ * content, sets, rest, videos, IDs or plan refs changed anywhere —
+ * only CSS and layout structure around the content.
+ *  - One spacing scale (--space-1..6), one type scale (--type-*),
+ *    one radius scale (--radius-*) — see the single :root token set.
+ *  - One panel treatment: same padding, radius and border on every
+ *    tab; one type scale for panel headings (h2/h3/h4/h5).
+ *  - One tab bar (bottom, phone) and one top nav (desktop): same
+ *    sizing, same active state — an emerald marker on the active
+ *    tab, never a different treatment per tab.
+ *  - One button treatment: 44px+ tap targets, one radius, one
+ *    weight; .small keeps its own 40px size.
+ *  - The Analyzer HUD is one block: the camera card, the lock
+ *    line, the state rows (with dividers), the score readout, and
+ *    the controls in one wrapping grid.
+ *  - New in this version: phase cards, Focus card, film list, ask
+ *    box, frame-step video, drill links — all token-only styles.
+ * Emerald + black kept. No colour literal lives outside :root.
+ * No animation added anywhere in this section, so the existing
+ * reduced-motion guard still covers everything. Phone-first at
+ * 390px: grids use minmax() so nothing pushes past the screen. */
+.panel{padding:var(--space-4);border-radius:var(--radius-lg)}
+.panel h2{font-size:30px;margin:0 0 var(--space-2)}
+.panel h3{font-size:var(--type-xl);font-weight:800;margin:0 0 var(--space-2);line-height:1.2}
+.panel h4{font-size:var(--type-lg);font-weight:800;margin:var(--space-4) 0 var(--space-2);line-height:1.25}
+.panel h5{font-size:var(--type-sm);font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-soft);margin:var(--space-4) 0 var(--space-2)}
+.ai-note{font-size:var(--type-sm);line-height:1.55}
+/* Section rhythm: every view's panels share one gap, top to bottom. */
+.view-section>.panel+.panel,.view-section>.panel+section,.view-section>section+.panel{margin-top:var(--gap-section)}
+/* Tab bar (phone) + top nav (desktop): one active treatment. */
+.app-tabbar{padding:var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom))}
+.tab-item{min-height:60px;border-radius:var(--radius-md);font-size:var(--type-xs);position:relative}
+.tab-item[aria-current="page"]{color:var(--volt);background:var(--legacy-volt-a08)}
+.tab-item[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:24px;height:3px;border-radius:99px;background:var(--accent)}
+.nav-item[aria-current="page"]{box-shadow:inset 3px 0 0 var(--accent)}
+/* Buttons: one size, one radius, one weight. */
+.primary,.ghost-control{min-height:44px;border-radius:12px;font-size:var(--type-base);font-weight:700}
+.ghost-control.small{min-height:40px;font-size:var(--type-sm)}
+/* Analyzer HUD: camera card, lock line, state rows, controls. */
+.ai-live .ai-preview-card{border:1px solid var(--hairline);border-radius:var(--radius-md)}
+.ai-state{gap:0}
+.ai-state>div{padding:var(--space-2) 0;border-bottom:1px solid var(--hairline)}
+.ai-state>div:last-child{border-bottom:0}
+.ai-lock{font-weight:700;color:var(--accent-bright);border-left:3px solid var(--accent);padding-left:var(--space-3)}
+.ai-controls{gap:var(--space-2)}
+.ai-controls .primary,.ai-controls .ghost-control{flex:1 1 44%;min-width:0}
+.cam-mode-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+.cam-mode-btn{min-height:64px;border-radius:var(--radius-md)}
+/* v3.68.0 analyzer components. */
+.phase-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:var(--space-2);margin:var(--space-2) 0}
+.phase-card{background:var(--surface-raised);border:1px solid var(--hairline);border-radius:var(--radius-sm);padding:var(--space-3);font-size:var(--type-sm);line-height:1.5;min-width:0;overflow-wrap:break-word}
+.phase-card strong{display:block;font-size:var(--type-base);margin-bottom:var(--space-1)}
+.phase-card p{margin:var(--space-1) 0 0}
+.ai-focus{border-left:3px solid var(--accent)}
+.ai-drill-link{margin-left:var(--space-2);white-space:nowrap}
+.ai-film-list{margin:0;padding-left:var(--space-4);display:grid;gap:var(--space-1);font-size:var(--type-base);line-height:1.55}
+.ai-ask .ai-ref-label{display:block;margin-bottom:var(--space-2)}
+.ai-ask input{width:100%}
+#bsFrameVideo{width:100%;border-radius:var(--radius-md);background:var(--black)}
+#bsFrameStep video{width:100%}
+
 </style>
 </head>
 <body data-active-view="ai">
@@ -1778,6 +1857,11 @@ body[data-active-view="break"] .view-break{display:block}
             <span class="cam-mode-label">Two cameras</span>
             <span class="cam-mode-sub">Both sides of the body</span>
           </button>
+        </div>
+        <div class="panel ai-focus" id="aiFocusCard" hidden>
+          <h2>Your focus</h2>
+          <p class="ai-note">One fix at a time — the top fix from your last analysis, and the drill that fixes it.</p>
+          <div id="aiFocusBody"><p>No focus yet — finish a run and your top fix will show up here as the one thing to work on.</p></div>
         </div>
         <div id="aiSoloWrap">
 <div class="panel ai-intro">
@@ -1865,7 +1949,7 @@ body[data-active-view="break"] .view-break{display:block}
               </select>
             </label>
           </div>
-          <p class="ai-note">Rig redraw rate only &mdash; pose detection still runs at your device&rsquo;s speed (usually 15&ndash;30/sec).</p>
+          <p class="ai-note">Rig redraw rate only &mdash; pose detection still runs at your device&rsquo;s speed (usually 15&ndash;30/sec). On a fast phone it measures more often; on a slow one it backs off so the rig never lags.</p>
         </div>
 <div class="panel ai-analyzing" id="aiAnalyzing" hidden>
           <h3>Reviewing your reps&hellip;</h3>
@@ -1904,6 +1988,7 @@ body[data-active-view="break"] .view-break{display:block}
             <div><strong>Can’t see:</strong> <span id="aiCantSee">—</span></div>
             <div><strong>Reps:</strong> <span id="aiRepCount">0</span> · <strong>Form score:</strong> <span id="aiScore">—</span></div>
           </div>
+          <p class="ai-note ai-lock" id="aiLockState" aria-live="polite">Skeleton: off — camera is off.</p>
           <div class="ai-classic-metrics" id="aiClassicMetrics"></div>
           <div class="ai-callouts" id="aiCallouts"></div>
           <button class="review-sheet-button" id="openReviewSheet" type="button">See full rep review</button>
@@ -2083,6 +2168,15 @@ body[data-active-view="break"] .view-break{display:block}
             </div>
             <p class="ai-note" id="bsCompareNote"></p>
           </div>
+          <div id="bsFrameStep" hidden>
+            <h4>Step through frames</h4>
+            <video id="bsFrameVideo" controls playsinline></video>
+            <div class="dual-replay-controls">
+              <button class="ghost-control" id="bsFramePrev" type="button">⏮ Back 1 frame</button>
+              <button class="ghost-control" id="bsFrameNext" type="button">Forward 1 frame ⏭</button>
+            </div>
+            <p class="ai-note" id="bsFrameReadout" aria-live="polite"></p>
+          </div>
         </div>
         </div>
 <div class="panel ai-kb">
@@ -2092,6 +2186,32 @@ body[data-active-view="break"] .view-break{display:block}
             <select id="aiKbFilter" aria-label="Filter knowledge base by topic"></select>
           </label>
           <div id="aiKbList"></div>
+        </div>
+<div class="panel ai-film">
+          <h3>How to film</h3>
+          <ul class="ai-film-list">
+            <li>Side-on, square to the lane.</li>
+            <li>About 10&ndash;15 ft back, whole body in frame &mdash; feet, hips, shoulders, head.</li>
+            <li>One athlete in frame &mdash; the camera locks onto one person.</li>
+            <li>Steady phone &mdash; prop it, don&rsquo;t hold it.</li>
+            <li>Normal speed &mdash; no slow motion.</li>
+            <li>One rep of 5&ndash;10 seconds.</li>
+          </ul>
+        </div>
+<div class="panel ai-ask">
+          <h3>Ask about your training</h3>
+          <p class="ai-note">I can only answer from your own logs and the coaching guide in the app. I can&rsquo;t see the internet, I can&rsquo;t diagnose pain or injury, and I&rsquo;m not a coach.</p>
+          <label class="ai-ref-label">Your question
+            <input id="aiAskInput" type="text" placeholder="e.g. What was my Form Score last time?" aria-label="Ask about your training" />
+          </label>
+          <button class="ghost-control" id="aiAskBtn" type="button">Ask</button>
+          <p class="ai-note" id="aiAskAnswer" aria-live="polite"></p>
+        </div>
+<div class="panel ai-delete">
+          <h3>Delete my analyzer data</h3>
+          <p class="ai-note">Deletes your form history, past sessions and saved block-start videos from this phone. Your lifts, times and workouts stay.</p>
+          <button class="ghost-control" id="aiDeleteDataBtn" type="button">Delete my analyzer data</button>
+          <p class="ai-note" id="aiDeleteDataMsg" role="status"></p>
         </div>
       </div>
     </section>
@@ -2356,7 +2476,7 @@ body[data-active-view="break"] .view-break{display:block}
           </div>
         </header>
         <div class="ev-level" data-level-panel="hs">
-          <p class="ev-level-head"><span class="level-badge">HS · Development</span><span class="ev-level-count">8 workouts — high-school level</span></p>
+          <p class="ev-level-head"><span class="level-badge">HS · Development</span><span class="ev-level-count">9 workouts — high-school level</span></p>
           <article id="card-sprints-hs-1" class="panel workout-card">
             <div class="workout-head"><h3>Block Starts — 10m to 30m</h3><span class="level-badge">HS · Development</span></div>
             <p class="workout-why"><strong>What it trains:</strong> Your start and first steps. A good start sets up your whole race. Push well out of the blocks, and you reach top speed sooner.</p>
@@ -2477,6 +2597,21 @@ body[data-active-view="break"] .view-break{display:block}
             <div class="workout-video"><iframe src="https://www.youtube.com/embed/1i2ZPpXtuOk" title="How To Run Strides And How They Make You Faster" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=1i2ZPpXtuOk" target="_blank" rel="noopener">Watch on YouTube: How To Run Strides And How They Make You Faster — The Run Experience</a></p>
           </article>
+          <article id="card-sprints-hs-13" class="panel workout-card">
+            <div class="workout-head"><h3>Home Plyo Circuit — Squat Jumps, Ankle Bounces and Side Jumps</h3><span class="level-badge">HS · Development</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Jumping trains your legs to push hard and fast — the same push as sprinting. This circuit uses squat jumps, ankle bounces and side jumps, with no equipment, on the floor at home.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> Squat jumps 3 sets of 6–10, ankle bounces 3 sets of 6–10, side jumps over a line on the floor 2 sets of 6–10, drop and catch push-ups 4 sets of 6–10.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 2 minutes between sets.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Land soft on the balls of your feet, with your knees bent — never land stiff-legged</li>
+              <li>Jump as high as you can on every squat jump, and land in the same spot</li>
+              <li>For the side jumps, jump over a line on the floor — a towel or a piece of tape works</li>
+              <li>Stop the set if your landings get loud or sloppy. Tired jumping teaches bad habits</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/bBWDnwzoOog" title="Full body plyometric workout training for beginners" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=bBWDnwzoOog" target="_blank" rel="noopener">Watch on YouTube: Full body plyometric workout training for beginners — TestoFuel — video shows jump squats, lunge jumps and plyo push-ups; it does not show ankle bounces or side jumps</a></p>
+          </article>
           <h3 class="ev-lifts-head">Lifts</h3>
           <p class="ev-lifts-note">Lifts only with a coach watching. Warm up first, cool down after. Stop if anything hurts.</p>
           <article id="card-sprints-hs-8" class="panel workout-card lift-card">
@@ -2546,7 +2681,7 @@ body[data-active-view="break"] .view-break{display:block}
 
         </div>
         <div class="ev-level" data-level-panel="d1" hidden>
-          <p class="ev-level-head"><span class="level-badge">D1 · College</span><span class="ev-level-count">5 workouts — NCAA Division I</span></p>
+          <p class="ev-level-head"><span class="level-badge">D1 · College</span><span class="ev-level-count">6 workouts — NCAA Division I</span></p>
           <p class="ev-coming-warn"><strong>Build toward it — not a plan to copy:</strong> These are college-program standards to build toward with a coach — not a personal plan. A D1 volume week is not a prescription for a high-school athlete. Build up slowly: fewer reps, more rest, lighter weights, lower hurdles, shorter runs — add more only when the easy version is comfortable. Lifts, throws, pole vault, depth jumps and hurdle work only with a coach watching.</p>
           <div class="panel college-rules">
             <h3>College rules — NCAA countable hours</h3>
@@ -2627,6 +2762,21 @@ body[data-active-view="break"] .view-break{display:block}
             </ul>
             <div class="workout-video"><iframe src="https://www.youtube.com/embed/-wbyIsHrE7g" title="Tempo Running for Recovery &amp; Regeneration" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=-wbyIsHrE7g" target="_blank" rel="noopener">Watch on YouTube: Tempo Running for Recovery &amp; Regeneration</a></p>
+          </article>
+          <article id="card-sprints-d1-10" class="panel workout-card">
+            <div class="workout-head"><h3>Home Core Circuit — Plank, Dead Bug, Bird Dog and Russian Twists</h3><span class="level-badge">D1 · College</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> A strong middle keeps you tall and steady when you sprint. This circuit trains the muscles around your waist and hips — the plank, the dead bug, the bird dog and Russian twists — with no equipment, on the floor at home.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> Forearm plank 3 sets of 30 seconds, dead bug 3 sets of 10 each side, bird dog 3 sets of 10 each side, Russian twists 3 sets of 12 each side.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 30 seconds between sets, and 45 seconds after the Russian twists.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Keep your back flat on the floor during the dead bug — do not let it arch</li>
+              <li>Move slowly. Fast, sloppy reps do not train your core</li>
+              <li>Breathe out as you twist, and keep your feet on the floor</li>
+              <li>Stop a set if your back starts to sag — tired core work teaches bad shape</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/Mvp7JPYNdfI" title="15-MINUTE CORE STABILITY WORKOUT AT HOME | NO EQUIPMENT" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=Mvp7JPYNdfI" target="_blank" rel="noopener">Watch on YouTube: 15-Minute Core Stability Workout at Home | No Equipment — video shows planks, dead bug, bird dog and side planks, but not Russian twists</a></p>
           </article>
           <h3 class="ev-lifts-head">Lifts</h3>
           <p class="ev-lifts-note">Same lifts for D1, D2 and D3 — no source gives different lifts for the three divisions. What changes is the total work and how heavy the loads are, and that is set by your college coach.</p>
@@ -3628,7 +3778,7 @@ body[data-active-view="break"] .view-break{display:block}
 
         </div>
         <div class="ev-level" data-level-panel="d2" hidden>
-          <p class="ev-level-head"><span class="level-badge">D2 · College</span><span class="ev-level-count">4 workouts — NCAA Division II</span></p>
+          <p class="ev-level-head"><span class="level-badge">D2 · College</span><span class="ev-level-count">5 workouts — NCAA Division II</span></p>
           <p class="ev-coming-warn"><strong>Build toward it — not a plan to copy:</strong> These are college-program standards to build toward with a coach — not a personal plan. A college volume week is not a prescription for a high-school athlete. Build up slowly: fewer reps, more rest, lighter weights, lower hurdles, shorter runs — add more only when the easy version is comfortable. Lifts, throws, pole vault, depth jumps and hurdle work only with a coach watching.</p>
           <div class="panel college-rules">
             <h3>College rules — NCAA countable hours</h3>
@@ -3694,6 +3844,21 @@ body[data-active-view="break"] .view-break{display:block}
             </ul>
             <div class="workout-video"><iframe src="https://www.youtube.com/embed/-wbyIsHrE7g" title="Tempo Running for Recovery &amp; Regeneration" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=-wbyIsHrE7g" target="_blank" rel="noopener">Watch on YouTube: Tempo Running for Recovery &amp; Regeneration</a></p>
+          </article>
+          <article id="card-sprints-d2-9" class="panel workout-card">
+            <div class="workout-head"><h3>Jump Rope at Home — Fast Feet, 6 x 30 Seconds</h3><span class="level-badge">D2 · College</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Fast feet come from quick, springy ankles. Jumping rope trains your feet to leave the ground fast and land light, and it builds ankle stiffness — the spring that helps you run faster.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> 6 rounds of 30 seconds on, 15 seconds off, jumping with both feet together. Then 10 rounds of 30 seconds of high knees with the rope, with 30 seconds of rest between rounds.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 15 seconds between rounds in the first part, and 30 seconds between rounds in the second part.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Stay on the balls of your feet. Your heels barely touch the floor</li>
+              <li>Keep your elbows close to your sides and turn the rope with your wrists, not your arms</li>
+              <li>Jump just high enough for the rope to pass — small, quick jumps, not big ones</li>
+              <li>If you trip, pick the rope up and start the next round. Do not rush the one you missed</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/YGTh9WT9H4U" title="How to Develop 10/10 Jump Rope Speed | Complete Guide To Jumping Faster" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=YGTh9WT9H4U" target="_blank" rel="noopener">Watch on YouTube: How to Develop 10/10 Jump Rope Speed | Complete Guide To Jumping Faster — Elite Jumps</a></p>
           </article>
           <h3 class="ev-lifts-head">Lifts</h3>
           <p class="ev-lifts-note">Same lifts for D1, D2 and D3 — no source gives different lifts for the three divisions. What changes is the total work and how heavy the loads are, and that is set by your college coach.</p>
@@ -4695,7 +4860,7 @@ body[data-active-view="break"] .view-break{display:block}
 
         </div>
         <div class="ev-level" data-level-panel="d3" hidden>
-          <p class="ev-level-head"><span class="level-badge">D3 · College</span><span class="ev-level-count">4 workouts — NCAA Division III</span></p>
+          <p class="ev-level-head"><span class="level-badge">D3 · College</span><span class="ev-level-count">5 workouts — NCAA Division III</span></p>
           <p class="ev-coming-warn"><strong>Build toward it — not a plan to copy:</strong> These are college-program standards to build toward with a coach — not a personal plan. A college volume week is not a prescription for a high-school athlete. Build up slowly: fewer reps, more rest, lighter weights, lower hurdles, shorter runs — add more only when the easy version is comfortable. Lifts, throws, pole vault, depth jumps and hurdle work only with a coach watching.</p>
           <div class="panel college-rules">
             <h3>College rules — NCAA countable hours</h3>
@@ -4760,6 +4925,21 @@ body[data-active-view="break"] .view-break{display:block}
             </ul>
             <div class="workout-video"><iframe src="https://www.youtube.com/embed/k3B5oFtxCV0" title="Complete Guide to Plyometrics: Exercises, Benefits, and Training Tips" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=k3B5oFtxCV0" target="_blank" rel="noopener">Watch on YouTube: Complete Guide to Plyometrics: Exercises, Benefits, and Training Tips — GymAware</a></p>
+          </article>
+          <article id="card-sprints-d3-9" class="panel workout-card">
+            <div class="workout-head"><h3>Hip Mobility at Home — 90/90, Pigeon and Couch Stretch</h3><span class="level-badge">D3 · College</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Tight hips shorten your stride. These stretches open the front and sides of your hips, so your legs can swing further behind and in front of you when you sprint.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> Hold each stretch: hip flexor stretch 45 seconds each side, 90/90 stretch 45 seconds each side, pigeon stretch 60 seconds each side, couch stretch 60 seconds each side. Finish with leg swings, 10 each leg, forward and back.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Move slowly from one stretch to the next. Rest as long as you need between stretches.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Move into each stretch until you feel a mild pull — never pain</li>
+              <li>Breathe out slowly as you settle into the stretch</li>
+              <li>Keep your hips level in the 90/90 — do not let one side lift off the floor</li>
+              <li>If a stretch hurts, ease out of it and skip it today</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/o_O_s0WLfQQ" title="Hip Mobility Routine: 10 Yoga Stretches for Tight Hips (No Equipment, Follow Along)" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=o_O_s0WLfQQ" target="_blank" rel="noopener">Watch on YouTube: Hip Mobility Routine: 10 Yoga Stretches for Tight Hips (No Equipment, Follow Along) — video shows a follow-along hip routine with the 90 to 90 stretch and King Pigeon; it does not show the couch stretch</a></p>
           </article>
           <h3 class="ev-lifts-head">Lifts</h3>
           <p class="ev-lifts-note">Same lifts for D1, D2 and D3 — no source gives different lifts for the three divisions. What changes is the total work and how heavy the loads are, and that is set by your college coach.</p>
@@ -5970,7 +6150,7 @@ body[data-active-view="break"] .view-break{display:block}
 
         </div>
         <div class="ev-level" data-level-panel="d1" hidden>
-          <p class="ev-level-head"><span class="level-badge">D1 · College</span><span class="ev-level-count">6 workouts — NCAA Division I</span></p>
+          <p class="ev-level-head"><span class="level-badge">D1 · College</span><span class="ev-level-count">7 workouts — NCAA Division I</span></p>
           <p class="ev-coming-warn"><strong>Build toward it — not a plan to copy:</strong> These are college-program standards to build toward with a coach — not a personal plan. A D1 volume week is not a prescription for a high-school athlete. Build up slowly: fewer reps, more rest, lighter weights, lower hurdles, shorter runs — add more only when the easy version is comfortable. Lifts, throws, pole vault, depth jumps and hurdle work only with a coach watching.</p>
           <div class="panel college-rules">
             <h3>College rules — NCAA countable hours</h3>
@@ -6067,6 +6247,21 @@ body[data-active-view="break"] .view-break{display:block}
             <div class="workout-video"><iframe src="https://www.youtube.com/embed/mv-jj3uTPok" title="The Science of Sprint Training For Athletes" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=mv-jj3uTPok" target="_blank" rel="noopener">Watch on YouTube: The Science of Sprint Training For Athletes</a></p>
           </article>
+          <article id="card-distance-d1-11" class="panel workout-card">
+            <div class="workout-head"><h3>Home Hip and Core Circuit for Runners</h3><span class="level-badge">D1 · College</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> A steady core keeps your stride straight when you get tired. This circuit trains your hips and core with five floor moves — plank, side plank, dead bug, bird dog and glute bridge — in about 10 minutes, at home.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> 2 rounds of: forearm plank 30 seconds, side plank with hip dip 8 each side, dead bug 8 each side, bird dog 8 each side, single-leg glute bridge 10 each side.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 20–30 seconds between rounds.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Keep your hips level in the side plank — do not let them sag toward the floor</li>
+              <li>Press through your heel on the glute bridge, and squeeze at the top</li>
+              <li>Keep your back flat on the floor during the dead bug</li>
+              <li>Move slowly. The slow moves train your core more than fast ones</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/UPwKiMzy-TQ" title="10-Minute Core Workout for Runners | Race Week Core Training (No Equipment)" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=UPwKiMzy-TQ" target="_blank" rel="noopener">Watch on YouTube: 10-Minute Core Workout for Runners | Race Week Core Training (No Equipment)</a></p>
+          </article>
           <h3 class="ev-lifts-head">Lifts</h3>
           <p class="ev-lifts-note">Same lifts for D1, D2 and D3 — no source gives different lifts for the three divisions. What changes is the total work and how heavy the loads are, and that is set by your college coach.</p>
           <article id="card-distance-d1-5" class="panel workout-card lift-card">
@@ -6134,7 +6329,7 @@ body[data-active-view="break"] .view-break{display:block}
 
         </div>
         <div class="ev-level" data-level-panel="d2" hidden>
-          <p class="ev-level-head"><span class="level-badge">D2 · College</span><span class="ev-level-count">6 workouts — NCAA Division II</span></p>
+          <p class="ev-level-head"><span class="level-badge">D2 · College</span><span class="ev-level-count">7 workouts — NCAA Division II</span></p>
           <p class="ev-coming-warn"><strong>Build toward it — not a plan to copy:</strong> These are college-program standards to build toward with a coach — not a personal plan. A college volume week is not a prescription for a high-school athlete. Build up slowly: fewer reps, more rest, lighter weights, lower hurdles, shorter runs — add more only when the easy version is comfortable. Lifts, throws, pole vault, depth jumps and hurdle work only with a coach watching.</p>
           <div class="panel college-rules">
             <h3>College rules — NCAA countable hours</h3>
@@ -6230,6 +6425,21 @@ body[data-active-view="break"] .view-break{display:block}
             </ul>
             <div class="workout-video"><iframe src="https://www.youtube.com/embed/fnevYyyE8Bo" title="What Is a Fartlek Workout? | New Running Workouts" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=fnevYyyE8Bo" target="_blank" rel="noopener">Watch on YouTube: What Is a Fartlek Workout? | New Running Workouts — Matt Choi</a></p>
+          </article>
+          <article id="card-distance-d2-11" class="panel workout-card">
+            <div class="workout-head"><h3>Home Bodyweight Strength — Squats, Lunges, Push-Ups and Plank</h3><span class="level-badge">D2 · College</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Strong legs and a steady core help you hold your form late in a race. This circuit uses squats, lunges, push-ups and planks — no weights, about 15 minutes, at home.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> 2 rounds of: reverse lunges 8 each leg, glute bridges 12, incline push-ups 8–12, forearm plank 20–30 seconds, side plank 20 seconds each side, bodyweight squats 10–15.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest as long as you need between rounds, so the second round looks like the first.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>For the incline push-ups, put your hands on a sturdy table or a low step — the higher your hands, the easier it is</li>
+              <li>Step back into the lunge, not forward, and keep your front knee over your ankle</li>
+              <li>Squeeze your glutes at the top of every bridge</li>
+              <li>Keep your body in one straight line in the planks — do not let your hips sag</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/qvhHhDNjtxM" title="Beginner Body Weight Circuit Workout | Nerd Fitness" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=qvhHhDNjtxM" target="_blank" rel="noopener">Watch on YouTube: Beginner Body Weight Circuit Workout | Nerd Fitness — video shows bodyweight squats, push-ups, lunges and planks; it does not show glute bridges or side planks</a></p>
           </article>
           <h3 class="ev-lifts-head">Lifts</h3>
           <p class="ev-lifts-note">Same lifts for D1, D2 and D3 — no source gives different lifts for the three divisions. What changes is the total work and how heavy the loads are, and that is set by your college coach.</p>
@@ -6656,7 +6866,7 @@ body[data-active-view="break"] .view-break{display:block}
 
         </div>
         <div class="ev-level" data-level-panel="d1" hidden>
-          <p class="ev-level-head"><span class="level-badge">D1 · College</span><span class="ev-level-count">5 workouts — NCAA Division I</span></p>
+          <p class="ev-level-head"><span class="level-badge">D1 · College</span><span class="ev-level-count">6 workouts — NCAA Division I</span></p>
           <p class="ev-coming-warn"><strong>Build toward it — not a plan to copy:</strong> These are college-program standards to build toward with a coach — not a personal plan. A D1 volume week is not a prescription for a high-school athlete. Build up slowly: fewer reps, more rest, lighter weights, lower hurdles, shorter runs — add more only when the easy version is comfortable. Lifts, throws, pole vault, depth jumps and hurdle work only with a coach watching.</p>
           <div class="panel college-rules">
             <h3>College rules — NCAA countable hours</h3>
@@ -6737,6 +6947,21 @@ body[data-active-view="break"] .view-break{display:block}
             </ul>
             <div class="workout-video"><iframe src="https://www.youtube.com/embed/EXV9UhUMTiY" title="Med Ball Rotational Shotput" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=EXV9UhUMTiY" target="_blank" rel="noopener">Watch on YouTube: Med Ball Rotational Shotput — Champion PT and Performance</a></p>
+          </article>
+          <article id="card-throws-d1-10" class="panel workout-card">
+            <div class="workout-head"><h3>Medicine Ball at Home — Wall Throws Circuit</h3><span class="level-badge">D1 · College</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Throwing a medicine ball trains your whole body to work together — legs, hips and arms in one fast move. This circuit uses a ball and a solid wall, at home.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> 3 rounds of: chest pass 8, squat-to-press 8, overhead slam 6, rotational throw 5 each side, Russian twist 8 each side.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 20–30 seconds between moves, and 90 seconds between rounds.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Throw against a solid wall — a brick or concrete wall, not drywall, which will not survive it</li>
+              <li>For the overhead slam, use a slam ball that does not bounce. If your ball bounces, skip the slam</li>
+              <li>Turn your hips first on the rotational throw, then let your arms follow</li>
+              <li>Catch the ball soft, with bent knees, before the next throw</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/eyQithc9c7Q" title="18 Med Ball Exercises - Medicine Ball Workouts" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=eyQithc9c7Q" target="_blank" rel="noopener">Watch on YouTube: 18 Med Ball Exercises - Medicine Ball Workouts — Redefining Strength — video shows chest passes, rotational throws, overhead throws, squat and throw, slams and Russian twists</a></p>
           </article>
           <h3 class="ev-lifts-head">Lifts</h3>
           <p class="ev-lifts-note">Same lifts for D1, D2 and D3 — no source gives different lifts for the three divisions. What changes is the total work and how heavy the loads are, and that is set by your college coach.</p>
@@ -7321,7 +7546,7 @@ body[data-active-view="break"] .view-break{display:block}
 
         </div>
         <div class="ev-level" data-level-panel="d1" hidden>
-          <p class="ev-level-head"><span class="level-badge">D1 · College</span><span class="ev-level-count">5 workouts — NCAA Division I</span></p>
+          <p class="ev-level-head"><span class="level-badge">D1 · College</span><span class="ev-level-count">6 workouts — NCAA Division I</span></p>
           <p class="ev-coming-warn"><strong>Build toward it — not a plan to copy:</strong> These are college-program standards to build toward with a coach — not a personal plan. A D1 volume week is not a prescription for a high-school athlete. Build up slowly: fewer reps, more rest, lighter weights, lower hurdles, shorter runs — add more only when the easy version is comfortable. Lifts, throws, pole vault, depth jumps and hurdle work only with a coach watching.</p>
           <div class="panel college-rules">
             <h3>College rules — NCAA countable hours</h3>
@@ -7402,6 +7627,21 @@ body[data-active-view="break"] .view-break{display:block}
             </ul>
             <div class="workout-video"><iframe src="https://www.youtube.com/embed/4feAUZ_sfFk" title="Jumping Workout - 15 Minute Plyometric &amp; Mobility Routine" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=4feAUZ_sfFk" target="_blank" rel="noopener">Watch on YouTube: Jumping Workout - 15 Minute Plyometric &amp; Mobility Routine — Jumpers University</a></p>
+          </article>
+          <article id="card-jumps-d1-10" class="panel workout-card">
+            <div class="workout-head"><h3>Ankle and Foot Strength at Home — Calf Raises, Toe Walks and Single-Leg Hops</h3><span class="level-badge">D1 · College</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Strong ankles and feet give you a stiffer spring at take-off. This session trains your calves, your feet and your landings — calf raises, toe walks and single-leg hops — at home, with no weights.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> Calf raises 3 sets of 10 on both legs, on a step. Toe walks forward and backward, 2–3 sets of 3–4 laps. Single-leg hops with a stuck landing, 8–10 hops, 3 sets.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest as long as you need between sets, so every hop lands soft and still.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Rise up slowly on the calf raises, pause at the top, and lower down slowly</li>
+              <li>On the toe walks, stay up on the balls of your feet — do not let your heels touch</li>
+              <li>On the hops, land soft and hold still for a second before the next hop</li>
+              <li>Start on two legs for the calf raises. Move to one leg only when two legs feel easy</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/4MAivfhR8Hw" title="Soleus raises on step" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=4MAivfhR8Hw" target="_blank" rel="noopener">Watch on YouTube: Soleus raises on step — video shows calf raises on a step only; it does not show toe walks or hops</a></p>
           </article>
           <h3 class="ev-lifts-head">Lifts</h3>
           <p class="ev-lifts-note">Same lifts for D1, D2 and D3 — no source gives different lifts for the three divisions. What changes is the total work and how heavy the loads are, and that is set by your college coach.</p>
@@ -8402,7 +8642,7 @@ body[data-active-view="break"] .view-break{display:block}
 
         </div>
         <div class="ev-level" data-level-panel="d2" hidden>
-          <p class="ev-level-head"><span class="level-badge">D2 · College</span><span class="ev-level-count">4 workouts — NCAA Division II</span></p>
+          <p class="ev-level-head"><span class="level-badge">D2 · College</span><span class="ev-level-count">5 workouts — NCAA Division II</span></p>
           <p class="ev-coming-warn"><strong>Build toward it — not a plan to copy:</strong> These are college-program standards to build toward with a coach — not a personal plan. A college volume week is not a prescription for a high-school athlete. Build up slowly: fewer reps, more rest, lighter weights, lower hurdles, shorter runs — add more only when the easy version is comfortable. Lifts, throws, pole vault, depth jumps and hurdle work only with a coach watching.</p>
           <div class="panel college-rules">
             <h3>College rules — NCAA countable hours</h3>
@@ -8468,6 +8708,21 @@ body[data-active-view="break"] .view-break{display:block}
             </ul>
             <div class="workout-video"><iframe src="https://www.youtube.com/embed/sPWqimEgXO8" title="How to Improve your High Jump Technique" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=sPWqimEgXO8" target="_blank" rel="noopener">Watch on YouTube: How to Improve your High Jump Technique — TeachPE</a></p>
+          </article>
+          <article id="card-jumps-d2-9" class="panel workout-card">
+            <div class="workout-head"><h3>Standing Long Jump — Swing, Jump and Stick the Landing</h3><span class="level-badge">D2 · College</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> The standing long jump trains take-off power and landing control — the same push as a full jump, without a run-up. You swing, jump, and stick the landing.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> 2 sets of 5 jumps. Each set: 5 loading swings with no jump, 5 small jumps landing stuck, then 5 full jumps, measured.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest as long as you need between sets, so every jump is a fresh one.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Swing your arms back as you bend your knees, then swing them forward as you jump</li>
+              <li>Push through the balls of your feet, and jump up as much as forward</li>
+              <li>Land on both feet at the same time, soft, with your knees bent — then hold still</li>
+              <li>Measure your best jump, and try to beat it next time — but never at the cost of a bad landing</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/qTE4UN-4hCM" title="PHYSICAL FITNESS TEST FOR POWER | STANDING LONG JUMP" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=qTE4UN-4hCM" target="_blank" rel="noopener">Watch on YouTube: Physical Fitness Test for Power | Standing Long Jump — Physical Education Videos For All — video shows the standing long jump step by step</a></p>
           </article>
           <h3 class="ev-lifts-head">Lifts</h3>
           <p class="ev-lifts-note">Same lifts for D1, D2 and D3 — no source gives different lifts for the three divisions. What changes is the total work and how heavy the loads are, and that is set by your college coach.</p>
@@ -10728,7 +10983,7 @@ body[data-active-view="break"] .view-break{display:block}
 
         </div>
         <div class="ev-level" data-level-panel="d1" hidden>
-          <p class="ev-level-head"><span class="level-badge">D1 · College</span><span class="ev-level-count">5 workouts — NCAA Division I</span></p>
+          <p class="ev-level-head"><span class="level-badge">D1 · College</span><span class="ev-level-count">6 workouts — NCAA Division I</span></p>
           <p class="ev-coming-warn"><strong>Build toward it — not a plan to copy:</strong> These are college-program standards to build toward with a coach — not a personal plan. A D1 volume week is not a prescription for a high-school athlete. Build up slowly: fewer reps, more rest, lighter weights, lower hurdles, shorter runs — add more only when the easy version is comfortable. Lifts, throws, pole vault, depth jumps and hurdle work only with a coach watching.</p>
           <div class="panel college-rules">
             <h3>College rules — NCAA countable hours</h3>
@@ -10808,6 +11063,21 @@ body[data-active-view="break"] .view-break{display:block}
             </ul>
             <div class="workout-video"><iframe src="https://www.youtube.com/embed/GXxovLy8JjI" title="Improve Posture and Technique for the Hurdles! - Track 2015 #39" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=GXxovLy8JjI" target="_blank" rel="noopener">Watch on YouTube: Improve Posture and Technique for the Hurdles! - Track 2015 #39 — Championship Productions</a></p>
+          </article>
+          <article id="card-hurdles-d1-10" class="panel workout-card">
+            <div class="workout-head"><h3>Hurdle Mobility at Home — KSU Hurdler and 90/90 Switches</h3><span class="level-badge">D1 · College</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Hurdling needs hips that open wide and turn freely. These two moves — the KSU Hurdler and 90/90 hip switches — train the lead-leg and trail-leg shapes, on the floor at home, with no equipment.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> KSU Hurdler 2 sets of 6 each side, then 90/90 hip switches 3 sets of 10 each side.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Move slowly, and rest as long as you need between sets.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>In the KSU Hurdler, step into a deep lunge, then turn your hips open like your trail leg clearing a hurdle</li>
+              <li>Keep your chest tall — do not lean forward as you turn</li>
+              <li>In the 90/90 switches, keep both knees bent at 90 degrees as you switch sides</li>
+              <li>Move only as far as your hips allow today. A smaller move, done well, still counts</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/i77o9cYQgmc" title="5 Hurdle Mobility Drills That Instantly Improve Hip Speed" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=i77o9cYQgmc" target="_blank" rel="noopener">Watch on YouTube: 5 Hurdle Mobility Drills That Instantly Improve Hip Speed — Eric Kramer, Grand Valley State University — video shows hurdle mobility drills over low hurdles; it does not show the KSU Hurdler or the 90/90 switches</a></p>
           </article>
           <h3 class="ev-lifts-head">Lifts</h3>
           <p class="ev-lifts-note">Same lifts for D1, D2 and D3 — no source gives different lifts for the three divisions. What changes is the total work and how heavy the loads are, and that is set by your college coach.</p>
@@ -11255,6 +11525,22 @@ body[data-active-view="break"] .view-break{display:block}
         </div>
 
         <div class="panel">
+          <h2>How many sets and reps?</h2>
+          <p class="ai-note">Pick a lift and type the weight on the bar. The calculator works out the weight as a percent of your best for that lift, then tells you how many sets and reps to do. Your best is the heaviest weight you have logged for that lift. If you know your one-rep max — the most you can lift once — type it in the last box instead.</p>
+          <label class="prg-field">Lift
+            <select id="prgCalcLift" aria-label="Lift for the sets and reps calculator"></select>
+          </label>
+          <label class="prg-field">Weight on the bar (lb)
+            <input id="prgCalcWeight" type="text" inputmode="decimal" placeholder="e.g. 65" aria-label="Weight on the bar in pounds" />
+          </label>
+          <label class="prg-field">Your best for this lift, if you know it (lb, optional)
+            <input id="prgCalcBest" type="text" inputmode="decimal" placeholder="e.g. 85" aria-label="Your best for this lift in pounds, optional" />
+          </label>
+          <p class="prg-out" id="prgCalcOut" aria-live="polite">Pick a lift and type a weight to see your sets and reps.</p>
+          <p class="ai-note">Sets and reps come from Prilepin's chart — a table a Soviet weightlifting coach, A. S. Prilepin, built from the training logs of elite lifters in the 1970s. It gives reps per set and total reps for each weight as a percent of your max. Coaches use it as a guide for squats, bench press and deadlifts too. It is a starting point, not a rule — and it counts only the heavy sets, not warm-ups.</p>
+        </div>
+
+        <div class="panel">
           <h2>Log a lift</h2>
           <form id="prgForm" class="prg-form" autocomplete="off">
             <label class="prg-field">Lift
@@ -11359,6 +11645,12 @@ body[data-active-view="break"] .view-break{display:block}
           <h2>All your bests</h2>
           <p class="ai-note">Your heaviest logged weight for every lift you have logged, with the plates for that weight. Each lift has a bar that fills to your latest weight against your best.</p>
           <ul class="prg-list" id="prgAllBests"></ul>
+        </div>
+
+        <div class="panel">
+          <h2>Form over time</h2>
+          <p class="ai-note">Your Form Score from each analysis in the AI Analyzer, with the middle lean and knee angle and the stride rate when it could be measured. Newest first — all on this device only.</p>
+          <div id="prgFormHistory" aria-live="polite"></div>
         </div>
       </div>
     </section>
@@ -12008,6 +12300,25 @@ window.TrackCam = {
  * phones and read as lag. The in-flight guard (inferBusy) is the only
  * throttle now: a new inference never starts while one is running,
  * so the pipeline can never pile up.
+ *
+ * v3.68.0 (Dec 10: rig sync — tighter lock, honest pace):
+ * - ADAPTIVE CADENCE. The inference interval is no longer a fixed
+ *   140ms: every completed inference is timed, and the interval
+ *   follows the device — 100ms on a fast phone (under 70ms per
+ *   inference), 200ms on a slow one (over 170ms), 140ms in between,
+ *   with a dead band (70–90ms, 150–170ms) so it never flip-flops.
+ *   The in-flight guard stays the only hard throttle, so the
+ *   pipeline still cannot pile up. The last measured inference time
+ *   is readable (TrackRig._test.getQuality().lastInferMs) — the app
+ *   never claims a rate it is not measuring.
+ * - LOCK STATE. TrackRig.getLockState(key) reports 'locked' (a fresh
+ *   pose within 800ms), 'lost' (the rig had a body and lost it),
+ *   'searching' (camera on, no body found yet) or 'off' (no camera).
+ *   The Analyzer HUD shows that state in plain words, so the athlete
+ *   always knows whether the skeleton is actually on them.
+ * - What is NOT claimed: pose still runs at device speed (typically
+ *   15–30/sec per feed on a phone); the 120Hz number is the rig
+ *   REDRAW rate only, and the UI says exactly that.
  * The draw loop allocates nothing per frame (preallocated stores,
  * fixed bone lists, no Object.keys, one clearRect per canvas).
  *
@@ -12286,6 +12597,7 @@ function Rig(opts){
   this.prevT = 0; this.targetT = 0;
   this.faultJoints = [];
   this.hasTarget = false;
+  this.everLocked = false; /* v3.68.0: a body was locked at least once — lock state can say 'lost' instead of 'searching' */
   this.cleared = true;
   this.ctx = null;
   this.sizeCheckedAt = 0;
@@ -12340,7 +12652,11 @@ function computeFps(nowMs){
 var inferTimer = null;
 var inferIdx = 0;
 var inferBusy = false;
-var quality = { interval: 140, inputWidth: 320, steppedDown: false };
+var quality = { interval: 140, inputWidth: 320, steppedDown: false,
+  /* v3.68.0: adaptive cadence — interval follows the measured inference
+   * time (see noteInferDuration); lastInferMs is the last measured
+   * inference duration in ms, or null before the first one. */
+  lastInferMs: null, adaptive: true };
 var poseInst = null, handsInst = null, handsPromise = null;
 var poseFailCount = 0, handsFailed = false, poseGotResult = false;
 var poseWatchdog = null;
@@ -12363,6 +12679,36 @@ function anyFreshTarget(){
   return false;
 }
 
+/* v3.68.0: lock state for the HUD — pure over the rig's own state,
+ * so the smoke test can call it directly. 'locked' = a fresh pose
+ * landed within 800ms. 'lost' = the rig had a body and the pose went
+ * stale while the camera is still on. 'searching' = camera on, no
+ * body found yet. 'off' = no camera feed. The 800ms bar matches
+ * getPoseLandmarks' freshness window. */
+function lockStateFor(rig, nowMs){
+  if(!rig) return 'off';
+  var now = nowMs === undefined ? Date.now() : nowMs;
+  if(!rig.video || rig.video.readyState < 2) return 'off';
+  if(rig.hasTarget && rig.lastTargetT && now - rig.lastTargetT <= 800) return 'locked';
+  if(rig.everLocked) return 'lost';
+  return 'searching';
+}
+/* v3.68.0: adaptive inference cadence. The interval follows the
+ * device's measured inference time: under 70ms -> 100ms (measure
+ * more often while the phone is fast), over 170ms -> 200ms (back
+ * off so the pipeline never piles up), 90–150ms -> back to 140ms.
+ * The dead bands (70–90, 150–170) hold the current interval so the
+ * rate never flip-flops at a boundary. Pure over quality — the
+ * smoke test can call it directly. */
+function noteInferDuration(durMs){
+  if(typeof durMs !== 'number' || !isFinite(durMs) || durMs < 0) return quality.interval;
+  quality.lastInferMs = Math.round(durMs);
+  if(durMs < 70) quality.interval = 100;
+  else if(durMs > 170) quality.interval = 200;
+  else if(durMs >= 90 && durMs <= 150) quality.interval = 140;
+  return quality.interval;
+}
+
 function findRigByCanvas(canvas){
   for(var i = 0; i < rigs.length; i++) if(rigs[i].canvas === canvas) return rigs[i];
   return null;
@@ -12377,7 +12723,7 @@ function setTargetOnRig(rig, poseDict, hands, faultJoints){
   }
   rig.faultJoints = faultJoints || [];
   rig.hasTarget = poseAny || handAny;
-  if(rig.hasTarget){ rig.lastTargetT = Date.now(); rig.targetT = rig.lastTargetT; }
+  if(rig.hasTarget){ rig.everLocked = true; rig.lastTargetT = Date.now(); rig.targetT = rig.lastTargetT; }
   // Gesture info from this frame: frontal face + best hand count.
   var faceSeen = false, frontal = false;
   if(poseDict){
@@ -12947,6 +13293,7 @@ function runInference(rig){
   if(inferBusy) return Promise.resolve();
   if(!rig.video || rig.video.readyState < 2) return Promise.resolve();
   inferBusy = true;
+  var inferStartedAt = Date.now(); /* v3.68.0: adaptive cadence times each inference */
   var chain = Promise.resolve();
   return chain.then(function(){
     var pose = ensurePose();
@@ -13012,7 +13359,7 @@ function runInference(rig){
         if(fillHandFromArray(rig.handTarget[h], keptHands[h])) handAny = true;
       }
       rig.hasTarget = poseAny || handAny;
-      if(rig.hasTarget){ rig.lastTargetT = Date.now(); rig.targetT = rig.lastTargetT; }
+      if(rig.hasTarget){ rig.everLocked = true; rig.lastTargetT = Date.now(); rig.targetT = rig.lastTargetT; }
       /* v2.2.0: inference rate for the fps readout. */
       inferTimes.push(Date.now());
       while(inferTimes.length && Date.now() - inferTimes[0] > 1000) inferTimes.shift();
@@ -13048,6 +13395,9 @@ function runInference(rig){
     poseFailCount++;
     if(poseFailCount >= 3 && !anyFreshTarget()) notifyAll('poseFail');
   }).then(function(){
+    /* v3.68.0: time this inference and let the cadence follow the
+     * device — fast phones measure more often, slow ones back off. */
+    if(quality.adaptive) noteInferDuration(Date.now() - inferStartedAt);
     inferBusy = false;
   });
 }
@@ -13183,6 +13533,20 @@ window.TrackRig = {
   },
   setRigFpsMode: setRigFpsMode,
   getRigFpsMode: getRigFpsMode,
+  /* v3.68.0: lock state for the Analyzer HUD — 'locked', 'lost',
+   * 'searching' or 'off'. */
+  getLockState: function(key){
+    var rig = rigByKey[key];
+    if(!rig) return 'off';
+    return lockStateFor(rig);
+  },
+  /* v3.68.0: same, for a draw-only rig found by its canvas (the
+   * solo camera registers with no key). */
+  getLockStateByCanvas: function(canvas){
+    var rig = findRigByCanvas(canvas);
+    if(!rig) return 'off';
+    return lockStateFor(rig);
+  },
   /* Test hooks (smoke tests only — the app never calls these on its own). */
   _test: {
     advanceRigInterp: advanceRigInterp,
@@ -13207,7 +13571,12 @@ window.TrackRig = {
     handsMinScore: HANDS_MIN_SCORE,
     registeredKeys: function(){ var ks = []; for(var k in rigByKey) ks.push(k); return ks; },
     getRigByKey: function(key){ return rigByKey[key] || null; },
-    getQuality: function(){ return { interval: quality.interval, inputWidth: quality.inputWidth, steppedDown: quality.steppedDown }; },
+    getQuality: function(){ return { interval: quality.interval, inputWidth: quality.inputWidth, steppedDown: quality.steppedDown,
+      /* v3.68.0 */ lastInferMs: quality.lastInferMs, adaptive: quality.adaptive }; },
+    /* v3.68.0 rig sync hooks */
+    lockStateFor: lockStateFor,
+    noteInferDuration: noteInferDuration,
+    setQuality: function(q){ if(q && typeof q.interval === 'number') quality.interval = q.interval; if(q && typeof q.lastInferMs !== 'undefined') quality.lastInferMs = q.lastInferMs; },
     /* v3.0.0 fps honesty hooks */
     computeFps: computeFps,
     noteInfer: function(ts){ inferTimes.push(ts); },
@@ -16007,9 +16376,11 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '3.65.0';
+var VERSION = '3.68.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "3.68.0", date: "2026-12-10", notes: ["The whole app has a fresh, consistent look — every tab, the tab bar, the headers and the camera screen now share the same spacing, type and card style, still emerald on black. No workout, lift or plan content changed.", "The AI Analyzer now shows a Form Score for each analysis — the middle score of your measured frames, with the three scores underneath and the formula in plain words — plus Early, Middle and Late cards for each rep, a 'Work on this first' link that opens the exact drill card, form history in Progress, a Focus card with a 14-day retest nudge, a film guide, a small ask box that only answers from your own logs, and one-tap delete of analyzer data. The skeleton rig now says plainly when it is locked on you, and measures faster on phones that can take it."] },
+  { version: "3.67.0", date: "2026-12-10", notes: ["Ten new workouts join the app, home first: core, jump rope, hip mobility, plyo, bodyweight strength, medicine-ball wall throws, ankle and foot strength, and hurdle mobility at home, plus standing long jump at the track. Every new workout has a real, checked video, and each one has a day in the Weekly Plan.", "The Progress tab has a new sets and reps calculator next to the plate calculator: pick a lift, type the weight on the bar, and it works out the weight as a percent of your best and how many sets and reps to do, from Prilepin's chart. If a lift has no best logged yet, it says so honestly instead of guessing."] },
   { version: "3.65.0", date: "2026-12-10", notes: ["Fifteen new workouts join the app, college levels first: recovery runs, easy runs with strides and drills, extensive tempo, short hill sprints, fartlek, medicine-ball throws, standing throws, pogo hops, and hurdle walkovers and wall drills. Every new workout has a real, checked video.", "The Weekly Plan now fills Thursday and Friday in every week: Thursday is a real training day in all 20 weeks, so there is no second rest day — Sunday is still rest. Friday keeps its lifts and adds one short workout after them. Thirteen workouts that were in no week are now in the plan too."] },
   { version: "3.64.0", date: "2026-12-10", notes: ["The Progress tab now shows a progress bar for each lift: the bar fills to your latest logged weight against your best (heaviest) weight, with both numbers written out in plain words. A lift with nothing logged yet shows an empty bar that says so honestly, and the bar fills in as soon as you log a set — no need to reload the page.", "The bar respects reduced motion: if your phone is set to reduce motion, the bar fills instantly instead of sliding."] },
   { version: "3.63.0", date: "2026-12-10", notes: ["Coach Willy's lifts are now in the Weekly Plan: in the Sprints and Jumps tabs, Tuesdays are Lift 1 and Thursdays are Lift 2, for D1, D2 and D3 — the same 14 lifts each day, with the coach's own sets and rest. Lift 3 and the Block 2 lifts are not in the plan yet, so those cards still say so honestly.", "The coach's lifts now have Year 1 and Year 2 tabs: Year 1 shows the First Year column, Year 2 shows the Sophomore, Junior and Senior column. The tabs sit right above the coach's lifts in each college panel, and jumping to a lift from the Plan tab or search opens the right year for it."] },
@@ -17822,7 +18193,7 @@ var PLANS = {
    },
    {
     "type": "easy",
-    "focus": "Easy day — drills, light and quick",
+    "focus": "Easy day — drills, light and quick, then plyo at home",
     "refs": [
      {
       "cardId": "card-sprints-hs-6",
@@ -17833,6 +18204,16 @@ var PLANS = {
       "setsLabel": "Sets / distance:",
       "sets": "3 x 20m A-skip + 3 x 20m B-skip, with a walk-back between each",
       "rest": "Walk back to the start (about 30–60 seconds). This is a drill, not a sprint."
+     },
+     {
+      "cardId": "card-sprints-hs-13",
+      "view": "sprints",
+      "level": "hs",
+      "kind": "workout",
+      "title": "Home Plyo Circuit — Squat Jumps, Ankle Bounces and Side Jumps",
+      "setsLabel": "Sets / reps:",
+      "sets": "Squat jumps 3 sets of 6–10, ankle bounces 3 sets of 6–10, side jumps over a line on the floor 2 sets of 6–10, drop and catch push-ups 4 sets of 6–10.",
+      "rest": "Rest 2 minutes between sets."
      }
     ]
    },
@@ -18255,7 +18636,7 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Power day — lift, then jump",
+    "focus": "Power day — lift, then jump, then core at home",
     "refs": [
      {
       "cardId": "card-sprints-d1-4",
@@ -18266,6 +18647,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "4 x (3 hang cleans at 60–70% of the most you can lift once + 5 depth jumps from a low box)",
       "rest": "2–3 minutes between sets"
+     },
+     {
+      "cardId": "card-sprints-d1-10",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Home Core Circuit — Plank, Dead Bug, Bird Dog and Russian Twists",
+      "setsLabel": "Sets / reps:",
+      "sets": "Forearm plank 3 sets of 30 seconds, dead bug 3 sets of 10 each side, bird dog 3 sets of 10 each side, Russian twists 3 sets of 12 each side.",
+      "rest": "Rest 30 seconds between sets, and 45 seconds after the Russian twists."
      }
     ]
    },
@@ -18636,7 +19027,7 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Speed day — resisted, then free",
+    "focus": "Speed day — resisted, then free, then rope work at home",
     "refs": [
      {
       "cardId": "card-sprints-d2-3",
@@ -18647,6 +19038,16 @@ var PLANS = {
       "setsLabel": "Sets / distance:",
       "sets": "4 x (20m sled pull + 20m free sprint), light sled, about 10–20% of your body weight",
       "rest": "3–4 minutes between sets"
+     },
+     {
+      "cardId": "card-sprints-d2-9",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Jump Rope at Home — Fast Feet, 6 x 30 Seconds",
+      "setsLabel": "Sets / reps:",
+      "sets": "6 rounds of 30 seconds on, 15 seconds off, jumping with both feet together. Then 10 rounds of 30 seconds of high knees with the rope, with 30 seconds of rest between rounds.",
+      "rest": "Rest 15 seconds between rounds in the first part, and 30 seconds between rounds in the second part."
      }
     ]
    },
@@ -19017,7 +19418,7 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Power day — lift, then jump",
+    "focus": "Power day — lift, then jump, then hip mobility at home",
     "refs": [
      {
       "cardId": "card-sprints-d3-4",
@@ -19028,6 +19429,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "4 x (5 back squats at 80–85% of the most you can lift once + 5 box jumps)",
       "rest": "2–3 minutes between sets"
+     },
+     {
+      "cardId": "card-sprints-d3-9",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "workout",
+      "title": "Hip Mobility at Home — 90/90, Pigeon and Couch Stretch",
+      "setsLabel": "Sets / reps:",
+      "sets": "Hold each stretch: hip flexor stretch 45 seconds each side, 90/90 stretch 45 seconds each side, pigeon stretch 60 seconds each side, couch stretch 60 seconds each side. Finish with leg swings, 10 each leg, forward and back.",
+      "rest": "Move slowly from one stretch to the next. Rest as long as you need between stretches."
      }
     ]
    },
@@ -19229,7 +19640,7 @@ var PLANS = {
    },
    {
     "type": "easy",
-    "focus": "Easy day — slow recovery run",
+    "focus": "Easy day — slow recovery run, then hip and core at home",
     "refs": [
      {
       "cardId": "card-distance-d1-9",
@@ -19240,6 +19651,16 @@ var PLANS = {
       "setsLabel": "Sets / distance:",
       "sets": "20 minutes very easy — slow enough to talk in full sentences the whole way. If you feel good, stay slow anyway. This run is for recovery, not fitness.",
       "rest": "No timed rest — this is one easy run. Walk for a few minutes at the end if your legs feel stiff."
+     },
+     {
+      "cardId": "card-distance-d1-11",
+      "view": "distance",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Home Hip and Core Circuit for Runners",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 rounds of: forearm plank 30 seconds, side plank with hip dip 8 each side, dead bug 8 each side, bird dog 8 each side, single-leg glute bridge 10 each side.",
+      "rest": "Rest 20–30 seconds between rounds."
      }
     ]
    },
@@ -19360,7 +19781,7 @@ var PLANS = {
    },
    {
     "type": "easy",
-    "focus": "Easy day — easy run, then strides",
+    "focus": "Easy day — easy run, then strides, then bodyweight strength at home",
     "refs": [
      {
       "cardId": "card-distance-d2-9",
@@ -19371,6 +19792,16 @@ var PLANS = {
       "setsLabel": "Sets / distance:",
       "sets": "25 minutes easy, then 4 x 100m strides at about 80% speed, with a walk back between each",
       "rest": "Walk back between strides. No other rest — the run itself is easy."
+     },
+     {
+      "cardId": "card-distance-d2-11",
+      "view": "distance",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Home Bodyweight Strength — Squats, Lunges, Push-Ups and Plank",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 rounds of: reverse lunges 8 each leg, glute bridges 12, incline push-ups 8–12, forearm plank 20–30 seconds, side plank 20 seconds each side, bodyweight squats 10–15.",
+      "rest": "Rest as long as you need between rounds, so the second round looks like the first."
      }
     ]
    },
@@ -19807,7 +20238,7 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Throwing day — full throws",
+    "focus": "Throwing day — full throws, then med-ball work at home",
     "refs": [
      {
       "cardId": "card-throws-d1-4",
@@ -19818,6 +20249,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "6–8 full-turn throws, non-reverse, at competition weight",
       "rest": "2–3 minutes between throws"
+     },
+     {
+      "cardId": "card-throws-d1-10",
+      "view": "throws",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Medicine Ball at Home — Wall Throws Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 rounds of: chest pass 8, squat-to-press 8, overhead slam 6, rotational throw 5 each side, Russian twist 8 each side.",
+      "rest": "Rest 20–30 seconds between moves, and 90 seconds between rounds."
      }
     ]
    },
@@ -20573,7 +21014,7 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Jump day — full jumps",
+    "focus": "Jump day — full jumps, then ankle and foot strength at home",
     "refs": [
      {
       "cardId": "card-jumps-d1-4",
@@ -20584,6 +21025,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "6–8 jumps at 85–95% of your personal best, from your full approach",
       "rest": "3–4 minutes between jumps"
+     },
+     {
+      "cardId": "card-jumps-d1-10",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Ankle and Foot Strength at Home — Calf Raises, Toe Walks and Single-Leg Hops",
+      "setsLabel": "Sets / reps:",
+      "sets": "Calf raises 3 sets of 10 on both legs, on a step. Toe walks forward and backward, 2–3 sets of 3–4 laps. Single-leg hops with a stuck landing, 8–10 hops, 3 sets.",
+      "rest": "Rest as long as you need between sets, so every hop lands soft and still."
      }
     ]
    },
@@ -20954,7 +21405,7 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Jump day — take-off",
+    "focus": "Jump day — take-off, then standing jumps",
     "refs": [
      {
       "cardId": "card-jumps-d2-4",
@@ -20965,6 +21416,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "6–8 takeoffs from your full approach — plant, drive the knee and arms, land on the mat (bar low or no bar)",
       "rest": "2–3 minutes between reps"
+     },
+     {
+      "cardId": "card-jumps-d2-9",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Standing Long Jump — Swing, Jump and Stick the Landing",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 5 jumps. Each set: 5 loading swings with no jump, 5 small jumps landing stuck, then 5 full jumps, measured.",
+      "rest": "Rest as long as you need between sets, so every jump is a fresh one."
      }
     ]
    },
@@ -21547,7 +22008,7 @@ var PLANS = {
    },
    {
     "type": "easy",
-    "focus": "Easy day — strength and mobility, slow and controlled",
+    "focus": "Easy day — strength and mobility, slow and controlled, then hurdle mobility at home",
     "refs": [
      {
       "cardId": "card-hurdles-d1-4",
@@ -21558,6 +22019,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "Bulgarian split squat 3 x 8 each leg, then hurdle walkovers 2 x 8 each side (lead leg, then trail leg)",
       "rest": "90 seconds between sets"
+     },
+     {
+      "cardId": "card-hurdles-d1-10",
+      "view": "hurdles",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Hurdle Mobility at Home — KSU Hurdler and 90/90 Switches",
+      "setsLabel": "Sets / reps:",
+      "sets": "KSU Hurdler 2 sets of 6 each side, then 90/90 hip switches 3 sets of 10 each side.",
+      "rest": "Move slowly, and rest as long as you need between sets."
      }
     ]
    },
@@ -22850,7 +23321,13 @@ function renderLatestFix(){
   var box = $('latestFixBox'), text = $('latestFixText');
   if(!box || !text) return;
   var rep = AI.deepReport, top = rep && rep.faultList && rep.faultList[0];
-  if(top) text.textContent = top.fault + ' — Cue: “' + top.cue + '” Drill: ' + top.drill + '.';
+  if(top){
+    /* v3.68.0: "Work on this first" deep-links the drill to the
+     * exact card when it resolves honestly; no match -> plain text. */
+    var link = drillCardLinkHtml(top.drill, 'Open drill');
+    if(link) text.innerHTML = escHtml(top.fault) + ' — Cue: “' + escHtml(top.cue) + '” Drill: ' + escHtml(top.drill) + '.' + link;
+    else text.textContent = top.fault + ' — Cue: “' + top.cue + '” Drill: ' + top.drill + '.';
+  }
   else if(AI.lastSession && AI.lastSession.fixes.length) text.textContent = 'Top fix this run: ' + AI.lastSession.fixes[0] + '.';
   else text.textContent = 'No repeated fault stood out in this run — nice work.';
   box.hidden = false;
@@ -24642,6 +25119,9 @@ function drawLiveSkeleton(rawLm){
   if(window.TrackRig){
     window.TrackRig.setTarget(canvas, rawLm ? fullPoseDict(rawLm) : null,
       AI.gesture.lastHands || null, skelFaultJoints(AI.lastTripped || ''));
+    /* v3.68.0: every fresh pose result refreshes the lock line, so
+     * the HUD says plainly whether the skeleton is on the athlete. */
+    updateLockState();
     return;
   }
   // Fallback (rig engine missing): direct draw as before.
@@ -24687,6 +25167,7 @@ function clearLiveSkeleton(){
   if(window.TrackRig){
     window.TrackRig.clearTarget($('aiSkelOverlay'));
     window.TrackRig.clearTarget($('aiSkelOverlay2'));
+    updateLockState(); /* v3.68.0: the lock line follows the camera */
     return;
   }
   ['aiSkelOverlay', 'aiSkelOverlay2'].forEach(function(id){
@@ -26109,6 +26590,12 @@ function buildDeepReport(reps, frames2count, opts){
     frames2count: frames2count || 0,
     best: opts.best || [], worst: opts.worst || null,
     videos: pickVideos({ faults: faultList, activities: activities }),
+    /* v3.68.0: Form Score + phase cards, computed from the same
+     * stored samples — no new measurement, no new data. */
+    formScore: formScoreForReport({ reps: reps }),
+    phaseCards: reps.map(function(r, i){
+      return { rep: i + 1, activity: r.activity, cards: phaseCardsForRep(r) };
+    }).filter(function(p){ return p.cards.length; }),
     refNote: opts.ref
       ? 'You gave this reference: "' + opts.ref + '" — times use it as context. Speeds are still approximate.'
       : 'No distance/time reference given — so no speed is reported. Add one above next time for calibrated measurements.',
@@ -26117,6 +26604,501 @@ function buildDeepReport(reps, frames2count, opts){
       : 'One camera only — add Camera 2 for the other side.'
   };
 }
+
+/* ================= v3.68.0 — Form Score, phase cards, drill links,
+ * form history, focus card, Q&A, delete =================
+ * Design: ta-drivephase-research.md sections 3.1–3.10. Honesty rules
+ * from that doc's section 4 apply to every function here:
+ *  - The analyzer is RULE-BASED against published coaching bands —
+ *    never a trained model, never claimed as one, anywhere.
+ *  - Form Score is OUR transparent formula: the median of the rep's
+ *    per-frame scoreFrame scores (never DrivePhase's formula, which
+ *    is not public and not copied). The formula is shown on screen.
+ *  - Phase cards are thirds of the rep BY TIME — never race
+ *    distances; the screen says the camera can't see the 30 m mark.
+ *  - Never invent stride length, speed, or ground-contact time.
+ *  - No A-skips/B-skips, no in-app stopwatch, no subscriptions,
+ *    no paywall, no cloud. On-device only.
+ *  - A metric that cannot be measured shows as missing, never as
+ *    a number. */
+var FORM_SCORE_MIN_FRAMES = 10;
+/* Activities whose scoreFrame is pure over the frame's own features.
+ * Squat and sit-up score their depth/curl from live rep state
+ * (AI.squat.dip / AI.situp.curl), so a stored sample cannot be
+ * re-scored honestly after the fact — those reps never contribute
+ * to a Form Score or a phase card. */
+var PURE_SCORE_ACTIVITIES = { sprint: 1, drill: 1, moving: 1, 'block-start': 1, set: 1,
+  hinge: 1, bench: 1, 'wicket-run': 1, askip: 1, 'arm-swing': 1 };
+/* scoredFrames(rep): the rep's per-frame scores + per-metric values,
+ * recomputed from the stored samples with the same scoreFrame the
+ * live camera used. Frames that measured nothing score 0 and are
+ * left out — a score only counts measured frames (the same bar the
+ * clip markers already use: fr.score > 0). Null for activities
+ * whose score cannot be recomputed from stored samples. */
+function scoredFrames(rep){
+  if(!rep || !PURE_SCORE_ACTIVITIES[rep.activity]) return null;
+  var out = { scores: [], metrics: [[], [], []], labels: null };
+  var samples = rep.samples || [];
+  for(var i = 0; i < samples.length; i++){
+    var s = samples[i];
+    if(!s) continue;
+    var sc = scoreFrame(rep.activity, s);
+    if(typeof sc.score === 'number' && isFinite(sc.score) && sc.score > 0) out.scores.push(sc.score);
+    if(sc.labels) out.labels = sc.labels;
+    if(sc.metrics) for(var m = 0; m < 3; m++){
+      if(typeof sc.metrics[m] === 'number' && isFinite(sc.metrics[m])) out.metrics[m].push(sc.metrics[m]);
+    }
+  }
+  return out;
+}
+function metricMedians(sf){
+  var out = [];
+  for(var j = 0; j < 3; j++){
+    if(sf.metrics[j].length) out.push({ label: (sf.labels && sf.labels[j]) || ('Metric ' + (j + 1)),
+      score: Math.round(median(sf.metrics[j])) });
+  }
+  return out;
+}
+/* formScoreForRep(rep): one rep's Form Score — the MEDIAN of its
+ * per-frame scores (the middle of the run, not the best frame).
+ * Fewer than 10 scored frames -> no score, reason 'few-frames'.
+ * A lift rep -> no score, reason 'lift'. */
+function formScoreForRep(rep){
+  var sf = scoredFrames(rep);
+  if(!sf) return { score: null, n: 0, activity: rep ? rep.activity : null, metrics: [], reason: 'lift' };
+  if(sf.scores.length < FORM_SCORE_MIN_FRAMES)
+    return { score: null, n: sf.scores.length, activity: rep.activity, metrics: [], reason: 'few-frames' };
+  return { score: Math.round(median(sf.scores)), n: sf.scores.length, activity: rep.activity,
+    metrics: metricMedians(sf), reason: null };
+}
+/* formScoreForReport(report): one score per analysis — the median of
+ * every scored frame across the analysis's runs. The three metric
+ * scores come from the activity with the most scored frames, so the
+ * labels always match one real activity. */
+function formScoreForReport(report){
+  var reps = (report && report.reps) || [];
+  var allScores = [], domAct = null, domSf = null, domN = 0, total = 0;
+  for(var i = 0; i < reps.length; i++){
+    var sf = scoredFrames(reps[i]);
+    if(!sf) continue;
+    total += sf.scores.length;
+    allScores = allScores.concat(sf.scores);
+    if(sf.scores.length > domN){ domN = sf.scores.length; domAct = reps[i].activity; domSf = sf; }
+  }
+  if(total < FORM_SCORE_MIN_FRAMES)
+    return { score: null, n: total, activity: domAct, metrics: [],
+      reason: total === 0 ? 'no-runs' : 'few-frames' };
+  return { score: Math.round(median(allScores)), n: total, activity: domAct,
+    metrics: domSf ? metricMedians(domSf) : [], reason: null };
+}
+/* phaseCardsForRep(rep): Early / Middle / Late thirds BY TIME, plus a
+ * Start card for a block-start rep. Each card: median metric scores
+ * for that part, the worst trip in it, and its cue + drill. A part
+ * with fewer than 3 scored frames is marked tooFew — shown as
+ * "not enough clear frames", never as a number. Lifts get no phase
+ * cards: they are not runs, and a fake phase would be invented. */
+function phaseCard(name, label, samples, activity){
+  var scores = [], metrics = [[], [], []], labels = null, trips = {};
+  (samples || []).forEach(function(s){
+    if(!s) return;
+    var sc = scoreFrame(activity, s);
+    if(typeof sc.score === 'number' && isFinite(sc.score) && sc.score > 0) scores.push(sc.score);
+    if(sc.labels) labels = sc.labels;
+    if(sc.metrics) for(var m = 0; m < 3; m++){
+      if(typeof sc.metrics[m] === 'number' && isFinite(sc.metrics[m])) metrics[m].push(sc.metrics[m]);
+    }
+    if(sc.tripped) trips[sc.tripped] = (trips[sc.tripped] || 0) + 1;
+  });
+  var worst = null, worstCount = 0;
+  Object.keys(trips).forEach(function(k){ if(trips[k] > worstCount){ worstCount = trips[k]; worst = k; } });
+  var fb = worst ? feedbackFor(worst, activity) : null;
+  var med = [];
+  for(var j = 0; j < 3; j++){
+    if(metrics[j].length) med.push({ label: (labels && labels[j]) || ('Metric ' + (j + 1)),
+      score: Math.round(median(metrics[j])) });
+  }
+  return { name: name, label: label, n: scores.length,
+    score: scores.length >= 3 ? Math.round(median(scores)) : null,
+    metrics: med, worstTrip: worst,
+    worstFault: fb ? fb.fault : null, cue: fb ? fb.cue : null, drill: fb ? fb.drill : null,
+    tooFew: scores.length < 3 };
+}
+function phaseCardsForRep(rep){
+  if(!rep || !rep.samples || !rep.samples.length) return [];
+  var act = rep.activity;
+  if(act === 'block-start' || act === 'set')
+    return [phaseCard('Start', 'Start — out of the blocks', rep.samples, act)];
+  if(act !== 'sprint' && act !== 'drill' && act !== 'moving' &&
+     act !== 'wicket-run' && act !== 'askip') return [];
+  var startT = rep.startT, endT = rep.endT;
+  if(typeof startT !== 'number' || typeof endT !== 'number' || endT <= startT) return [];
+  var span = endT - startT, b1 = startT + span / 3, b2 = startT + 2 * span / 3;
+  var thirds = [[], [], []];
+  rep.samples.forEach(function(s){
+    if(!s || typeof s.t !== 'number') return;
+    if(s.t < b1) thirds[0].push(s);
+    else if(s.t < b2) thirds[1].push(s);
+    else thirds[2].push(s);
+  });
+  return [
+    phaseCard('Early', 'Early in the rep', thirds[0], act),
+    phaseCard('Middle', 'Middle of the rep', thirds[1], act),
+    phaseCard('Late', 'Late in the rep', thirds[2], act)
+  ];
+}
+/* phaseCardHtml(c): one phase card as HTML. The honest label line
+ * (thirds by time, not race distances) is rendered once per rep by
+ * the caller, not here. */
+function phaseCardHtml(c){
+  var h = '<div class="phase-card"><strong>' + escHtml(c.label) + '</strong>';
+  if(c.tooFew){
+    h += '<p>Not enough clear frames in this part to score it.</p>';
+  } else {
+    if(c.score !== null) h += '<p>Score ' + c.score + ' — from ' + c.n + ' frames.</p>';
+    if(c.metrics.length) h += '<p>' + c.metrics.map(function(m){ return escHtml(m.label) + ' ' + m.score; }).join(' · ') + '</p>';
+    if(c.worstFault) h += '<p>Work on: ' + escHtml(c.worstFault) + ' — ' + escHtml(c.cue) + ' Drill: ' + escHtml(c.drill) + '.' + drillCardLinkHtml(c.drill, 'Open drill') + '</p>';
+  }
+  return h + '</div>';
+}
+/* formScoreHtml(fs): the Form Score block for the deep report and
+ * the results card. The formula is written out in plain words, and
+ * the too-few-frames case shows the honest line, never a number. */
+function formScoreHtml(fs){
+  if(!fs) return '';
+  var h = '<h5>Form Score</h5>';
+  if(fs.score !== null){
+    h += '<p>Form Score (from your frames): <strong>' + fs.score + '</strong> — from ' + fs.n + ' measured frames.</p>';
+    if(fs.metrics.length){
+      var labels = fs.metrics.map(function(m){ return m.label; });
+      var joined = labels.length > 1
+        ? labels.slice(0, -1).join(', ') + ' and ' + labels[labels.length - 1]
+        : labels[0];
+      h += '<p>Your Form Score is the middle score of your measured frames. ' + escHtml(joined) + ' each count the same.</p>';
+      h += '<p>' + fs.metrics.map(function(m){ return escHtml(m.label) + ' ' + m.score; }).join(' · ') + '</p>';
+    } else {
+      h += '<p>Your Form Score is the middle score of your measured frames. Each measured part counts the same.</p>';
+    }
+  } else if(fs.reason === 'lift'){
+    h += '<p>No Form Score for lifts — the score comes from running frames, and this was a lift.</p>';
+  } else {
+    h += '<p>Not enough clear frames for a score — film side-on, steady, with the whole body in frame.</p>';
+  }
+  return h;
+}
+
+/* ---------- drill links: KB drill text -> exact workout card ---------- */
+/* The KB drill is a prescription ("3 × 20 m wicket runs at relaxed
+ * speed"), not a card title. Resolve it the same way search jumps
+ * resolve cards: token-match the drill's own words against card
+ * titles. A link only appears when at least 2 of the drill's words
+ * match a card title AND at least half of the drill's words are
+ * covered — "Wicket Runs — Max-Velocity Technique" matches "wicket
+ * runs", but "Seated Hip Flexor Raise" does not match "seated arm
+ * action" (one shared word). Words are counted once each, even when
+ * a title repeats one: "Double-Arm or Single-Arm Hang" says "arm"
+ * twice but that is still one shared word, so it never matches a
+ * seated-arm drill. No match -> plain drill text, never a
+ * guessed card. */
+var DRILL_STOP = { x: 1, m: 1, cm: 1, s: 1, sec: 1, seconds: 1, second: 1, min: 1, minutes: 1,
+  reps: 1, rep: 1, each: 1, side: 1, sides: 1, then: 1, and: 1, at: 1, the: 1, a: 1, an: 1,
+  of: 1, to: 1, for: 1, with: 1, in: 1, on: 1, per: 1, up: 1, down: 1, fast: 1, slow: 1,
+  relaxed: 1, speed: 1, full: 1, recovery: 1 };
+function drillTokens(text){
+  return String(text || '').toLowerCase().split(/[^a-z0-9]+/).filter(function(tok){
+    if(!tok || tok.length < 2) return false;
+    if(/^[0-9]+$/.test(tok)) return false;
+    if(DRILL_STOP[tok]) return false;
+    return true;
+  });
+}
+function resolveDrillCard(drill, cards){
+  var dt = drillTokens(drill);
+  if(!dt.length || !cards || !cards.length) return null;
+  var best = null, bestScore = 0, bestTitleLen = 1e9;
+  for(var i = 0; i < cards.length; i++){
+    var c = cards[i];
+    if(!c || !c.title) continue;
+    var tt = drillTokens(c.title);
+    if(!tt.length) continue;
+    var shared = 0, seen = {};
+    tt.forEach(function(tok){ if(!seen[tok] && dt.indexOf(tok) !== -1){ seen[tok] = 1; shared++; } });
+    if(shared < 2) continue;
+    if(shared / dt.length < 0.5) continue;
+    if(shared > bestScore || (shared === bestScore && tt.length < bestTitleLen)){
+      best = c; bestScore = shared; bestTitleLen = tt.length;
+    }
+  }
+  return best;
+}
+var drillCardsOverride = null; /* tests only — a fixture card list */
+function collectDrillCards(){
+  if(drillCardsOverride) return drillCardsOverride;
+  var out = [];
+  try{
+    var cards = document.querySelectorAll('article.workout-card');
+    for(var i = 0; i < cards.length; i++){
+      var card = cards[i];
+      var h = card.querySelector ? card.querySelector('h3') : null;
+      if(!h) continue;
+      var view = '', level = '';
+      var sec = card.closest ? card.closest('.view-section') : null;
+      if(sec){ var m = /view-(\w+)/.exec(sec.className || ''); if(m) view = m[1]; }
+      var panel = card.closest ? card.closest('.ev-level') : null;
+      if(panel) level = panel.getAttribute('data-level-panel') || '';
+      out.push({ id: card.id || '', title: h.textContent.trim(), view: view, level: level });
+    }
+  }catch(e){}
+  return out;
+}
+/* drillCardLinkHtml(drill, label, extra): the "Open drill" button for
+ * a drill string — or '' when no card matches honestly. extra is an
+ * optional attribute string (the Focus card marks its link so the
+ * tap counts as an open). */
+function drillCardLinkHtml(drill, label, extra){
+  var hit = resolveDrillCard(drill, collectDrillCards());
+  if(!hit || !hit.id) return '';
+  return ' <button type="button" class="ghost-control small ai-drill-link" data-drill-card="' +
+    escHtml(hit.id) + '" data-drill-view="' + escHtml(hit.view) + '" data-drill-level="' + escHtml(hit.level) + '"' +
+    (extra ? ' ' + extra : '') + '>' + escHtml(label || 'Open drill') + '</button>';
+}
+
+/* ---------- form history (Progress) + retest line ---------- */
+var LS_FORM_HISTORY = 'trackAnalyzer.formHistory.v1';
+function loadFormHistory(){
+  try{
+    var raw = localStorage.getItem(LS_FORM_HISTORY);
+    var arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  }catch(e){ return []; }
+}
+function storeFormHistory(arr){
+  try{ localStorage.setItem(LS_FORM_HISTORY, JSON.stringify(arr || [])); }catch(e){}
+}
+function buildFormHistoryEntry(report){
+  var fs = formScoreForReport(report);
+  if(!fs || fs.score === null) return null;
+  var leanVals = [], kneeVals = [], rateSamples = [];
+  (report.reps || []).forEach(function(r){
+    (r.samples || []).forEach(function(s){
+      if(!s) return;
+      if(typeof s.lean === 'number' && isFinite(s.lean)) leanVals.push(s.lean);
+      if(typeof s.kneeL === 'number' && isFinite(s.kneeL)) kneeVals.push(s.kneeL);
+      if(r.activity === 'sprint' || r.activity === 'wicket-run' || r.activity === 'askip') rateSamples.push(s);
+    });
+  });
+  return { t: Date.now(), activity: fs.activity, score: fs.score,
+    lean: leanVals.length ? Math.round(median(leanVals)) : null,
+    knee: kneeVals.length ? Math.round(median(kneeVals)) : null,
+    rate: strideRate(rateSamples) };
+}
+function recordFormHistory(entry){
+  if(!entry || typeof entry.score !== 'number') return null;
+  var arr = loadFormHistory();
+  var prev = arr[0] || null;
+  arr.unshift(entry);
+  arr = arr.slice(0, 20);
+  storeFormHistory(arr);
+  return { entry: entry, prev: prev };
+}
+function shortDayStr(t){
+  try{ return new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' }); }catch(e){ return ''; }
+}
+function formRetestLine(entry, prev){
+  if(!entry || typeof entry.score !== 'number') return '';
+  var act = ACTIVITY_LABEL[entry.activity] || entry.activity || 'run';
+  if(!prev || typeof prev.score !== 'number')
+    return 'First score — film again after your next session to see the change.';
+  var d = entry.score - prev.score;
+  var base = 'Form Score ' + entry.score + ' — ';
+  if(d > 0) return base + 'up ' + d + ' since your last ' + act + ' on ' + shortDayStr(prev.t) + '.';
+  if(d < 0) return base + 'down ' + Math.abs(d) + ' since your last ' + act + ' on ' + shortDayStr(prev.t) + '.';
+  return base + 'same as your last ' + act + ' on ' + shortDayStr(prev.t) + '.';
+}
+
+/* ---------- focus card ---------- */
+var LS_FOCUS = 'trackAnalyzer.focus.v1';
+var FOCUS_RETEST_MS = 14 * 24 * 60 * 60 * 1000;
+function loadFocus(){
+  try{
+    var raw = localStorage.getItem(LS_FOCUS);
+    var o = raw ? JSON.parse(raw) : null;
+    return o && o.check ? o : null;
+  }catch(e){ return null; }
+}
+function saveFocus(o){ try{ localStorage.setItem(LS_FOCUS, JSON.stringify(o)); }catch(e){} }
+function setFocusFromReport(report){
+  var top = report && report.faultList && report.faultList[0];
+  if(!top) return loadFocus();
+  var cur = loadFocus();
+  if(cur && cur.check === top.check){ saveFocus(cur); return cur; }
+  var f = { check: top.check, fault: top.fault, cue: top.cue, drill: top.drill, since: Date.now(), opened: 0 };
+  saveFocus(f);
+  return f;
+}
+function bumpFocusOpened(){
+  var f = loadFocus();
+  if(!f) return 0;
+  f.opened = (f.opened || 0) + 1;
+  saveFocus(f);
+  return f.opened;
+}
+function focusRetestDue(f, nowMs){
+  if(!f || typeof f.since !== 'number') return false;
+  return (nowMs === undefined ? Date.now() : nowMs) - f.since >= FOCUS_RETEST_MS;
+}
+function renderFocusCard(){
+  var box = $('aiFocusCard'), body = $('aiFocusBody');
+  if(!box || !body) return;
+  var f = loadFocus();
+  if(!f){
+    body.innerHTML = '<p>No focus yet — finish a run and your top fix will show up here as the one thing to work on.</p>';
+    box.hidden = false;
+    return;
+  }
+  var html = '<p><strong>' + escHtml(f.fault) + '</strong> — ' + escHtml(f.cue) + '</p>' +
+    '<p>Drill: ' + escHtml(f.drill) + '.' + drillCardLinkHtml(f.drill, 'Open drill', 'data-focus-open="1"') + '</p>' +
+    '<p>Opened ' + (f.opened || 0) + ' time' + ((f.opened || 0) === 1 ? '' : 's') + ' from this card.</p>';
+  if(focusRetestDue(f)) html += '<p><strong>Time to retest</strong> — film the same sprint from the same spot and see if the score moved.</p>';
+  body.innerHTML = html;
+  box.hidden = false;
+}
+
+/* ---------- rule-based Q&A ---------- */
+/* Answers ONLY from the athlete's own on-device data (form history,
+ * last session, deep report, Times bests) plus the coaching guide
+ * (feedbackFor). No web search, no training-week writer, no medical
+ * advice, no freeform memory. Anything it cannot answer from data
+ * gets the honest refusal, never an invented answer. */
+var QA_LIMITS = 'I can only answer from your own logs and the coaching guide in the app. I can\'t see the internet, I can\'t diagnose pain or injury, and I\'m not a coach.';
+function answerQuestion(q, ctx){
+  ctx = ctx || {};
+  var s = String(q || '').toLowerCase().trim();
+  if(!s) return 'Ask something about your own training — your last Form Score, your worst fault, a drill, or a best time.';
+  if(/pain|hurt|injur|ache|sore|doctor|physio|clinic/.test(s))
+    return 'I can\'t help with pain or injury — talk to your coach or a clinician. I only answer from your logs and the coaching guide.';
+  if(/train\w* week|weekly plan|plan my|plan a week|schedule my|write.*week/.test(s))
+    return 'I can\'t write a training week — your Weekly Plan tab already has your week. Ask me about a score, a fault, a drill or a best time instead.';
+  if(/form score/.test(s)){
+    var h = ctx.history || [];
+    if(!h.length || typeof h[0].score !== 'number') return 'No Form Score yet — film a rep first and I\'ll have one to read back.';
+    var line = 'Your last Form Score was ' + h[0].score + ' on ' + shortDayStr(h[0].t) + '.';
+    if(h[1] && typeof h[1].score === 'number'){
+      var d = h[0].score - h[1].score;
+      line += d > 0 ? ' That is up ' + d + ' from the time before.'
+        : d < 0 ? ' That is down ' + Math.abs(d) + ' from the time before.'
+        : ' Same as the time before.';
+    }
+    return line;
+  }
+  if(/worst fault|top fix|work on|biggest|what.*fix|what.*wrong/.test(s)){
+    var rep = ctx.deepReport;
+    var top = rep && rep.faultList && rep.faultList[0];
+    if(top) return 'Your top fix right now is ' + top.fault + ' — ' + top.cue + ' Drill: ' + top.drill + '.';
+    var ls = ctx.lastSession;
+    if(ls && ls.topFix) return 'Your last session\'s top fix was ' + ls.topFix + '.';
+    return 'I don\'t have a fault on record yet — film a rep first.';
+  }
+  if(/best/.test(s)){
+    var m = /(\d+)\s*m\b/.exec(s);
+    if(m && ctx.bestTime){
+      var best = ctx.bestTime(m[1]);
+      if(best) return 'Your ' + m[1] + ' m best is ' + best + '.';
+      return 'No ' + m[1] + ' m best logged in Times yet.';
+    }
+    return 'Tell me which distance — for example, "What is my 60 m best?"';
+  }
+  if(/drill/.test(s)){
+    var map = { overstrid: 'overstride', early: 'earlyRise', arm: 'armCross', elbow: 'elbowShape',
+      posture: 'tallPosture', tall: 'tallPosture', foot: 'footRecovery', heel: 'footRecovery',
+      thigh: 'thighSep', knee: 'squatKnee', squat: 'squatDepth', hinge: 'hingeBack', hand: 'armSplit' };
+    var found = null;
+    Object.keys(map).forEach(function(w){ if(s.indexOf(w) !== -1 && !found) found = map[w]; });
+    if(found){
+      var fb = feedbackFor(found);
+      if(fb) return 'For ' + fb.fault + ': ' + fb.cue + ' Drill: ' + fb.drill + '.';
+    }
+    return 'Tell me which fault — for example, "Which drill fixes overstriding?"';
+  }
+  if(/film|how to|set up|camera/.test(s))
+    return 'Film side-on, square to the lane, about 10–15 ft back, with your whole body in frame. One athlete, steady phone, normal speed, one rep of 5–10 seconds.';
+  if(/focus/.test(s)){
+    var f = ctx.focus || null;
+    if(f) return 'Your focus right now is ' + f.fault + ' — ' + f.cue + ' Drill: ' + f.drill + '.';
+    return 'No focus set yet — film a rep first and your top fix becomes your focus.';
+  }
+  return 'I don\'t have that in your logs — I can only answer from your own logs and the coaching guide in the app.';
+}
+function qaContext(){
+  var ctx = { history: loadFormHistory(), deepReport: AI.deepReport, focus: loadFocus() };
+  try{
+    var arr = loadLastSessions();
+    ctx.lastSession = arr && arr[0] ? arr[0] : null;
+  }catch(e){ ctx.lastSession = null; }
+  ctx.bestTime = function(evId){
+    try{
+      if(!window.TrackTimes || !window.TrackTimes.bests) return null;
+      var b = window.TrackTimes.bests(evId);
+      if(!b || !b.pr) return null;
+      var v = window.TrackTimes.fatOf ? window.TrackTimes.fatOf(b.pr) : b.pr.mark;
+      if(typeof v === 'number') return v.toFixed(2) + 's';
+      return String(v);
+    }catch(e){ return null; }
+  };
+  return ctx;
+}
+
+/* ---------- one-tap delete of analyzer data ---------- */
+function deleteAnalyzerData(){
+  try{ localStorage.removeItem(LS_FORM_HISTORY); }catch(e){}
+  try{ localStorage.removeItem(LS_LAST_SESSIONS); }catch(e){}
+  try{ localStorage.removeItem(LS_FOCUS); }catch(e){}
+  AI.deepReport = null; AI.lastSession = null;
+  renderFocusCard(); renderLastSession(); renderLatestFix();
+  if(window.TrackBlockStarts && window.TrackBlockStarts.clearAll){
+    return window.TrackBlockStarts.clearAll().then(function(){ return true; });
+  }
+  return Promise.resolve(true);
+}
+
+/* ---------- frame data captured at record time (block-start clips) ---------- */
+var FRAME_DATA_MAX = 600;
+function getFrameData(){
+  var frames = AI.deep.frames1 || [];
+  if(!frames.length) return null;
+  var step = frames.length > FRAME_DATA_MAX ? Math.ceil(frames.length / FRAME_DATA_MAX) : 1;
+  var out = [];
+  for(var i = 0; i < frames.length; i += step){
+    var fr = frames[i];
+    if(!fr || !fr.f) continue;
+    out.push({ t: fr.t, score: typeof fr.score === 'number' ? Math.round(fr.score) : null,
+      lean: typeof fr.f.lean === 'number' ? Math.round(fr.f.lean) : null,
+      knee: typeof fr.f.kneeL === 'number' ? Math.round(fr.f.kneeL) : null,
+      act: fr.activity || null, trip: fr.tripped || null });
+  }
+  return out.length ? out : null;
+}
+
+/* ---------- skeleton lock state for the HUD ---------- */
+var LOCK_TEXT = {
+  locked: 'Skeleton locked on you — green joints look good, red joints need work.',
+  lost: 'Skeleton lost — step back into frame, full body in view.',
+  searching: 'Looking for you — step into frame so the skeleton can lock on.',
+  off: 'Skeleton: off — camera is off.' };
+var lastLockText = '';
+function updateLockState(){
+  var el = $('aiLockState');
+  if(!el) return;
+  var text;
+  if(AI.camOff) text = LOCK_TEXT.off;
+  else if(!window.TrackRig) text = 'Skeleton: on — drawn straight from the camera.';
+  else {
+    var state = 'off';
+    try{ state = window.TrackRig.getLockStateByCanvas($('aiSkelOverlay')) || 'off'; }catch(e){ state = 'off'; }
+    text = LOCK_TEXT[state] || LOCK_TEXT.off;
+  }
+  if(text !== lastLockText){ lastLockText = text; el.textContent = text; }
+}
+
 function skelFaultJoints(check){
   var map = {
     overstride: [27, 28], earlyRise: [23, 24], armCross: [15, 16], elbowShape: [13, 14],
@@ -26255,7 +27237,22 @@ function renderDeepReport(report){
     html += '<p>No full reps in this clip — the camera still watched. Do a full rep (move, then rest) and it will show up here.</p>';
   } else {
     html += '<p>' + report.totalReps + ' rep' + (report.totalReps === 1 ? '' : 's') + ' reviewed · ~' + report.spanSecs + 's of rep time.</p>';
+    /* v3.68.0: Form Score at the top of the deep report — median of
+     * the measured frames, formula in plain words, three metric
+     * scores underneath; no score when too few frames were measured. */
+    html += formScoreHtml(report.formScore);
     html += '<h5>Per-rep breakdown</h5><ul>' + report.measurements.map(function(m){ return '<li>' + escHtml(m) + '</li>'; }).join('') + '</ul>';
+    /* v3.68.0: phase cards — Early / Middle / Late thirds BY TIME
+     * (plus a Start card for block starts). The honest label line
+     * sits right above them: these are not race distances. */
+    if(report.phaseCards && report.phaseCards.length){
+      html += '<h5>Parts of the rep</h5>';
+      html += '<p>These are thirds of your rep by time, not race distances — the camera can\'t see where the 30 m mark is.</p>';
+      report.phaseCards.forEach(function(pc){
+        html += '<p>Rep ' + pc.rep + ' (' + escHtml(ACTIVITY_LABEL[pc.activity] || pc.activity) + ')</p>';
+        html += '<div class="phase-cards">' + pc.cards.map(function(c){ return phaseCardHtml(c); }).join('') + '</div>';
+      });
+    }
   }
   /* v3.50.0: wicket / A-skip step breakdown. Steps are measured from
    * the clip's own frames — never from the wicket count, because the
@@ -26295,8 +27292,10 @@ function renderDeepReport(report){
   }
   html += '<h5>What looked good</h5><ul>' + report.strengths.map(function(x){ return '<li>' + escHtml(x) + '</li>'; }).join('') + '</ul>';
   if(report.faultList.length){
+    /* v3.68.0: every fault row links its drill to the exact card
+     * when the drill resolves honestly; no match -> plain text. */
     html += '<h5>Fixes, with cue + drill</h5><ul>' + report.faultList.map(function(f){
-      return '<li><strong>' + escHtml(f.fault) + '</strong> (×' + f.count + ') — Cue: “' + escHtml(f.cue) + '” Drill: ' + escHtml(f.drill) + '.</li>';
+      return '<li><strong>' + escHtml(f.fault) + '</strong> (×' + f.count + ') — Cue: “' + escHtml(f.cue) + '” Drill: ' + escHtml(f.drill) + '.' + drillCardLinkHtml(f.drill, 'Open drill') + '</li>';
     }).join('') + '</ul>';
   } else {
     html += '<h5>Fixes</h5><p>No repeated fault stood out in this clip.</p>';
@@ -26444,6 +27443,13 @@ function stopAndAnalyze(){
      * goes back to its idle prompt instead of sitting on "Finding
      * the best video…" forever. */
     if(!AI.lastGuideIssue) setGuideVideoState('idle');
+    /* v3.68.0: record this analysis FIRST — the results card's
+     * retest line reads form history, and the Focus card reads the
+     * deep report's top fault. */
+    saveLastSession();
+    recordFormHistory(buildFormHistoryEntry(AI.deepReport));
+    setFocusFromReport(AI.deepReport);
+    renderFocusCard();
     renderSessionSummary(AI.lastSession);
     showEl($('aiSummary'), true);
     showEl($('aiSoloDoubleCheck'), true);
@@ -26458,7 +27464,6 @@ function stopAndAnalyze(){
      * these gates use the separate replayClip flag. */
     if(AI.clipMode || AI.replayClip) setupReplayAutoSlow();
     notifyAnalysisDone();
-    saveLastSession();
     renderLastSession(true);
     if(AI.clipMode || AI.replayClip) renderClipMarkers();
     if(AI.clipMode || AI.replayClip) setupReplayRig();
@@ -26714,8 +27719,15 @@ function renderSessionSummary(s){
     ? Object.keys(s.reps).map(function(k){ return '<div class="ai-sum-row"><span>' + (ACTIVITY_LABEL[k] || k) + '</span><span>' + s.reps[k] + '</span></div>'; }).join('')
     : '<p>No full reps yet — do a rep and it will show up here.</p>';
   var faults = Object.keys(s.faultCounts).sort(function(a, b){ return s.faultCounts[b] - s.faultCounts[a]; });
+  /* v3.68.0: every top-fault row names its drill and links the exact
+   * card when the drill resolves honestly; no match -> plain text. */
   var faultsHtml = faults.length
-    ? faults.map(function(k){ return '<div class="ai-sum-row"><span>' + k + '</span><span>×' + s.faultCounts[k] + '</span></div>'; }).join('')
+    ? faults.map(function(k){
+        var fb = feedbackFor(k);
+        var link = fb && fb.drill ? drillCardLinkHtml(fb.drill, 'Open drill') : '';
+        return '<div class="ai-sum-row"><span>' + k + '</span><span>×' + s.faultCounts[k] + '</span></div>' +
+          (fb && fb.drill ? '<p class="ai-note">Drill: ' + escHtml(fb.drill) + '.' + link + '</p>' : '');
+      }).join('')
     : '<p>No repeated faults — nice.</p>';
   var fixesHtml = s.fixes.length ? '<ul>' + s.fixes.map(function(f){ return '<li>' + f + '</li>'; }).join('') + '</ul>' : '<p>No fixes yet.</p>';
   var framesHtml = s.bestFrames.length
@@ -26733,6 +27745,16 @@ function renderSessionSummary(s){
   var body = $('aiSummaryBody');
   if(body) body.innerHTML =
     '<p>Time: ' + Math.floor(secs / 60) + 'm ' + (secs % 60) + 's · Total reps: ' + totalReps(s) + '</p>' +
+    /* v3.68.0: Form Score + retest line at the top of the results
+     * card — the same score as the deep report, compared with the
+     * last analysis in form history. */
+    (function(){
+      if(!AI.deepReport || !AI.deepReport.formScore || AI.deepReport.formScore.score === null) return '';
+      var h = '<h4>Form Score</h4><p>Form Score (from your frames): <strong>' + AI.deepReport.formScore.score + '</strong></p>';
+      var hist = loadFormHistory();
+      if(hist.length) h += '<p>' + escHtml(formRetestLine(hist[0], hist[1] || null)) + '</p>';
+      return h;
+    })() +
     '<h4>Reps</h4>' + repsHtml +
     '<h4>Top faults</h4>' + faultsHtml +
     '<h4>Fixes given</h4>' + fixesHtml + clipsHtml +
@@ -27272,9 +28294,67 @@ function initAI(){
   // drawing on requestAnimationFrame). If the engine is missing, the
   // draw functions fall back to direct drawing.
   if(window.TrackRig){
-    window.TrackRig.registerDraw($('aiSkelOverlay'), $('aiVideo'));
-    window.TrackRig.registerDraw($('aiSkelOverlay2'), $('aiVideo2'));
+    /* v3.68.0: the rig's status changes (ok / poseFail) refresh the
+     * lock line too — a failed load must not leave a stale "locked". */
+    var lockCb = function(){ updateLockState(); };
+    window.TrackRig.registerDraw($('aiSkelOverlay'), $('aiVideo'), { onStatus: lockCb });
+    window.TrackRig.registerDraw($('aiSkelOverlay2'), $('aiVideo2'), { onStatus: lockCb });
   }
+  renderFocusCard(); /* v3.68.0: the Focus card reads the last top fix */
+  updateLockState(); /* v3.68.0: the lock line starts at "off" */
+  /* v3.68.0: one delegated listener for every "Open drill" button
+   * the renderers emit (deep report, results card, Focus card,
+   * latest-fix box, phase cards). A tap jumps to the exact card
+   * the same way Plan/search jumps do; a Focus-card tap also
+   * counts as an open (labelled "opened", never "completed"). */
+  if(typeof document !== 'undefined' && document.addEventListener){
+    document.addEventListener('click', function(e){
+      var t = e.target || null, btn = null;
+      while(t && t !== document){
+        if(t.getAttribute && t.getAttribute('data-drill-card')){ btn = t; break; }
+        t = t.parentNode;
+      }
+      if(!btn) return;
+      if(btn.getAttribute('data-focus-open') === '1'){ bumpFocusOpened(); renderFocusCard(); }
+      if(window.TrackPlan && window.TrackPlan.jumpToCard){
+        window.TrackPlan.jumpToCard(btn.getAttribute('data-drill-card'),
+          btn.getAttribute('data-drill-view') || '', btn.getAttribute('data-drill-level') || '');
+      }
+    });
+  }
+  /* v3.68.0: rule-based Q&A — answers only from the athlete's own
+   * logs and the coaching guide; the limits are printed on screen. */
+  var askBtn = $('aiAskBtn');
+  if(askBtn) askBtn.addEventListener('click', function(){
+    var inp = $('aiAskInput'), ans = $('aiAskAnswer');
+    if(!inp || !ans) return;
+    ans.textContent = answerQuestion(inp.value, qaContext());
+  });
+  /* v3.68.0: one-tap delete of analyzer data, with a confirm step
+   * (first tap arms it for 5 seconds; second tap deletes). */
+  var delBtn = $('aiDeleteDataBtn'), delMsg = $('aiDeleteDataMsg');
+  var delArmed = false, delTimer = null;
+  if(delBtn) delBtn.addEventListener('click', function(){
+    if(!delArmed){
+      delArmed = true;
+      delBtn.textContent = 'Tap again to delete all analyzer data';
+      if(delMsg) delMsg.textContent = 'This deletes your form history, past sessions and saved block-start videos. Nothing else changes.';
+      delTimer = setTimeout(function(){
+        delArmed = false;
+        delBtn.textContent = 'Delete my analyzer data';
+        if(delMsg) delMsg.textContent = '';
+      }, 5000);
+      return;
+    }
+    if(delTimer) clearTimeout(delTimer);
+    delArmed = false;
+    delBtn.textContent = 'Delete my analyzer data';
+    deleteAnalyzerData().then(function(){
+      if(delMsg) delMsg.textContent = 'Deleted — form history, past sessions and saved block-start videos are gone.';
+      var q = $('aiAskAnswer'); if(q) q.textContent = '';
+      if(window.TrackProgress && window.TrackProgress.render) window.TrackProgress.render();
+    });
+  });
   var toastClose = $('aiNotifyClose');
   if(toastClose) toastClose.addEventListener('click', function(){ var t = $('aiNotifyToast'); if(t) t.hidden = true; });
   var playBtn = $('runwayPlay');
@@ -27445,6 +28525,14 @@ window.TrackAI = { setBlockStarts: setBlockStarts, getBlockStarts: function(){ r
     try{ return new Blob(AI.recChunks, { type: AI.recordedMime || 'video/webm' }); }catch(e){ return null; }
   },
   getDeepReport: function(){ return AI.deepReport; },
+  /* v3.68.0: frame data captured at record time (block-start save),
+   * one-tap delete, Focus card, Q&A, form history. */
+  getFrameData: getFrameData,
+  deleteAnalyzerData: deleteAnalyzerData,
+  renderFocusCard: renderFocusCard,
+  answerQuestion: answerQuestion,
+  getFormHistory: loadFormHistory,
+  getFocus: loadFocus,
   /* v2.2.0 test hooks (smoke tests only). */
   _test: { classify: classify, scoreFrame: scoreFrame, notifyScanDone: notifyScanDone,
     /* v3.50.0 */ setGuideVideoState: setGuideVideoState, updateGuideVideo: updateGuideVideo,
@@ -27479,7 +28567,21 @@ window.TrackAI = { setBlockStarts: setBlockStarts, getBlockStarts: function(){ r
     /* v3.38.0 */ resetSitupHold: function(){ AI.lastSitupT = -1e9; AI.lastFlatT = -1e9; AI.lastUprightT = -1e9; }, // v3.42.0: the arrived-from-flat stamps are bout memory too
     getRecorder: function(){ return AI.recorder; }, isReplayClip: function(){ return AI.replayClip; },
     getRecordedUrl: function(){ return AI.recordedUrl; }, isReplayRigBound: function(){ return AI.replayRigBound; },
-    prefersReducedMotion: prefersReducedMotion } };
+    prefersReducedMotion: prefersReducedMotion,
+    /* v3.68.0 */ formScoreForRep: formScoreForRep, formScoreForReport: formScoreForReport,
+    phaseCardsForRep: phaseCardsForRep, resolveDrillCard: resolveDrillCard, drillTokens: drillTokens,
+    collectDrillCards: collectDrillCards, drillCardLinkHtml: drillCardLinkHtml,
+    setDrillCards: function(cards){ drillCardsOverride = cards || null; },
+    buildFormHistoryEntry: buildFormHistoryEntry, recordFormHistory: recordFormHistory,
+    loadFormHistory: loadFormHistory, formRetestLine: formRetestLine,
+    setFocusFromReport: setFocusFromReport, loadFocus: loadFocus,
+    bumpFocusOpened: bumpFocusOpened, focusRetestDue: focusRetestDue,
+    answerQuestion: answerQuestion, qaContext: qaContext,
+    updateLockState: updateLockState, getFrameData: getFrameData,
+    deleteAnalyzerData: deleteAnalyzerData, renderFocusCard: renderFocusCard,
+    FORM_SCORE_MIN_FRAMES: FORM_SCORE_MIN_FRAMES,
+    setDeepReport: function(r){ AI.deepReport = r; },
+    getDeepReport: function(){ return AI.deepReport; } } };
 window.TrackFrameMarks = { build: buildFrameMarks, draw: drawFrameMarks, at: frameMarkAt,
   figureHtml: frameMarksFigureHtml, drawAll: drawAllFrameMarks,
   /* v3.47.0 */ jointVisible: frameJointVisible, visMin: FRAME_MARK_VIS_MIN,
@@ -27496,7 +28598,9 @@ window.TrackAIQuality = { extractAI: extractAI, gatePose: gatePose, poseHipTorso
 window.TrackAIDeep = { segmentReps: segmentReps, buildDeepReport: buildDeepReport, pickVideos: pickVideos, absorbFrame: absorbFrame,
   /* v3.23.0 */ strideRate: strideRate,
   /* v3.31.0 */ firstMovementMs: firstMovementMs,
-  /* v3.50.0 */ wicketSteps: wicketSteps };
+  /* v3.50.0 */ wicketSteps: wicketSteps,
+  /* v3.68.0 */ formScoreForReport: formScoreForReport, formScoreForRep: formScoreForRep,
+  phaseCardsForRep: phaseCardsForRep, resolveDrillCard: resolveDrillCard };
 window.TrackFeedback = { feedbackFor: feedbackFor,
   photoCheck: function(issue){ return PHOTO_ISSUE_CHECK[issue] || null; } };
 window.TrackAISkeleton = { drawSkeleton: drawSkeleton, skelFaultJoints: skelFaultJoints, drawLiveSkeleton: drawLiveSkeleton, drawLiveSkeleton2: drawLiveSkeleton2,
@@ -28683,6 +29787,7 @@ var LINES = {
   throws:   { shoes:'trainers', line:'Shoes: Wear trainers — throws from the circle are done in trainers, not spikes.' },
   resisted: { shoes:'trainers', line:'Shoes: Wear trainers, not spikes — sled pulls and hill sprints are done in trainers.' },
   complex:  { shoes:'trainers', line:'Shoes: Wear trainers, not spikes — this is a strength session, not a track session.' },
+  home:     { shoes:'trainers', line:'Shoes: Wear trainers — this workout is done at home, on the floor.' },
   lift:     { shoes:'trainers', line:'Shoes: Wear trainers.' },
   general:  { shoes:'trainers', line:'Shoes: Wear trainers, not spikes — this is not fast work on the track.' }
 };
@@ -28724,6 +29829,10 @@ function isLiftCard(card){
  * The rules, in order. The first rule that matches wins:
  *  1. lifts: a lift card whose title names a heavy barbell lift
  *     gets flat shoes; every other lift card gets trainers.
+ *  1b. home workouts (v3.67.0): a title naming "home" is done at
+ *     home, on the floor — trainers, with the reason said
+ *     plainly. Before the complex rule, so a home plyo circuit
+ *     is not answered as a strength session or a drill.
  *  2. strength complexes: a workout card that pairs a lift with
  *     a sprint or jumps in the same session ("Contrast", "Complex")
  *     is done in trainers — you do the whole session in one pair
@@ -28777,6 +29886,11 @@ function classifyFootwear(cardEl){
   if(isLiftCard(cardEl)){
     return FLAT_LIFT_RE.test(title) ? result('flat') : result('lift');
   }
+
+  /* 1b. home workouts (v3.67.0): a title naming "home" is done
+   * at home, on the floor. No existing card title or sets line
+   * says "home", so this catches only the home cards. */
+  if(/\bhome\b/i.test(title)) return result('home');
 
   /* 2. strength complexes: one session, one pair of shoes.
    * A sled-pull contrast is resisted work, not a lift pairing. */
@@ -29128,6 +30242,10 @@ function viewOf(card){
  * order. The first rule that matches wins:
  *  1. lifts: a lift card whose title names a heavy barbell lift
  *     is flat; every other lift card is lift.
+ *  1b. home workouts (v3.67.0): a title naming "home" is done at
+ *     home, on the floor — its "outside" alternative is the
+ *     track version. Before the complex rule, so a home plyo
+ *     circuit is not answered as a strength session or a drill.
  *  2. strength complexes: a workout card that pairs a lift with
  *     a sprint or jumps in the same session ("Contrast",
  *     "Complex") is complex — unless it is a sled-pull contrast,
@@ -29155,6 +30273,11 @@ function classifyKind(title, sets, text, view, liftCard){
   if(liftCard){
     return FLAT_LIFT_RE.test(title) ? 'flat' : 'lift';
   }
+
+  /* 1b. home workouts (v3.67.0): a title naming "home" is done
+   * at home, on the floor. No existing card title or sets line
+   * says "home", so this catches only the home cards. */
+  if(/\bhome\b/i.test(title)) return 'home';
 
   /* 2. strength complexes. */
   if(/contrast|complex/i.test(title) && !/sled|hill/i.test(text)) return 'complex';
@@ -29207,6 +30330,29 @@ function classifyKind(title, sets, text, view, liftCard){
 
   /* 6. any other workout. */
   return 'general';
+}
+
+/* ---------- the outside line: home workouts ---------- */
+/* outsideFor(kind, title, sets) -> { available, line } for a home
+ * card. A home workout's first alternative is the track version,
+ * not a treadmill version — there is nothing to run on a
+ * treadmill in a core circuit or a mobility session. The line
+ * starts with "Outside: ", matching the label refresh() writes.
+ * Hurdle is tested before mobility, so the hurdle-mobility card
+ * gets the hurdle line, and plyo before ankle, so the plyo
+ * circuit gets the jumps line. No speeds are invented: every
+ * line says "as written" or "with the same sets and rest". */
+function outsideFor(kind, title, sets){
+  if(kind !== 'home') return { available:false, line:'' };
+  if(/plyo/i.test(title)) return { available:true, line:'Outside: Do the jumps on the track or on grass, with the same sets and rest.' };
+  if(/jump rope/i.test(title)) return { available:true, line:'Outside: Do the rope work on the track or on a flat path, with the same rounds and rest.' };
+  if(/core circuit/i.test(title)) return { available:true, line:'Outside: Do the core circuit on the track infield or on grass, as written.' };
+  if(/medicine ball/i.test(title)) return { available:true, line:'Outside: Do the throws at the track, against a solid wall, with the same rounds.' };
+  if(/ankle|foot/i.test(title)) return { available:true, line:'Outside: Do the calf raises on a step and the hops on the track or on grass, as written.' };
+  if(/hurdle/i.test(title)) return { available:true, line:'Outside: Do the drills on the track, as written.' };
+  if(/bodyweight strength/i.test(title)) return { available:true, line:'Outside: Do the circuit on the track infield or on grass, as written.' };
+  if(/mobility/i.test(title)) return { available:true, line:'Outside: Do the stretches on the track after a run, as written.' };
+  return { available:true, line:'Outside: Do it on the track or on grass, as written.' };
 }
 
 /* ---------- the treadmill line ---------- */
@@ -29272,6 +30418,9 @@ function treadmillFor(kind, title, sets, hasTarget){
  * available on a workout card: a bike is only ever for fitness,
  * and the line always says cycling does not train the work. */
 function bikeFor(kind, title, sets){
+  /* A home workout has no bike version of its own moves — a bike
+   * is fitness only, and the line says so plainly. */
+  if(kind === 'home') return { available:true, line:'Bike: Ride for fitness at an easy effort. This is for fitness only — cycling doesn\'t train this work.' };
   if(kind === 'easy'){
     if(/core circuit/i.test(sets)) return { available:true, line:BIKE_EASY_CORE };
     return { available:true, line:BIKE_EASY };
@@ -29626,6 +30775,9 @@ function homeVideoLinkText(parts){
  *    throw, hammer winds and turns, and discus turns, each in
  *    turn. */
 function homeForWorkout(kind, title, sets, text){
+  /* A home workout is already at home — the line says so, and
+   * the outside version lives in the first slot instead. */
+  if(kind === 'home') return 'At home: Do it as written — this workout is already at home.';
   if(kind === 'blocks'){
     return /hurdle/i.test(text) ? HOME_BLOCKS_HURDLES : HOME_BLOCKS;
   }
@@ -29718,11 +30870,14 @@ function homeForWorkout(kind, title, sets, text){
 
 /* ---------- the classifier ---------- */
 /* classifyAlternatives(cardEl) ->
- * { kind, isLift,
+ * { kind, isLift, firstLabel,
  *   treadmill:{available,line}, bike:{available,line},
  *   home:{available,line} }
  * or null for a card that cannot be read at all (no card, no
- * sets line) — never for a real card. A lift is a card whose
+ * sets line) — never for a real card. firstLabel is the label of
+ * the first option line: 'Outside: ' for a home card (its first
+ * alternative is the track version), 'Treadmill: ' for every
+ * other workout. A lift is a card whose
  * kind is flat or lift: a lift card, or one of the four strength
  * sessions on the Throws tab. Lift cards get only a home line;
  * the treadmill and bike options are empty for them. */
@@ -29753,8 +30908,8 @@ function classifyAlternatives(cardEl){
       bike:{ available:false, line:'' },
       home:{ available:true, line:homeLine, videos:homeVideos } };
   }
-  return { kind:kind, isLift:false,
-    treadmill:treadmillFor(kind, titleL, lower(sets), hasTarget),
+  return { kind:kind, isLift:false, firstLabel:(kind === 'home' ? 'Outside: ' : 'Treadmill: '),
+    treadmill:(kind === 'home' ? outsideFor(kind, titleL, lower(sets)) : treadmillFor(kind, titleL, lower(sets), hasTarget)),
     bike:bikeFor(kind, titleL, lower(sets)),
     home:{ available:true, line:homeForWorkout(kind, titleL, lower(sets), text) } };
 }
@@ -29836,11 +30991,13 @@ function refresh(){
     var head = document.createElement('p');
     head.className = 'workout-alts-head';
     var headStrong = document.createElement('strong');
-    headStrong.textContent = res.isLift ? 'No weights at home?' : 'Can\'t get outside?';
+    /* A home card's alternatives point the other way: the first
+     * line is the outside version, so the head asks about that. */
+    headStrong.textContent = res.isLift ? 'No weights at home?' : (res.kind === 'home' ? 'Want to take it outside?' : 'Can\'t get outside?');
     head.appendChild(headStrong);
     section.appendChild(head);
     if(!res.isLift){
-      section.appendChild(optionLine(document, 'Treadmill: ', res.treadmill.line));
+      section.appendChild(optionLine(document, res.firstLabel || 'Treadmill: ', res.treadmill.line));
       section.appendChild(optionLine(document, 'Bike: ', res.bike.line));
     }
     section.appendChild(optionLine(document, 'At home: ', res.home.line));
@@ -29882,10 +31039,11 @@ if(typeof document !== 'undefined'){
 }
 window.TrackAlternatives = { refresh:refresh, classifyAlternatives:classifyAlternatives,
   classifyKind:classifyKind, treadmillFor:treadmillFor, bikeFor:bikeFor,
+  outsideFor:outsideFor,
   homeFor:homeForWorkout, homeForLift:homeForLift,
   homeVideosForLift:homeVideosForLift, homeVideosForThrowsStrength:homeVideosForThrowsStrength,
   _test:{ classifyAlternatives:classifyAlternatives, classifyKind:classifyKind,
-    treadmillFor:treadmillFor, bikeFor:bikeFor, homeFor:homeForWorkout,
+    treadmillFor:treadmillFor, bikeFor:bikeFor, outsideFor:outsideFor, homeFor:homeForWorkout,
     homeForLift:homeForLift, homeForThrowsStrength:homeForThrowsStrength,
     homeVideosForLift:homeVideosForLift, homeVideosForThrowsStrength:homeVideosForThrowsStrength,
     homeVideoParts:homeVideoParts, homeVideoLinkText:homeVideoLinkText,
@@ -29913,6 +31071,13 @@ window.TrackAlternatives = { refresh:refresh, classifyAlternatives:classifyAlter
  *  - A saved video carries the session's top fix + best-frame score
  *    from the deep report, so the before/after comparison shows what
  *    changed, not just two clips.
+ *  - v3.68.0: a saved video also carries the per-frame data captured
+ *    at record time (score, lean, knee per frame), so the saved clip
+ *    can be stepped through frame by frame with the measured numbers
+ *    under each frame. Clips saved before this update — and clips
+ *    added from the camera roll — have no frame data, and the viewer
+ *    says so plainly instead of inventing it. Pose is never re-run
+ *    on a stored clip: the app runs pose live, not on stored video.
  * Quota errors surface as a plain message, never a silent failure.
  */
 (function(){
@@ -29997,6 +31162,24 @@ function removeRec(id){
     return idbTx(db, 'readwrite', function(store){ return store.delete(id); }).then(function(){ return true; });
   });
 }
+/* v3.68.0: delete EVERYTHING — the one-tap analyzer-data delete in
+ * the Analyzer tab. IndexedDB clear, or the in-memory Map when
+ * IndexedDB is missing. */
+function clearRecs(){
+  return idbOpen().then(function(db){
+    if(!db){ mem.clear(); return true; }
+    return idbTx(db, 'readwrite', function(store){ return store.clear(); }).then(function(){ return true; });
+  });
+}
+function clearAll(){
+  return clearRecs().then(function(){
+    compareIds = [];
+    frameStep = { rec: null, idx: 0 };
+    var viewer = $('bsFrameStep');
+    if(viewer) viewer.hidden = true;
+    return refresh();
+  });
+}
 function getRec(id){
   return idbOpen().then(function(db){
     if(!db) return memGet(id);
@@ -30014,6 +31197,75 @@ function storageInfo(){
     }).catch(function(){ return { used: null, quota: null, supported: false }; });
   }
   return Promise.resolve({ used: null, quota: null, supported: false });
+}
+
+/* ---------- frame stepping (v3.68.0) ---------- */
+/* Step through a saved clip frame by frame, with the numbers that
+ * were measured when the clip was recorded (score, lean, knee per
+ * frame). Seek is relative to the clip's first stored frame, so it
+ * works for live recordings (wall-clock frame times) and uploaded
+ * clips (clip-relative times) alike. Nothing is re-measured: pose
+ * runs live, not on stored video. */
+var frameStep = { rec: null, idx: 0 };
+function frameSeekSecs(frames, idx){
+  if(!frames || !frames.length || idx < 0 || idx >= frames.length) return 0;
+  var t0 = frames[0].t, t = frames[idx].t;
+  if(typeof t !== 'number' || typeof t0 !== 'number') return 0;
+  return Math.max(0, (t - t0) / 1000);
+}
+function frameReadout(frames, idx){
+  if(!frames || !frames.length) return 'No frame data saved for this clip';
+  if(idx < 0 || idx >= frames.length) return 'No frame data saved for this clip';
+  var fr = frames[idx];
+  var line = 'Frame ' + (idx + 1) + ' of ' + frames.length + ' · ' +
+    frameSeekSecs(frames, idx).toFixed(2) + 's into the clip';
+  if(typeof fr.score === 'number') line += ' · Score ' + fr.score;
+  if(typeof fr.lean === 'number') line += ' · Lean ' + fr.lean + '°';
+  if(typeof fr.knee === 'number') line += ' · Knee ' + fr.knee + '°';
+  if(fr.act) line += ' · ' + fr.act;
+  if(fr.trip) line += ' · ' + fr.trip;
+  return line;
+}
+function renderFrameStep(){
+  var viewer = $('bsFrameStep');
+  if(!viewer) return;
+  var rec = frameStep.rec;
+  if(!rec){ viewer.hidden = true; return; }
+  viewer.hidden = false;
+  var frames = rec.frames || [];
+  var readout = $('bsFrameReadout');
+  var video = $('bsFrameVideo');
+  if(!frames.length){
+    if(readout) readout.textContent = 'No frame data saved for this clip — clips saved before this update, and clips added from your camera roll, have no frame data.';
+    if(video) video.removeAttribute('src');
+    return;
+  }
+  if(video){
+    if(!objUrls[rec.id]){
+      try{ objUrls[rec.id] = URL.createObjectURL(rec.blob); }catch(e){ objUrls[rec.id] = ''; }
+    }
+    if(video.getAttribute('data-bs-rec') !== rec.id){
+      video.src = objUrls[rec.id] || '';
+      video.setAttribute('data-bs-rec', rec.id);
+    }
+    try{ video.currentTime = frameSeekSecs(frames, frameStep.idx); video.pause(); }catch(e){}
+  }
+  if(readout) readout.textContent = frameReadout(frames, frameStep.idx);
+}
+function showFrameStep(rec){
+  frameStep = { rec: rec || null, idx: 0 };
+  renderFrameStep();
+  var viewer = $('bsFrameStep');
+  if(viewer && viewer.scrollIntoView){
+    try{ viewer.scrollIntoView({ behavior: 'auto', block: 'nearest' }); }catch(e){}
+  }
+}
+function stepFrame(dir){
+  var rec = frameStep.rec;
+  if(!rec || !(rec.frames || []).length) return;
+  var n = rec.frames.length;
+  frameStep.idx = Math.max(0, Math.min(n - 1, frameStep.idx + dir));
+  renderFrameStep();
 }
 
 /* ---------- compare: pick any two, earlier = before, later = after ---------- */
@@ -30059,6 +31311,7 @@ function renderList(){
       '<p class="bs-item-meta">' + meta + '</p>' +
       '<div class="bs-item-btns">' +
       '<button type="button" class="ghost-control small" data-bs-act="play" data-bs-id="' + esc(r.id) + '">Play</button>' +
+      '<button type="button" class="ghost-control small" data-bs-act="frames" data-bs-id="' + esc(r.id) + '">Step frames</button>' +
       '<button type="button" class="ghost-control small" data-bs-act="download" data-bs-id="' + esc(r.id) + '">Download</button>' +
       '<button type="button" class="ghost-control small" data-bs-act="delete" data-bs-id="' + esc(r.id) + '">Delete</button>' +
       '</div></li>';
@@ -30115,9 +31368,15 @@ function saveRecorded(){
   var label = labelEl && labelEl.value ? labelEl.value.trim() : '';
   if(!label) label = 'Block start — ' + shortDate(todayStr());
   var fix = currentTopFix();
+  /* v3.68.0: the per-frame data captured at record time rides along
+   * on the saved clip, so it can be stepped through later. Clips
+   * with nothing recorded carry no frames — never invented. */
+  var frames = null;
+  try{ frames = (window.TrackAI && window.TrackAI.getFrameData) ? window.TrackAI.getFrameData() : null; }catch(e){ frames = null; }
   var rec = { id: uid(), date: todayStr(), label: label,
     mime: blob.type || 'video/webm', size: blob.size || 0, blob: blob,
     topFix: fix.topFix, score: fix.score };
+  if(frames) rec.frames = frames;
   return saveRec(rec).then(function(){
     msg('Saved “' + label + '” on this phone only.');
     if(labelEl) labelEl.value = '';
@@ -30162,6 +31421,12 @@ function downloadRec(rec){
 function init(){
   var saveBtn = $('bsSaveBtn');
   if(saveBtn && saveBtn.addEventListener) saveBtn.addEventListener('click', function(){ saveRecorded(); });
+  /* v3.68.0: frame-stepping buttons — step the saved clip one
+   * stored frame at a time. */
+  var prevBtn = $('bsFramePrev');
+  if(prevBtn && prevBtn.addEventListener) prevBtn.addEventListener('click', function(){ stepFrame(-1); });
+  var nextBtn = $('bsFrameNext');
+  if(nextBtn && nextBtn.addEventListener) nextBtn.addEventListener('click', function(){ stepFrame(1); });
   var addFile = $('bsAddFile');
   if(addFile && addFile.addEventListener) addFile.addEventListener('change', function(){
     var f = addFile.files && addFile.files[0];
@@ -30180,6 +31445,7 @@ function init(){
     var rec = items.filter(function(r){ return r.id === rid; })[0];
     if(!rec) return;
     if(act === 'download'){ downloadRec(rec); return; }
+    if(act === 'frames'){ showFrameStep(rec); return; }
     if(act === 'delete'){
       removeRec(rid).then(function(){ compareIds = compareIds.filter(function(x){ return x !== rid; }); msg('Deleted “' + (rec.label || 'Block start') + '”.'); refresh(); });
       return;
@@ -30213,10 +31479,14 @@ window.TrackBlockStarts = {
   save: saveRec, list: listRecs, remove: removeRec, get: getRec,
   pickForCompare: pickForCompare, storageInfo: storageInfo,
   saveRecorded: saveRecorded, saveFile: saveFile, refresh: refresh,
+  clearAll: clearAll, /* v3.68.0: one-tap analyzer-data delete */
+  showFrameStep: showFrameStep, stepFrame: stepFrame, /* v3.68.0: frame stepping */
   _test: { memSave: memSave, memList: memList, memRemove: memRemove, memGet: memGet,
     fmtSize: fmtSize, shortDate: shortDate, todayStr: todayStr,
     getItems: function(){ return items; }, getCompareIds: function(){ return compareIds; },
-    setCompareIds: function(ids){ compareIds = ids || []; } }
+    setCompareIds: function(ids){ compareIds = ids || []; },
+    /* v3.68.0 */ frameSeekSecs: frameSeekSecs, frameReadout: frameReadout,
+    getFrameStep: function(){ return frameStep; }, setFrameStep: function(s){ frameStep = s || { rec: null, idx: 0 }; } }
 };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
@@ -30238,6 +31508,14 @@ if(document.readyState === 'loading') document.addEventListener('DOMContentLoade
  * log, so it fills in as soon as a set is saved — no reload needed.
  * The fill slides with a short transition, except for users with
  * reduced motion turned on, where it fills instantly (see css).
+ * Sets and reps calculator (v3.67.0): pick a lift, type the
+ * weight on the bar, and the calculator works out the weight as
+ * a percent of that lift's best and the sets and reps to do,
+ * from Prilepin's chart (see PRILEPIN below). The best is the
+ * heaviest weight logged for that lift, or a best typed in by
+ * hand. A lift with no best anywhere says so honestly and
+ * prescribes nothing. It updates when a set is logged — render()
+ * already runs after every log, so no reload is needed.
  *
  *
  * Plate maths: the bar is 45 lb. Plates per side are picked
@@ -30495,6 +31773,154 @@ function barHtml(stats){
     '</div>';
 }
 
+/* ---------- sets and reps calculator: Prilepin's chart (pure — no DOM needed) ---------- */
+/* Prilepin's chart (v3.67.0): A. S. Prilepin, Soviet
+ * weightlifting coach, built from the training logs of elite
+ * Olympic lifters in the 1970s (original publication
+ * Tyazhelaya Atletika 1974); reproduced by exrx.net, T-Nation
+ * (Hristov 2004), LiftGauge and FitnessVolt. It gives reps per
+ * set and total reps for a weight as a percent of your best
+ * (your one-rep max — the most you can lift once). The chart
+ * has no row for 65–70%; the Hristov / T-Nation variant covers
+ * "70% and below" as one band, so the under-70% band below is
+ * that variant — every percent is covered. The 90%+ optimal
+ * total is 7 in most reproductions; one T-Nation table gives 4
+ * — 7 is used here. The chart was built for Olympic lifts
+ * (snatch, clean and jerk); coaches use it as a guide for
+ * squats, bench press and deadlifts too. It is a starting
+ * point, not a rule, and it counts only the heavy sets, not
+ * warm-ups. The app's "best" is the heaviest weight logged for
+ * that lift, used as a stand-in for a one-rep max. */
+var PRILEPIN = [
+  { max: 70, repsMin: 3, repsMax: 6, optimal: 24, rangeMin: 18, rangeMax: 30 },
+  { max: 80, repsMin: 3, repsMax: 6, optimal: 18, rangeMin: 12, rangeMax: 24 },
+  { max: 90, repsMin: 2, repsMax: 4, optimal: 15, rangeMin: 10, rangeMax: 20 },
+  { max: Infinity, repsMin: 1, repsMax: 2, optimal: 7, rangeMin: 4, rangeMax: 10 }
+];
+/* prilepinBand(pct): the band a percent of best falls in. */
+function prilepinBand(pct){
+  var p = parseFloat(pct);
+  if(!isFinite(p)) return null;
+  var i;
+  for(i = 0; i < PRILEPIN.length; i++){
+    if(p < PRILEPIN[i].max) return PRILEPIN[i];
+  }
+  return PRILEPIN[PRILEPIN.length - 1];
+}
+/* prilepinSetsReps(pct): the sets and reps for a percent of
+ * best. Reps per set is the middle of the band's rep range
+ * (rounded down); sets is the band's optimal total divided by
+ * those reps (rounded) — so the total always lands inside the
+ * band's published range: under 70% 6x4=24, 70–80% 5x4=20,
+ * 80–90% 5x3=15, 90%+ 7x1=7. Returns null for a bad percent. */
+function prilepinSetsReps(pct){
+  var b = prilepinBand(pct);
+  if(!b) return null;
+  var reps = Math.floor((b.repsMin + b.repsMax) / 2);
+  var sets = Math.round(b.optimal / reps);
+  return { band: b, reps: reps, sets: sets, total: sets * reps };
+}
+/* calcSetsReps(lift, weightLbs, manualBest): the calculator's
+ * answer for one lift and one weight on the bar. The best is the
+ * typed best when one is given (a number above 0), otherwise
+ * the heaviest weight logged for that lift. Returns
+ * { ok:true, lift, weight, best, bestSource:'typed'|'logged',
+ *   pct, sets, reps, total, band } or
+ * { ok:false, reason:'no-weight'|'no-best', lift, weight, best }.
+ * A lift with no best anywhere — nothing logged, nothing typed
+ * — is an honest no-best, never an invented best or
+ * prescription. */
+function calcSetsReps(lift, weightLbs, manualBest){
+  var w = parseFloat(weightLbs);
+  var out = { ok: false, lift: lift, weight: isFinite(w) ? w : null, best: null };
+  if(!isFinite(w) || w <= 0){ out.reason = 'no-weight'; return out; }
+  var mb = parseFloat(manualBest);
+  var best = null, source = null;
+  if(isFinite(mb) && mb > 0){ best = mb; source = 'typed'; }
+  else {
+    var s = statsFor(lift);
+    if(s){ best = s.best; source = 'logged'; }
+  }
+  if(best === null){ out.reason = 'no-best'; return out; }
+  var pct = Math.round(w / best * 100);
+  var sr = prilepinSetsReps(pct);
+  if(!sr){ out.reason = 'no-weight'; return out; }
+  out.ok = true;
+  out.best = best;
+  out.bestSource = source;
+  out.pct = pct;
+  out.sets = sr.sets;
+  out.reps = sr.reps;
+  out.total = sr.total;
+  out.band = sr.band;
+  return out;
+}
+/* setsRepsText(r): the plain-words answer line for a
+ * calcSetsReps result. */
+function setsRepsText(r){
+  if(!r) return 'Pick a lift and type a weight to see your sets and reps.';
+  if(r.reason === 'no-weight') return 'Type a weight above 0 lb to see your sets and reps.';
+  if(r.reason === 'no-best') return 'No best logged for this lift yet — log a best for this lift first, or type your best in the box above.';
+  var over = r.pct > 100 ? ' That is heavier than your best.' : '';
+  return r.weight + ' lb is ' + r.pct + '% of your best (' + r.best + ' lb, ' +
+    (r.bestSource === 'typed' ? 'typed in' : 'logged') + '). Do ' + r.sets + ' sets of ' + r.reps + ' rep' +
+    (r.reps === 1 ? '' : 's') + '. At this weight the chart says ' + r.band.repsMin + '–' + r.band.repsMax +
+    ' reps per set and about ' + r.band.optimal + ' reps in total.' + over;
+}
+
+/* ---------- form history: Form Score over time (v3.68.0) ---------- */
+/* Reads the form-history record the Analyzer writes
+ * (trackAnalyzer.formHistory.v1): one entry per analysis — date,
+ * activity, Form Score, median lean, median knee, stride rate.
+ * On-device only; numbers only, no video. The retest-line wording
+ * is the same as the Analyzer's (ai-analyzer.js formRetestLine) —
+ * both wordings are pinned by tests, so drift fails loudly. */
+var LS_FORM = 'trackAnalyzer.formHistory.v1';
+var FORM_ACT_LABEL = { sprint: 'Sprint rep', 'block-start': 'Block start', 'wicket-run': 'Wicket run',
+  askip: 'A skip', drill: 'Drill', moving: 'Moving', set: 'Set position' };
+function loadFormHistory(){
+  try{
+    var raw = localStorage.getItem(LS_FORM);
+    var arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  }catch(e){ return []; }
+}
+function formDateStr(t){
+  try{ return new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' }); }catch(e){ return ''; }
+}
+function formRetestLine(entry, prev){
+  if(!entry || typeof entry.score !== 'number') return '';
+  var act = FORM_ACT_LABEL[entry.activity] || entry.activity || 'run';
+  if(!prev || typeof prev.score !== 'number')
+    return 'First score — film again after your next session to see the change.';
+  var d = entry.score - prev.score;
+  var base = 'Form Score ' + entry.score + ' — ';
+  if(d > 0) return base + 'up ' + d + ' since your last ' + act + ' on ' + formDateStr(prev.t) + '.';
+  if(d < 0) return base + 'down ' + Math.abs(d) + ' since your last ' + act + ' on ' + formDateStr(prev.t) + '.';
+  return base + 'same as your last ' + act + ' on ' + formDateStr(prev.t) + '.';
+}
+function formHistoryHtml(entries){
+  entries = entries || [];
+  if(!entries.length)
+    return '<p class="ai-note">No Form Scores yet — film a rep in the AI Analyzer and your score will show up here.</p>';
+  var latest = entries[0], prev = entries[1] || null;
+  var h = '<p>' + esc(formRetestLine(latest, prev)) + '</p><ul class="prg-list">';
+  var i, e;
+  for(i = 0; i < entries.length; i++){
+    e = entries[i];
+    h += '<li><b>Form Score ' + e.score + '</b> · ' + esc(formDateStr(e.t)) + ' · ' + esc(FORM_ACT_LABEL[e.activity] || e.activity || 'run');
+    if(typeof e.lean === 'number') h += ' · lean ~' + e.lean + '°';
+    if(typeof e.knee === 'number') h += ' · knee ~' + e.knee + '°';
+    if(typeof e.rate === 'number') h += ' · stride rate ~' + e.rate.toFixed(1) + ' steps/s';
+    h += '</li>';
+  }
+  return h + '</ul>';
+}
+function renderFormHistory(){
+  var el = $('prgFormHistory');
+  if(el) el.innerHTML = formHistoryHtml(loadFormHistory());
+}
+
 /* ---------- lift cards: "Your best" on each card ---------- */
 function annotateLiftCards(){
   var cards = document.querySelectorAll ? document.querySelectorAll('article.workout-card.lift-card') : [];
@@ -30551,6 +31977,19 @@ function updateCalculator(){
       : '45 lb in total — just the bar, no plates yet.';
   }
 }
+/* updateSetsReps(): the sets/reps calculator output line. Reads
+ * the lift picker, the weight on the bar and the typed best;
+ * called from render() so it updates the moment a set is logged,
+ * with no reload. */
+function updateSetsReps(){
+  var outEl = $('prgCalcOut');
+  if(!outEl) return;
+  var sel = $('prgCalcLift');
+  var wEl = $('prgCalcWeight'), bEl = $('prgCalcBest');
+  var lift = sel ? sel.value : LIFTS[0];
+  var r = calcSetsReps(lift, wEl ? wEl.value : '', bEl ? bEl.value : '');
+  outEl.textContent = setsRepsText(r);
+}
 function statsHtml(stats){
   if(!stats) return barHtml(null) + '<p class="ai-note">No sessions logged for this lift yet. Log your first set above.</p>';
   var sign = stats.change > 0 ? '+' : '';
@@ -30575,9 +32014,26 @@ function render(){
       }
     }
   }
+  /* The sets/reps calculator has its own lift picker, with the
+   * same 69 lifts. */
+  var csel = $('prgCalcLift');
+  if(csel){
+    var copts = csel.querySelectorAll ? csel.querySelectorAll('option') : [];
+    if(!copts.length){
+      var ci, co;
+      for(ci = 0; ci < LIFTS.length; ci++){
+        co = document.createElement('option');
+        co.value = LIFTS[ci];
+        co.textContent = LIFTS[ci];
+        csel.appendChild(co);
+      }
+    }
+  }
   var dateEl = $('prgDate');
   if(dateEl && !dateEl.value) dateEl.value = localDateStr();
   updateCalculator();
+  updateSetsReps();
+  renderFormHistory(); /* v3.68.0: Form Score over time */
   var lift = sel ? sel.value : LIFTS[0];
   var statsEl = $('prgStats');
   if(statsEl) statsEl.innerHTML = statsHtml(statsFor(lift));
@@ -30624,6 +32080,14 @@ function bind(){
   }
   var sel = $('prgLift');
   if(sel) sel.addEventListener('change', render);
+  /* The sets/reps calculator answers as you type — no button,
+   * no reload — and render() re-runs it after every log. */
+  var csel = $('prgCalcLift');
+  if(csel) csel.addEventListener('change', updateSetsReps);
+  var cw = $('prgCalcWeight');
+  if(cw) cw.addEventListener('input', updateSetsReps);
+  var cb = $('prgCalcBest');
+  if(cb) cb.addEventListener('input', updateSetsReps);
   var form = $('prgForm');
   if(form) form.addEventListener('submit', function(ev){
     if(ev && ev.preventDefault) ev.preventDefault();
@@ -30645,10 +32109,19 @@ function bind(){
 window.TrackProgress = {
   BAR_LBS: BAR_LBS, PLATES: PLATES, LIFTS: LIFTS, LS_KEY: LS,
   platesFor: platesFor, totalFor: totalFor, formatPlates: formatPlates,
+  PRILEPIN: PRILEPIN, prilepinBand: prilepinBand, prilepinSetsReps: prilepinSetsReps,
+  calcSetsReps: calcSetsReps, setsRepsText: setsRepsText, updateSetsReps: updateSetsReps,
   logLift: logLift, entriesFor: entriesFor, statsFor: statsFor, allBests: allBests,
   barPct: barPct, barHtml: barHtml,
+  /* v3.68.0: Form Score over time */
+  loadFormHistory: loadFormHistory, formHistoryHtml: formHistoryHtml,
+  formRetestLine: formRetestLine, renderFormHistory: renderFormHistory,
   annotateLiftCards: annotateLiftCards, render: render,
-  _test: { clear: function(){ try{ localStorage.removeItem(LS); }catch(e){} } }
+  _test: { clear: function(){ try{ localStorage.removeItem(LS); }catch(e){} },
+    prilepinBand: prilepinBand, prilepinSetsReps: prilepinSetsReps,
+    calcSetsReps: calcSetsReps, setsRepsText: setsRepsText, PRILEPIN: PRILEPIN,
+    /* v3.68.0 */ loadFormHistory: loadFormHistory, formHistoryHtml: formHistoryHtml,
+    formRetestLine: formRetestLine, clearFormHistory: function(){ try{ localStorage.removeItem(LS_FORM); }catch(e){} } }
 };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
 else bind();
@@ -30702,10 +32175,16 @@ var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 
 var UNPLANNED_LINE = 'Not in the weekly plan — pick a day that fits.';
 
 /* ---------- warmup routines ---------- */
-/* Ten routines, one per kind of work. Step text is plain and
+/* Eleven routines, one per kind of work. Step text is plain and
  * short, one short sentence per step. The same kind always gets
  * the same routine. */
 var ROUTINES = {
+  home: [
+    'Move easily for 5 minutes — walk around the room or march in place — to get warm.',
+    'Swing each leg forward and back 10 times, then side to side 10 times.',
+    'Do 30 seconds of high knees in place, 3 times.',
+    'Do the first move of the workout at half effort, 2 times.'
+  ],
   sprint: [
     'Jog easily for 5 minutes to get warm.',
     'Swing each leg forward and back 10 times, then side to side 10 times.',
@@ -30778,10 +32257,11 @@ var ROUTINES = {
     'Do the first drill on the card at half effort, 2 times.'
   ]
 };
-/* Kind (from the classifier) -> routine. Ten routines cover the
- * nineteen kinds; no real card lands on 'general', but if one
+/* Kind (from the classifier) -> routine. Eleven routines cover
+ * the twenty kinds; no real card lands on 'general', but if one
  * ever did it gets the light-run warmup rather than nothing. */
 var KIND_TO_ROUTINE = {
+  home: 'home',
   blocks: 'sprint', flying: 'sprint', speed: 'sprint', wickets: 'sprint',
   float: 'sprint', resisted: 'sprint',
   complex: 'power',
@@ -30825,6 +32305,10 @@ var EFFORT_RE = /(\d+)\s*(?:[–\-]\s*(\d+)\s*)?%\s*effort/i;
  * loaded. The first rule that matches wins:
  *  1. lifts: a lift card whose title names a heavy barbell lift
  *     is flat; every other lift card is lift.
+ *  1b. home workouts (v3.67.0): a title naming "home" is done at
+ *     home, on the floor — it gets the home warmup. Before the
+ *     complex rule, so a home plyo circuit is not answered as a
+ *     strength session or a drill.
  *  2. strength complexes: a workout card that pairs a lift with
  *     a sprint or jumps in the same session ("Contrast",
  *     "Complex") is complex — unless it is a sled-pull contrast,
@@ -30852,6 +32336,11 @@ function classifyKindFallback(title, sets, text, view, liftCard){
   if(liftCard){
     return FLAT_LIFT_RE.test(title) ? 'flat' : 'lift';
   }
+
+  /* 1b. home workouts (v3.67.0): a title naming "home" is done
+   * at home, on the floor. No existing card title or sets line
+   * says "home", so this catches only the home cards. */
+  if(/\bhome\b/i.test(title)) return 'home';
 
   /* 2. strength complexes. */
   if(/contrast|complex/i.test(title) && !/sled|hill/i.test(text)) return 'complex';
