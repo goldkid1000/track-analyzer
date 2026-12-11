@@ -868,9 +868,10 @@
   "sprints": {
     "d1": [
       {
-        "focus": "Speed day — top speed",
+        "focus": "Speed day — top speed, then falling starts",
         "refs": [
-          "Flying 30s — Max Velocity"
+          "Flying 30s — Max Velocity",
+          "Falling Starts — 4 x 15–30m"
         ],
         "type": "key"
       },
@@ -923,8 +924,9 @@
         ]
       },
       {
-        "focus": "Speed endurance day — hold your speed",
+        "focus": "Speed endurance day — dribble primer, then hold your speed",
         "refs": [
+          "Dribble into Sprint — 4 x 30m",
           "2x450m + 4x200m — 400m Special Endurance"
         ],
         "type": "key"
@@ -1056,8 +1058,9 @@
         ]
       },
       {
-        "focus": "Speed endurance day — hold your speed",
+        "focus": "Speed endurance day — dribble primer, then hold your speed",
         "refs": [
+          "Dribble into Sprint — 4 x 30m",
           "6x150m — Speed Endurance"
         ],
         "type": "key"
@@ -1189,8 +1192,9 @@
         ]
       },
       {
-        "focus": "Speed endurance day — hold your speed",
+        "focus": "Speed endurance day — dribble primer, then hold your speed",
         "refs": [
+          "Dribble into Sprint — 4 x 30m",
           "3x200m + 2x100m — Speed Endurance"
         ],
         "type": "key"

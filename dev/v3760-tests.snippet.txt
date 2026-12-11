@@ -1,0 +1,273 @@
+  // --- v3.76.0 My Whole Plan rebuilt around Coach Willy's winter program ---
+  (function(){
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    var start = idxHtml.indexOf('id="myWholePlan"');
+    var end = idxHtml.indexOf('id="coachBreak"');
+    var sec = (start === -1 || end === -1 || end < start) ? '' : idxHtml.slice(start, end);
+    function rows(){
+      var out = [], re = /<div class="whole-plan-row" data-date="([^"]+)" data-day-type="([^"]+)">([\s\S]*?)(?=<div class="whole-plan-row"|<\/div>\s*<div class="panel whole-plan-week">|<\/div>\s*<p class="lift-note)/g, m;
+      while((m = re.exec(sec)) !== null) out.push({ date: m[1], type: m[2], body: m[3] });
+      return out;
+    }
+    var R = rows();
+    function cardsIn(body){
+      var out = [], re = /data-card-id="([^"]+)" data-view="([^"]+)" data-level="([^"]+)"/g, m;
+      while((m = re.exec(body)) !== null) out.push({ id: m[1], view: m[2], level: m[3] });
+      return out;
+    }
+    function row(d){ return R.filter(function(x){ return x.date === d; })[0]; }
+    t('v3.76.0 winter plan: section sits in the Break tab before Coach Willy’s Break, 31 dates Dec 11 to Jan 10 once each',
+      start !== -1 && end !== -1 && start < end && R.length === 31 &&
+      (function(){
+        var want = [], d = new Date(Date.UTC(2026, 11, 11));
+        for(var i = 0; i < 31; i++){ want.push(d.toISOString().slice(0, 10)); d.setUTCDate(d.getUTCDate() + 1); }
+        return R.every(function(r, i){ return r.date === want[i]; });
+      })());
+    t('v3.76.0 winter plan: Wed Dec 9 done, Thu Dec 10 missed, Fri Dec 11 already trained, no doubling up',
+      sec.indexOf('Wednesday Dec 9 workout done (tempo)') !== -1 &&
+      sec.indexOf('Thursday Dec 10 missed because you were going home') !== -1 &&
+      sec.indexOf('Friday Dec 11 you already trained blocks and tempo') !== -1 &&
+      sec.indexOf('Do not double up a hard day to make Thursday up') !== -1 &&
+      row('2026-12-11').type === 'done' && cardsIn(row('2026-12-11').body).length === 0);
+    t('v3.76.0 winter plan: his week structure is the backbone — Mon/Thu speed, Tue/Fri Redbird, Wed tempo, Sat tempo, Sun OFF',
+      R.every(function(r){
+        var dow = new Date(r.date + 'T12:00:00Z').getUTCDay();
+        if(r.date < '2026-12-14') return true; // lead-in Dec 11-13
+        if(dow === 1 || dow === 4) return r.type === 'speed';
+        if(dow === 2 || dow === 5) return r.type === 'redbird';
+        if(dow === 3) return r.type === 'tempo';
+        if(dow === 6) return r.type === 'saturday';
+        return r.type === 'rest' && cardsIn(r.body).length === 0;
+      }) &&
+      R.filter(function(r){ return r.type === 'speed'; }).length === 8 &&
+      R.filter(function(r){ return r.type === 'redbird'; }).length === 8 &&
+      R.filter(function(r){ return r.type === 'tempo'; }).length === 4 &&
+      R.filter(function(r){ return r.type === 'saturday'; }).length === 5 &&
+      R.filter(function(r){ return r.type === 'rest'; }).length === 5 &&
+      R.filter(function(r){ return r.type === 'lift'; }).length === 0);
+    t('v3.76.0 winter plan: mapping stated plainly — Weeks 1-4 Dec 14 to Jan 10, Week 5 after return, 35BL kept as written',
+      sec.indexOf('His Week 1 is Mon Dec 14 to Sun Dec 20') !== -1 &&
+      sec.indexOf('Week 4 is Jan 4 to Jan 10, your return week') !== -1 &&
+      sec.indexOf('His Week 5 starts Mon Jan 11, after you return to campus, so it is not in this plan') !== -1 &&
+      sec.indexOf('3 x 35BL') !== -1 &&
+      sec.indexOf('35BL is kept as written') !== -1 &&
+      sec.indexOf('Greatest winter ever 2026/2027') !== -1);
+    t('v3.76.0 winter plan: his sessions as written are labelled from the winter sheet, repeated days made different',
+      ['2026-12-14','2026-12-15','2026-12-16','2026-12-17','2026-12-18','2026-12-19',
+       '2026-12-21','2026-12-23','2026-12-24','2026-12-26','2026-12-28','2026-12-30',
+       '2026-12-31','2027-01-06','2027-01-07'].every(function(d){
+        return row(d).body.indexOf('Coach Willy’s winter sheet') !== -1;
+      }) &&
+      ['2026-12-22','2026-12-29','2027-01-01','2027-01-05','2027-01-08','2027-01-09'].every(function(d){
+        return row(d).body.indexOf('made different in Coach Willy’s style') !== -1;
+      }) &&
+      ['2026-12-12','2026-12-25','2027-01-02','2027-01-04'].every(function(d){
+        return row(d).body.indexOf('continuing our plan') !== -1;
+      }));
+    t('v3.76.0 winter plan: shorthand explained plainly — FEF, EFE, UHB, UHF, UHU, gs, 1:6 rest, Redbird, tempo',
+      sec.indexOf('<strong>FEF</strong> means fast–easy–fast') !== -1 &&
+      sec.indexOf('<strong>EFE</strong> means easy–fast–easy') !== -1 &&
+      sec.indexOf('<strong>UHB</strong> is an underhand back toss') !== -1 &&
+      sec.indexOf('<strong>UHF</strong> underhand forward') !== -1 &&
+      sec.indexOf('<strong>UHU</strong> underhand up') !== -1 &&
+      sec.indexOf('<strong>gs</strong> means general strength') !== -1 &&
+      sec.indexOf('<strong>Rest 1:6</strong> means rest six times as long as the rep took') !== -1 &&
+      sec.indexOf('<strong>Redbird</strong> is his easy recovery day') !== -1);
+    t('v3.76.0 winter plan: every training day links one real card in the panel its button names; no session repeats',
+      (function(){
+        var panel = {}, view = null, level = null, m;
+        var re = /<section class="view-section view-([a-z]+)"|<div class="ev-level" data-level-panel="([^"]+)"|<article id="(card-[^"]+)" class="panel ([a-z-]+)"/g;
+        while((m = re.exec(idxHtml)) !== null){
+          if(m[1]){ view = m[1]; level = null; }
+          else if(m[2]) level = m[2];
+          else if(m[3]) panel[m[3]] = { view: view, level: level, kind: m[4] };
+        }
+        var seen = {}, dup = false;
+        var ok = R.every(function(r){
+          var cs = cardsIn(r.body);
+          if(r.type === 'rest' || r.type === 'done') return cs.length === 0;
+          if(cs.length !== 1) return false;
+          if(seen[cs[0].id]) dup = true;
+          seen[cs[0].id] = 1;
+          var p = panel[cs[0].id];
+          return p && p.view === cs[0].view && p.level === cs[0].level && p.kind === 'workout-card';
+        });
+        return ok && !dup && Object.keys(seen).length === 25;
+      })());
+    t('v3.76.0 winter plan: 21 new winter cards exist once, labelled by source, 16 with reused checked video and 5 honestly empty',
+      (function(){
+        var embeds = 0, empty = 0;
+        for(var n = 1; n <= 21; n++){
+          var id = 'card-break-winter-' + n;
+          if((idxHtml.match(new RegExp('<article id="' + id + '"', 'g')) || []).length !== 1) return false;
+          var at = idxHtml.indexOf('<article id="' + id + '"');
+          var block = idxHtml.slice(at, idxHtml.indexOf('</article>', at));
+          if(block.indexOf('What it trains:') === -1 || block.indexOf('<strong>Rest:</strong>') === -1) return false;
+          if((block.match(/<li>/g) || []).length !== 4) return false;
+          if(/a-skip|b-skip/i.test(block)) return false;
+          if(block.indexOf('youtube.com/embed/') !== -1) embeds++;
+          else if(block.indexOf('No video for this one yet. The video slot is honestly empty') !== -1) empty++;
+          else return false;
+        }
+        return embeds === 16 && empty === 5 &&
+          (idxHtml.match(/Coach Willy’s winter sheet \(“Greatest winter ever 2026\/2027”\)/g) || []).length === 15 &&
+          (idxHtml.match(/Made in Coach Willy’s style — not from the winter sheet\./g) || []).length === 6;
+      })());
+    t('v3.76.0 winter plan: Saturday tempo progresses 4 to 5 as written, then made different Jan 2 and Jan 9',
+      row('2026-12-19').body.indexOf('4 x 200m + 100m tempo, rest 1:6') !== -1 &&
+      row('2026-12-26').body.indexOf('5 x 200m + 100m tempo, rest 1:6') !== -1 &&
+      row('2027-01-02').body.indexOf('3 x 300m at about 90% effort, then 2 x 150m') !== -1 &&
+      row('2027-01-09').body.indexOf('3 x 200m + 100m tempo, rest 1:6') !== -1 &&
+      row('2027-01-09').body.indexOf('travel back tomorrow') !== -1);
+    t('v3.76.0 winter plan: 200/400 work continues Jan 2 and Jan 4; Jan 6 test dropped so his Wed/Thu stay as written',
+      row('2027-01-02').body.indexOf('card-sprints-hs-3') !== -1 &&
+      row('2027-01-04').body.indexOf('3 x 200m at 90% effort, then 2 x 100m at 95%') !== -1 &&
+      row('2027-01-04').body.indexOf('your own stopwatch') !== -1 &&
+      row('2027-01-06').body.indexOf('75% effort only') !== -1 &&
+      row('2027-01-06').body.indexOf('No timed test today') !== -1 &&
+      sec.indexOf('There is no timed 300m test on Wed Jan 6 any more') !== -1 &&
+      sec.indexOf('37.47') === -1);
+    t('v3.76.0 winter plan: general strength replaces barbell, trade-off stated, plate cap kept, no silent drop',
+      sec.indexOf('general strength replaces the old Tuesday and Thursday barbell lifts') !== -1 &&
+      sec.indexOf('that is the trade-off, and it follows Coach Willy') !== -1 &&
+      sec.indexOf('No barbell is added on top') !== -1 &&
+      sec.indexOf('bar + 10s (65 lbs) or bar + 20s (85 lbs)') !== -1);
+    t('v3.76.0 winter plan: weather, safety and home rules stated — layers, cold/ice, below 40, keep sessions in order',
+      sec.indexOf('wear lots of layers, gloves and a hat') !== -1 &&
+      sec.indexOf('be safe on turf or a dead-end street') !== -1 &&
+      sec.indexOf('If it is cold or icy, reduce the length') !== -1 &&
+      sec.indexOf('Below 40 degrees, accelerations and speed work only') !== -1 &&
+      sec.indexOf('Keep sessions in order, as Coach Willy wrote') !== -1 &&
+      sec.indexOf('honest home alternative') !== -1 &&
+      sec.indexOf('Tell your people about Plattsburgh') !== -1);
+    t('v3.76.0 winter plan: counts — 660 cards, 208 workouts, 452 lifts, 514 embeds; Coach Willy Break and style panels untouched in count',
+      (idxHtml.match(/<article id="card-/g) || []).length === 660 &&
+      (idxHtml.match(/class="panel workout-card"/g) || []).length === 208 &&
+      (idxHtml.match(/class="panel workout-card lift-card"/g) || []).length === 452 &&
+      (idxHtml.match(/youtube\.com\/embed\//g) || []).length === 514 &&
+      idxHtml.indexOf('17 workouts — Thanksgiving sheet, with the repeated day varied') !== -1 &&
+      idxHtml.indexOf('10 workouts — new Cardinal and Redbird sessions from his pattern') !== -1 &&
+      idxHtml.indexOf('21 workouts — his winter sheet sessions, plus the repeated days made different') !== -1);
+    t('v3.76.0 winter plan: no A/B-skips, own stopwatch only, click handler wired, phone CSS single-column',
+      (function(){
+        var plan = fs.readFileSync(ROOT + 'js/plan.js', 'utf8');
+        var css = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
+        var at = css.indexOf('.whole-plan-row{');
+        return sec.toLowerCase().indexOf('a-skip') === -1 && sec.toLowerCase().indexOf('b-skip') === -1 &&
+          sec.indexOf('your own stopwatch') !== -1 &&
+          plan.indexOf("getElementById('myWholePlan')") !== -1 &&
+          at !== -1 && css.indexOf('grid-template-columns:minmax(0,1fr)', at) !== -1 &&
+          css.slice(at, at + 900).indexOf('@keyframes') === -1;
+      })());
+    t('v3.76.0 winter cards: Week 1 Monday as written — wall drive phases, 25/30m, FEF 8 minutes rest',
+      idxHtml.indexOf('4 x wall drive phase 1, 2, 3, as written. Then 3 x 25m and 3 x 30m accelerations. Then 3 x FEF (20+20+20)') !== -1 &&
+      idxHtml.indexOf('Rest 8 minutes for the FEF reps, as written') !== -1);
+    t('v3.76.0 winter cards: Week 1 Tuesday as written — standing or march mobility, gs list, repeat twice 10 seconds',
+      idxHtml.indexOf('Standing (6) or march (6) mobility') !== -1 &&
+      idxHtml.indexOf('prone pike, crab hip, push up centerfold, sumo squat. Repeat twice, 10 seconds each move') !== -1 &&
+      idxHtml.indexOf('Push up centerfold is kept as written') !== -1);
+    t('v3.76.0 winter cards: Week 1 Wednesday as written — 6-10 x 100m grass, 3 minutes rest, 6 x UHB explained',
+      idxHtml.indexOf('6–10 x 100m on grass. Then 6 x UHB: UHB means underhand back medicine-ball toss') !== -1 &&
+      idxHtml.indexOf('Rest 3 minutes between the 100m reps, as written') !== -1);
+    t('v3.76.0 winter cards: Week 1 Thursday as written — claw drill 1,2,3 each leg, EFE +out kept as written',
+      idxHtml.indexOf('4 x claw drill: 1, 2, 3 each leg, as written. Then 3 x 30m and 2 x 40m accelerations. Then 3 x EFE (20+20+20+out)') !== -1 &&
+      idxHtml.indexOf('“+out” is kept as written') !== -1);
+    t('v3.76.0 winter cards: Week 1 Friday as written — walking mobility, gs list with hanging leg raises choice',
+      idxHtml.indexOf('table lift, split squat jump, bird dog, speed skater, dead bug — or playground hanging leg raises instead of dead bug, as written') !== -1);
+    t('v3.76.0 winter cards: Week 2 as written — Monday FEF/EFE mix, Wednesday UHF, Thursday EFE/FEF',
+      idxHtml.indexOf('4 x 25m accelerations. Then 3 x FEF and 1 x EFE (20+20+20)') !== -1 &&
+      idxHtml.indexOf('2 sets of 4 x 100m on grass. Then 6 x UHF: UHF means underhand forward toss') !== -1 &&
+      idxHtml.indexOf('3 x 30m and 2 x 40m accelerations. Then 2 x EFE and 2 x FEF (20+20+20)') !== -1);
+    t('v3.76.0 winter cards: Week 3 as written — double contrast, UHU, acceleration ladder, no invented EFEFE segment length',
+      idxHtml.indexOf('4 x 30m accelerations. Then 3 x EFEFE, “DOUBLE CONTRAST”, as written') !== -1 &&
+      idxHtml.indexOf('The sheet does not name the length of each part') !== -1 &&
+      idxHtml.indexOf('5 sets of 2 x 100m on grass. Then 6 x UHU: UHU means underhand up toss') !== -1 &&
+      idxHtml.indexOf('1 x 20m, 1 x 25m, 1 x 30m and 1 x 40m accelerations. Then 4 x FEF (20+20+20)') !== -1);
+    t('v3.76.0 winter cards: Week 4 as written — 75% only grass 100s with 1/5 rests, 8 x UHU, long to short 60s',
+      idxHtml.indexOf('5 sets of 2 x 100m on grass at 75% effort only, as written. Then 8 x UHU') !== -1 &&
+      idxHtml.indexOf('Rest 1 minute between the two reps in a set and 5 minutes between sets, as written (“1’/5’r”)') !== -1 &&
+      idxHtml.indexOf('3 x 20m and 3 x 30m accelerations. Then 3 sets of 3 x 60m') !== -1 &&
+      idxHtml.indexOf('Walk back between the 60m reps and rest 8 minutes between sets, as written (“walk back and 8’r”)') !== -1);
+    t('v3.76.0 winter cards: made-different Tuesdays/Fridays say why — repeats, blank gs list, same, sme',
+      idxHtml.indexOf('Coach Willy’s Week 2 Tuesday repeats Week 1 (“gs: same as last week”), so this one is made different') !== -1 &&
+      idxHtml.indexOf('Coach Willy’s Week 3 Tuesday leaves the gs list blank after “gs:”, so this one is made different') !== -1 &&
+      idxHtml.indexOf('Coach Willy’s Week 4 Tuesday says “gs: same”, so this one is made different') !== -1 &&
+      idxHtml.indexOf('Coach Willy’s Week 4 Friday says “gs: sme” (same), so this one is made different and lighter') !== -1);
+    t('v3.76.0 winter cards: no new title or full sets line duplicates any other card',
+      (function(){
+        var titles = {}, sets = {}, dup = false, m;
+        var re = /<article id="(card-[^"]+)" class="panel workout-card[^"]*">([\s\S]*?)<\/article>/g;
+        while((m = re.exec(idxHtml)) !== null){
+          var t2 = (/<h3>([\s\S]*?)<\/h3>/.exec(m[2]) || [])[1];
+          var s2 = (/class="workout-sets"[^>]*>([\s\S]*?)<\/p>/.exec(m[2]) || [])[1];
+          if(m[1].indexOf('card-break-winter-') === 0 && (titles[t2] || sets[s2])) dup = true;
+          titles[t2] = 1; sets[s2] = 1;
+        }
+        return !dup;
+      })());
+    t('v3.76.0 winter cards: videos reuse only already-checked ids, partial matches disclosed on the link line',
+      (function(){
+        var allowed = { 'XFvdoTGTFmk': 1, '-wbyIsHrE7g': 1, 'Mvp7JPYNdfI': 1 };
+        for(var n = 1; n <= 21; n++){
+          var at = idxHtml.indexOf('<article id="card-break-winter-' + n + '"');
+          var block = idxHtml.slice(at, idxHtml.indexOf('</article>', at));
+          var vm = /youtube\.com\/embed\/([A-Za-z0-9_-]+)/.exec(block);
+          if(vm && !allowed[vm[1]]) return false;
+          if(vm && block.indexOf('Watch on YouTube:') === -1) return false;
+        }
+        return idxHtml.indexOf('It does not show the wall drives or claw drill') !== -1 &&
+          idxHtml.indexOf('It does not show the medicine-ball tosses') !== -1 &&
+          idxHtml.indexOf('It does not show the whole session') !== -1;
+      })());
+    t('v3.76.0 winter cards: COACH_BREAK map carries all 21 winter source lines, 48 entries in total',
+      (function(){
+        var plan = fs.readFileSync(ROOT + 'js/plan.js', 'utf8');
+        if((plan.match(/"card-break-winter-\d+":/g) || []).length !== 21) return false;
+        return plan.indexOf('"card-break-winter-1": "Coach Willy’s winter sheet') !== -1 &&
+          plan.indexOf('"card-break-winter-21": "Made in Coach Willy’s style — not from the winter sheet.') !== -1;
+      })());
+    t('v3.76.0 winter cards: search knows the winter panel label',
+      fs.readFileSync(ROOT + 'js/search.js', 'utf8').indexOf('winter:"Coach Willy\'s Winter"') !== -1);
+    t('v3.76.0 winter plan: lead-in Saturday and Christmas Friday reuse existing cards, labelled continuing our plan',
+      row('2026-12-12').body.indexOf('card-distance-hs-13') !== -1 &&
+      row('2026-12-25').body.indexOf('card-sprints-d3-9') !== -1 &&
+      row('2026-12-25').body.indexOf('Christmas Day at home: hip mobility') !== -1);
+    t('v3.76.0 winter plan: Sundays OFF with return named; Saturday Jan 9 shorter before travel',
+      R.filter(function(r){ return new Date(r.date + 'T12:00:00Z').getUTCDay() === 0; })
+        .every(function(r){ return r.type === 'rest' && r.body.indexOf('OFF') !== -1; }) &&
+      row('2027-01-10').body.indexOf('OFF — return to campus') !== -1 &&
+      row('2027-01-10').body.indexOf('Coach Willy’s Week 5 starts after you return') !== -1);
+    t('v3.76.0 winter plan: no invented 200/400 best and no 45-second target anywhere in the section',
+      sec.indexOf('37.47') === -1 && sec.indexOf('45 seconds') === -1 && sec.indexOf('45-second') === -1);
+    t('v3.76.0 winter cards: runtime kinds — FEF/EFE float in spikes, Redbird gs drills in trainers, long-to-short speed',
+      (function(){
+        var fw = fs.readFileSync(ROOT + 'js/footwear.js', 'utf8');
+        var alt = fs.readFileSync(ROOT + 'js/alternatives.js', 'utf8');
+        var warm = fs.readFileSync(ROOT + 'js/warmup.js', 'utf8');
+        return [fw, alt, warm].every(function(src){
+          return src.indexOf('long to short') !== -1 && src.indexOf('general strength') !== -1;
+        });
+      })());
+    t('v3.76.0 winter plan: header names the exact week dates for all four weeks',
+      sec.indexOf('Week 2 is Dec 21 to Dec 27') !== -1 &&
+      sec.indexOf('Week 3 is Dec 28 to Jan 3') !== -1 &&
+      sec.indexOf('Fri Dec 11 to Sun Dec 13 is the lead-in') !== -1);
+    t('v3.76.0 winter plan: version guards — version.json, changelog, update.js and all 22 stamps read 3.76.0, single file carries the winter plan',
+      (function(){
+        var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        return v.version === '3.76.0' && v.updated === '2026-12-11' &&
+          cl[0].version === '3.76.0' && cl[1].version === '3.75.0' &&
+          upd.indexOf("var VERSION = '3.76.0'") !== -1 &&
+          upd.indexOf('version: "3.76.0"') < upd.indexOf('version: "3.75.0"') &&
+          v.notes[0].indexOf('winter program') !== -1 && v.notes[1].indexOf('made different') !== -1 &&
+          (idxHtml.match(/\?v=3\.76\.0/g) || []).length === 22 &&
+          idxHtml.indexOf('?v=3.75.0') === -1 &&
+          single.indexOf('card-break-winter-21') !== -1 &&
+          single.indexOf("var VERSION = '3.76.0'") !== -1 &&
+          single.indexOf('src="js/') === -1;
+      })());
+  })();
+

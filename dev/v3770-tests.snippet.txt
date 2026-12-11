@@ -1,0 +1,129 @@
+  // --- v3.77.0 Claude's verified sprint batch, reconciled onto v3.76.0 ---
+  (function(){
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    function clean(s){ return (s || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); }
+    function block(id){ var at = idxHtml.indexOf('<article id="' + id + '"');
+      return at === -1 ? '' : idxHtml.slice(at, idxHtml.indexOf('</article>', at)); }
+    function fields(id){ var b = block(id);
+      var hm = /<h3>([\s\S]*?)<\/h3>/.exec(b);
+      var sm = /class="workout-sets"[^>]*>([\s\S]*?)<\/p>/.exec(b);
+      var rm = /class="workout-rest"[^>]*>([\s\S]*?)<\/p>/.exec(b);
+      var bm = /class="level-badge">([^<]+)<\/span>/.exec(b);
+      return { block: b, title: hm ? clean(hm[1]) : '', sets: sm ? clean(sm[1]) : '',
+        rest: rm ? clean(rm[1]) : '', badge: bm ? bm[1].trim() : '' }; }
+    var NEW9 = [
+      ['card-sprints-d1-11', 'Falling Starts — 4 x 15–30m', 'Sets / distance: 4 x 15–30m from a falling start. Stand tall, lean forward from your ankles until you start to fall, then sprint out.', 'Rest: 2 minutes between reps.', 'D1 · College'],
+      ['card-sprints-d1-12', 'Dribble into Sprint — 4 x 30m', 'Sets / distance: 4 x 30m. Start with small, quick dribble steps, then let the steps grow into a smooth, fast run.', 'Rest: 3 minutes between reps.', 'D1 · College'],
+      ['card-sprints-d1-13', 'Run Throughs — 3 x 20m at 60–80% effort', 'Sets / distance: 3 x 20m at 60–80% effort. Smooth and relaxed — practice good form, not speed.', 'Rest: Walk back between reps.', 'D1 · College'],
+      ['card-sprints-d2-11', 'Sprint Float Sprint — 3–4 x 60m', 'Sets / distance: 3–4 x 60m: sprint 20m, float 20m, sprint 20m. Float means relax and ease off the effort, but keep your speed.', 'Rest: 3 minutes between reps.', 'D2 · College'],
+      ['card-sprints-d2-12', 'Dribble into Sprint — 4 x 30m', 'Sets / distance: 4 x 30m. Start with small, quick dribble steps, then let the steps grow into a smooth, fast run.', 'Rest: 3 minutes between reps.', 'D2 · College'],
+      ['card-sprints-d2-13', 'Run Throughs — 3 x 20m at 60–80% effort', 'Sets / distance: 3 x 20m at 60–80% effort. Smooth and relaxed — practice good form, not speed.', 'Rest: Walk back between reps.', 'D2 · College'],
+      ['card-sprints-d3-11', 'Falling Starts — 4 x 15–30m', 'Sets / distance: 4 x 15–30m from a falling start. Stand tall, lean forward from your ankles until you start to fall, then sprint out.', 'Rest: 2 minutes between reps.', 'D3 · College'],
+      ['card-sprints-d3-12', 'Dribble into Sprint — 4 x 30m', 'Sets / distance: 4 x 30m. Start with small, quick dribble steps, then let the steps grow into a smooth, fast run.', 'Rest: 3 minutes between reps.', 'D3 · College'],
+      ['card-sprints-d3-13', 'Run Throughs — 3 x 20m at 60–80% effort', 'Sets / distance: 3 x 20m at 60–80% effort. Smooth and relaxed — practice good form, not speed.', 'Rest: Walk back between reps.', 'D3 · College']
+    ];
+    t('v3.77.0 sprint batch: the 9 cards land with exact title, sets, rest and badge (next free ids, no collision with v3.67.0/v3.69.0 cards)',
+      NEW9.every(function(c){ var f = fields(c[0]);
+        return f.title === c[1] && f.sets === c[2] && f.rest === c[3] && f.badge === c[4]; }) &&
+      fields('card-sprints-d1-10').title.indexOf('Home Core Circuit') === 0 &&
+      fields('card-sprints-d3-9').title.indexOf('Hip Mobility') === 0 &&
+      fields('card-sprints-d3-10').title.indexOf('Wall Drive') === 0);
+    t('v3.77.0 sprint batch: every card names its source and leaves the video slot honestly empty — no unverified link',
+      NEW9.every(function(c){ var b = block(c[0]);
+        return b.indexOf('Source:</strong> Australian Athletics') !== -1 &&
+          b.indexOf('Sprint Training Session Ideas') !== -1 &&
+          b.indexOf('workout-no-video') !== -1 &&
+          b.indexOf('youtube') === -1 && b.indexOf('http') === -1; }));
+    t('v3.77.0 sprint batch: plain language — no A-skips, B-skips, stopwatch or invented best on any new card',
+      NEW9.every(function(c){ var b = block(c[0]).toLowerCase();
+        return b.indexOf('a-skip') === -1 && b.indexOf('b-skip') === -1 &&
+          b.indexOf('stopwatch') === -1 && b.indexOf('37.47') === -1 && b.indexOf('7.60') === -1; }));
+    t('v3.77.0 sprint batch: counts — 669 cards, 217 workouts, 452 lifts, 514 embeds; college sprint panels read 9 workouts + 64 lifts',
+      (idxHtml.match(/<article id="card-/g) || []).length === 669 &&
+      (idxHtml.match(/class="panel workout-card"/g) || []).length === 217 &&
+      (idxHtml.match(/class="panel workout-card lift-card"/g) || []).length === 452 &&
+      (idxHtml.match(/youtube\.com\/embed\//g) || []).length === 514 &&
+      idxHtml.indexOf('9 workouts + 64 lifts — NCAA Division I') !== -1 &&
+      idxHtml.indexOf('9 workouts + 64 lifts — NCAA Division II') !== -1 &&
+      idxHtml.indexOf('9 workouts + 64 lifts — NCAA Division III') !== -1);
+    t('v3.77.0 plan: dribble opens Wednesday at D1/D2/D3 and falling starts join D1 Monday — 365 refs, Sunday still the only rest day',
+      (function(){ var spec = JSON.parse(fs.readFileSync(ROOT + 'dev/plan-spec.json', 'utf8'));
+        var ok = ['d1', 'd2', 'd3'].every(function(l){
+          var wed = spec.sprints[l][2];
+          return wed.refs[0] === 'Dribble into Sprint — 4 x 30m' && wed.refs.length === 2 &&
+            spec.sprints[l][6].type === 'rest' && !spec.sprints[l][6].refs &&
+            spec.sprints[l][1].refs.length === 14 && spec.sprints[l][4].refs.length === 3; });
+        var mon = spec.sprints.d1[0];
+        return ok && mon.refs.length === 2 && mon.refs[1] === 'Falling Starts — 4 x 15–30m'; })());
+    t('v3.77.0 plan: day lines — planned cards name their day, the rest say not in the weekly plan (Tue/Fri full, caps kept)',
+      !!W.TrackWarmup &&
+      W.TrackWarmup.dayLineFor('card-sprints-d1-11') === 'Do this on Mondays.' &&
+      W.TrackWarmup.dayLineFor('card-sprints-d1-12') === 'Do this on Wednesdays.' &&
+      W.TrackWarmup.dayLineFor('card-sprints-d2-12') === 'Do this on Wednesdays.' &&
+      W.TrackWarmup.dayLineFor('card-sprints-d3-12') === 'Do this on Wednesdays.' &&
+      ['card-sprints-d3-11', 'card-sprints-d2-11', 'card-sprints-d1-13',
+       'card-sprints-d2-13', 'card-sprints-d3-13'].every(function(id){
+        return W.TrackWarmup.dayLineFor(id) === 'Not in the weekly plan — pick a day that fits.'; }));
+    function fakeCard(id, title, sets){
+      var setsEl = { textContent: sets };
+      var h3El = { textContent: title };
+      return { id: id,
+        classList: { contains: function(){ return false; } },
+        querySelector: function(sel){
+          if(sel === '.workout-sets') return setsEl;
+          if(sel === 'h3') return h3El;
+          return null;
+        } };
+    }
+    t('v3.77.0 runtime kinds: falling starts accel in spikes, float in spikes, dribble drills and run throughs in trainers',
+      (function(){ if(!W.TrackFootwear) return false;
+        var C = W.TrackFootwear.classifyFootwear;
+        var fall = C(fakeCard('card-sprints-d3-11', 'Falling Starts — 4 x 15–30m', 'Sets / distance: 4 x 15–30m from a falling start.'));
+        var flt = C(fakeCard('card-sprints-d2-11', 'Sprint Float Sprint — 3–4 x 60m', 'Sets / distance: 3–4 x 60m: sprint 20m, float 20m, sprint 20m.'));
+        var drb = C(fakeCard('card-sprints-d3-12', 'Dribble into Sprint — 4 x 30m', 'Sets / distance: 4 x 30m.'));
+        var run = C(fakeCard('card-sprints-d3-13', 'Run Throughs — 3 x 20m at 60–80% effort', 'Sets / distance: 3 x 20m at 60–80% effort.'));
+        return fall && fall.kind === 'accel' && fall.shoes === 'spikes' &&
+          flt && flt.kind === 'float' && flt.shoes === 'spikes' &&
+          drb && drb.kind === 'drills' && drb.shoes === 'trainers' &&
+          run && run.kind === 'easy' && run.shoes === 'trainers'; })());
+    t('v3.77.0 alternatives: flat float lines never mention hurdles; falling starts and dribbles get honest home lines',
+      (function(){ var alt = fs.readFileSync(ROOT + 'js/alternatives.js', 'utf8');
+        return alt.indexOf('TM_FLOAT_FLAT') !== -1 && alt.indexOf('HOME_ACCEL') !== -1 &&
+          alt.indexOf('HOME_DRILLS_DRIBBLE') !== -1 &&
+          alt.indexOf("kind === 'float' && !/hurdle/i.test(title + ' ' + sets)") !== -1; })());
+    t('v3.77.0 warmup: accel kind maps to the sprint routine with the high-knees substitute, no A/B-skips',
+      (function(){ var warm = fs.readFileSync(ROOT + 'js/warmup.js', 'utf8');
+        return warm.indexOf("accel: 'sprint'") !== -1 &&
+          warm.indexOf('Do 30 seconds of high knees in place, 3 times.') !== -1; })());
+    t('v3.77.0 dedup: no new title or sets line duplicates an existing card outside its own level copies',
+      (function(){ var seen = {}, dup = false;
+        var re = /<article id="(card-[^"]+)"[^>]*>([\s\S]*?)<\/article>/g, m;
+        var mine = { 'card-sprints-d1-11': 1, 'card-sprints-d1-12': 1, 'card-sprints-d1-13': 1,
+          'card-sprints-d2-11': 1, 'card-sprints-d2-12': 1, 'card-sprints-d2-13': 1,
+          'card-sprints-d3-11': 1, 'card-sprints-d3-12': 1, 'card-sprints-d3-13': 1 };
+        while((m = re.exec(idxHtml)) !== null){
+          if(mine[m[1]]) continue;
+          var hm = /<h3>([\s\S]*?)<\/h3>/.exec(m[2]);
+          var sm = /class="workout-sets"[^>]*>([\s\S]*?)<\/p>/.exec(m[2]);
+          if(hm) seen[clean(hm[1])] = 1;
+          if(sm) seen[clean(sm[1])] = 1;
+        }
+        return NEW9.every(function(c){ return !seen[c[1]] && !seen[c[2]]; }) && !dup; })());
+    t('v3.77.0 version guards: version.json, changelog, update.js and all 22 stamps read 3.77.0, no stale 3.76.0 stamp',
+      (function(){ var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        return v.version === '3.77.0' && v.updated === '2026-12-11' &&
+          cl[0].version === '3.77.0' && cl[1].version === '3.76.0' &&
+          upd.indexOf("var VERSION = '3.77.0'") >= 0 &&
+          upd.indexOf('version: "3.77.0"') < upd.indexOf('version: "3.76.0"') &&
+          v.notes[0].indexOf('Australian Athletics') >= 0 &&
+          v.notes[1].indexOf('already full') >= 0 &&
+          (idxHtml.match(/\?v=3\.77\.0/g) || []).length === 22 &&
+          idxHtml.indexOf('?v=3.76.0') === -1 &&
+          single.indexOf("var VERSION = '3.77.0'") >= 0 &&
+          single.indexOf('card-sprints-d3-12') >= 0 &&
+          single.indexOf('src="js/') === -1; })());
+  })();
+

@@ -46,6 +46,7 @@
  * "Shoes: " and gives one short plain reason. */
 var LINES = {
   blocks:   { shoes:'spikes',   line:'Shoes: Wear spikes — you push out of the blocks in spikes.' },
+  accel:    { shoes:'spikes',   line:'Shoes: Wear spikes — acceleration sprints are run in spikes.' },
   flying:   { shoes:'spikes',   line:'Shoes: Wear spikes — flying sprints are run in spikes.' },
   wickets:  { shoes:'spikes',   line:'Shoes: Wear spikes — wicket runs are run in spikes.' },
   speed:    { shoes:'spikes',   line:'Shoes: Wear spikes — speed-endurance reps are run in spikes.' },
@@ -186,8 +187,8 @@ function classifyFootwear(cardEl){
   if(view === 'break' && /runway development/i.test(text)) return result('jumps');
   if(view === 'break' && /\befe\b|\bfef\b/i.test(text)) return result('float');
   if(view === 'break' && /hurdle drills|reps over 3 hurdles/i.test(text)) return result('hurdles');
-  if(view === 'break' && /a march mobility|mobility\/general strength/i.test(text) && !/tempo/i.test(text)) return result('drills');
-  if(view === 'break' && /short speed reps/i.test(text)) return result('speed');
+  if(view === 'break' && /a march mobility|mobility\/general strength|mobility[\s\S]{0,80}general strength/i.test(text) && !/tempo/i.test(text)) return result('drills');
+  if(view === 'break' && /short speed reps|long to short/i.test(text)) return result('speed');
   /* 2. strength complexes: one session, one pair of shoes.
    * A sled-pull contrast is resisted work, not a lift pairing. */
   if(/contrast|complex/i.test(title) && !/sled|hill/i.test(text)) return result('complex');
@@ -198,6 +199,7 @@ function classifyFootwear(cardEl){
   }
 
   /* 4. spikes. */
+  if(/falling start/i.test(text)) return result('accel');
   if(/\bblocks?\b/i.test(text)) return result('blocks');
   if(/flying/i.test(text)) return result('flying');
   if(/ins-and-outs|\bfloat\b/i.test(text)) return result('float');
@@ -243,7 +245,7 @@ function classifyFootwear(cardEl){
   }
   if(view === 'sprints' || view === 'break'){
     if(/sled|hill/i.test(text)) return result('resisted');
-    if(/skip/i.test(text)) return result('drills');
+    if(/skip|dribble/i.test(text)) return result('drills');
     return result('easy');
   }
   if(view === 'hurdles' || view === 'jumps') return result('drills');

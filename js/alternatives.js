@@ -63,6 +63,7 @@
  * plainly there is none, and what to do instead. */
 var TM_NO = {
   blocks:   'Treadmill: There is no treadmill version of block starts. A treadmill cannot do real starts, so do bike intervals for fitness instead.',
+  accel:    'Treadmill: There is no treadmill version of falling starts. A treadmill cannot do real starts, so do bike intervals for fitness instead.',
   flying:   'Treadmill: There is no treadmill version of flying sprints. A treadmill cannot do real max-velocity sprinting, so do bike intervals for fitness instead.',
   wickets:  'Treadmill: There is no treadmill version of wicket runs. A treadmill cannot do real max-velocity sprinting, so do bike intervals for fitness instead.',
   speed:    'Treadmill: There is no treadmill version of this workout. A treadmill cannot do real sprinting at this effort, so do bike intervals for fitness instead.',
@@ -83,6 +84,7 @@ var TM_SLED = 'Treadmill: There is no treadmill version of sled pulls. A treadmi
  * train the work itself. */
 var BIKE = {
   blocks:   'Bike: Ride hard, short intervals with full rest, for fitness. This is for fitness only — cycling doesn\'t train starts.',
+  accel:    'Bike: Ride hard, short intervals with full rest, for fitness. This is for fitness only — cycling doesn\'t train starts.',
   flying:   'Bike: Ride hard, short intervals with full rest, for fitness. This is for fitness only — cycling doesn\'t train top-speed running.',
   wickets:  'Bike: Ride hard, short intervals with full rest, for fitness. This is for fitness only — cycling doesn\'t train top-speed running.',
   speed:    'Bike: Ride the same number of hard intervals with the same rest as the card, at the same effort. This is for fitness only — cycling doesn\'t train sprinting.',
@@ -121,6 +123,13 @@ var HOME_HURDLES = 'At home: Do the lead-leg and trail-leg drills in place, for 
 var HOME_HURDLES_RACE = 'At home: Do the lead-leg and trail-leg drills in place, and walk through the hurdle positions without hurdles. This is preparation, not the hurdle workout itself.';
 var HOME_HURDLES_STRIDE = 'At home: Walk through your stride pattern in place, counting the steps, for the same number of reps as the card. This is preparation, not hurdling.';
 var HOME_FLOAT = 'At home: Do the lead-leg and trail-leg drills in place, and practise sprinting then floating in place with fast high knees. This is preparation, not hurdling at speed.';
+/* v3.77.0: ins-and-outs on the flat (Sprints tab, no hurdles), falling
+ * starts and dribbles get their own honest lines. */
+var TM_FLOAT_FLAT = 'Treadmill: There is no treadmill version of ins-and-outs. A treadmill cannot do real top-speed sprinting, so do bike intervals for fitness instead.';
+var BIKE_FLOAT_FLAT = 'Bike: Ride hard intervals with the same rest as the card, for fitness. This is for fitness only — cycling doesn\'t train top-speed running.';
+var HOME_FLOAT_FLAT = 'At home: Practise sprinting then floating in place with fast high knees, then easy high knees, for the same number of reps as the card. This is preparation, not top-speed sprinting.';
+var HOME_ACCEL = 'At home: Practise the start shape in place — wall drives and explosive squat jumps. This is preparation, not the sprint start itself.';
+var HOME_DRILLS_DRIBBLE = 'At home: Do the dribble steps in place — small, quick steps, each foot stepping up over the other ankle — for the same number of reps as the card. This is preparation, not the sprint itself.';
 var HOME_JAVELIN = 'At home: Do the crossover steps in place, and throw a soft ball against a wall if you have one. This practises the steps, not the full throw.';
 var HOME_COMPLEX_CLEAN = 'At home: Do jump squats, then tuck jumps, for the same number of sets as the card. This is a power substitute, not the same lift and jumps.';
 var HOME_COMPLEX_TRAP = 'At home: Do bodyweight squats, then jump squats, for the same number of sets as the card. This is a substitute, not the same lift and sprint.';
@@ -304,8 +313,8 @@ function classifyKind(title, sets, text, view, liftCard){
   if(view === 'break' && /runway development/i.test(text)) return 'jumps';
   if(view === 'break' && /\befe\b|\bfef\b/i.test(text)) return 'float';
   if(view === 'break' && /hurdle drills|reps over 3 hurdles/i.test(text)) return 'hurdles';
-  if(view === 'break' && /a march mobility|mobility\/general strength/i.test(text) && !/tempo/i.test(text)) return 'drills';
-  if(view === 'break' && /short speed reps/i.test(text)) return 'speed';
+  if(view === 'break' && /a march mobility|mobility\/general strength|mobility[\s\S]{0,80}general strength/i.test(text) && !/tempo/i.test(text)) return 'drills';
+  if(view === 'break' && /short speed reps|long to short/i.test(text)) return 'speed';
   /* 2. strength complexes. */
   if(/contrast|complex/i.test(title) && !/sled|hill/i.test(text)) return 'complex';
 
@@ -315,6 +324,7 @@ function classifyKind(title, sets, text, view, liftCard){
   }
 
   /* 4. spikes. */
+  if(/falling start/i.test(text)) return 'accel';
   if(/\bblocks?\b/i.test(text)) return 'blocks';
   if(/flying/i.test(text)) return 'flying';
   if(/ins-and-outs|\bfloat\b/i.test(text)) return 'float';
@@ -360,7 +370,7 @@ function classifyKind(title, sets, text, view, liftCard){
   }
   if(view === 'sprints' || view === 'break'){
     if(/sled|hill/i.test(text)) return 'resisted';
-    if(/skip/i.test(text)) return 'drills';
+    if(/skip|dribble/i.test(text)) return 'drills';
     return 'easy';
   }
   if(view === 'hurdles' || view === 'jumps') return 'drills';
@@ -408,6 +418,7 @@ function treadmillFor(kind, title, sets, hasTarget){
     if(/hill/i.test(title + ' ' + sets)) return { available:false, line:TM_SLED_HILL };
     return { available:false, line:TM_SLED };
   }
+  if(kind === 'float' && !/hurdle/i.test(title + ' ' + sets)) return { available:false, line:TM_FLOAT_FLAT };
   if(TM_NO[kind]) return { available:false, line:TM_NO[kind] };
   if(kind === 'easy'){
     if(/core circuit/i.test(sets)){
@@ -470,6 +481,7 @@ function bikeFor(kind, title, sets){
     if(LAST_PART_RE.test(sets)) return { available:true, line:BIKE_TEMPO_PROG };
     return { available:true, line:BIKE_TEMPO };
   }
+  if(kind === 'float' && !/hurdle/i.test(title + ' ' + sets)) return { available:true, line:BIKE_FLOAT_FLAT };
   if(BIKE[kind]) return { available:true, line:BIKE[kind] };
   return { available:true, line:BIKE_EASY };
 }
@@ -871,7 +883,8 @@ function homeForWorkout(kind, title, sets, text){
     if(/race modelling|rehearse/i.test(title)) return HOME_HURDLES_RACE;
     return HOME_HURDLES;
   }
-  if(kind === 'float') return HOME_FLOAT;
+  if(kind === 'accel') return HOME_ACCEL;
+  if(kind === 'float') return /hurdle/i.test(text) ? HOME_FLOAT : HOME_FLOAT_FLAT;
   if(kind === 'javelin') return HOME_JAVELIN;
   if(kind === 'jumps'){
     if(/hitch-kick/i.test(title)) return HOME_JUMPS_HITCH;
@@ -883,6 +896,7 @@ function homeForWorkout(kind, title, sets, text){
     return HOME_JUMPS_FULL;
   }
   if(kind === 'drills'){
+    if(/dribble/i.test(title)) return HOME_DRILLS_DRIBBLE;
     if(/a-skip/i.test(title)) return HOME_DRILLS_ASKIP;
     /* v3.70.0: wall drives are a drill done in place. Before the
      * wall-drill rule — its "without a band" line does not fit

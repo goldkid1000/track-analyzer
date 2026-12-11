@@ -217,7 +217,7 @@ var PLANS = {
   "d1": [
    {
     "type": "key",
-    "focus": "Speed day — top speed",
+    "focus": "Speed day — top speed, then falling starts",
     "refs": [
      {
       "cardId": "card-sprints-d1-1",
@@ -228,6 +228,16 @@ var PLANS = {
       "setsLabel": "Sets / distance:",
       "sets": "4–6 x flying 30m (30m build-up, 30m flat-out, then coast out)",
       "rest": "3–5 minutes between reps — about 1 minute of rest for every 10m you sprinted"
+     },
+     {
+      "cardId": "card-sprints-d1-11",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Falling Starts — 4 x 15–30m",
+      "setsLabel": "Sets / distance:",
+      "sets": "4 x 15–30m from a falling start. Stand tall, lean forward from your ankles until you start to fall, then sprint out.",
+      "rest": "2 minutes between reps."
      }
     ]
    },
@@ -379,8 +389,18 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Speed endurance day — hold your speed",
+    "focus": "Speed endurance day — dribble primer, then hold your speed",
     "refs": [
+     {
+      "cardId": "card-sprints-d1-12",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Dribble into Sprint — 4 x 30m",
+      "setsLabel": "Sets / distance:",
+      "sets": "4 x 30m. Start with small, quick dribble steps, then let the steps grow into a smooth, fast run.",
+      "rest": "3 minutes between reps."
+     },
      {
       "cardId": "card-sprints-d1-2",
       "view": "sprints",
@@ -780,8 +800,18 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Speed endurance day — hold your speed",
+    "focus": "Speed endurance day — dribble primer, then hold your speed",
     "refs": [
+     {
+      "cardId": "card-sprints-d2-12",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Dribble into Sprint — 4 x 30m",
+      "setsLabel": "Sets / distance:",
+      "sets": "4 x 30m. Start with small, quick dribble steps, then let the steps grow into a smooth, fast run.",
+      "rest": "3 minutes between reps."
+     },
      {
       "cardId": "card-sprints-d2-1",
       "view": "sprints",
@@ -1181,8 +1211,18 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Speed endurance day — hold your speed",
+    "focus": "Speed endurance day — dribble primer, then hold your speed",
     "refs": [
+     {
+      "cardId": "card-sprints-d3-12",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "workout",
+      "title": "Dribble into Sprint — 4 x 30m",
+      "setsLabel": "Sets / distance:",
+      "sets": "4 x 30m. Start with small, quick dribble steps, then let the steps grow into a smooth, fast run.",
+      "rest": "3 minutes between reps."
+     },
      {
       "cardId": "card-sprints-d3-2",
       "view": "sprints",
@@ -5029,7 +5069,28 @@ var COACH_BREAK = {
  "card-break-style-7": "Made in Coach Willy’s style — Cardinal, Combined. Not from the Thanksgiving sheet.",
  "card-break-style-8": "Made in Coach Willy’s style — Redbird, Combined. Not from the Thanksgiving sheet.",
  "card-break-style-9": "Made in Coach Willy’s style — Cardinal, 400. Not from the Thanksgiving sheet.",
- "card-break-style-10": "Made in Coach Willy’s style — Cardinal, 400. Not from the Thanksgiving sheet."
+ "card-break-style-10": "Made in Coach Willy’s style — Cardinal, 400. Not from the Thanksgiving sheet.",
+ "card-break-winter-1": "Coach Willy’s winter sheet (“Greatest winter ever 2026/2027”) — Week 1, Monday, as written.",
+ "card-break-winter-2": "Coach Willy’s winter sheet (“Greatest winter ever 2026/2027”) — Week 1, Tuesday, as written.",
+ "card-break-winter-3": "Coach Willy’s winter sheet (“Greatest winter ever 2026/2027”) — Week 1, Wednesday, as written.",
+ "card-break-winter-4": "Coach Willy’s winter sheet (“Greatest winter ever 2026/2027”) — Week 1, Thursday, as written.",
+ "card-break-winter-5": "Coach Willy’s winter sheet (“Greatest winter ever 2026/2027”) — Week 1, Friday, as written.",
+ "card-break-winter-6": "Coach Willy’s winter sheet (“Greatest winter ever 2026/2027”) — Week 1, Saturday, as written.",
+ "card-break-winter-7": "Coach Willy’s winter sheet (“Greatest winter ever 2026/2027”) — Week 2, Monday, as written.",
+ "card-break-winter-8": "Made in Coach Willy’s style — not from the winter sheet. Coach Willy’s Week 2 Tuesday repeats Week 1 (“gs: same as last week”), so this one is made different: marching mobility, his four moves in a new order, plus dead bug from his Friday list.",
+ "card-break-winter-9": "Coach Willy’s winter sheet (“Greatest winter ever 2026/2027”) — Week 2, Wednesday, as written.",
+ "card-break-winter-10": "Coach Willy’s winter sheet (“Greatest winter ever 2026/2027”) — Week 2, Thursday, as written.",
+ "card-break-winter-11": "Coach Willy’s winter sheet (“Greatest winter ever 2026/2027”) — Week 2, Saturday, as written.",
+ "card-break-winter-12": "Coach Willy’s winter sheet (“Greatest winter ever 2026/2027”) — Week 3, Monday, as written.",
+ "card-break-winter-13": "Made in Coach Willy’s style — not from the winter sheet. Coach Willy’s Week 3 Tuesday leaves the gs list blank after “gs:”, so this one is made different: standing mobility and a new mix of his moves.",
+ "card-break-winter-14": "Coach Willy’s winter sheet (“Greatest winter ever 2026/2027”) — Week 3, Wednesday, as written.",
+ "card-break-winter-15": "Coach Willy’s winter sheet (“Greatest winter ever 2026/2027”) — Week 3, Thursday, as written.",
+ "card-break-winter-16": "Made in Coach Willy’s style — not from the winter sheet. Coach Willy’s Week 3 Friday leaves the gs list blank after “gs:”, so this one is made different: his Friday moves in a new order, with hanging leg raises picked.",
+ "card-break-winter-17": "Made in Coach Willy’s style — not from the winter sheet. Coach Willy’s Week 4 Tuesday says “gs: same”, so this one is made different: marching mobility, his Tuesday moves in a new order, plus speed skater from his Friday list.",
+ "card-break-winter-18": "Coach Willy’s winter sheet (“Greatest winter ever 2026/2027”) — Week 4, Wednesday, as written.",
+ "card-break-winter-19": "Coach Willy’s winter sheet (“Greatest winter ever 2026/2027”) — Week 4, Thursday, as written.",
+ "card-break-winter-20": "Made in Coach Willy’s style — not from the winter sheet. Coach Willy’s Week 4 Friday says “gs: sme” (same), so this one is made different and lighter before you travel back: his Friday moves once through, in a new order.",
+ "card-break-winter-21": "Made in Coach Willy’s style — not from the winter sheet. Coach Willy’s Week 4 Saturday repeats the 5 x 200m + 100m tempo from Week 2, and you travel back tomorrow, so this one is made different and shorter: 3 reps in his Saturday pattern."
 };
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function dayHtml(dayName, day){

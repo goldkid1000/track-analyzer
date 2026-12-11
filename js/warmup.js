@@ -131,7 +131,7 @@ var ROUTINES = {
  * ever did it gets the light-run warmup rather than nothing. */
 var KIND_TO_ROUTINE = {
   home: 'home',
-  blocks: 'sprint', flying: 'sprint', speed: 'sprint', wickets: 'sprint',
+  blocks: 'sprint', accel: 'sprint', flying: 'sprint', speed: 'sprint', wickets: 'sprint',
   float: 'sprint', resisted: 'sprint',
   complex: 'power',
   flat: 'lifting', lift: 'lifting',
@@ -226,8 +226,8 @@ function classifyKindFallback(title, sets, text, view, liftCard){
   if(view === 'break' && /runway development/i.test(text)) return 'jumps';
   if(view === 'break' && /\befe\b|\bfef\b/i.test(text)) return 'float';
   if(view === 'break' && /hurdle drills|reps over 3 hurdles/i.test(text)) return 'hurdles';
-  if(view === 'break' && /a march mobility|mobility\/general strength/i.test(text) && !/tempo/i.test(text)) return 'drills';
-  if(view === 'break' && /short speed reps/i.test(text)) return 'speed';
+  if(view === 'break' && /a march mobility|mobility\/general strength|mobility[\s\S]{0,80}general strength/i.test(text) && !/tempo/i.test(text)) return 'drills';
+  if(view === 'break' && /short speed reps|long to short/i.test(text)) return 'speed';
   /* 2. strength complexes. */
   if(/contrast|complex/i.test(title) && !/sled|hill/i.test(text)) return 'complex';
 
@@ -237,6 +237,7 @@ function classifyKindFallback(title, sets, text, view, liftCard){
   }
 
   /* 4. spikes. */
+  if(/falling start/i.test(text)) return 'accel';
   if(/\bblocks?\b/i.test(text)) return 'blocks';
   if(/flying/i.test(text)) return 'flying';
   if(/ins-and-outs|\bfloat\b/i.test(text)) return 'float';
@@ -282,7 +283,7 @@ function classifyKindFallback(title, sets, text, view, liftCard){
   }
   if(view === 'sprints' || view === 'break'){
     if(/sled|hill/i.test(text)) return 'resisted';
-    if(/skip/i.test(text)) return 'drills';
+    if(/skip|dribble/i.test(text)) return 'drills';
     return 'easy';
   }
   if(view === 'hurdles' || view === 'jumps') return 'drills';
