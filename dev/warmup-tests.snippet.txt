@@ -574,12 +574,12 @@
       });
       return res;
     })();
-    t('v3.59.0 warmup: all 578 real cards parse out of index.html (138 workouts, 440 lifts)',
-      allCards.length === 578 &&
+    t('v3.59.0 warmup: all 592 real cards parse out of index.html (152 workouts, 440 lifts)',
+      allCards.length === 592 &&
       allCards.filter(function(c){ return c.isLift; }).length === 440 &&
-      allCards.filter(function(c){ return !c.isLift; }).length === 138);
-    t('v3.59.0 warmup: every one of the 578 cards gets a day line and a warmup section, in the right order — 361 with a day, 217 not in the plan',
-      run177.dayLines === 578 && run177.unplanned === 217 && run177.warmups === 578 &&
+      allCards.filter(function(c){ return !c.isLift; }).length === 152);
+    t('v3.59.0 warmup: every one of the 592 cards gets a day line and a warmup section, in the right order — 375 with a day, 217 not in the plan',
+      run177.dayLines === 592 && run177.unplanned === 217 && run177.warmups === 592 &&
       run177.orderBad.length === 0, 'orderBad=' + run177.orderBad.slice(0, 3).join('; '));
     t('v3.59.0 warmup: every day line matches the Weekly Plan data (checked straight from PLANS)',
       run177.dayBad.length === 0, 'dayBad=' + run177.dayBad.slice(0, 3).join('; '));
@@ -615,8 +615,8 @@
       (() => { try{
         var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
         var bs = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
-        return idx.indexOf('<script src="js/warmup.js?v=3.68.0"></script>') >= 0 &&
-          idx.indexOf('js/progress.js?v=3.68.0') < idx.indexOf('js/warmup.js?v=3.68.0') &&
+        return idx.indexOf('<script src="js/warmup.js?v=3.69.0"></script>') >= 0 &&
+          idx.indexOf('js/progress.js?v=3.69.0') < idx.indexOf('js/warmup.js?v=3.69.0') &&
           bs.indexOf('"progress.js", "warmup.js"') >= 0;
       }catch(e){ return false; } })());
   })();

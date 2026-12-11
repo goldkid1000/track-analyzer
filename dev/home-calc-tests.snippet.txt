@@ -226,7 +226,7 @@
         }
         return true;
       })());
-    t('v3.67.0 home-calc: plan counts — 339 refs, 361 cards used, 217 unused of 578',
+    t('v3.67.0 home-calc: plan counts — 353 refs, 375 cards used, 217 unused of 592',
       (function(){
         var P = PL.PLANS, B = PL.BREAK_PLANS, refs = 0, used = {};
         for(var e in P) for(var l in P[e]) for(var d = 0; d < P[e][l].length; d++)
@@ -235,18 +235,18 @@
         for(var w in B.weeks) for(var d2 = 0; d2 < B.weeks[w].length; d2++)
           (B.weeks[w][d2].refs || []).forEach(function(r){ brefs++; used[r.cardId] = true; });
         var arts = (idxHtml.match(/<article id="card-/g) || []).length;
-        return refs === 339 && brefs === 32 && arts === 578 &&
-          Object.keys(used).length === 361 && arts - Object.keys(used).length === 217;
+        return refs === 353 && brefs === 32 && arts === 592 &&
+          Object.keys(used).length === 375 && arts - Object.keys(used).length === 217;
       })());
     // [event, level, count text] for the 10 panels whose count changed
     var COUNTS10 = [
-      ['sprints', 'hs', '9 workouts — high-school level'],
+      ['sprints', 'hs', '12 workouts — high-school level'],
       ['sprints', 'd1', '6 workouts — NCAA Division I'],
-      ['sprints', 'd2', '5 workouts — NCAA Division II'],
+      ['sprints', 'd2', '6 workouts — NCAA Division II'],
       ['sprints', 'd3', '5 workouts — NCAA Division III'],
       ['distance', 'd1', '7 workouts — NCAA Division I'],
       ['distance', 'd2', '7 workouts — NCAA Division II'],
-      ['throws', 'd1', '6 workouts — NCAA Division I'],
+      ['throws', 'd1', '8 workouts — NCAA Division I'],
       ['jumps', 'd1', '6 workouts — NCAA Division I'],
       ['hurdles', 'd1', '6 workouts — NCAA Division I'],
       ['jumps', 'd2', '5 workouts — NCAA Division II']
@@ -387,29 +387,29 @@
         if(prgSrc.indexOf('localStorage') === -1) return false;
         return prgSrc.indexOf('Prilepin') >= 0 && prgSrc.indexOf('Tyazhelaya Atletika') >= 0;
       })());
-    t('v3.68.0 home-calc: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.68.0, no stale 3.67.0 stamp',
+    t('v3.69.0 home-calc: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.68.0, no stale 3.67.0 stamp',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.68.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.68.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.67.0') return false;
-        if(upd.indexOf("var VERSION = '3.68.0'") === -1) return false;
-        if(upd.indexOf('version: "3.68.0"') === -1 ||
-           upd.indexOf('version: "3.68.0"') > upd.indexOf('version: "3.67.0"')) return false;
+        if(v.version !== '3.69.0' || v.updated !== '2026-12-10') return false;
+        if(cl[0].version !== '3.69.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.68.0') return false;
+        if(upd.indexOf("var VERSION = '3.69.0'") === -1) return false;
+        if(upd.indexOf('version: "3.69.0"') === -1 ||
+           upd.indexOf('version: "3.69.0"') > upd.indexOf('version: "3.68.0"')) return false;
         if(v.notes.length !== 2) return false;
-        if(v.notes[0].indexOf('fresh, consistent look') === -1) return false;
-        if(v.notes[1].indexOf('Form Score') === -1) return false;
-        if((idxHtml.match(/\?v=3\.68\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.67.0') >= 0) return false;
+        if(v.notes[0].indexOf('Day-themed') === -1) return false;
+        if(v.notes[1].indexOf('Saturday') === -1) return false;
+        if((idxHtml.match(/\?v=3\.69\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.68.0') >= 0) return false;
         return true;
       })());
-    t('v3.68.0 home-calc: the single file is rebuilt — it inlines every script, carries all 10 new cards and version 3.68.0',
+    t('v3.69.0 home-calc: the single file is rebuilt — it inlines every script, carries all 10 new cards and version 3.69.0',
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         if(single.indexOf('src="js/') !== -1) return false;
-        if(single.indexOf("var VERSION = '3.68.0'") === -1) return false;
-        if(single.indexOf("var VERSION = '3.67.0'") !== -1) return false;
+        if(single.indexOf("var VERSION = '3.69.0'") === -1) return false;
+        if(single.indexOf("var VERSION = '3.68.0'") !== -1) return false;
         for(var i = 0; i < NEW10.length; i++)
           if(single.indexOf('id="' + NEW10[i][0] + '"') === -1) return false;
         if(single.indexOf('id="prgCalcLift"') === -1) return false;

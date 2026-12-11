@@ -168,6 +168,7 @@ var HOME_THROWS_HAMMER_THROWS = 'At home: Practise the winds and turns slowly wi
 var HOME_THROWS_OVERWEIGHT = 'At home: Practise the standing and full-throw positions without a shot, for the same number of throws as the card. This is preparation, not the throw itself.';
 var HOME_THROWS_GLIDE = 'At home: Walk through the glide slowly without a shot, for the same number of throws as the card. This is preparation, not the throw itself.';
 var HOME_THROWS_TURNS = 'At home: Walk through the turns slowly without a discus, for the same number of throws as the card. This is preparation, not the throw itself.';
+var HOME_THROWS_BOWLING = 'At home: Roll a soft ball along the floor toward a target, for the same number of rolls as the card. This is the same drill, with a lighter ball.';
 var HOME_THROWS_BACK = 'At home: Throw a soft ball backwards over your head in a clear space, for the same number of throws as the card. This is the same drill, with a lighter ball.';
 var HOME_THROWS_SA = 'At home: Walk through the South African steps slowly without a discus, for the same number of reps as the card. This is preparation, not the throw itself.';
 var HOME_THROWS_CIRCUIT = 'At home: Practise the standing positions for shot and discus without an implement, and throw a soft ball against a wall for the medicine-ball part. This is preparation, not the throws themselves.';
@@ -288,6 +289,11 @@ function classifyKind(title, sets, text, view, liftCard){
   if(/\bblocks?\b/i.test(text)) return 'blocks';
   if(/flying/i.test(text)) return 'flying';
   if(/ins-and-outs|\bfloat\b/i.test(text)) return 'float';
+  /* 4a. tempo runs on the Hurdles tab (v3.69.0): a tempo run is
+   * a tempo run even for hurdlers — run at 70% effort in trainers,
+   * not hurdle reps at speed in spikes. Before the hurdle-reps
+   * rule, so "Tempo Runs for Hurdlers" is tempo. */
+  if(view === 'hurdles' && /tempo/i.test(text)) return 'tempo';
   if(view === 'hurdles' && /hurdle/i.test(text) &&
      !/drill|walkover|mobility/i.test(text)) return 'hurdles';
   if(/wicket/i.test(text)) return 'wickets';
@@ -858,6 +864,10 @@ function homeForWorkout(kind, title, sets, text){
     if(/hammer/i.test(title)){
       return /full throw/i.test(title) ? HOME_THROWS_HAMMER_THROWS : HOME_THROWS_HAMMER_REPS;
     }
+    /* v3.69.0: the bowling drill has no turns — rolling a soft
+     * ball on the floor is the honest at-home version. Before
+     * the discus rule, so it is not answered with turns. */
+    if(/bowling/i.test(title)) return HOME_THROWS_BOWLING;
     if(/discus/i.test(title)) return HOME_THROWS_TURNS;
     return HOME_THROWS_POWER;
   }

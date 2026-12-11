@@ -177,26 +177,26 @@
       prgSrc64.toLowerCase().indexOf('stopwatch') === -1);
 
     // --- Version guards ---
-    t('v3.68.0 bar: version guards — version.json, changelog, update.js and the single file read 3.68.0, with the v3.68.0 notes',
+    t('v3.69.0 bar: version guards — version.json, changelog, update.js and the single file read 3.69.0, with the v3.69.0 notes',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
-        if(v.version !== '3.68.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.68.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.67.0') return false;
-        if(upd.indexOf("var VERSION = '3.68.0'") === -1) return false;
-        if(upd.indexOf('version: "3.68.0"') === -1 ||
-           upd.indexOf('version: "3.68.0"') > upd.indexOf('version: "3.67.0"')) return false;
+        if(v.version !== '3.69.0' || v.updated !== '2026-12-10') return false;
+        if(cl[0].version !== '3.69.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.68.0') return false;
+        if(upd.indexOf("var VERSION = '3.69.0'") === -1) return false;
+        if(upd.indexOf('version: "3.69.0"') === -1 ||
+           upd.indexOf('version: "3.69.0"') > upd.indexOf('version: "3.68.0"')) return false;
         if(v.notes.length !== 2) return false;
-        if(v.notes[0].indexOf('fresh, consistent look') === -1) return false;
-        if(v.notes[1].indexOf('Form Score') === -1) return false;
-        if((idx.match(/\?v=3\.68\.0/g) || []).length !== 22) return false;
-        if(idx.indexOf('?v=3.67.0') >= 0) return false;
+        if(v.notes[0].indexOf('Day-themed') === -1) return false;
+        if(v.notes[1].indexOf('Saturday') === -1) return false;
+        if((idx.match(/\?v=3\.69\.0/g) || []).length !== 22) return false;
+        if(idx.indexOf('?v=3.68.0') >= 0) return false;
         return single.indexOf('src="js/') === -1 &&
-          single.indexOf("var VERSION = '3.68.0'") >= 0 &&
-          single.indexOf("var VERSION = '3.67.0'") === -1 &&
+          single.indexOf("var VERSION = '3.69.0'") >= 0 &&
+          single.indexOf("var VERSION = '3.68.0'") === -1 &&
           single.indexOf('prg-bar-fill') >= 0 &&
           single.indexOf('barPct') >= 0 &&
           single.indexOf('No lift logged yet — log one to see your bar.') >= 0;

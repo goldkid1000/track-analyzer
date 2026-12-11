@@ -320,12 +320,12 @@
         var old = OLD_LIFTS.slice().sort(function(a, b){ return a[0] < b[0] ? -1 : 1; });
         return JSON.stringify(all) === JSON.stringify(old);
       })());
-    t('v3.60.0 coach: card counts — 578 cards in total, 440 lift instances, 138 workouts',
+    t('v3.60.0 coach: card counts — 592 cards in total, 440 lift instances, 152 workouts',
       (function(){
         var arts = (idxHtml.match(/<article id="card-/g) || []).length;
         var lifts = (idxHtml.match(/class="panel workout-card lift-card"/g) || []).length;
         var workouts = (idxHtml.match(/class="panel workout-card"/g) || []).length;
-        return arts === 578 && lifts === 440 && workouts === 138 && arts === lifts + workouts;
+        return arts === 592 && lifts === 440 && workouts === 152 && arts === lifts + workouts;
       })());
     t('v3.60.0 coach: search finds them — every coach card\'s own text names Coach Willy, and the search index reads card text',
       (function(){
@@ -364,33 +364,33 @@
         return bs.indexOf('"progress.js", "warmup.js"') >= 0 &&
           bs.indexOf('coach') === -1;
       })());
-    t('v3.68.0 coach: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.68.0, no stale 3.67.0 stamp',
+    t('v3.69.0 coach: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.68.0, no stale 3.67.0 stamp',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        var n368 = (idxHtml.match(/\?v=3\.68\.0/g) || []).length;
-        if(v.version !== '3.68.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.68.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.67.0') return false;
-        if(upd.indexOf("var VERSION = '3.68.0'") === -1) return false;
-        if(upd.indexOf('version: "3.68.0"') === -1 ||
-           upd.indexOf('version: "3.68.0"') > upd.indexOf('version: "3.67.0"')) return false;
-        if(upd.indexOf("var VERSION = '3.67.0'") >= 0) return false;
-        if(n368 !== 22 || idxHtml.indexOf('?v=3.67.0') >= 0) return false;
+        var n369 = (idxHtml.match(/\?v=3\.69\.0/g) || []).length;
+        if(v.version !== '3.69.0' || v.updated !== '2026-12-10') return false;
+        if(cl[0].version !== '3.69.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.68.0') return false;
+        if(upd.indexOf("var VERSION = '3.69.0'") === -1) return false;
+        if(upd.indexOf('version: "3.69.0"') === -1 ||
+           upd.indexOf('version: "3.69.0"') > upd.indexOf('version: "3.68.0"')) return false;
+        if(upd.indexOf("var VERSION = '3.68.0'") >= 0) return false;
+        if(n369 !== 22 || idxHtml.indexOf('?v=3.68.0') >= 0) return false;
         var css = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
-        if(css.indexOf('?v=3.67.0') >= 0) return false;
+        if(css.indexOf('?v=3.68.0') >= 0) return false;
         for(var i = 0; i < ['js/footwear.js', 'js/alternatives.js', 'js/warmup.js', 'js/progress.js'].length; i++){
           var src = fs.readFileSync(ROOT + ['js/footwear.js', 'js/alternatives.js', 'js/warmup.js', 'js/progress.js'][i], 'utf8');
-          if(src.indexOf('?v=3.67.0') >= 0) return false;
+          if(src.indexOf('?v=3.68.0') >= 0) return false;
         }
         return true;
       })());
-    t('v3.68.0 coach: the single file is rebuilt — it inlines every script, carries the coach cards and version 3.68.0, with no stale 3.67.0 VERSION pin',
+    t('v3.69.0 coach: the single file is rebuilt — it inlines every script, carries the coach cards and version 3.69.0, with no stale 3.68.0 VERSION pin',
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         return single.indexOf('src="js/') === -1 &&
-          single.indexOf("var VERSION = '3.68.0'") >= 0 &&
-          single.indexOf("var VERSION = '3.67.0'") === -1 &&
+          single.indexOf("var VERSION = '3.69.0'") >= 0 &&
+          single.indexOf("var VERSION = '3.68.0'") === -1 &&
           (single.match(/-coach-/g) || []).length >= 360 &&
           single.indexOf('Coach Willy — First Year, Lift 1') >= 0 &&
           single.indexOf('TrackWarmup') >= 0;

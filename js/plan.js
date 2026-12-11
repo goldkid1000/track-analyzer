@@ -46,7 +46,7 @@ var PLANS = {
   "hs": [
    {
     "type": "key",
-    "focus": "Speed day — starts and first steps",
+    "focus": "Speed day — starts and first steps, then the acceleration ladder",
     "refs": [
      {
       "cardId": "card-sprints-hs-1",
@@ -57,6 +57,16 @@ var PLANS = {
       "setsLabel": "Sets / distance:",
       "sets": "6 x 20m from blocks (or 4 x 10m + 4 x 20m if you are new to blocks)",
       "rest": "2–3 minutes between reps. Walking back is not enough rest on its own. Take the full rest."
+     },
+     {
+      "cardId": "card-sprints-hs-14",
+      "view": "sprints",
+      "level": "hs",
+      "kind": "workout",
+      "title": "Acceleration Ladder — 3 x 10m, 4 x 20m, 4 x 30m from Blocks",
+      "setsLabel": "Sets / distance:",
+      "sets": "From blocks: 3 x 10m, then 4 x 20m, then 4 x 30m. Run each rep fast, with a full rest.",
+      "rest": "Rest 1 minute after each 10m rep, 2 minutes after each 20m rep, and 3 minutes after each 30m rep. Walk back between reps."
      }
     ]
    },
@@ -88,7 +98,7 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Speed day — top speed",
+    "focus": "Speed day — top speed, then easy tempo",
     "refs": [
      {
       "cardId": "card-sprints-hs-2",
@@ -99,6 +109,16 @@ var PLANS = {
       "setsLabel": "Sets / distance:",
       "sets": "4 x flying 10m (20–30m build-up, then 10m flat-out, then coast out). Build to 4 x flying 30m over a few weeks.",
       "rest": "3–5 minutes between reps — about 1 minute of rest for every 10m you sprinted"
+     },
+     {
+      "cardId": "card-sprints-hs-15",
+      "view": "sprints",
+      "level": "hs",
+      "kind": "workout",
+      "title": "Extensive Tempo — Charlie Francis Big Circuit",
+      "setsLabel": "Sets / distance:",
+      "sets": "5 sets at 60–75% effort: 100m + 100m + 100m, then 100m + 200m + 100m + 100m, then 100m + 100m + 200m + 200m, then 100m + 200m + 100m + 100m, then 100m + 100m + 100m. Run on grass or the track, at a relaxed pace.",
+      "rest": "Walk 50m between reps and 100m between sets."
      }
     ]
    },
@@ -166,7 +186,7 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Speed endurance day — hold your speed",
+    "focus": "Speed endurance day — hold your speed, then easy recovery tempo",
     "refs": [
      {
       "cardId": "card-sprints-hs-3",
@@ -177,6 +197,16 @@ var PLANS = {
       "setsLabel": "Sets / distance:",
       "sets": "3 x 300m, then 2 x 150m",
       "rest": "5 minutes between the 300s. 90 seconds between the 150s."
+     },
+     {
+      "cardId": "card-sprints-hs-16",
+      "view": "sprints",
+      "level": "hs",
+      "kind": "workout",
+      "title": "Saturday Recovery Tempo — 8 x 100m at 70% effort",
+      "setsLabel": "Sets / distance:",
+      "sets": "8 x 100m at 70% effort, at a relaxed pace, on grass or the track.",
+      "rest": "Walk 50m between reps."
      }
     ]
    },
@@ -578,7 +608,7 @@ var PLANS = {
   "d2": [
    {
     "type": "key",
-    "focus": "Speed day — starts and first steps",
+    "focus": "Speed day — starts and first steps, then acceleration",
     "refs": [
      {
       "cardId": "card-sprints-d2-2",
@@ -589,6 +619,16 @@ var PLANS = {
       "setsLabel": "Sets / distance:",
       "sets": "4 x 60m from blocks",
       "rest": "3–5 minutes between reps"
+     },
+     {
+      "cardId": "card-sprints-d2-10",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Acceleration — 4 x 20m, 2 x 30m, 1 x 40m",
+      "setsLabel": "Sets / distance:",
+      "sets": "4 x 20m at 98–100% effort, then 2 x 30m at 98–100% effort, then 1 x 40m at 95–100% effort. Run from blocks or a three-point start. No sled is needed for this session.",
+      "rest": "Rest 2 minutes between the 20m reps, 3 minutes between the 30m reps, and 4 minutes before the 40m rep."
      }
     ]
    },
@@ -1833,7 +1873,7 @@ var PLANS = {
    },
    {
     "type": "easy",
-    "focus": "Easy day — easy run and drills",
+    "focus": "Easy day — easy run and drills, then strides",
     "refs": [
      {
       "cardId": "card-distance-d3-9",
@@ -1844,6 +1884,16 @@ var PLANS = {
       "setsLabel": "Sets / distance:",
       "sets": "20 minutes easy, then 2 x 20m high knees, 2 x 20m butt kicks, 2 x 20m carioca each way",
       "rest": "Walk back between drills. No other rest — the run itself is easy."
+     },
+     {
+      "cardId": "card-distance-d3-10",
+      "view": "distance",
+      "level": "d3",
+      "kind": "workout",
+      "title": "Strides After an Easy Run — 6 x 100m",
+      "setsLabel": "Sets / distance:",
+      "sets": "After an easy run: 6 strides of about 100m. Build up smoothly to a fast, relaxed speed, then ease down. Walk back between each one.",
+      "rest": "Walk back between strides."
      }
     ]
    },
@@ -1885,7 +1935,7 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Long run day — finish fast",
+    "focus": "Long run day — finish fast, then an easy run and mobility",
     "refs": [
      {
       "cardId": "card-distance-d3-3",
@@ -1896,6 +1946,16 @@ var PLANS = {
       "setsLabel": "Sets / distance:",
       "sets": "One run, 80 minutes: first 60 minutes easy, last 15–20 minutes at tempo pace",
       "rest": "Take the next day easy"
+     },
+     {
+      "cardId": "card-distance-d3-11",
+      "view": "distance",
+      "level": "d3",
+      "kind": "workout",
+      "title": "Saturday Recovery — Easy Run and Mobility Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "Run easily for 10 minutes, then a slow mobility circuit for 10–15 minutes: hip circles, cat-cow, world's greatest stretch, chest-opening twists and ankle rocks. Move through comfortable ranges. Do not force any stretch.",
+      "rest": "Move slowly. Rest as long as you need between moves."
      }
     ]
    },
@@ -2081,7 +2141,7 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Throwing day — full throws",
+    "focus": "Throwing day — full throws, then a med-ball circuit",
     "refs": [
      {
       "cardId": "card-throws-d1-3",
@@ -2092,12 +2152,22 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "6–8 full glide throws at competition weight",
       "rest": "2–3 minutes between throws. Full rest between sets of 4."
+     },
+     {
+      "cardId": "card-throws-d1-11",
+      "view": "throws",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Medicine Ball Conditioning — 20-Minute EMOM",
+      "setsLabel": "Sets / reps:",
+      "sets": "20 minutes, every minute on the minute, 4 rounds: minute 1 — overhead med-ball throws (slams), 8 reps; minute 2 — med-ball bear-hug squats, 10 reps; minute 3 — med-ball overhead carry, 30m; minute 4 — med-ball Russian twists, 16 in total (8 each side); minute 5 — rest.",
+      "rest": "Rest for what is left of each minute after your reps. The 5th minute of each round is a full rest minute."
      }
     ]
    },
    {
     "type": "strength",
-    "focus": "Strength day — Olympic lifts for throwers",
+    "focus": "Strength day — Olympic lifts for throwers, then standing throws",
     "refs": [
      {
       "cardId": "card-throws-d1-1",
@@ -2108,6 +2178,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "Hang snatch 5 x 3 at 60–70% of the most you can lift once, then snatch pulls 4 x 3 at 80–90% of the most you can lift once",
       "rest": "2–3 minutes between sets"
+     },
+     {
+      "cardId": "card-throws-d1-12",
+      "view": "throws",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Standing Throw Series — Shot Put Power Position",
+      "setsLabel": "Sets / reps:",
+      "sets": "Standing throws 2 sets of 4–6, slow and controlled. Then step-back standing throws 2 sets of 4–6.",
+      "rest": "Take your time between throws. Walk to get the shot, set your feet, and throw again when you are ready."
      }
     ]
    },
@@ -2196,7 +2276,7 @@ var PLANS = {
    },
    {
     "type": "strength",
-    "focus": "Strength day — lift",
+    "focus": "Strength day — lift, then a light release drill",
     "refs": [
      {
       "cardId": "card-throws-d2-1",
@@ -2207,6 +2287,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "Back squat 5 x 5 at 80–85% of the most you can lift once, then push press 4 x 5",
       "rest": "3 minutes between squat sets. 2 minutes between push-press sets."
+     },
+     {
+      "cardId": "card-throws-d2-12",
+      "view": "throws",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Discus Bowling Drill — Clean Release After Lifts",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 6–8 rolls toward a target. Roll the discus on its edge, like a bowling ball, and watch it roll straight. A clean roll means a clean release for your throws.",
+      "rest": "Take your time between rolls. Check your grip after each set, and roll again when you are ready."
      }
     ]
    },
@@ -2228,7 +2318,7 @@ var PLANS = {
    },
    {
     "type": "easy",
-    "focus": "Technique day — standing throws, light and slow",
+    "focus": "Technique day — standing throws, light and slow, then standing discus throws",
     "refs": [
      {
       "cardId": "card-throws-d2-9",
@@ -2239,6 +2329,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets x 4–6 standing throws at half effort, from the power position. High quality, not tired throws.",
       "rest": "Full rest between sets — walk to get the shot and set up again. About 1–2 minutes."
+     },
+     {
+      "cardId": "card-throws-d2-11",
+      "view": "throws",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Standing Discus Throws — Light and Easy",
+      "setsLabel": "Sets / reps:",
+      "sets": "Standing discus throws 2 sets of 4–5, slow and controlled, with a long arm and your hips first.",
+      "rest": "Take a full rest between throws. Set your feet again before each throw."
      }
     ]
    },
@@ -2434,7 +2534,7 @@ var PLANS = {
   "hs": [
    {
     "type": "key",
-    "focus": "Jump day — power",
+    "focus": "Jump day — power, then approach acceleration",
     "refs": [
      {
       "cardId": "card-jumps-hs-1",
@@ -2445,6 +2545,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 sets x 5 box jumps (low box to start, 30–45 cm) + 3 sets x 5 depth jumps from a low box (step off, land, jump up straight away)",
       "rest": "2 minutes between sets. Plyometrics only work when you are fresh."
+     },
+     {
+      "cardId": "card-jumps-hs-12",
+      "view": "jumps",
+      "level": "hs",
+      "kind": "workout",
+      "title": "Approach Acceleration — 6 x 20–30m from a Standing Start",
+      "setsLabel": "Sets / distance:",
+      "sets": "6 sprints of 20–30m from a standing start. Stay low for the first 3–4 steps, then run tall and fast through the cone.",
+      "rest": "Walk back between reps. Rest 1–3 minutes."
      }
     ]
    },
@@ -3840,7 +3950,7 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Hurdle day — put it together",
+    "focus": "Hurdle day — put it together, then easy recovery tempo",
     "refs": [
      {
       "cardId": "card-hurdles-hs-6",
@@ -3851,6 +3961,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "Warm-up (2 x 30m A-skips + high knees, 2 x 30m three-point starts, 3 x 30m wickets), then 1 x trail leg (5 steps, 7 hurdles), 1 x lead leg (5 steps, 7 hurdles), 2 x over the top (5 steps, 7 hurdles), 2 x 20m starts",
       "rest": "Full recovery between hurdle runs. Walk back and wait until you are ready to go fast again."
+     },
+     {
+      "cardId": "card-hurdles-hs-12",
+      "view": "hurdles",
+      "level": "hs",
+      "kind": "workout",
+      "title": "Saturday Recovery Tempo — 6 x 100m at 70% effort",
+      "setsLabel": "Sets / distance:",
+      "sets": "6 x 100m at 70% effort, at a relaxed pace, on grass or the track.",
+      "rest": "Rest 25 seconds between reps."
      }
     ]
    },
@@ -4044,7 +4164,7 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Hurdle day — broken reps",
+    "focus": "Hurdle day — broken reps, then easy tempo runs",
     "refs": [
      {
       "cardId": "card-hurdles-d2-3",
@@ -4055,6 +4175,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "2–3 x (5 hurdles, 30–45 seconds rest, 3 hurdles to finish)",
       "rest": "6–8 minutes between sets"
+     },
+     {
+      "cardId": "card-hurdles-d2-10",
+      "view": "hurdles",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Tempo Runs for Hurdlers — 6 x 150m at 70% effort",
+      "setsLabel": "Sets / distance:",
+      "sets": "6 x 150m at 70% effort, at a smooth, relaxed pace, on grass or the track.",
+      "rest": "Walk back between reps."
      }
     ]
    },
@@ -4112,7 +4242,7 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Hurdle day — starts",
+    "focus": "Hurdle day — starts, then recovery mobility",
     "refs": [
      {
       "cardId": "card-hurdles-d2-1",
@@ -4123,6 +4253,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "3 x blocks over 1 hurdle, 3 x blocks over 2 hurdles, 3 x blocks over 3 hurdles",
       "rest": "2–3 minutes between reps"
+     },
+     {
+      "cardId": "card-hurdles-d2-11",
+      "view": "hurdles",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Saturday Recovery Mobility — Shoulders, Hips and Back",
+      "setsLabel": "Sets / reps:",
+      "sets": "Follow the video's 12-minute routine: half-kneeling twists with shoulder circles, hip 90/90 turns, deep-squat rocks and reaches, and glute bridges with a reach. Move slowly, one move at a time.",
+      "rest": "Move slowly. Rest as long as you need between moves."
      }
     ]
    },

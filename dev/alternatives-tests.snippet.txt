@@ -549,7 +549,7 @@
       })());
 
     // --- full inventory: the real classifier over every real card ---
-    t('v3.58.0 alternatives: inventory — all 578 cards classify non-null (138 workouts + 440 lifts): 44 treadmill-or-outside versions, 90 "no treadmill version" lines, 134 bike versions, 578 home versions, 440 lift cards home-only plus the 4 Throws-tab strength sessions',
+    t('v3.58.0 alternatives: inventory — all 592 cards classify non-null (152 workouts + 440 lifts): 50 treadmill-or-outside versions, 98 "no treadmill version" lines, 148 bike versions, 592 home versions, 440 lift cards home-only plus the 4 Throws-tab strength sessions',
       (function(){
         if(!W.TrackTargets){ try{ load('js/targets.js'); }catch(e){ return false; } }
         if(!W.TrackTargets) return false;
@@ -609,17 +609,17 @@
           if(r.isLift && (r.treadmill.line !== '' || r.bike.line !== '')) return false;
           if(!r.isLift && r.bike.line === '') return false;
         }
-        return total === 578 && counts.lifts === 440 && total - counts.lifts === 138 &&
-          counts.tmAvail === 44 && counts.tmNo === 90 &&
-          counts.bikeAvail === 134 && counts.homeAvail === 578 &&
+        return total === 592 && counts.lifts === 440 && total - counts.lifts === 152 &&
+          counts.tmAvail === 50 && counts.tmNo === 98 &&
+          counts.bikeAvail === 148 && counts.homeAvail === 592 &&
           counts.homeOnly === 444 &&
           (kinds.general || 0) === 0 &&
-          kinds.blocks === 3 && kinds.flying === 4 && kinds.wickets === 1 &&
+          kinds.blocks === 5 && kinds.flying === 4 && kinds.wickets === 1 &&
           kinds.speed === 10 && kinds.hurdles === 10 && kinds.float === 1 &&
-          kinds.jumps === 8 && kinds.javelin === 3 && kinds.flat === 109 && kinds.lift === 335 &&
-          kinds.easy === 19 && kinds.tempo === 4 && kinds.intervals === 7 &&
-          kinds.fartlek === 3 && kinds.hills === 2 && kinds.drills === 26 && kinds.home === 9 &&
-          kinds.throws === 17 && kinds.resisted === 4 && kinds.complex === 3;
+          kinds.jumps === 9 && kinds.javelin === 3 && kinds.flat === 109 && kinds.lift === 335 &&
+          kinds.easy === 23 && kinds.tempo === 6 && kinds.intervals === 7 &&
+          kinds.fartlek === 3 && kinds.hills === 2 && kinds.drills === 27 && kinds.home === 9 &&
+          kinds.throws === 21 && kinds.resisted === 4 && kinds.complex === 3;
       })());
 
     // --- refresh writes the sections onto cards ---

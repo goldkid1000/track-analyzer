@@ -167,7 +167,7 @@
           T.summaryText('jumps', 'd3', P.jumps.d3) ===
           'Jumps · College D3 — 3 key sessions · 3 strength days · 1 rest day';
       })());
-    t('v3.63.0 coach-year: gen-plan counts — PLANS 339 refs, 361 cards used, 217 unused of 578',
+    t('v3.63.0 coach-year: gen-plan counts — PLANS 353 refs, 375 cards used, 217 unused of 592',
       (function(){
         var P = W.TrackPlan.PLANS, B = W.TrackPlan.BREAK_PLANS, refs = 0, used = {};
         for(var e in P) for(var l in P[e]) for(var d = 0; d < P[e][l].length; d++)
@@ -176,8 +176,8 @@
         for(var w in B.weeks) for(var d2 = 0; d2 < B.weeks[w].length; d2++)
           (B.weeks[w][d2].refs || []).forEach(function(r){ brefs++; used[r.cardId] = true; });
         var arts = (idxHtml.match(/<article id="card-/g) || []).length;
-        return refs === 339 && brefs === 32 && arts === 578 &&
-          Object.keys(used).length === 361 && arts - Object.keys(used).length === 217;
+        return refs === 353 && brefs === 32 && arts === 592 &&
+          Object.keys(used).length === 375 && arts - Object.keys(used).length === 217;
       })());
     t('v3.63.0 coach-year: the Plan tab renders the long Tuesday/Thursday — 14 refs each, Open buttons to the exact cards, duplicate titles shown twice',
       (function(){
@@ -460,25 +460,25 @@
         return bs.indexOf('"progress.js", "warmup.js"') >= 0 &&
           bs.indexOf('coach') === -1;
       })());
-    t('v3.68.0 coach-year: version guards — version.json, changelog, update.js and the single file read 3.68.0, with the v3.68.0 notes',
+    t('v3.69.0 coach-year: version guards — version.json, changelog, update.js and the single file read 3.69.0, with the v3.69.0 notes',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        if(v.version !== '3.68.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.68.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.67.0') return false;
-        if(upd.indexOf("var VERSION = '3.68.0'") === -1) return false;
-        if(upd.indexOf('version: "3.68.0"') === -1 ||
-           upd.indexOf('version: "3.68.0"') > upd.indexOf('version: "3.67.0"')) return false;
+        if(v.version !== '3.69.0' || v.updated !== '2026-12-10') return false;
+        if(cl[0].version !== '3.69.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.68.0') return false;
+        if(upd.indexOf("var VERSION = '3.69.0'") === -1) return false;
+        if(upd.indexOf('version: "3.69.0"') === -1 ||
+           upd.indexOf('version: "3.69.0"') > upd.indexOf('version: "3.68.0"')) return false;
         if(v.notes.length !== 2) return false;
-        if(v.notes[0].indexOf('fresh, consistent look') === -1) return false;
-        if(v.notes[1].indexOf('Form Score') === -1) return false;
-        if((idxHtml.match(/\?v=3\.68\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.67.0') >= 0) return false;
+        if(v.notes[0].indexOf('Day-themed') === -1) return false;
+        if(v.notes[1].indexOf('Saturday') === -1) return false;
+        if((idxHtml.match(/\?v=3\.69\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.68.0') >= 0) return false;
         return single.indexOf('src="js/') === -1 &&
-          single.indexOf("var VERSION = '3.68.0'") >= 0 &&
-          single.indexOf("var VERSION = '3.67.0'") === -1 &&
+          single.indexOf("var VERSION = '3.69.0'") >= 0 &&
+          single.indexOf("var VERSION = '3.68.0'") === -1 &&
           single.indexOf('class="coach-year-switcher"') >= 0 &&
           single.indexOf('data-coach-year="1"') >= 0 &&
           single.indexOf('Strength day — Coach Willy Lift 1') >= 0;

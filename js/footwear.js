@@ -181,6 +181,11 @@ function classifyFootwear(cardEl){
   if(/\bblocks?\b/i.test(text)) return result('blocks');
   if(/flying/i.test(text)) return result('flying');
   if(/ins-and-outs|\bfloat\b/i.test(text)) return result('float');
+  /* 4a. tempo runs on the Hurdles tab (v3.69.0): a tempo run is
+   * a tempo run even for hurdlers — run at 70% effort in trainers,
+   * not hurdle reps at speed in spikes. Before the hurdle-reps
+   * rule, so "Tempo Runs for Hurdlers" is tempo. */
+  if(view === 'hurdles' && /tempo/i.test(text)) return result('tempo');
   if(view === 'hurdles' && /hurdle/i.test(text) &&
      !/drill|walkover|mobility/i.test(text)) return result('hurdles');
   if(/wicket/i.test(text)) return result('wickets');

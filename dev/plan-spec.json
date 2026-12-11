@@ -1,1 +1,1809 @@
-{"_note":"Weekly Plan day assignments, v3.52.0. Each ref is a card TITLE, resolved by dev/gen-plan.py to the real card id in index.html, with sets/rest copied verbatim from the card. Titles must match the card exactly. Types: key = hard session, strength = lift day, easy = light day, rest = no training. Focus lines are plain words written for the plan; the rest-day sentence is grounded in Knowledge Library entries train-rest-days and train-recovery.","distance":{"d1":[{"focus":"Hard run day — threshold","refs":["5x2000m Threshold — Lactate Threshold"],"type":"key"},{"focus":"Strength day — lift","refs":["Single-Leg Romanian Deadlift (RDL) — loaded","Bulgarian Split Squat — loaded"],"type":"strength"},{"focus":"Hard run day — intervals","refs":["12x400m VO2max — 5K Pace Intervals"],"type":"key"},{"focus":"Easy day — slow recovery run, then hip and core at home","refs":["Recovery Run — 20 Minutes, Very Easy","Home Hip and Core Circuit for Runners"],"type":"easy"},{"focus":"Strength day — lift, then a short run","refs":["Copenhagen Plank","Pallof Press","Short Hill Sprints — 6 x 10 Seconds"],"type":"strength"},{"focus":"Long run day — slow and long","refs":["Long Run 90–120 Minutes — Aerobic Base"],"type":"key"},{"type":"rest"}],"d2":[{"focus":"Hard run day — intervals","refs":["8x800m at 5K Pace — VO2max Intervals"],"type":"key"},{"focus":"Strength day — lift","refs":["Single-Leg Romanian Deadlift (RDL) — loaded","Bulgarian Split Squat — loaded"],"type":"strength"},{"focus":"Hard run day — threshold","refs":["Broken Tempo 2x15 Minutes — Threshold in Two Halves"],"type":"key"},{"focus":"Easy day — easy run, then strides, then bodyweight strength at home","refs":["Easy Run + Strides — 25 Minutes Easy","Home Bodyweight Strength — Squats, Lunges, Push-Ups and Plank"],"type":"easy"},{"focus":"Strength day — lift, then a short run","refs":["Copenhagen Plank","Pallof Press","Fartlek — 8 x 1 Minute Hard, 1 Minute Easy"],"type":"strength"},{"focus":"Long run day — finish fast","refs":["Progression Long Run 75–90 Minutes — Finish Fast"],"type":"key"},{"type":"rest"}],"d3":[{"focus":"Hard run day — threshold","refs":["4x1200m Threshold — Aerobic Intervals"],"type":"key"},{"focus":"Strength day — lift","refs":["Single-Leg Romanian Deadlift (RDL) — loaded","Bulgarian Split Squat — loaded"],"type":"strength"},{"focus":"Hard run day — intervals","refs":["5x800m at 10K Pace — Controlled Intervals"],"type":"key"},{"focus":"Easy day — easy run and drills","refs":["Easy Run and Drills — 20 Minutes"],"type":"easy"},{"focus":"Strength day — lift, then a short run","refs":["Copenhagen Plank","Pallof Press","Fartlek Ladder 1-2-3-4-3-2-1 Minutes — Speed Play"],"type":"strength"},{"focus":"Long run day — finish fast","refs":["Fast-Finish Long Run 80 Minutes — Durability"],"type":"key"},{"type":"rest"}],"hs":[{"focus":"Hard run day — tempo","refs":["Tempo Run — 20 Minutes, Comfortably Hard"],"type":"key"},{"focus":"Strength day — lift","refs":["Single-Leg Romanian Deadlift (RDL) — bodyweight first","Bulgarian Split Squat — bodyweight"],"type":"strength"},{"focus":"Hard run day — intervals","refs":["Cruise Intervals — 1000m Repeats at Threshold Pace"],"type":"key"},{"focus":"Easy day — slow, then a few fast strides","refs":["Recovery Run + Strides"],"type":"easy"},{"focus":"Strength day — lift, then a short run","refs":["Side Plank with Hip Abduction","Single-Leg Calf Raise","Easy Base Run"],"type":"strength"},{"focus":"Long run day — slow and long","refs":["Long Run — Long Slow Distance (LSD)"],"type":"key"},{"type":"rest"}]},"hurdles":{"d1":[{"focus":"Hurdle day — full flights","refs":["8x10 Hurdles at 39\" Discounted Spacing — Full Flights"],"type":"key"},{"focus":"Strength day — lift","refs":["Front Squat","Power Clean"],"type":"strength"},{"focus":"Hurdle day — race rehearsal","refs":["400H Race Modelling 2x300H + 1x200H — Rehearse the Race"],"type":"key"},{"focus":"Easy day — strength and mobility, slow and controlled, then hurdle mobility at home","refs":["Hurdle-Specific Strength — Single-Leg Squat + Mobility Circuit","Hurdle Mobility at Home — KSU Hurdler and 90/90 Switches"],"type":"easy"},{"focus":"Strength day — lift, then a few drills","refs":["Lateral Lunge — loaded","Standing Hip Flexion","Hurdle Walkovers — 3 Passes over 6 Hurdles"],"type":"strength"},{"focus":"Hurdle day — crowded hurdling","refs":["Crowded Hurdles 5x5H at 8.5m — Jammed Hurdling"],"type":"key"},{"type":"rest"}],"d2":[{"focus":"Hurdle day — rhythm","refs":["3-Step Rhythm over 8 Hurdles at Race Height — Full Rhythm"],"type":"key"},{"focus":"Strength day — lift","refs":["Front Squat","Power Clean"],"type":"strength"},{"focus":"Hurdle day — broken reps","refs":["300H Broken Intervals — Broken Hurdle Reps"],"type":"key"},{"focus":"Easy day — wall drills, slow and controlled","refs":["Band-Resisted Trail/Lead-Leg Wall-Drill Circuit — Resistance Drills"],"type":"easy"},{"focus":"Strength day — lift, then a few drills","refs":["Lateral Lunge — loaded","Standing Hip Flexion","Lead-Leg Wall Drills — 3 x 8 Each Leg"],"type":"strength"},{"focus":"Hurdle day — starts","refs":["Blocks over 1H–2H–3H Progression — Start to First Hurdles"],"type":"key"},{"type":"rest"}],"d3":[{"focus":"Hurdle day — short technical reps","refs":["5x3 Hurdles at Lowered Height — Short Technical Reps"],"type":"key"},{"focus":"Strength day — lift","refs":["Front Squat","Power Clean"],"type":"strength"},{"focus":"Hurdle day — repeat 200s","refs":["3x200H — Repeat 200s over Hurdles"],"type":"key"},{"focus":"Easy day — walkovers, light and slow","refs":["Dynamic Hurdle Mobility Circuit — Walkovers and Mobility"],"type":"easy"},{"focus":"Strength day — lift, then a few drills","refs":["Lateral Lunge — loaded","Standing Hip Flexion","Trail-Leg Wall Drills — 3 x 8 Each Leg"],"type":"strength"},{"focus":"Hurdle day — speed change","refs":["Sprint-Float-Sprint / Ins-and-Outs over Hurdles — Speed Change"],"type":"key"},{"type":"rest"}],"hs":[{"focus":"Hurdle day — lead leg","refs":["Lead Leg — Knee First, Then Snap Down"],"type":"key"},{"focus":"Strength day — lift","refs":["Goblet Squat","Bulgarian Split Squat — bodyweight"],"type":"strength"},{"focus":"Hurdle day — trail leg","refs":["Trail Leg — Knee to Armpit, Flat and Fast"],"type":"key"},{"focus":"Easy day — slow hip work","refs":["Hurdle Mobility — Supine Dynamic Hurdler (Hip Rotation)"],"type":"easy"},{"focus":"Strength day — lift, then a few drills","refs":["Single-Leg Romanian Deadlift (RDL) — bodyweight first","Seated Hip Flexor Raise — bodyweight, band to progress","One-Step Drill — Lead and Trail Leg Together"],"type":"strength"},{"focus":"Hurdle day — put it together","refs":["Race Modelling — Full Hurdle Technique Workout"],"type":"key"},{"type":"rest"}]},"jumps":{"d1":[{"focus":"Jump day — power","refs":["Depth Jumps from 60cm + Hurdle Hops — Reactive Power"],"type":"key"},{"type":"strength","focus":"Strength day — Coach Willy Lift 1","refs":[{"cardId":"card-jumps-d1-coach-1"},{"cardId":"card-jumps-d1-coach-2"},{"cardId":"card-jumps-d1-coach-3"},{"cardId":"card-jumps-d1-coach-4"},{"cardId":"card-jumps-d1-coach-5"},{"cardId":"card-jumps-d1-coach-6"},{"cardId":"card-jumps-d1-coach-13"},{"cardId":"card-jumps-d1-coach-14"},{"cardId":"card-jumps-d1-coach-15"},{"cardId":"card-jumps-d1-coach-16"},{"cardId":"card-jumps-d1-coach-17"},{"cardId":"card-jumps-d1-coach-18"},{"cardId":"card-jumps-d1-coach-19"},{"cardId":"card-jumps-d1-coach-20"}]},{"focus":"Jump day — full jumps","refs":["Full-Approach Long Jump — Full Runway Jumps"],"type":"key"},{"type":"strength","focus":"Strength day — Coach Willy Lift 2","refs":[{"cardId":"card-jumps-d1-coach-7"},{"cardId":"card-jumps-d1-coach-8"},{"cardId":"card-jumps-d1-coach-9"},{"cardId":"card-jumps-d1-coach-10"},{"cardId":"card-jumps-d1-coach-11"},{"cardId":"card-jumps-d1-coach-12"},{"cardId":"card-jumps-d1-coach-21"},{"cardId":"card-jumps-d1-coach-22"},{"cardId":"card-jumps-d1-coach-23"},{"cardId":"card-jumps-d1-coach-24"},{"cardId":"card-jumps-d1-coach-25"},{"cardId":"card-jumps-d1-coach-26"},{"cardId":"card-jumps-d1-coach-27"},{"cardId":"card-jumps-d1-coach-28"}]},{"focus":"Strength day — lift, then a few jumps","refs":["Bulgarian Split Squat — loaded","Barbell Romanian Deadlift (RDL)","Pogo Hops — 3 x 20, Low and Quick"],"type":"strength"},{"focus":"Jump day — full jumps, then ankle and foot strength at home","refs":["High Jump Full Approach at Near-PR Heights — Competition Heights","Ankle and Foot Strength at Home — Calf Raises, Toe Walks and Single-Leg Hops"],"type":"key"},{"type":"rest"}],"d2":[{"focus":"Jump day — power","refs":["Single-Leg Hops + Bounding Series 3x60m — Elastic Strength"],"type":"key"},{"type":"strength","focus":"Strength day — Coach Willy Lift 1","refs":[{"cardId":"card-jumps-d2-coach-1"},{"cardId":"card-jumps-d2-coach-2"},{"cardId":"card-jumps-d2-coach-3"},{"cardId":"card-jumps-d2-coach-4"},{"cardId":"card-jumps-d2-coach-5"},{"cardId":"card-jumps-d2-coach-6"},{"cardId":"card-jumps-d2-coach-13"},{"cardId":"card-jumps-d2-coach-14"},{"cardId":"card-jumps-d2-coach-15"},{"cardId":"card-jumps-d2-coach-16"},{"cardId":"card-jumps-d2-coach-17"},{"cardId":"card-jumps-d2-coach-18"},{"cardId":"card-jumps-d2-coach-19"},{"cardId":"card-jumps-d2-coach-20"}]},{"focus":"Jump day — technique","refs":["Long Jump Hitch-Kick Flight Drill — Running in the Air"],"type":"key"},{"type":"strength","focus":"Strength day — Coach Willy Lift 2","refs":[{"cardId":"card-jumps-d2-coach-7"},{"cardId":"card-jumps-d2-coach-8"},{"cardId":"card-jumps-d2-coach-9"},{"cardId":"card-jumps-d2-coach-10"},{"cardId":"card-jumps-d2-coach-11"},{"cardId":"card-jumps-d2-coach-12"},{"cardId":"card-jumps-d2-coach-21"},{"cardId":"card-jumps-d2-coach-22"},{"cardId":"card-jumps-d2-coach-23"},{"cardId":"card-jumps-d2-coach-24"},{"cardId":"card-jumps-d2-coach-25"},{"cardId":"card-jumps-d2-coach-26"},{"cardId":"card-jumps-d2-coach-27"},{"cardId":"card-jumps-d2-coach-28"}]},{"focus":"Strength day — lift, then a few jumps","refs":["Bulgarian Split Squat — loaded","Barbell Romanian Deadlift (RDL)","Pole Vault Swing-Up / Rockback Drills — Getting Upside Down"],"type":"strength"},{"focus":"Jump day — take-off, then standing jumps","refs":["High Jump Takeoff Drills from Full Approach — Plant and Drive","Standing Long Jump — Swing, Jump and Stick the Landing"],"type":"key"},{"type":"rest"}],"d3":[{"focus":"Jump day — power","refs":["Multi-Jump Circuit — Standing LJ + Standing TJ + Vertical Jump"],"type":"key"},{"type":"strength","focus":"Strength day — Coach Willy Lift 1","refs":[{"cardId":"card-jumps-d3-coach-1"},{"cardId":"card-jumps-d3-coach-2"},{"cardId":"card-jumps-d3-coach-3"},{"cardId":"card-jumps-d3-coach-4"},{"cardId":"card-jumps-d3-coach-5"},{"cardId":"card-jumps-d3-coach-6"},{"cardId":"card-jumps-d3-coach-13"},{"cardId":"card-jumps-d3-coach-14"},{"cardId":"card-jumps-d3-coach-15"},{"cardId":"card-jumps-d3-coach-16"},{"cardId":"card-jumps-d3-coach-17"},{"cardId":"card-jumps-d3-coach-18"},{"cardId":"card-jumps-d3-coach-19"},{"cardId":"card-jumps-d3-coach-20"}]},{"focus":"Jump day — technique","refs":["Triple Jump Bounding Ladder — Single-Leg Hop Series 3x30m"],"type":"key"},{"type":"strength","focus":"Strength day — Coach Willy Lift 2","refs":[{"cardId":"card-jumps-d3-coach-7"},{"cardId":"card-jumps-d3-coach-8"},{"cardId":"card-jumps-d3-coach-9"},{"cardId":"card-jumps-d3-coach-10"},{"cardId":"card-jumps-d3-coach-11"},{"cardId":"card-jumps-d3-coach-12"},{"cardId":"card-jumps-d3-coach-21"},{"cardId":"card-jumps-d3-coach-22"},{"cardId":"card-jumps-d3-coach-23"},{"cardId":"card-jumps-d3-coach-24"},{"cardId":"card-jumps-d3-coach-25"},{"cardId":"card-jumps-d3-coach-26"},{"cardId":"card-jumps-d3-coach-27"},{"cardId":"card-jumps-d3-coach-28"}]},{"focus":"Strength day — lift, then a few jumps","refs":["Bulgarian Split Squat — loaded","Barbell Romanian Deadlift (RDL)","Hurdle Hops + Lateral Bounds Plyo Circuit — Quick Contacts"],"type":"strength"},{"focus":"Jump day — vault basics","refs":["Pole Vault Pole Carry + Plant Walk-Throughs + High-Bar Swing — Vault Basics"],"type":"key"},{"type":"rest"}],"hs":[{"focus":"Jump day — power","refs":["Plyometrics — Box Jumps and Depth Jumps"],"type":"key"},{"focus":"Strength day — lift","refs":["Goblet Squat","Bulgarian Split Squat — bodyweight"],"type":"strength"},{"focus":"Jump day — technique","refs":["Long Jump — Penultimate Step Drills"],"type":"key"},{"focus":"Easy day — plant drills, low and slow","refs":["Pole Vault — Plant and Take-off Drills"],"type":"easy"},{"focus":"Strength day — lift, then a few jumps","refs":["Dumbbell Romanian Deadlift (RDL)","Hip Thrust — glute bridge first, then barbell","Long Jump — The Four Phases (Approach, Take-off, Flight, Landing)"],"type":"strength"},{"focus":"Jump day — full jumps","refs":["Triple Jump — Hop, Step, Jump"],"type":"key"},{"type":"rest"}]},"sprints":{"d1":[{"focus":"Speed day — top speed","refs":["Flying 30s — Max Velocity"],"type":"key"},{"type":"strength","focus":"Strength day — Coach Willy Lift 1","refs":[{"cardId":"card-sprints-d1-coach-1"},{"cardId":"card-sprints-d1-coach-2"},{"cardId":"card-sprints-d1-coach-3"},{"cardId":"card-sprints-d1-coach-4"},{"cardId":"card-sprints-d1-coach-5"},{"cardId":"card-sprints-d1-coach-6"},{"cardId":"card-sprints-d1-coach-13"},{"cardId":"card-sprints-d1-coach-14"},{"cardId":"card-sprints-d1-coach-15"},{"cardId":"card-sprints-d1-coach-16"},{"cardId":"card-sprints-d1-coach-17"},{"cardId":"card-sprints-d1-coach-18"},{"cardId":"card-sprints-d1-coach-19"},{"cardId":"card-sprints-d1-coach-20"}]},{"focus":"Speed endurance day — hold your speed","refs":["2x450m + 4x200m — 400m Special Endurance"],"type":"key"},{"type":"strength","focus":"Strength day — Coach Willy Lift 2","refs":[{"cardId":"card-sprints-d1-coach-7"},{"cardId":"card-sprints-d1-coach-8"},{"cardId":"card-sprints-d1-coach-9"},{"cardId":"card-sprints-d1-coach-10"},{"cardId":"card-sprints-d1-coach-11"},{"cardId":"card-sprints-d1-coach-12"},{"cardId":"card-sprints-d1-coach-21"},{"cardId":"card-sprints-d1-coach-22"},{"cardId":"card-sprints-d1-coach-23"},{"cardId":"card-sprints-d1-coach-24"},{"cardId":"card-sprints-d1-coach-25"},{"cardId":"card-sprints-d1-coach-26"},{"cardId":"card-sprints-d1-coach-27"},{"cardId":"card-sprints-d1-coach-28"}]},{"focus":"Strength day — lift, then a short run","refs":["Trap-Bar Deadlift","Barbell Romanian Deadlift (RDL)","Tempo Run — 10 x 100m at 70% effort"],"type":"strength"},{"focus":"Power day — lift, then jump, then core at home","refs":["Hang Clean + Depth Jump Complex — Power Pairing","Home Core Circuit — Plank, Dead Bug, Bird Dog and Russian Twists"],"type":"key"},{"type":"rest"}],"d2":[{"focus":"Speed day — starts and first steps","refs":["4x60m Block Starts — Acceleration"],"type":"key"},{"type":"strength","focus":"Strength day — Coach Willy Lift 1","refs":[{"cardId":"card-sprints-d2-coach-1"},{"cardId":"card-sprints-d2-coach-2"},{"cardId":"card-sprints-d2-coach-3"},{"cardId":"card-sprints-d2-coach-4"},{"cardId":"card-sprints-d2-coach-5"},{"cardId":"card-sprints-d2-coach-6"},{"cardId":"card-sprints-d2-coach-13"},{"cardId":"card-sprints-d2-coach-14"},{"cardId":"card-sprints-d2-coach-15"},{"cardId":"card-sprints-d2-coach-16"},{"cardId":"card-sprints-d2-coach-17"},{"cardId":"card-sprints-d2-coach-18"},{"cardId":"card-sprints-d2-coach-19"},{"cardId":"card-sprints-d2-coach-20"}]},{"focus":"Speed endurance day — hold your speed","refs":["6x150m — Speed Endurance"],"type":"key"},{"type":"strength","focus":"Strength day — Coach Willy Lift 2","refs":[{"cardId":"card-sprints-d2-coach-7"},{"cardId":"card-sprints-d2-coach-8"},{"cardId":"card-sprints-d2-coach-9"},{"cardId":"card-sprints-d2-coach-10"},{"cardId":"card-sprints-d2-coach-11"},{"cardId":"card-sprints-d2-coach-12"},{"cardId":"card-sprints-d2-coach-21"},{"cardId":"card-sprints-d2-coach-22"},{"cardId":"card-sprints-d2-coach-23"},{"cardId":"card-sprints-d2-coach-24"},{"cardId":"card-sprints-d2-coach-25"},{"cardId":"card-sprints-d2-coach-26"},{"cardId":"card-sprints-d2-coach-27"},{"cardId":"card-sprints-d2-coach-28"}]},{"focus":"Strength day — lift, then a short run","refs":["Trap-Bar Deadlift","Barbell Romanian Deadlift (RDL)","Extensive Tempo 10x200m — Recovery Running"],"type":"strength"},{"focus":"Speed day — resisted, then free, then rope work at home","refs":["Sled-Pull Contrast — Resisted Then Free Sprint","Jump Rope at Home — Fast Feet, 6 x 30 Seconds"],"type":"key"},{"type":"rest"}],"d3":[{"focus":"Speed day — top speed, over the wickets","refs":["Wicket Runs — Max-Velocity Technique"],"type":"key"},{"type":"strength","focus":"Strength day — Coach Willy Lift 1","refs":[{"cardId":"card-sprints-d3-coach-1"},{"cardId":"card-sprints-d3-coach-2"},{"cardId":"card-sprints-d3-coach-3"},{"cardId":"card-sprints-d3-coach-4"},{"cardId":"card-sprints-d3-coach-5"},{"cardId":"card-sprints-d3-coach-6"},{"cardId":"card-sprints-d3-coach-13"},{"cardId":"card-sprints-d3-coach-14"},{"cardId":"card-sprints-d3-coach-15"},{"cardId":"card-sprints-d3-coach-16"},{"cardId":"card-sprints-d3-coach-17"},{"cardId":"card-sprints-d3-coach-18"},{"cardId":"card-sprints-d3-coach-19"},{"cardId":"card-sprints-d3-coach-20"}]},{"focus":"Speed endurance day — hold your speed","refs":["3x200m + 2x100m — Speed Endurance"],"type":"key"},{"type":"strength","focus":"Strength day — Coach Willy Lift 2","refs":[{"cardId":"card-sprints-d3-coach-7"},{"cardId":"card-sprints-d3-coach-8"},{"cardId":"card-sprints-d3-coach-9"},{"cardId":"card-sprints-d3-coach-10"},{"cardId":"card-sprints-d3-coach-11"},{"cardId":"card-sprints-d3-coach-12"},{"cardId":"card-sprints-d3-coach-21"},{"cardId":"card-sprints-d3-coach-22"},{"cardId":"card-sprints-d3-coach-23"},{"cardId":"card-sprints-d3-coach-24"},{"cardId":"card-sprints-d3-coach-25"},{"cardId":"card-sprints-d3-coach-26"},{"cardId":"card-sprints-d3-coach-27"},{"cardId":"card-sprints-d3-coach-28"}]},{"focus":"Strength day — lift, then a short run","refs":["Trap-Bar Deadlift","Barbell Romanian Deadlift (RDL)","5x100m Tempo + Core Circuit — Easy Speed Day"],"type":"strength"},{"focus":"Power day — lift, then jump, then hip mobility at home","refs":["Back Squat + Box Jump Contrast — Strength and Power Pairing","Hip Mobility at Home — 90/90, Pigeon and Couch Stretch"],"type":"key"},{"type":"rest"}],"hs":[{"focus":"Speed day — starts and first steps","refs":["Block Starts — 10m to 30m"],"type":"key"},{"focus":"Strength day — lift","refs":["Hang Clean — learn the move first","Goblet Squat"],"type":"strength"},{"focus":"Speed day — top speed","refs":["Flying 10s — Max Velocity"],"type":"key"},{"focus":"Easy day — drills, light and quick, then plyo at home","refs":["A-Skip and B-Skip — Sprint Drills","Home Plyo Circuit — Squat Jumps, Ankle Bounces and Side Jumps"],"type":"easy"},{"focus":"Strength day — lift, then a short run","refs":["Dumbbell Romanian Deadlift (RDL)","Nordic Hamstring Curl — assisted","Strides — 6 x 100m Build-Ups"],"type":"strength"},{"focus":"Speed endurance day — hold your speed","refs":["300m Repeats — Speed Endurance"],"type":"key"},{"type":"rest"}]},"throws":{"d1":[{"focus":"Throwing day — technique","refs":["Overweight and Underweight Shot Throws — Implement Variation"],"type":"key"},{"focus":"Strength day — lift","refs":["Hang Clean","Push Press"],"type":"strength"},{"focus":"Throwing day — full throws","refs":["Full Glide Shot Put — Full Throws"],"type":"key"},{"focus":"Strength day — Olympic lifts for throwers","refs":["Hang Snatch + Pulls — Olympic Lifting for Throwers"],"type":"strength"},{"focus":"Strength day — lift, then a few throws","refs":["Barbell Bench Press","Cable Woodchop","Medicine Ball Rotational Throws — 3 x 5 Each Side"],"type":"strength"},{"focus":"Throwing day — full throws, then med-ball work at home","refs":["Discus Full Turns — Non-Reverse Full Throws","Medicine Ball at Home — Wall Throws Circuit"],"type":"key"},{"type":"rest"}],"d2":[{"focus":"Throwing day — full throws","refs":["Hammer 3-Turn Full Throws with Heavy Hammer — Full Throws"],"type":"key"},{"focus":"Strength day — lift","refs":["Back Squat 5x5 + Push Press — Lower-Body Strength Day"],"type":"strength"},{"focus":"Throwing day — full throws","refs":["Javelin Full Approach Throws — 5+5 Approach"],"type":"key"},{"focus":"Technique day — standing throws, light and slow","refs":["Standing Shot Put — Light Technique Throws"],"type":"easy"},{"focus":"Strength day — lift, then a few throws","refs":["Barbell Bench Press","Cable Woodchop","Medicine Ball Chest Pass — 4 x 5"],"type":"strength"},{"focus":"Throwing day — power","refs":["Medicine Ball Overhead Back Throw — Hip Power"],"type":"key"},{"type":"rest"}],"d3":[{"focus":"Throwing day — technique","refs":["Discus South African Drill — Entry and Drive"],"type":"key"},{"focus":"Strength day — lift","refs":["Hang Clean","Push Press"],"type":"strength"},{"focus":"Throwing day — put it together","refs":["Standing Throws Circuit — Shot + Discus + Medicine Ball"],"type":"key"},{"focus":"Strength day — upper body","refs":["Bench Press + Incline + Rows — Upper-Body Strength Day"],"type":"strength"},{"focus":"Strength day — lift, then a few throws","refs":["Barbell Bench Press","Cable Woodchop","Standing Discus Throws — Light Technique"],"type":"strength"},{"focus":"Throwing day — short approach","refs":["Javelin 7-Step Approach Throws — Short Approach"],"type":"key"},{"type":"rest"}],"hs":[{"focus":"Throwing day — technique","refs":["Standing Shot Put — Power Position"],"type":"key"},{"focus":"Strength day — lift","refs":["Goblet Squat","Dumbbell Romanian Deadlift (RDL)"],"type":"strength"},{"focus":"Throwing day — technique","refs":["Discus — Standing Throw (Start Here)"],"type":"key"},{"focus":"Easy day — slow drills, no hard throws","refs":["Discus — 5-Point Drill (Positions and Rhythm)"],"type":"easy"},{"focus":"Strength day — lift, then a few throws","refs":["Medicine Ball Rotational Throw (against a wall)","Dumbbell Bench Press","Hammer — Winds and Turns"],"type":"strength"},{"focus":"Throwing day — full throws","refs":["Rotational Shot Put — The Spin"],"type":"key"},{"type":"rest"}]},"break":{"meta":[{"week":1,"title":"Week 1 — Recover + rebuild base","dates":"Mon Dec 14 – Sun Dec 20, 2026"},{"week":2,"title":"Week 2 — Strength + tempo","dates":"Mon Dec 21 – Sun Dec 27, 2026"},{"week":3,"title":"Week 3 — Speed returns","dates":"Mon Dec 28, 2026 – Sun Jan 3, 2027"},{"week":4,"title":"Week 4 — Sharpen + return ready","dates":"Mon Jan 4 – Sun Jan 10, 2027"}],"weeks":{"w1":[{"type":"key","focus":"Tempo day — easy running to start the block","refs":[{"cardId":"card-break-w1-1"}]},{"type":"strength","focus":"Strength day — lift","refs":[{"cardId":"card-sprints-d3-coach-2"},{"cardId":"card-sprints-d3-coach-1"}]},{"type":"key","focus":"Hill day — short, steep starts","refs":[{"cardId":"card-break-w1-2"}]},{"type":"easy","focus":"Easy day — slow run, then strides","refs":[{"cardId":"card-break-w1-3"}]},{"type":"strength","focus":"Strength day — lift","refs":[{"cardId":"card-sprints-d3-coach-8"},{"cardId":"card-sprints-d3-coach-10"}]},{"type":"key","focus":"Jump day — bounds and broad jumps","refs":[{"cardId":"card-break-w1-4"}]},{"type":"rest"}],"w2":[{"type":"key","focus":"Tempo day — the biggest tempo of the block","refs":[{"cardId":"card-break-w2-5"}]},{"type":"strength","focus":"Strength day — lift","refs":[{"cardId":"card-sprints-d3-6"},{"cardId":"card-sprints-d3-8"}]},{"type":"key","focus":"Hill day — longer hill sprints","refs":[{"cardId":"card-break-w2-6"}]},{"type":"easy","focus":"Tempo day — a little quicker","refs":[{"cardId":"card-break-w2-7"}]},{"type":"strength","focus":"Strength day — lift","refs":[{"cardId":"card-sprints-d3-5"},{"cardId":"card-sprints-d3-7"}]},{"type":"key","focus":"Jump day — pogo hops and depth jumps","refs":[{"cardId":"card-break-w2-8"}]},{"type":"rest"}],"w3":[{"type":"key","focus":"Speed day — acceleration from a three-point start","refs":[{"cardId":"card-break-w3-9"}]},{"type":"strength","focus":"Strength day — lift","refs":[{"cardId":"card-sprints-d3-coach-13"},{"cardId":"card-sprints-d3-coach-15"}]},{"type":"key","focus":"Speed day — flying sprints","refs":[{"cardId":"card-break-w3-10"}]},{"type":"easy","focus":"Tempo day — long, easy 300m reps","refs":[{"cardId":"card-break-w3-11"}]},{"type":"strength","focus":"Strength day — lift","refs":[{"cardId":"card-sprints-d3-coach-21"},{"cardId":"card-sprints-d3-coach-39"}]},{"type":"key","focus":"Speed endurance day — hold your speed","refs":[{"cardId":"card-break-w3-12"}]},{"type":"rest"}],"w4":[{"type":"key","focus":"Race-pace day — 200m reps, then 100s","refs":[{"cardId":"card-break-w4-13"}]},{"type":"strength","focus":"Strength day — lift, lighter week","refs":[{"cardId":"card-sprints-d3-coach-2"},{"cardId":"card-sprints-d3-coach-31"}]},{"type":"key","focus":"Sharpener — starts and flying sprints","refs":[{"cardId":"card-break-w4-14"}]},{"type":"easy","focus":"Easy day — the last easy day before the test","refs":[{"cardId":"card-break-w4-15"}]},{"type":"strength","focus":"Strength day — lift","refs":[{"cardId":"card-sprints-d3-coach-44"},{"cardId":"card-sprints-d3-coach-58"}]},{"type":"key","focus":"Test day — timed 60m and 150m","refs":[{"cardId":"card-break-w4-16"}]},{"type":"rest","focus":"Rest — return to campus"}]}}}
+{
+  "_note": "Weekly Plan day assignments, v3.52.0. Each ref is a card TITLE, resolved by dev/gen-plan.py to the real card id in index.html, with sets/rest copied verbatim from the card. Titles must match the card exactly. Types: key = hard session, strength = lift day, easy = light day, rest = no training. Focus lines are plain words written for the plan; the rest-day sentence is grounded in Knowledge Library entries train-rest-days and train-recovery.",
+  "distance": {
+    "d1": [
+      {
+        "focus": "Hard run day — threshold",
+        "refs": [
+          "5x2000m Threshold — Lactate Threshold"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Strength day — lift",
+        "refs": [
+          "Single-Leg Romanian Deadlift (RDL) — loaded",
+          "Bulgarian Split Squat — loaded"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Hard run day — intervals",
+        "refs": [
+          "12x400m VO2max — 5K Pace Intervals"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Easy day — slow recovery run, then hip and core at home",
+        "refs": [
+          "Recovery Run — 20 Minutes, Very Easy",
+          "Home Hip and Core Circuit for Runners"
+        ],
+        "type": "easy"
+      },
+      {
+        "focus": "Strength day — lift, then a short run",
+        "refs": [
+          "Copenhagen Plank",
+          "Pallof Press",
+          "Short Hill Sprints — 6 x 10 Seconds"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Long run day — slow and long",
+        "refs": [
+          "Long Run 90–120 Minutes — Aerobic Base"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "rest"
+      }
+    ],
+    "d2": [
+      {
+        "focus": "Hard run day — intervals",
+        "refs": [
+          "8x800m at 5K Pace — VO2max Intervals"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Strength day — lift",
+        "refs": [
+          "Single-Leg Romanian Deadlift (RDL) — loaded",
+          "Bulgarian Split Squat — loaded"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Hard run day — threshold",
+        "refs": [
+          "Broken Tempo 2x15 Minutes — Threshold in Two Halves"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Easy day — easy run, then strides, then bodyweight strength at home",
+        "refs": [
+          "Easy Run + Strides — 25 Minutes Easy",
+          "Home Bodyweight Strength — Squats, Lunges, Push-Ups and Plank"
+        ],
+        "type": "easy"
+      },
+      {
+        "focus": "Strength day — lift, then a short run",
+        "refs": [
+          "Copenhagen Plank",
+          "Pallof Press",
+          "Fartlek — 8 x 1 Minute Hard, 1 Minute Easy"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Long run day — finish fast",
+        "refs": [
+          "Progression Long Run 75–90 Minutes — Finish Fast"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "rest"
+      }
+    ],
+    "d3": [
+      {
+        "focus": "Hard run day — threshold",
+        "refs": [
+          "4x1200m Threshold — Aerobic Intervals"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Strength day — lift",
+        "refs": [
+          "Single-Leg Romanian Deadlift (RDL) — loaded",
+          "Bulgarian Split Squat — loaded"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Hard run day — intervals",
+        "refs": [
+          "5x800m at 10K Pace — Controlled Intervals"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Easy day — easy run and drills, then strides",
+        "refs": [
+          "Easy Run and Drills — 20 Minutes",
+          "Strides After an Easy Run — 6 x 100m"
+        ],
+        "type": "easy"
+      },
+      {
+        "focus": "Strength day — lift, then a short run",
+        "refs": [
+          "Copenhagen Plank",
+          "Pallof Press",
+          "Fartlek Ladder 1-2-3-4-3-2-1 Minutes — Speed Play"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Long run day — finish fast, then an easy run and mobility",
+        "refs": [
+          "Fast-Finish Long Run 80 Minutes — Durability",
+          "Saturday Recovery — Easy Run and Mobility Circuit"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "rest"
+      }
+    ],
+    "hs": [
+      {
+        "focus": "Hard run day — tempo",
+        "refs": [
+          "Tempo Run — 20 Minutes, Comfortably Hard"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Strength day — lift",
+        "refs": [
+          "Single-Leg Romanian Deadlift (RDL) — bodyweight first",
+          "Bulgarian Split Squat — bodyweight"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Hard run day — intervals",
+        "refs": [
+          "Cruise Intervals — 1000m Repeats at Threshold Pace"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Easy day — slow, then a few fast strides",
+        "refs": [
+          "Recovery Run + Strides"
+        ],
+        "type": "easy"
+      },
+      {
+        "focus": "Strength day — lift, then a short run",
+        "refs": [
+          "Side Plank with Hip Abduction",
+          "Single-Leg Calf Raise",
+          "Easy Base Run"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Long run day — slow and long",
+        "refs": [
+          "Long Run — Long Slow Distance (LSD)"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "rest"
+      }
+    ]
+  },
+  "hurdles": {
+    "d1": [
+      {
+        "focus": "Hurdle day — full flights",
+        "refs": [
+          "8x10 Hurdles at 39\" Discounted Spacing — Full Flights"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Strength day — lift",
+        "refs": [
+          "Front Squat",
+          "Power Clean"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Hurdle day — race rehearsal",
+        "refs": [
+          "400H Race Modelling 2x300H + 1x200H — Rehearse the Race"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Easy day — strength and mobility, slow and controlled, then hurdle mobility at home",
+        "refs": [
+          "Hurdle-Specific Strength — Single-Leg Squat + Mobility Circuit",
+          "Hurdle Mobility at Home — KSU Hurdler and 90/90 Switches"
+        ],
+        "type": "easy"
+      },
+      {
+        "focus": "Strength day — lift, then a few drills",
+        "refs": [
+          "Lateral Lunge — loaded",
+          "Standing Hip Flexion",
+          "Hurdle Walkovers — 3 Passes over 6 Hurdles"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Hurdle day — crowded hurdling",
+        "refs": [
+          "Crowded Hurdles 5x5H at 8.5m — Jammed Hurdling"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "rest"
+      }
+    ],
+    "d2": [
+      {
+        "focus": "Hurdle day — rhythm",
+        "refs": [
+          "3-Step Rhythm over 8 Hurdles at Race Height — Full Rhythm"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Strength day — lift",
+        "refs": [
+          "Front Squat",
+          "Power Clean"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Hurdle day — broken reps, then easy tempo runs",
+        "refs": [
+          "300H Broken Intervals — Broken Hurdle Reps",
+          "Tempo Runs for Hurdlers — 6 x 150m at 70% effort"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Easy day — wall drills, slow and controlled",
+        "refs": [
+          "Band-Resisted Trail/Lead-Leg Wall-Drill Circuit — Resistance Drills"
+        ],
+        "type": "easy"
+      },
+      {
+        "focus": "Strength day — lift, then a few drills",
+        "refs": [
+          "Lateral Lunge — loaded",
+          "Standing Hip Flexion",
+          "Lead-Leg Wall Drills — 3 x 8 Each Leg"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Hurdle day — starts, then recovery mobility",
+        "refs": [
+          "Blocks over 1H–2H–3H Progression — Start to First Hurdles",
+          "Saturday Recovery Mobility — Shoulders, Hips and Back"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "rest"
+      }
+    ],
+    "d3": [
+      {
+        "focus": "Hurdle day — short technical reps",
+        "refs": [
+          "5x3 Hurdles at Lowered Height — Short Technical Reps"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Strength day — lift",
+        "refs": [
+          "Front Squat",
+          "Power Clean"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Hurdle day — repeat 200s",
+        "refs": [
+          "3x200H — Repeat 200s over Hurdles"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Easy day — walkovers, light and slow",
+        "refs": [
+          "Dynamic Hurdle Mobility Circuit — Walkovers and Mobility"
+        ],
+        "type": "easy"
+      },
+      {
+        "focus": "Strength day — lift, then a few drills",
+        "refs": [
+          "Lateral Lunge — loaded",
+          "Standing Hip Flexion",
+          "Trail-Leg Wall Drills — 3 x 8 Each Leg"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Hurdle day — speed change",
+        "refs": [
+          "Sprint-Float-Sprint / Ins-and-Outs over Hurdles — Speed Change"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "rest"
+      }
+    ],
+    "hs": [
+      {
+        "focus": "Hurdle day — lead leg",
+        "refs": [
+          "Lead Leg — Knee First, Then Snap Down"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Strength day — lift",
+        "refs": [
+          "Goblet Squat",
+          "Bulgarian Split Squat — bodyweight"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Hurdle day — trail leg",
+        "refs": [
+          "Trail Leg — Knee to Armpit, Flat and Fast"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Easy day — slow hip work",
+        "refs": [
+          "Hurdle Mobility — Supine Dynamic Hurdler (Hip Rotation)"
+        ],
+        "type": "easy"
+      },
+      {
+        "focus": "Strength day — lift, then a few drills",
+        "refs": [
+          "Single-Leg Romanian Deadlift (RDL) — bodyweight first",
+          "Seated Hip Flexor Raise — bodyweight, band to progress",
+          "One-Step Drill — Lead and Trail Leg Together"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Hurdle day — put it together, then easy recovery tempo",
+        "refs": [
+          "Race Modelling — Full Hurdle Technique Workout",
+          "Saturday Recovery Tempo — 6 x 100m at 70% effort"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "rest"
+      }
+    ]
+  },
+  "jumps": {
+    "d1": [
+      {
+        "focus": "Jump day — power",
+        "refs": [
+          "Depth Jumps from 60cm + Hurdle Hops — Reactive Power"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "strength",
+        "focus": "Strength day — Coach Willy Lift 1",
+        "refs": [
+          {
+            "cardId": "card-jumps-d1-coach-1"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-2"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-3"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-4"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-5"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-6"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-13"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-14"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-15"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-16"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-17"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-18"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-19"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-20"
+          }
+        ]
+      },
+      {
+        "focus": "Jump day — full jumps",
+        "refs": [
+          "Full-Approach Long Jump — Full Runway Jumps"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "strength",
+        "focus": "Strength day — Coach Willy Lift 2",
+        "refs": [
+          {
+            "cardId": "card-jumps-d1-coach-7"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-8"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-9"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-10"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-11"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-12"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-21"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-22"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-23"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-24"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-25"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-26"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-27"
+          },
+          {
+            "cardId": "card-jumps-d1-coach-28"
+          }
+        ]
+      },
+      {
+        "focus": "Strength day — lift, then a few jumps",
+        "refs": [
+          "Bulgarian Split Squat — loaded",
+          "Barbell Romanian Deadlift (RDL)",
+          "Pogo Hops — 3 x 20, Low and Quick"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Jump day — full jumps, then ankle and foot strength at home",
+        "refs": [
+          "High Jump Full Approach at Near-PR Heights — Competition Heights",
+          "Ankle and Foot Strength at Home — Calf Raises, Toe Walks and Single-Leg Hops"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "rest"
+      }
+    ],
+    "d2": [
+      {
+        "focus": "Jump day — power",
+        "refs": [
+          "Single-Leg Hops + Bounding Series 3x60m — Elastic Strength"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "strength",
+        "focus": "Strength day — Coach Willy Lift 1",
+        "refs": [
+          {
+            "cardId": "card-jumps-d2-coach-1"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-2"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-3"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-4"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-5"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-6"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-13"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-14"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-15"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-16"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-17"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-18"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-19"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-20"
+          }
+        ]
+      },
+      {
+        "focus": "Jump day — technique",
+        "refs": [
+          "Long Jump Hitch-Kick Flight Drill — Running in the Air"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "strength",
+        "focus": "Strength day — Coach Willy Lift 2",
+        "refs": [
+          {
+            "cardId": "card-jumps-d2-coach-7"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-8"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-9"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-10"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-11"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-12"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-21"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-22"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-23"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-24"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-25"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-26"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-27"
+          },
+          {
+            "cardId": "card-jumps-d2-coach-28"
+          }
+        ]
+      },
+      {
+        "focus": "Strength day — lift, then a few jumps",
+        "refs": [
+          "Bulgarian Split Squat — loaded",
+          "Barbell Romanian Deadlift (RDL)",
+          "Pole Vault Swing-Up / Rockback Drills — Getting Upside Down"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Jump day — take-off, then standing jumps",
+        "refs": [
+          "High Jump Takeoff Drills from Full Approach — Plant and Drive",
+          "Standing Long Jump — Swing, Jump and Stick the Landing"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "rest"
+      }
+    ],
+    "d3": [
+      {
+        "focus": "Jump day — power",
+        "refs": [
+          "Multi-Jump Circuit — Standing LJ + Standing TJ + Vertical Jump"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "strength",
+        "focus": "Strength day — Coach Willy Lift 1",
+        "refs": [
+          {
+            "cardId": "card-jumps-d3-coach-1"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-2"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-3"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-4"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-5"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-6"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-13"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-14"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-15"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-16"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-17"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-18"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-19"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-20"
+          }
+        ]
+      },
+      {
+        "focus": "Jump day — technique",
+        "refs": [
+          "Triple Jump Bounding Ladder — Single-Leg Hop Series 3x30m"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "strength",
+        "focus": "Strength day — Coach Willy Lift 2",
+        "refs": [
+          {
+            "cardId": "card-jumps-d3-coach-7"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-8"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-9"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-10"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-11"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-12"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-21"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-22"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-23"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-24"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-25"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-26"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-27"
+          },
+          {
+            "cardId": "card-jumps-d3-coach-28"
+          }
+        ]
+      },
+      {
+        "focus": "Strength day — lift, then a few jumps",
+        "refs": [
+          "Bulgarian Split Squat — loaded",
+          "Barbell Romanian Deadlift (RDL)",
+          "Hurdle Hops + Lateral Bounds Plyo Circuit — Quick Contacts"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Jump day — vault basics",
+        "refs": [
+          "Pole Vault Pole Carry + Plant Walk-Throughs + High-Bar Swing — Vault Basics"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "rest"
+      }
+    ],
+    "hs": [
+      {
+        "focus": "Jump day — power, then approach acceleration",
+        "refs": [
+          "Plyometrics — Box Jumps and Depth Jumps",
+          "Approach Acceleration — 6 x 20–30m from a Standing Start"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Strength day — lift",
+        "refs": [
+          "Goblet Squat",
+          "Bulgarian Split Squat — bodyweight"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Jump day — technique",
+        "refs": [
+          "Long Jump — Penultimate Step Drills"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Easy day — plant drills, low and slow",
+        "refs": [
+          "Pole Vault — Plant and Take-off Drills"
+        ],
+        "type": "easy"
+      },
+      {
+        "focus": "Strength day — lift, then a few jumps",
+        "refs": [
+          "Dumbbell Romanian Deadlift (RDL)",
+          "Hip Thrust — glute bridge first, then barbell",
+          "Long Jump — The Four Phases (Approach, Take-off, Flight, Landing)"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Jump day — full jumps",
+        "refs": [
+          "Triple Jump — Hop, Step, Jump"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "rest"
+      }
+    ]
+  },
+  "sprints": {
+    "d1": [
+      {
+        "focus": "Speed day — top speed",
+        "refs": [
+          "Flying 30s — Max Velocity"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "strength",
+        "focus": "Strength day — Coach Willy Lift 1",
+        "refs": [
+          {
+            "cardId": "card-sprints-d1-coach-1"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-2"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-3"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-4"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-5"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-6"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-13"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-14"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-15"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-16"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-17"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-18"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-19"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-20"
+          }
+        ]
+      },
+      {
+        "focus": "Speed endurance day — hold your speed",
+        "refs": [
+          "2x450m + 4x200m — 400m Special Endurance"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "strength",
+        "focus": "Strength day — Coach Willy Lift 2",
+        "refs": [
+          {
+            "cardId": "card-sprints-d1-coach-7"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-8"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-9"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-10"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-11"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-12"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-21"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-22"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-23"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-24"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-25"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-26"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-27"
+          },
+          {
+            "cardId": "card-sprints-d1-coach-28"
+          }
+        ]
+      },
+      {
+        "focus": "Strength day — lift, then a short run",
+        "refs": [
+          "Trap-Bar Deadlift",
+          "Barbell Romanian Deadlift (RDL)",
+          "Tempo Run — 10 x 100m at 70% effort"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Power day — lift, then jump, then core at home",
+        "refs": [
+          "Hang Clean + Depth Jump Complex — Power Pairing",
+          "Home Core Circuit — Plank, Dead Bug, Bird Dog and Russian Twists"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "rest"
+      }
+    ],
+    "d2": [
+      {
+        "focus": "Speed day — starts and first steps, then acceleration",
+        "refs": [
+          "4x60m Block Starts — Acceleration",
+          "Acceleration — 4 x 20m, 2 x 30m, 1 x 40m"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "strength",
+        "focus": "Strength day — Coach Willy Lift 1",
+        "refs": [
+          {
+            "cardId": "card-sprints-d2-coach-1"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-2"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-3"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-4"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-5"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-6"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-13"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-14"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-15"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-16"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-17"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-18"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-19"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-20"
+          }
+        ]
+      },
+      {
+        "focus": "Speed endurance day — hold your speed",
+        "refs": [
+          "6x150m — Speed Endurance"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "strength",
+        "focus": "Strength day — Coach Willy Lift 2",
+        "refs": [
+          {
+            "cardId": "card-sprints-d2-coach-7"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-8"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-9"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-10"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-11"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-12"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-21"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-22"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-23"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-24"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-25"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-26"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-27"
+          },
+          {
+            "cardId": "card-sprints-d2-coach-28"
+          }
+        ]
+      },
+      {
+        "focus": "Strength day — lift, then a short run",
+        "refs": [
+          "Trap-Bar Deadlift",
+          "Barbell Romanian Deadlift (RDL)",
+          "Extensive Tempo 10x200m — Recovery Running"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Speed day — resisted, then free, then rope work at home",
+        "refs": [
+          "Sled-Pull Contrast — Resisted Then Free Sprint",
+          "Jump Rope at Home — Fast Feet, 6 x 30 Seconds"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "rest"
+      }
+    ],
+    "d3": [
+      {
+        "focus": "Speed day — top speed, over the wickets",
+        "refs": [
+          "Wicket Runs — Max-Velocity Technique"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "strength",
+        "focus": "Strength day — Coach Willy Lift 1",
+        "refs": [
+          {
+            "cardId": "card-sprints-d3-coach-1"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-2"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-3"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-4"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-5"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-6"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-13"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-14"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-15"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-16"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-17"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-18"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-19"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-20"
+          }
+        ]
+      },
+      {
+        "focus": "Speed endurance day — hold your speed",
+        "refs": [
+          "3x200m + 2x100m — Speed Endurance"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "strength",
+        "focus": "Strength day — Coach Willy Lift 2",
+        "refs": [
+          {
+            "cardId": "card-sprints-d3-coach-7"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-8"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-9"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-10"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-11"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-12"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-21"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-22"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-23"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-24"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-25"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-26"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-27"
+          },
+          {
+            "cardId": "card-sprints-d3-coach-28"
+          }
+        ]
+      },
+      {
+        "focus": "Strength day — lift, then a short run",
+        "refs": [
+          "Trap-Bar Deadlift",
+          "Barbell Romanian Deadlift (RDL)",
+          "5x100m Tempo + Core Circuit — Easy Speed Day"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Power day — lift, then jump, then hip mobility at home",
+        "refs": [
+          "Back Squat + Box Jump Contrast — Strength and Power Pairing",
+          "Hip Mobility at Home — 90/90, Pigeon and Couch Stretch"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "rest"
+      }
+    ],
+    "hs": [
+      {
+        "focus": "Speed day — starts and first steps, then the acceleration ladder",
+        "refs": [
+          "Block Starts — 10m to 30m",
+          "Acceleration Ladder — 3 x 10m, 4 x 20m, 4 x 30m from Blocks"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Strength day — lift",
+        "refs": [
+          "Hang Clean — learn the move first",
+          "Goblet Squat"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Speed day — top speed, then easy tempo",
+        "refs": [
+          "Flying 10s — Max Velocity",
+          "Extensive Tempo — Charlie Francis Big Circuit"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Easy day — drills, light and quick, then plyo at home",
+        "refs": [
+          "A-Skip and B-Skip — Sprint Drills",
+          "Home Plyo Circuit — Squat Jumps, Ankle Bounces and Side Jumps"
+        ],
+        "type": "easy"
+      },
+      {
+        "focus": "Strength day — lift, then a short run",
+        "refs": [
+          "Dumbbell Romanian Deadlift (RDL)",
+          "Nordic Hamstring Curl — assisted",
+          "Strides — 6 x 100m Build-Ups"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Speed endurance day — hold your speed, then easy recovery tempo",
+        "refs": [
+          "300m Repeats — Speed Endurance",
+          "Saturday Recovery Tempo — 8 x 100m at 70% effort"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "rest"
+      }
+    ]
+  },
+  "throws": {
+    "d1": [
+      {
+        "focus": "Throwing day — technique",
+        "refs": [
+          "Overweight and Underweight Shot Throws — Implement Variation"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Strength day — lift",
+        "refs": [
+          "Hang Clean",
+          "Push Press"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Throwing day — full throws, then a med-ball circuit",
+        "refs": [
+          "Full Glide Shot Put — Full Throws",
+          "Medicine Ball Conditioning — 20-Minute EMOM"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Strength day — Olympic lifts for throwers, then standing throws",
+        "refs": [
+          "Hang Snatch + Pulls — Olympic Lifting for Throwers",
+          "Standing Throw Series — Shot Put Power Position"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Strength day — lift, then a few throws",
+        "refs": [
+          "Barbell Bench Press",
+          "Cable Woodchop",
+          "Medicine Ball Rotational Throws — 3 x 5 Each Side"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Throwing day — full throws, then med-ball work at home",
+        "refs": [
+          "Discus Full Turns — Non-Reverse Full Throws",
+          "Medicine Ball at Home — Wall Throws Circuit"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "rest"
+      }
+    ],
+    "d2": [
+      {
+        "focus": "Throwing day — full throws",
+        "refs": [
+          "Hammer 3-Turn Full Throws with Heavy Hammer — Full Throws"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Strength day — lift, then a light release drill",
+        "refs": [
+          "Back Squat 5x5 + Push Press — Lower-Body Strength Day",
+          "Discus Bowling Drill — Clean Release After Lifts"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Throwing day — full throws",
+        "refs": [
+          "Javelin Full Approach Throws — 5+5 Approach"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Technique day — standing throws, light and slow, then standing discus throws",
+        "refs": [
+          "Standing Shot Put — Light Technique Throws",
+          "Standing Discus Throws — Light and Easy"
+        ],
+        "type": "easy"
+      },
+      {
+        "focus": "Strength day — lift, then a few throws",
+        "refs": [
+          "Barbell Bench Press",
+          "Cable Woodchop",
+          "Medicine Ball Chest Pass — 4 x 5"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Throwing day — power",
+        "refs": [
+          "Medicine Ball Overhead Back Throw — Hip Power"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "rest"
+      }
+    ],
+    "d3": [
+      {
+        "focus": "Throwing day — technique",
+        "refs": [
+          "Discus South African Drill — Entry and Drive"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Strength day — lift",
+        "refs": [
+          "Hang Clean",
+          "Push Press"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Throwing day — put it together",
+        "refs": [
+          "Standing Throws Circuit — Shot + Discus + Medicine Ball"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Strength day — upper body",
+        "refs": [
+          "Bench Press + Incline + Rows — Upper-Body Strength Day"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Strength day — lift, then a few throws",
+        "refs": [
+          "Barbell Bench Press",
+          "Cable Woodchop",
+          "Standing Discus Throws — Light Technique"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Throwing day — short approach",
+        "refs": [
+          "Javelin 7-Step Approach Throws — Short Approach"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "rest"
+      }
+    ],
+    "hs": [
+      {
+        "focus": "Throwing day — technique",
+        "refs": [
+          "Standing Shot Put — Power Position"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Strength day — lift",
+        "refs": [
+          "Goblet Squat",
+          "Dumbbell Romanian Deadlift (RDL)"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Throwing day — technique",
+        "refs": [
+          "Discus — Standing Throw (Start Here)"
+        ],
+        "type": "key"
+      },
+      {
+        "focus": "Easy day — slow drills, no hard throws",
+        "refs": [
+          "Discus — 5-Point Drill (Positions and Rhythm)"
+        ],
+        "type": "easy"
+      },
+      {
+        "focus": "Strength day — lift, then a few throws",
+        "refs": [
+          "Medicine Ball Rotational Throw (against a wall)",
+          "Dumbbell Bench Press",
+          "Hammer — Winds and Turns"
+        ],
+        "type": "strength"
+      },
+      {
+        "focus": "Throwing day — full throws",
+        "refs": [
+          "Rotational Shot Put — The Spin"
+        ],
+        "type": "key"
+      },
+      {
+        "type": "rest"
+      }
+    ]
+  },
+  "break": {
+    "meta": [
+      {
+        "week": 1,
+        "title": "Week 1 — Recover + rebuild base",
+        "dates": "Mon Dec 14 – Sun Dec 20, 2026"
+      },
+      {
+        "week": 2,
+        "title": "Week 2 — Strength + tempo",
+        "dates": "Mon Dec 21 – Sun Dec 27, 2026"
+      },
+      {
+        "week": 3,
+        "title": "Week 3 — Speed returns",
+        "dates": "Mon Dec 28, 2026 – Sun Jan 3, 2027"
+      },
+      {
+        "week": 4,
+        "title": "Week 4 — Sharpen + return ready",
+        "dates": "Mon Jan 4 – Sun Jan 10, 2027"
+      }
+    ],
+    "weeks": {
+      "w1": [
+        {
+          "type": "key",
+          "focus": "Tempo day — easy running to start the block",
+          "refs": [
+            {
+              "cardId": "card-break-w1-1"
+            }
+          ]
+        },
+        {
+          "type": "strength",
+          "focus": "Strength day — lift",
+          "refs": [
+            {
+              "cardId": "card-sprints-d3-coach-2"
+            },
+            {
+              "cardId": "card-sprints-d3-coach-1"
+            }
+          ]
+        },
+        {
+          "type": "key",
+          "focus": "Hill day — short, steep starts",
+          "refs": [
+            {
+              "cardId": "card-break-w1-2"
+            }
+          ]
+        },
+        {
+          "type": "easy",
+          "focus": "Easy day — slow run, then strides",
+          "refs": [
+            {
+              "cardId": "card-break-w1-3"
+            }
+          ]
+        },
+        {
+          "type": "strength",
+          "focus": "Strength day — lift",
+          "refs": [
+            {
+              "cardId": "card-sprints-d3-coach-8"
+            },
+            {
+              "cardId": "card-sprints-d3-coach-10"
+            }
+          ]
+        },
+        {
+          "type": "key",
+          "focus": "Jump day — bounds and broad jumps",
+          "refs": [
+            {
+              "cardId": "card-break-w1-4"
+            }
+          ]
+        },
+        {
+          "type": "rest"
+        }
+      ],
+      "w2": [
+        {
+          "type": "key",
+          "focus": "Tempo day — the biggest tempo of the block",
+          "refs": [
+            {
+              "cardId": "card-break-w2-5"
+            }
+          ]
+        },
+        {
+          "type": "strength",
+          "focus": "Strength day — lift",
+          "refs": [
+            {
+              "cardId": "card-sprints-d3-6"
+            },
+            {
+              "cardId": "card-sprints-d3-8"
+            }
+          ]
+        },
+        {
+          "type": "key",
+          "focus": "Hill day — longer hill sprints",
+          "refs": [
+            {
+              "cardId": "card-break-w2-6"
+            }
+          ]
+        },
+        {
+          "type": "easy",
+          "focus": "Tempo day — a little quicker",
+          "refs": [
+            {
+              "cardId": "card-break-w2-7"
+            }
+          ]
+        },
+        {
+          "type": "strength",
+          "focus": "Strength day — lift",
+          "refs": [
+            {
+              "cardId": "card-sprints-d3-5"
+            },
+            {
+              "cardId": "card-sprints-d3-7"
+            }
+          ]
+        },
+        {
+          "type": "key",
+          "focus": "Jump day — pogo hops and depth jumps",
+          "refs": [
+            {
+              "cardId": "card-break-w2-8"
+            }
+          ]
+        },
+        {
+          "type": "rest"
+        }
+      ],
+      "w3": [
+        {
+          "type": "key",
+          "focus": "Speed day — acceleration from a three-point start",
+          "refs": [
+            {
+              "cardId": "card-break-w3-9"
+            }
+          ]
+        },
+        {
+          "type": "strength",
+          "focus": "Strength day — lift",
+          "refs": [
+            {
+              "cardId": "card-sprints-d3-coach-13"
+            },
+            {
+              "cardId": "card-sprints-d3-coach-15"
+            }
+          ]
+        },
+        {
+          "type": "key",
+          "focus": "Speed day — flying sprints",
+          "refs": [
+            {
+              "cardId": "card-break-w3-10"
+            }
+          ]
+        },
+        {
+          "type": "easy",
+          "focus": "Tempo day — long, easy 300m reps",
+          "refs": [
+            {
+              "cardId": "card-break-w3-11"
+            }
+          ]
+        },
+        {
+          "type": "strength",
+          "focus": "Strength day — lift",
+          "refs": [
+            {
+              "cardId": "card-sprints-d3-coach-21"
+            },
+            {
+              "cardId": "card-sprints-d3-coach-39"
+            }
+          ]
+        },
+        {
+          "type": "key",
+          "focus": "Speed endurance day — hold your speed",
+          "refs": [
+            {
+              "cardId": "card-break-w3-12"
+            }
+          ]
+        },
+        {
+          "type": "rest"
+        }
+      ],
+      "w4": [
+        {
+          "type": "key",
+          "focus": "Race-pace day — 200m reps, then 100s",
+          "refs": [
+            {
+              "cardId": "card-break-w4-13"
+            }
+          ]
+        },
+        {
+          "type": "strength",
+          "focus": "Strength day — lift, lighter week",
+          "refs": [
+            {
+              "cardId": "card-sprints-d3-coach-2"
+            },
+            {
+              "cardId": "card-sprints-d3-coach-31"
+            }
+          ]
+        },
+        {
+          "type": "key",
+          "focus": "Sharpener — starts and flying sprints",
+          "refs": [
+            {
+              "cardId": "card-break-w4-14"
+            }
+          ]
+        },
+        {
+          "type": "easy",
+          "focus": "Easy day — the last easy day before the test",
+          "refs": [
+            {
+              "cardId": "card-break-w4-15"
+            }
+          ]
+        },
+        {
+          "type": "strength",
+          "focus": "Strength day — lift",
+          "refs": [
+            {
+              "cardId": "card-sprints-d3-coach-44"
+            },
+            {
+              "cardId": "card-sprints-d3-coach-58"
+            }
+          ]
+        },
+        {
+          "type": "key",
+          "focus": "Test day — timed 60m and 150m",
+          "refs": [
+            {
+              "cardId": "card-break-w4-16"
+            }
+          ]
+        },
+        {
+          "type": "rest",
+          "focus": "Rest — return to campus"
+        }
+      ]
+    }
+  }
+}

@@ -335,33 +335,33 @@
           idxHtml.indexOf('10–15 ft') >= 0 &&
           idxHtml.indexOf('Skeleton: off — camera is off.') >= 0;
       }catch(e){ return false; } })());
-    t('v3.68.0 ui-analyzer: card content byte-identical — 580 article blocks hash to the pre-build snapshot; Break + Coach Willy untouched',
+    t('v3.69.0 ui-analyzer: card content byte-identical — 594 article blocks hash to the v3.69.0 snapshot; Break + Coach Willy untouched',
       (() => { try{
         var blocks = idxHtml.match(/<article[\s\S]*?<\/article>/g) || [];
         var hash = crypto.createHash('sha256').update(blocks.join('\n')).digest('hex');
         var brk = (idxHtml.match(/<article id="card-break-/g) || []).length;
         var coach = (idxHtml.match(/-coach-/g) || []).length;
-        return blocks.length === 580 &&
-          hash === 'ac16b833189fffc9a67708df1cbe78dd01fd9749fc396bf04bac9bce21176fe3' &&
+        return blocks.length === 594 &&
+          hash === '6b13e2400da20e3d896dbafee4a2287a2b95529872fcb77e41eaa32890f562bf' &&
           brk === 16 && coach >= 360;
       }catch(e){ return false; } })());
 
     // --- Version guards for this version ---
-    t('v3.68.0 ui-analyzer: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.68.0',
+    t('v3.69.0 ui-analyzer: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.68.0',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.68.0' || v.updated !== '2026-12-10') return false;
-        if(cl[0].version !== '3.68.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.67.0') return false;
-        if(upd.indexOf("var VERSION = '3.68.0'") === -1) return false;
-        if(upd.indexOf('version: "3.68.0"') === -1 ||
-           upd.indexOf('version: "3.68.0"') > upd.indexOf('version: "3.67.0"')) return false;
+        if(v.version !== '3.69.0' || v.updated !== '2026-12-10') return false;
+        if(cl[0].version !== '3.69.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.68.0') return false;
+        if(upd.indexOf("var VERSION = '3.69.0'") === -1) return false;
+        if(upd.indexOf('version: "3.69.0"') === -1 ||
+           upd.indexOf('version: "3.69.0"') > upd.indexOf('version: "3.68.0"')) return false;
         if(v.notes.length !== 2) return false;
-        if(v.notes[0].indexOf('fresh, consistent look') === -1) return false;
-        if(v.notes[1].indexOf('Form Score') === -1) return false;
-        if((idxHtml.match(/\?v=3\.68\.0/g) || []).length !== 22) return false;
-        if(idxHtml.indexOf('?v=3.67.0') >= 0) return false;
+        if(v.notes[0].indexOf('Day-themed') === -1) return false;
+        if(v.notes[1].indexOf('Saturday') === -1) return false;
+        if((idxHtml.match(/\?v=3\.69\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.68.0') >= 0) return false;
         return true;
       })());
 
