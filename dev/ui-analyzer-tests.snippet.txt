@@ -1,0 +1,371 @@
+  // --- v3.68.0 UI rework + DrivePhase-inspired analyzer ---
+  // RESTYLE ONLY on the UI side (no card content changed) plus the
+  // Analyzer Form Score, phase cards, drill links, form history,
+  // frame stepping, Focus card, Q&A and one-tap delete. Fully
+  // synchronous: the harness tallies right after the snippets, so no
+  // awaited promise may carry a t() call here.
+  (function(){
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    var css = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
+    var crypto = require('crypto');
+    var AI = W.TrackAI, AID = W.TrackAIDeep, T = AI._test;
+    var loadErr = '';
+    var BS = null, TP = null;
+    try{ if(!W.TrackBlockStarts) load('js/blockstarts.js'); BS = W.TrackBlockStarts; }catch(e){ loadErr += ' blockstarts:' + (e && e.message); }
+    try{ if(!W.TrackProgress) load('js/progress.js'); TP = W.TrackProgress; }catch(e){ loadErr += ' progress:' + (e && e.message); }
+    t('v3.68.0 ui-analyzer: modules load — ai-analyzer, blockstarts, progress, rig',
+      !!AI && !!AID && !!T && !!BS && !!TP && !!W.TrackRig, loadErr);
+
+    // --- fixtures: sprint frames whose scoreFrame scores are exact ---
+    // lean 15 + thighSep 90 both score 100; only shinReach varies:
+    // 0.05 -> 100, 0.20 -> 92, 0.30 -> 83, 0.47 -> 67 (mean of the
+    // three metrics, rounded). Every frame below trips overstride
+    // except the 0.05 ones (shinReach <= 0.12, min knee 105 not > 105).
+    function fr68(shin, t){ return { t: t, lean: 15, kneeL: 130, kneeR: 105, elbow: 95, thighSep: 90, shinReach: shin }; }
+    function rep68(activity, shins, t0, step){
+      var samples = shins.map(function(s, i){ return fr68(s, t0 + i * step); });
+      return { activity: activity, samples: samples, startT: t0, endT: t0 + (shins.length - 1) * step };
+    }
+    var MEDIAN_SHINS = [0.05, 0.05, 0.05, 0.05, 0.05, 0.20, 0.30, 0.47, 0.47, 0.47, 0.47];
+    // scores [100x5, 92, 83, 67x4]: median 92, mean 86, best 100.
+
+    // --- Form Score: median, not mean, not best ---
+    t('v3.68.0 ui-analyzer: Form Score is the median of the rep frames — 92, not the mean (86) or the best (100)',
+      (() => { try{
+        var fs = T.formScoreForRep(rep68('sprint', MEDIAN_SHINS, 1000, 100));
+        return fs.score === 92 && fs.n === 11 && fs.reason === null &&
+          fs.metrics.length === 3 &&
+          fs.metrics[0].label === 'Trunk angle' && fs.metrics[0].score === 100 &&
+          fs.metrics[1].label === 'Foot strike' && fs.metrics[1].score === 77 &&
+          fs.metrics[2].label === 'Thigh separation' && fs.metrics[2].score === 100;
+      }catch(e){ return false; } })());
+    t('v3.68.0 ui-analyzer: too few frames gives no score, reason few-frames — never a number',
+      (() => { try{
+        var fs = T.formScoreForRep(rep68('sprint', [0.05, 0.05, 0.05, 0.05, 0.05], 1000, 100));
+        return fs.score === null && fs.n === 5 && fs.reason === 'few-frames';
+      }catch(e){ return false; } })());
+    t('v3.68.0 ui-analyzer: a lift rep gets no Form Score, reason lift',
+      (() => { try{
+        var fs = T.formScoreForRep({ activity: 'squat', samples: MEDIAN_SHINS.map(function(s, i){ return fr68(s, 1000 + i * 100); }) });
+        return fs.score === null && fs.reason === 'lift' && T.phaseCardsForRep({ activity: 'squat', samples: [] }).length === 0;
+      }catch(e){ return false; } })());
+    t('v3.68.0 ui-analyzer: no runs at all gives reason no-runs',
+      (() => { try{
+        var fs = T.formScoreForReport({ reps: [] });
+        return fs.score === null && fs.n === 0 && fs.reason === 'no-runs';
+      }catch(e){ return false; } })());
+    t('v3.68.0 ui-analyzer: report score is the median across reps, metrics from the dominant activity',
+      (() => { try{
+        var r1 = rep68('sprint', MEDIAN_SHINS, 1000, 100);
+        var r2 = rep68('sprint', [0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05, 0.05], 3000, 100);
+        var fs = T.formScoreForReport({ reps: [r1, r2] });
+        return fs.score === 100 && fs.n === 22 && fs.activity === 'sprint' &&
+          fs.metrics.length === 3 && fs.metrics[1].label === 'Foot strike' && fs.metrics[1].score === 77;
+      }catch(e){ return false; } })());
+
+    // --- Phase cards: thirds by time, boundaries, Start card ---
+    t('v3.68.0 ui-analyzer: phase cards are Early/Middle/Late thirds by time, with the right scores and worst trip',
+      (() => { try{
+        var rep = { activity: 'sprint', startT: 1000, endT: 4000, samples: [
+          fr68(0.05, 1000), fr68(0.05, 1200), fr68(0.05, 1400),
+          fr68(0.30, 2000), fr68(0.30, 2200), fr68(0.30, 2400),
+          fr68(0.47, 3000), fr68(0.47, 3200), fr68(0.47, 3400) ] };
+        var cards = T.phaseCardsForRep(rep);
+        return cards.length === 3 &&
+          cards[0].name === 'Early' && cards[0].score === 100 && cards[0].worstTrip === null &&
+          cards[1].name === 'Middle' && cards[1].score === 83 && cards[1].worstTrip === 'overstride' &&
+          cards[1].worstFault === 'Overstriding / reaching at touchdown' &&
+          cards[1].drill === '3 × 20 m wicket runs at relaxed speed' &&
+          cards[2].name === 'Late' && cards[2].score === 67 && cards[2].worstTrip === 'overstride';
+      }catch(e){ return false; } })());
+    t('v3.68.0 ui-analyzer: a part with fewer than 3 scored frames is tooFew with no score',
+      (() => { try{
+        var rep = { activity: 'sprint', startT: 0, endT: 3000, samples: [
+          fr68(0.05, 100), fr68(0.05, 200),
+          fr68(0.05, 1100), fr68(0.05, 1200), fr68(0.05, 1300),
+          fr68(0.05, 2100), fr68(0.05, 2200), fr68(0.05, 2300) ] };
+        var cards = T.phaseCardsForRep(rep);
+        return cards.length === 3 && cards[0].tooFew === true && cards[0].score === null &&
+          cards[1].tooFew === false && cards[1].score === 100;
+      }catch(e){ return false; } })());
+    t('v3.68.0 ui-analyzer: a block-start rep gets one Start card, not thirds',
+      (() => { try{
+        var samples = [];
+        for(var i = 0; i < 5; i++) samples.push({ t: 1000 + i * 100, lean: 40, armSplit: 0.8, kneeL: 160, kneeR: 120, elbow: 95 });
+        var cards = T.phaseCardsForRep({ activity: 'block-start', samples: samples });
+        return cards.length === 1 && cards[0].name === 'Start' && cards[0].score === 100 && cards[0].tooFew === false;
+      }catch(e){ return false; } })());
+
+    // --- Drill links: resolve honestly, plain text on no match ---
+    var FAKE_CARDS = [{ id: 'card-sprints-hs-1', title: 'Wicket Runs — Max-Velocity Technique', view: 'sprints', level: 'HS' }];
+    t('v3.68.0 ui-analyzer: a drill resolves to the exact card id; a no-match drill stays plain text',
+      (() => { try{
+        var hit = AID.resolveDrillCard('3 × 20 m wicket runs at relaxed speed', FAKE_CARDS);
+        var miss = AID.resolveDrillCard('2 × 15 seconds seated arm action', FAKE_CARDS);
+        return hit && hit.id === 'card-sprints-hs-1' && miss === null;
+      }catch(e){ return false; } })());
+    t('v3.68.0 ui-analyzer: a title repeating one word still counts as one shared word — the seated-arm drill must not match the Double-Arm hang lift',
+      (() => { try{
+        var pool = FAKE_CARDS.concat([{ id: 'card-sprints-d1-coach-32', title: 'Double-Arm or Single-Arm Hang', view: 'sprints', level: 'D1' }]);
+        var miss = AID.resolveDrillCard('2 × 15 seconds seated arm action', pool);
+        var hit = AID.resolveDrillCard('3 × 20 m wicket runs at relaxed speed', pool);
+        T.setDrillCards(pool);
+        var plain = T.drillCardLinkHtml('2 × 15 seconds seated arm action', 'Open drill');
+        T.setDrillCards(null);
+        return miss === null && hit && hit.id === 'card-sprints-hs-1' && plain === '';
+      }catch(e){ T.setDrillCards(null); return false; } })());
+    t('v3.68.0 ui-analyzer: drill link button carries card id, view and level; no match gives an empty string',
+      (() => { try{
+        T.setDrillCards(FAKE_CARDS);
+        var link = T.drillCardLinkHtml('3 × 20 m wicket runs at relaxed speed', 'Open drill');
+        var plain = T.drillCardLinkHtml('2 × 15 seconds seated arm action', 'Open drill');
+        T.setDrillCards(null);
+        return link.indexOf('data-drill-card="card-sprints-hs-1"') >= 0 &&
+          link.indexOf('data-drill-view="sprints"') >= 0 &&
+          link.indexOf('data-drill-level="HS"') >= 0 &&
+          link.indexOf('Open drill') >= 0 && plain === '';
+      }catch(e){ T.setDrillCards(null); return false; } })());
+
+    // --- Deep report render: Form Score block, honest thirds line, drill link on the fault row ---
+    t('v3.68.0 ui-analyzer: deep report shows the Form Score with its three metric scores, the thirds-by-time line, and the drill link',
+      (() => { try{
+        var frames = [];
+        for(var i = 0; i < 50; i++) frames.push({ t: 1000 + i * 40, activity: 'sprint', score: 83, tripped: 'overstride',
+          f: { lean: 15, kneeL: 130, kneeR: 105, elbow: 95, thighSep: 90, shinReach: 0.30 } });
+        var rep = AID.buildDeepReport(AID.segmentReps(frames), 0,
+          { worst: { score: 38, activity: 'sprint', url: 'data:x', lm: null, tripped: 'overstride' } });
+        T.setDrillCards(FAKE_CARDS);
+        T.renderDeepReport(rep);
+        var html = W.document.getElementById('aiDeepReport').innerHTML;
+        T.setDrillCards(null);
+        return html.indexOf('Form Score') >= 0 &&
+          html.indexOf('Form Score (from your frames): <strong>83</strong>') >= 0 &&
+          html.indexOf('Trunk angle 100') >= 0 && html.indexOf('Foot strike 49') >= 0 &&
+          html.indexOf('These are thirds of your rep by time, not race distances') >= 0 &&
+          html.indexOf("can't see where the 30 m mark is") >= 0 &&
+          html.indexOf('Early in the rep') >= 0 && html.indexOf('Late in the rep') >= 0 &&
+          html.indexOf('data-drill-card="card-sprints-hs-1"') >= 0;
+      }catch(e){ T.setDrillCards(null); return false; } })());
+    t('v3.68.0 ui-analyzer: too few frames in the report shows the honest line and no number',
+      (() => { try{
+        var frames = [];
+        for(var i = 0; i < 5; i++) frames.push({ t: 1000 + i * 100, activity: 'sprint', score: 100, tripped: null,
+          f: { lean: 15, kneeL: 130, kneeR: 105, elbow: 95, thighSep: 90, shinReach: 0.05 } });
+        var rep = AID.buildDeepReport(AID.segmentReps(frames), 0,
+          { worst: { score: 100, activity: 'sprint', url: 'data:x', lm: null, tripped: null } });
+        T.renderDeepReport(rep);
+        var html = W.document.getElementById('aiDeepReport').innerHTML;
+        return html.indexOf('Not enough clear frames for a score — film side-on, steady, with the whole body in frame.') >= 0 &&
+          html.indexOf('Form Score (from your frames): <strong>') === -1;
+      }catch(e){ return false; } })());
+
+    // --- Form history + retest line (Analyzer side and Progress side) ---
+    t('v3.68.0 ui-analyzer: history stores newest-first and the retest line reads up 6 since the last Sprint rep',
+      (() => { try{
+        W.localStorage.removeItem('trackAnalyzer.formHistory.v1');
+        var e1 = { score: 72, t: Date.UTC(2026, 11, 8, 12), activity: 'sprint', lean: 15, knee: 130, rate: 4.0 };
+        var e2 = { score: 78, t: Date.UTC(2026, 11, 10, 12), activity: 'sprint', lean: 14, knee: 132, rate: 4.1 };
+        var r1 = T.recordFormHistory(e1);
+        var r2 = T.recordFormHistory(e2);
+        var hist = T.loadFormHistory();
+        var line = T.formRetestLine(r2.entry, r2.prev);
+        return r1.prev === null && r2.prev && r2.prev.score === 72 &&
+          hist.length === 2 && hist[0].score === 78 && hist[1].score === 72 &&
+          line.indexOf('up 6') >= 0 && line.indexOf('Sprint rep') >= 0 && line.indexOf('Dec 8') >= 0;
+      }catch(e){ return false; } })());
+    t('v3.68.0 ui-analyzer: retest line reads down 8, and first score has its own wording',
+      (() => { try{
+        var prev = { score: 78, t: Date.UTC(2026, 11, 8, 12), activity: 'sprint' };
+        var down = T.formRetestLine({ score: 70, t: Date.UTC(2026, 11, 10, 12), activity: 'sprint' }, prev);
+        var first = T.formRetestLine({ score: 70, t: Date.UTC(2026, 11, 10, 12), activity: 'sprint' }, null);
+        return down.indexOf('down 8') >= 0 && down.indexOf('Dec 8') >= 0 &&
+          first === 'First score — film again after your next session to see the change.';
+      }catch(e){ return false; } })());
+    t('v3.68.0 ui-analyzer: Progress shows the history with the retest line, and the empty state is honest',
+      (() => { try{
+        var hist = TP.loadFormHistory();
+        var html = TP._test.formHistoryHtml(hist);
+        TP.renderFormHistory();
+        var rendered = W.document.getElementById('prgFormHistory').innerHTML;
+        var empty = TP._test.formHistoryHtml([]);
+        return hist.length === 2 && html.indexOf('Form Score 78') >= 0 && html.indexOf('up 6') >= 0 &&
+          rendered.indexOf('Form Score 78') >= 0 &&
+          empty.indexOf('No Form Scores yet — film a rep in the AI Analyzer and your score will show up here.') >= 0;
+      }catch(e){ return false; } })());
+
+    // --- Focus card: top fix, opened count, 14-day retest ---
+    t('v3.68.0 ui-analyzer: focus card keeps the top fix, counts opens, and nudges retest after 14 days',
+      (() => { try{
+        W.localStorage.removeItem('trackAnalyzer.focus.v1');
+        var report = { faultList: [{ check: 'overstride', fault: 'Overstriding / reaching at touchdown',
+          cue: 'Put the foot down under you, then push back.', drill: '3 × 20 m wicket runs at relaxed speed' }] };
+        var f = T.setFocusFromReport(report);
+        var opened1 = T.bumpFocusOpened();
+        T.renderFocusCard();
+        var body = W.document.getElementById('aiFocusBody').innerHTML;
+        var sameAgain = T.setFocusFromReport(report);
+        var due = T.focusRetestDue(f, f.since + 15 * 24 * 60 * 60 * 1000);
+        var notDue = T.focusRetestDue(f, f.since + 24 * 60 * 60 * 1000);
+        return f.check === 'overstride' && f.opened === 0 && opened1 === 1 &&
+          body.indexOf('Overstriding / reaching at touchdown') >= 0 &&
+          body.indexOf('Opened 1 time from this card') >= 0 &&
+          sameAgain.opened === 1 && due === true && notDue === false;
+      }catch(e){ return false; } })());
+
+    // --- Q&A: answers from logs/KB, refuses the rest ---
+    t('v3.68.0 ui-analyzer: Q&A reads back the last Form Score and the best time from context',
+      (() => { try{
+        var a = T.answerQuestion('what is my form score', { history: [{ score: 78, t: Date.UTC(2026, 11, 10, 12) }] });
+        var none = T.answerQuestion('what is my form score', { history: [] });
+        var best = T.answerQuestion('what is my 60 m best', { bestTime: function(id){ return id === '60' ? '7.60s' : null; } });
+        return a.indexOf('78') >= 0 && none.indexOf('No Form Score yet') >= 0 && best.indexOf('7.60s') >= 0;
+      }catch(e){ return false; } })());
+    t('v3.68.0 ui-analyzer: Q&A refuses pain, training-week writing, and anything outside the logs',
+      (() => { try{
+        var pain = T.answerQuestion('my knee hurts when I run', {});
+        var week = T.answerQuestion('plan my training week', {});
+        var other = T.answerQuestion('what is the meaning of life', {});
+        var drill = T.answerQuestion('which drill fixes overstriding', {});
+        var film = T.answerQuestion('how should I film', {});
+        return pain.indexOf('coach or a clinician') >= 0 &&
+          week.indexOf('Weekly Plan') >= 0 &&
+          other.indexOf("I don't have that in your logs") >= 0 &&
+          drill.toLowerCase().indexOf('wicket runs') >= 0 &&
+          film.indexOf('10–15 ft') >= 0;
+      }catch(e){ return false; } })());
+
+    // --- Frame stepping: stored data shown, missing data honest ---
+    t('v3.68.0 ui-analyzer: frame stepping reads stored frame data with the exact readout line',
+      (() => { try{
+        var frames = [
+          { t: 1000, score: 83, lean: 15, knee: 130, act: 'sprint', trip: 'overstride' },
+          { t: 1040, score: 83, lean: 15, knee: 130, act: 'sprint', trip: null },
+          { t: 1120, score: 67, lean: 15, knee: 132, act: 'sprint', trip: 'overstride' } ];
+        var BT = BS._test;
+        return BT.frameSeekSecs(frames, 0) === 0 &&
+          Math.abs(BT.frameSeekSecs(frames, 2) - 0.12) < 1e-9 &&
+          BT.frameSeekSecs([], 0) === 0 &&
+          BT.frameReadout(frames, 2) === 'Frame 3 of 3 · 0.12s into the clip · Score 67 · Lean 15° · Knee 132° · sprint · overstride' &&
+          BT.frameReadout(frames, 0) === 'Frame 1 of 3 · 0.00s into the clip · Score 83 · Lean 15° · Knee 130° · sprint · overstride';
+      }catch(e){ return false; } })());
+    t('v3.68.0 ui-analyzer: missing frame data says so plainly, never invented; no deep frames means no frame data',
+      (() => { try{
+        var BT = BS._test;
+        return BT.frameReadout([], 0) === 'No frame data saved for this clip' &&
+          BT.frameReadout([{ t: 1000, score: 83 }], 9) === 'No frame data saved for this clip' &&
+          AI.getFrameData() === null;
+      }catch(e){ return false; } })());
+
+    // --- Delete: clears history, sessions and focus on the spot ---
+    t('v3.68.0 ui-analyzer: delete clears analyzer history, sessions and focus, and nulls the deep report',
+      (() => { try{
+        W.localStorage.setItem('trackAnalyzer.formHistory.v1', JSON.stringify([{ score: 78, t: 1, activity: 'sprint' }]));
+        W.localStorage.setItem('trackAnalyzer.lastSession.v1', JSON.stringify([{ topFix: 'x' }]));
+        W.localStorage.setItem('trackAnalyzer.focus.v1', JSON.stringify({ check: 'overstride', fault: 'x', since: 1, opened: 2 }));
+        T.setDeepReport({ reps: [] });
+        var p = T.deleteAnalyzerData();
+        var gone = W.localStorage.getItem('trackAnalyzer.formHistory.v1') === null &&
+          W.localStorage.getItem('trackAnalyzer.lastSession.v1') === null &&
+          W.localStorage.getItem('trackAnalyzer.focus.v1') === null &&
+          T.getDeepReport() === null && p && typeof p.then === 'function';
+        W.localStorage.removeItem('trackAnalyzer.formHistory.v1');
+        W.localStorage.removeItem('trackAnalyzer.focus.v1');
+        return gone;
+      }catch(e){ return false; } })());
+
+    // --- Rig sync: lock states and adaptive cadence ---
+    t('v3.68.0 ui-analyzer: lock state reads locked / lost / searching / off from the rig',
+      (() => { try{
+        var RT = W.TrackRig._test;
+        var live = { video: { readyState: 2 }, hasTarget: true, lastTargetT: 1000, everLocked: true };
+        return RT.lockStateFor(live, 1500) === 'locked' &&
+          RT.lockStateFor(live, 2000) === 'lost' &&
+          RT.lockStateFor({ video: { readyState: 2 }, hasTarget: false, everLocked: false }, 2000) === 'searching' &&
+          RT.lockStateFor(null, 2000) === 'off' &&
+          RT.lockStateFor({ video: { readyState: 0 } }, 2000) === 'off';
+      }catch(e){ return false; } })());
+    t('v3.68.0 ui-analyzer: inference cadence follows measured speed — fast 100ms, slow 200ms, dead band holds',
+      (() => { try{
+        var RT = W.TrackRig._test;
+        RT.setQuality({ interval: 140 });
+        var fast = RT.noteInferDuration(60);
+        var slow = RT.noteInferDuration(200);
+        var mid = RT.noteInferDuration(120);
+        var held = RT.noteInferDuration(80);
+        var q = RT.getQuality();
+        RT.setQuality({ interval: 140 });
+        return fast === 100 && slow === 200 && mid === 140 && held === 140 && q.lastInferMs === 80;
+      }catch(e){ return false; } })());
+
+    // --- UI rework: one token set, one tab bar, HUD everywhere, content byte-identical ---
+    t('v3.68.0 ui-analyzer: CSS has exactly one :root, no colour literal outside it, and the rework tokens',
+      (() => { try{
+        var noComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
+        var start = noComments.indexOf(':root');
+        if(start === -1) return false;
+        var depth = 0, end = -1;
+        for(var i = start; i < noComments.length; i++){
+          if(noComments[i] === '{') depth++;
+          else if(noComments[i] === '}'){ depth--; if(depth === 0){ end = i; break; } }
+        }
+        if(end === -1) return false;
+        var root = noComments.slice(start, end + 1);
+        var rest = noComments.slice(0, start) + noComments.slice(end + 1);
+        var roots = (noComments.match(/:root\s*\{/g) || []).length;
+        var lits = rest.match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g) || [];
+        return roots === 1 && lits.length === 0 &&
+          root.indexOf('--space-4:16px') >= 0 && root.indexOf('--type-base:15px') >= 0 &&
+          root.indexOf('--radius-lg:18px') >= 0 && root.indexOf('#10b981') >= 0 &&
+          css.indexOf('.phase-card{') >= 0 && css.indexOf('.ai-focus{') >= 0 &&
+          css.indexOf('.ai-lock{') >= 0 && css.indexOf('env(safe-area-inset-bottom)') >= 0 &&
+          css.indexOf('@media (prefers-reduced-motion:reduce)') >= 0 &&
+          css.indexOf('scroll-padding-inline:16px') >= 0 &&
+          css.indexOf('overscroll-behavior-x:contain') >= 0 &&
+          css.indexOf('display:flex;overflow-x:auto') >= 0;
+      }catch(e){ return false; } })());
+    t('v3.68.0 ui-analyzer: all 14 tabs in the tab bar, and the HUD + new panels exist in the HTML',
+      (() => { try{
+        var tabs = (idxHtml.match(/class="tab-item"/g) || []).length;
+        var ids = ['aiLockState', 'aiFocusCard', 'aiFocusBody', 'aiAskInput', 'aiAskBtn', 'aiAskAnswer',
+          'aiDeleteDataBtn', 'aiDeleteDataMsg', 'bsFrameStep', 'bsFrameVideo', 'bsFramePrev', 'bsFrameNext',
+          'bsFrameReadout', 'prgFormHistory'];
+        for(var i = 0; i < ids.length; i++) if(idxHtml.indexOf('id="' + ids[i] + '"') === -1) return false;
+        return tabs === 14 &&
+          idxHtml.indexOf('I can only answer from your own logs') >= 0 &&
+          idxHtml.indexOf('10–15 ft') >= 0 &&
+          idxHtml.indexOf('Skeleton: off — camera is off.') >= 0;
+      }catch(e){ return false; } })());
+    t('v3.68.0 ui-analyzer: card content byte-identical — 580 article blocks hash to the pre-build snapshot; Break + Coach Willy untouched',
+      (() => { try{
+        var blocks = idxHtml.match(/<article[\s\S]*?<\/article>/g) || [];
+        var hash = crypto.createHash('sha256').update(blocks.join('\n')).digest('hex');
+        var brk = (idxHtml.match(/<article id="card-break-/g) || []).length;
+        var coach = (idxHtml.match(/-coach-/g) || []).length;
+        return blocks.length === 580 &&
+          hash === 'ac16b833189fffc9a67708df1cbe78dd01fd9749fc396bf04bac9bce21176fe3' &&
+          brk === 16 && coach >= 360;
+      }catch(e){ return false; } })());
+
+    // --- Version guards for this version ---
+    t('v3.68.0 ui-analyzer: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.68.0',
+      (function(){
+        var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        if(v.version !== '3.68.0' || v.updated !== '2026-12-10') return false;
+        if(cl[0].version !== '3.68.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.67.0') return false;
+        if(upd.indexOf("var VERSION = '3.68.0'") === -1) return false;
+        if(upd.indexOf('version: "3.68.0"') === -1 ||
+           upd.indexOf('version: "3.68.0"') > upd.indexOf('version: "3.67.0"')) return false;
+        if(v.notes.length !== 2) return false;
+        if(v.notes[0].indexOf('fresh, consistent look') === -1) return false;
+        if(v.notes[1].indexOf('Form Score') === -1) return false;
+        if((idxHtml.match(/\?v=3\.68\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.67.0') >= 0) return false;
+        return true;
+      })());
+
+    // Leave the shared localStorage clean for whatever runs next.
+    W.localStorage.removeItem('trackAnalyzer.formHistory.v1');
+    W.localStorage.removeItem('trackAnalyzer.focus.v1');
+  })();

@@ -222,7 +222,7 @@
     // sit after the old 537 in document order, so the first 537
     // lines hash to the v3.61.0 snapshot; the break lines are
     // hashed separately in the v3.62.0 break snippet) ---
-    t('v3.61.0 no-weights videos: no card text, sets, rest or main video changed vs v3.61.0 — the 537 pre-v3.62.0 cards hash to the v3.61.0 snapshot, plus 16 break cards and 15 v3.65.0 cards (128 workouts + 440 lifts, 432 embeds)',
+    t('v3.61.0 no-weights videos: no card text, sets, rest or main video changed vs v3.61.0 — the 537 pre-v3.62.0 cards hash to the v3.61.0 snapshot, plus 16 break cards, 15 v3.65.0 cards and 10 v3.67.0 cards (138 workouts + 440 lifts, 442 embeds)',
       (function(){
         try{
           var crypto = require('crypto');
@@ -236,6 +236,9 @@
             'card-distance-d2-9', 'card-distance-d2-10', 'card-distance-d3-9', 'card-throws-d1-9',
             'card-throws-d2-9', 'card-throws-d2-10', 'card-throws-d3-9', 'card-jumps-d1-9',
             'card-hurdles-d1-9', 'card-hurdles-d2-9', 'card-hurdles-d3-9'];
+          var NEW10 = ['card-sprints-d1-10', 'card-sprints-d2-9', 'card-sprints-d3-9', 'card-sprints-hs-13',
+  'card-distance-d1-11', 'card-distance-d2-11', 'card-throws-d1-10', 'card-jumps-d1-10',
+  'card-hurdles-d1-10', 'card-jumps-d2-9'];
           function clean(s){ return (s || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); }
           while((m = re.exec(html500)) !== null){
             var block = m[0];
@@ -248,11 +251,11 @@
             if(!sm || !rm) return false;
             if(vm) embeds++;
             total++; if(isLift) lifts++;
-            if(NEW15.indexOf(id) === -1 && id.indexOf('card-break-') !== 0)
+            if(NEW15.indexOf(id) === -1 && NEW10.indexOf(id) === -1 && id.indexOf('card-break-') !== 0)
               lines.push([id, hm ? clean(hm[1]) : '', clean(sm[1]), clean(rm[1]), vm ? vm[1] : 'none'].join('\t'));
           }
           var hash = crypto.createHash('sha256').update(lines.join('\n'), 'utf8').digest('hex');
-          return total === 568 && lifts === 440 && total - lifts === 128 && embeds === 432 &&
+          return total === 578 && lifts === 440 && total - lifts === 138 && embeds === 442 &&
             lines.length === 537 &&
             hash === '7e9124105ca37914f9ea2d4c92cd429b1e04ab903875bebe34e997f92ec298e4';
         }catch(e){ return false; }

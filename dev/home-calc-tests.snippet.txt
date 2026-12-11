@@ -1,0 +1,419 @@
+  // --- v3.67.0 home workouts + sets/reps calculator ---
+  (function(){
+    var PL = null, WARM = null, FW = null, ALT = null, TGT = null, TP = null, loadErr = '';
+    try{
+      if(!W.TrackPlan) load('js/plan.js');
+      if(!W.TrackWarmup) load('js/warmup.js');
+      if(!W.TrackFootwear) load('js/footwear.js');
+      if(!W.TrackAlternatives) load('js/alternatives.js');
+      if(!W.TrackTargets) load('js/targets.js');
+      if(!W.TrackProgress) load('js/progress.js');
+      PL = W.TrackPlan; WARM = W.TrackWarmup; FW = W.TrackFootwear;
+      ALT = W.TrackAlternatives; TGT = W.TrackTargets; TP = W.TrackProgress;
+    }catch(e){ loadErr = e && e.message; }
+    t('v3.67.0 home-calc: modules load — plan, warmup, footwear, alternatives, targets, progress',
+      !!PL && !!WARM && !!FW && !!ALT && !!TGT && !!TP, loadErr);
+    if(!PL || !WARM || !FW || !ALT || !TGT || !TP) return;
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    var UNPLANNED = 'Not in the weekly plan — pick a day that fits.';
+    function clean(s){ return (s || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); }
+    function cardBlock(id){ var at = idxHtml.indexOf('id="' + id + '"'); if(at === -1) return null;
+      return idxHtml.slice(at, idxHtml.indexOf('</article>', at)); }
+    function cardFields(id){ var b = cardBlock(id); if(!b) return null;
+      var hm = /<h3[^>]*>([\s\S]*?)<\/h3>/.exec(b);
+      var sm = /class="workout-sets"[^>]*>([\s\S]*?)<\/p>/.exec(b);
+      var rm = /class="workout-rest"[^>]*>([\s\S]*?)<\/p>/.exec(b);
+      var vm = /youtube\.com\/embed\/([A-Za-z0-9_-]+)/.exec(b);
+      var lm = /youtube\.com\/watch\?v=([A-Za-z0-9_-]+)/.exec(b);
+      var bm = /class="level-badge">([^<]+)<\/span>/.exec(b);
+      return { block: b, title: hm ? clean(hm[1]) : '', sets: sm ? clean(sm[1]) : '',
+        rest: rm ? clean(rm[1]) : '', video: vm ? vm[1] : null, link: lm ? lm[1] : null,
+        badge: bm ? bm[1].trim() : '' }; }
+    function fakeCard(id, isLift, title, sets, hasTarget){
+      var setsEl = sets === null ? null : { textContent: sets };
+      var h3El = { textContent: title };
+      return { id: id,
+        classList: { contains: function(c){ return c === 'lift-card' ? !!isLift : false; } },
+        querySelector: function(sel){
+          if(sel === '.workout-sets') return setsEl;
+          if(sel === 'h3') return h3El;
+          if(sel === '.workout-target') return hasTarget ? {} : null;
+          return null;
+        } };
+    }
+
+    // --- the 10 new cards, exact text pinned from index.html ---
+    // [id, title, sets, rest, video, badge]
+    // Card ids: workouts skip 5–8 in a college panel — those are the
+    // lift slots — so the next free number after the v3.65.0 cards is
+    // 9 (sprints d2/d3, jumps d2), 10 or 11 elsewhere, 13 for sprints hs.
+    var NEW10 = [
+      ['card-sprints-d1-10', 'Home Core Circuit — Plank, Dead Bug, Bird Dog and Russian Twists', 'Sets / reps: Forearm plank 3 sets of 30 seconds, dead bug 3 sets of 10 each side, bird dog 3 sets of 10 each side, Russian twists 3 sets of 12 each side.', 'Rest: Rest 30 seconds between sets, and 45 seconds after the Russian twists.', 'Mvp7JPYNdfI', 'D1 · College'],
+      ['card-sprints-d2-9', 'Jump Rope at Home — Fast Feet, 6 x 30 Seconds', 'Sets / reps: 6 rounds of 30 seconds on, 15 seconds off, jumping with both feet together. Then 10 rounds of 30 seconds of high knees with the rope, with 30 seconds of rest between rounds.', 'Rest: Rest 15 seconds between rounds in the first part, and 30 seconds between rounds in the second part.', 'YGTh9WT9H4U', 'D2 · College'],
+      ['card-sprints-d3-9', 'Hip Mobility at Home — 90/90, Pigeon and Couch Stretch', 'Sets / reps: Hold each stretch: hip flexor stretch 45 seconds each side, 90/90 stretch 45 seconds each side, pigeon stretch 60 seconds each side, couch stretch 60 seconds each side. Finish with leg swings, 10 each leg, forward and back.', 'Rest: Move slowly from one stretch to the next. Rest as long as you need between stretches.', 'o_O_s0WLfQQ', 'D3 · College'],
+      ['card-sprints-hs-13', 'Home Plyo Circuit — Squat Jumps, Ankle Bounces and Side Jumps', 'Sets / reps: Squat jumps 3 sets of 6–10, ankle bounces 3 sets of 6–10, side jumps over a line on the floor 2 sets of 6–10, drop and catch push-ups 4 sets of 6–10.', 'Rest: Rest 2 minutes between sets.', 'bBWDnwzoOog', 'HS · Development'],
+      ['card-distance-d1-11', 'Home Hip and Core Circuit for Runners', 'Sets / reps: 2 rounds of: forearm plank 30 seconds, side plank with hip dip 8 each side, dead bug 8 each side, bird dog 8 each side, single-leg glute bridge 10 each side.', 'Rest: Rest 20–30 seconds between rounds.', 'UPwKiMzy-TQ', 'D1 · College'],
+      ['card-distance-d2-11', 'Home Bodyweight Strength — Squats, Lunges, Push-Ups and Plank', 'Sets / reps: 2 rounds of: reverse lunges 8 each leg, glute bridges 12, incline push-ups 8–12, forearm plank 20–30 seconds, side plank 20 seconds each side, bodyweight squats 10–15.', 'Rest: Rest as long as you need between rounds, so the second round looks like the first.', 'qvhHhDNjtxM', 'D2 · College'],
+      ['card-throws-d1-10', 'Medicine Ball at Home — Wall Throws Circuit', 'Sets / reps: 3 rounds of: chest pass 8, squat-to-press 8, overhead slam 6, rotational throw 5 each side, Russian twist 8 each side.', 'Rest: Rest 20–30 seconds between moves, and 90 seconds between rounds.', 'eyQithc9c7Q', 'D1 · College'],
+      ['card-jumps-d1-10', 'Ankle and Foot Strength at Home — Calf Raises, Toe Walks and Single-Leg Hops', 'Sets / reps: Calf raises 3 sets of 10 on both legs, on a step. Toe walks forward and backward, 2–3 sets of 3–4 laps. Single-leg hops with a stuck landing, 8–10 hops, 3 sets.', 'Rest: Rest as long as you need between sets, so every hop lands soft and still.', '4MAivfhR8Hw', 'D1 · College'],
+      ['card-hurdles-d1-10', 'Hurdle Mobility at Home — KSU Hurdler and 90/90 Switches', 'Sets / reps: KSU Hurdler 2 sets of 6 each side, then 90/90 hip switches 3 sets of 10 each side.', 'Rest: Move slowly, and rest as long as you need between sets.', 'i77o9cYQgmc', 'D1 · College'],
+      ['card-jumps-d2-9', 'Standing Long Jump — Swing, Jump and Stick the Landing', 'Sets / reps: 2 sets of 5 jumps. Each set: 5 loading swings with no jump, 5 small jumps landing stuck, then 5 full jumps, measured.', 'Rest: Rest as long as you need between sets, so every jump is a fresh one.', 'qTE4UN-4hCM', 'D2 · College']
+    ];
+    t('v3.67.0 home-calc: all 10 new workout cards exist with the exact title, sets, rest, video and level badge',
+      (function(){
+        for(var i = 0; i < NEW10.length; i++){
+          var c = NEW10[i], f = cardFields(c[0]);
+          if(!f) return false;
+          if(f.title !== c[1] || f.sets !== c[2] || f.rest !== c[3]) return false;
+          if(f.video !== c[4] || f.link !== c[4]) return false;
+          if(f.badge !== c[5]) return false;
+        }
+        return NEW10.length === 10;
+      })());
+    t('v3.67.0 home-calc: no new card tells the athlete to do A-skips or B-skips, and none offers a stopwatch',
+      (function(){
+        for(var i = 0; i < NEW10.length; i++){
+          var f = cardFields(NEW10[i][0]);
+          if(!f) return false;
+          if(/stopwatch/i.test(f.block)) return false;
+          var own = f.block.replace(/<div class="workout-video">[\s\S]*?<\/div>/, '')
+            .replace(/<p class="workout-video-link">[\s\S]*?<\/p>/, '');
+          if(/a-skip|b-skip/i.test(own)) return false;
+        }
+        return true;
+      })());
+    t('v3.67.0 home-calc: every new card has the four coaching cues and the "what it trains" line',
+      (function(){
+        for(var i = 0; i < NEW10.length; i++){
+          var b = cardBlock(NEW10[i][0]);
+          if(!b) return false;
+          if(b.indexOf('What it trains:') === -1) return false;
+          if((b.match(/<li>/g) || []).length !== 4) return false;
+        }
+        return true;
+      })());
+    t('v3.67.0 home-calc: the six partial-match videos say so honestly on the link line',
+      (function(){
+        var PARTIAL = [
+          ['card-sprints-d1-10', 'video shows planks, dead bug, bird dog and side planks, but not Russian twists'],
+          ['card-sprints-d3-9', 'video shows a follow-along hip routine with the 90 to 90 stretch and King Pigeon; it does not show the couch stretch'],
+          ['card-sprints-hs-13', 'video shows jump squats, lunge jumps and plyo push-ups; it does not show ankle bounces or side jumps'],
+          ['card-distance-d2-11', 'video shows bodyweight squats, push-ups, lunges and planks; it does not show glute bridges or side planks'],
+          ['card-jumps-d1-10', 'video shows calf raises on a step only; it does not show toe walks or hops'],
+          ['card-hurdles-d1-10', 'video shows hurdle mobility drills over low hurdles; it does not show the KSU Hurdler or the 90/90 switches']
+        ];
+        for(var i = 0; i < PARTIAL.length; i++){
+          var f = cardFields(PARTIAL[i][0]);
+          if(!f || f.block.indexOf(PARTIAL[i][1]) === -1) return false;
+        }
+        return PARTIAL.length === 6;
+      })());
+
+    // --- runtime lines for the 10 new cards ---
+    // [id, target kind, footwear kind, alternatives kind, warmup routine, day line]
+    var RUNTIME10 = [
+      ['card-sprints-d1-10', 'plain', 'home', 'home', 'home', 'Do this on Saturdays.'],
+      ['card-sprints-d2-9', 'plain', 'home', 'home', 'home', 'Do this on Saturdays.'],
+      ['card-sprints-d3-9', 'plain', 'home', 'home', 'home', 'Do this on Saturdays.'],
+      ['card-sprints-hs-13', 'plain', 'home', 'home', 'home', 'Do this on Thursdays.'],
+      ['card-distance-d1-11', 'plain', 'home', 'home', 'home', 'Do this on Thursdays.'],
+      ['card-distance-d2-11', 'plain', 'home', 'home', 'home', 'Do this on Thursdays.'],
+      ['card-throws-d1-10', 'plain', 'home', 'home', 'home', 'Do this on Saturdays.'],
+      ['card-jumps-d1-10', 'plain', 'home', 'home', 'home', 'Do this on Saturdays.'],
+      ['card-hurdles-d1-10', 'plain', 'home', 'home', 'home', 'Do this on Thursdays.'],
+      ['card-jumps-d2-9', 'plain', 'drills', 'drills', 'drills', 'Do this on Saturdays.']
+    ];
+    t('v3.67.0 home-calc: each new card gets the right footwear, alternatives, warmup and day line from the real modules',
+      (function(){
+        for(var i = 0; i < RUNTIME10.length; i++){
+          var r = RUNTIME10[i], f = cardFields(r[0]);
+          if(!f) return false;
+          var view = r[0].split('-')[1];
+          var parsed = TGT.parseSet(f.sets, { view: view, title: f.title });
+          var targetKind = parsed ? parsed.kind : 'plain';
+          if(targetKind !== r[1]) return false;
+          var fw = FW.classifyFootwear(fakeCard(r[0], false, f.title, f.sets));
+          if(!fw || fw.kind !== r[2]) return false;
+          var hasTarget = !!(parsed && TGT.targetFor(parsed));
+          var al = ALT._test.classifyAlternatives(fakeCard(r[0], false, f.title, f.sets, hasTarget));
+          if(!al || al.kind !== r[3]) return false;
+          var wm = WARM.classifyWarmup(fakeCard(r[0], false, f.title, f.sets));
+          if(!wm || wm.routine !== r[4]) return false;
+          if(WARM.dayLineFor(r[0]) !== r[5]) return false;
+        }
+        return true;
+      })());
+    t('v3.67.0 home-calc: every new card warms up with the 30-seconds-high-knees substitute, never the two drills',
+      (function(){
+        for(var i = 0; i < RUNTIME10.length; i++){
+          var r = RUNTIME10[i], f = cardFields(r[0]);
+          if(!f) return false;
+          var wm = WARM.classifyWarmup(fakeCard(r[0], false, f.title, f.sets));
+          if(!wm || !wm.steps || wm.steps.length === 0) return false;
+          var text = wm.steps.join(' ');
+          if(/a-skip|b-skip/i.test(text)) return false;
+          if(text.indexOf('30 seconds of high knees in place, 3 times') === -1) return false;
+        }
+        return true;
+      })());
+    t('v3.67.0 home-calc: the home cards get the home shoes line, an Outside line, and the as-written at-home line',
+      (function(){
+        var EXPECT = [
+          ['card-sprints-d1-10', 'Outside: Do the core circuit on the track infield or on grass, as written.'],
+          ['card-sprints-d2-9', 'Outside: Do the rope work on the track or on a flat path, with the same rounds and rest.'],
+          ['card-sprints-d3-9', 'Outside: Do the stretches on the track after a run, as written.'],
+          ['card-sprints-hs-13', 'Outside: Do the jumps on the track or on grass, with the same sets and rest.'],
+          ['card-distance-d1-11', 'Outside: Do the core circuit on the track infield or on grass, as written.'],
+          ['card-distance-d2-11', 'Outside: Do the circuit on the track infield or on grass, as written.'],
+          ['card-throws-d1-10', 'Outside: Do the throws at the track, against a solid wall, with the same rounds.'],
+          ['card-jumps-d1-10', 'Outside: Do the calf raises on a step and the hops on the track or on grass, as written.'],
+          ['card-hurdles-d1-10', 'Outside: Do the drills on the track, as written.']
+        ];
+        for(var i = 0; i < EXPECT.length; i++){
+          var f = cardFields(EXPECT[i][0]);
+          if(!f) return false;
+          var fw = FW.classifyFootwear(fakeCard(EXPECT[i][0], false, f.title, f.sets));
+          if(!fw || fw.kind !== 'home' || fw.shoes !== 'trainers' ||
+             fw.line !== 'Shoes: Wear trainers — this workout is done at home, on the floor.') return false;
+          var al = ALT._test.classifyAlternatives(fakeCard(EXPECT[i][0], false, f.title, f.sets, false));
+          if(!al || al.kind !== 'home' || al.firstLabel !== 'Outside: ') return false;
+          if(!al.treadmill.available || al.treadmill.line !== EXPECT[i][1]) return false;
+          if(!al.bike.available || al.bike.line.indexOf('Bike: Ride for fitness at an easy effort.') !== 0) return false;
+          if(al.home.line !== 'At home: Do it as written — this workout is already at home.') return false;
+        }
+        // The track card keeps the treadmill slot: no treadmill version of drills.
+        var lj = cardFields('card-jumps-d2-9');
+        var alj = ALT._test.classifyAlternatives(fakeCard('card-jumps-d2-9', false, lj.title, lj.sets, false));
+        return !!alj && alj.firstLabel === 'Treadmill: ' &&
+          alj.treadmill.line.indexOf('Treadmill: There is no treadmill version of drills') === 0;
+      })());
+
+    // --- the 10 plan days: Thursday easy days and Saturday key days gain a second ref ---
+    // [event, level, day index 0=Mon, focus, first-ref title, second-ref title]
+    var DAYS10 = [
+      ['sprints', 'd1', 5, 'Power day — lift, then jump, then core at home', 'Hang Clean + Depth Jump Complex — Power Pairing', 'Home Core Circuit — Plank, Dead Bug, Bird Dog and Russian Twists'],
+      ['sprints', 'd2', 5, 'Speed day — resisted, then free, then rope work at home', 'Sled-Pull Contrast — Resisted Then Free Sprint', 'Jump Rope at Home — Fast Feet, 6 x 30 Seconds'],
+      ['sprints', 'd3', 5, 'Power day — lift, then jump, then hip mobility at home', 'Back Squat + Box Jump Contrast — Strength and Power Pairing', 'Hip Mobility at Home — 90/90, Pigeon and Couch Stretch'],
+      ['sprints', 'hs', 3, 'Easy day — drills, light and quick, then plyo at home', 'A-Skip and B-Skip — Sprint Drills', 'Home Plyo Circuit — Squat Jumps, Ankle Bounces and Side Jumps'],
+      ['distance', 'd1', 3, 'Easy day — slow recovery run, then hip and core at home', 'Recovery Run — 20 Minutes, Very Easy', 'Home Hip and Core Circuit for Runners'],
+      ['distance', 'd2', 3, 'Easy day — easy run, then strides, then bodyweight strength at home', 'Easy Run + Strides — 25 Minutes Easy', 'Home Bodyweight Strength — Squats, Lunges, Push-Ups and Plank'],
+      ['throws', 'd1', 5, 'Throwing day — full throws, then med-ball work at home', 'Discus Full Turns — Non-Reverse Full Throws', 'Medicine Ball at Home — Wall Throws Circuit'],
+      ['jumps', 'd1', 5, 'Jump day — full jumps, then ankle and foot strength at home', 'High Jump Full Approach at Near-PR Heights — Competition Heights', 'Ankle and Foot Strength at Home — Calf Raises, Toe Walks and Single-Leg Hops'],
+      ['hurdles', 'd1', 3, 'Easy day — strength and mobility, slow and controlled, then hurdle mobility at home', 'Hurdle-Specific Strength — Single-Leg Squat + Mobility Circuit', 'Hurdle Mobility at Home — KSU Hurdler and 90/90 Switches'],
+      ['jumps', 'd2', 5, 'Jump day — take-off, then standing jumps', 'High Jump Takeoff Drills from Full Approach — Plant and Drive', 'Standing Long Jump — Swing, Jump and Stick the Landing']
+    ];
+    t('v3.67.0 home-calc: the 10 plan days each carry the new card as a second ref, with the right focus',
+      (function(){
+        for(var i = 0; i < DAYS10.length; i++){
+          var d = DAYS10[i], day = PL.PLANS[d[0]][d[1]][d[2]];
+          if(!day || day.focus !== d[3]) return false;
+          if(!day.refs || day.refs.length !== 2) return false;
+          if(day.refs[0].title !== d[4] || day.refs[1].title !== d[5]) return false;
+          if(day.refs[1].kind !== 'workout') return false;
+        }
+        return true;
+      })());
+    t('v3.67.0 home-calc: Sunday is still a rest day in every week — exactly one rest day per week',
+      (function(){
+        var evs = ['sprints', 'distance', 'throws', 'jumps', 'hurdles'];
+        var lvs = ['hs', 'd1', 'd2', 'd3'];
+        for(var i = 0; i < evs.length; i++) for(var j = 0; j < lvs.length; j++){
+          var w = PL.PLANS[evs[i]][lvs[j]];
+          var rest = 0;
+          for(var d = 0; d < 7; d++) if(w[d].type === 'rest') rest++;
+          if(rest !== 1) return false;
+          if(w[6].type !== 'rest') return false;
+        }
+        return true;
+      })());
+    t('v3.67.0 home-calc: plan counts — 339 refs, 361 cards used, 217 unused of 578',
+      (function(){
+        var P = PL.PLANS, B = PL.BREAK_PLANS, refs = 0, used = {};
+        for(var e in P) for(var l in P[e]) for(var d = 0; d < P[e][l].length; d++)
+          (P[e][l][d].refs || []).forEach(function(r){ refs++; used[r.cardId] = true; });
+        var brefs = 0;
+        for(var w in B.weeks) for(var d2 = 0; d2 < B.weeks[w].length; d2++)
+          (B.weeks[w][d2].refs || []).forEach(function(r){ brefs++; used[r.cardId] = true; });
+        var arts = (idxHtml.match(/<article id="card-/g) || []).length;
+        return refs === 339 && brefs === 32 && arts === 578 &&
+          Object.keys(used).length === 361 && arts - Object.keys(used).length === 217;
+      })());
+    // [event, level, count text] for the 10 panels whose count changed
+    var COUNTS10 = [
+      ['sprints', 'hs', '9 workouts — high-school level'],
+      ['sprints', 'd1', '6 workouts — NCAA Division I'],
+      ['sprints', 'd2', '5 workouts — NCAA Division II'],
+      ['sprints', 'd3', '5 workouts — NCAA Division III'],
+      ['distance', 'd1', '7 workouts — NCAA Division I'],
+      ['distance', 'd2', '7 workouts — NCAA Division II'],
+      ['throws', 'd1', '6 workouts — NCAA Division I'],
+      ['jumps', 'd1', '6 workouts — NCAA Division I'],
+      ['hurdles', 'd1', '6 workouts — NCAA Division I'],
+      ['jumps', 'd2', '5 workouts — NCAA Division II']
+    ];
+    t('v3.67.0 home-calc: the 10 panel count lines name the new workout totals',
+      (function(){
+        for(var i = 0; i < COUNTS10.length; i++){
+          var c = COUNTS10[i];
+          var start = idxHtml.indexOf('class="view-section view-' + c[0] + '"');
+          if(start === -1) return false;
+          var next = idxHtml.indexOf('class="view-section', start + 1);
+          var sec = next === -1 ? idxHtml.slice(start) : idxHtml.slice(start, next);
+          var at = sec.indexOf('data-level-panel="' + c[1] + '"');
+          if(at === -1) return false;
+          var panel = sec.slice(at, at + 400);
+          if(panel.indexOf(c[2]) === -1) return false;
+        }
+        return true;
+      })());
+
+    // --- Prilepin's chart: the published table, exactly ---
+    t('v3.67.0 home-calc: PRILEPIN is the published chart — under 70% 3–6 reps, optimal 24 (18–30); 70–80% 3–6, optimal 18 (12–24); 80–90% 2–4, optimal 15 (10–20); 90%+ 1–2, optimal 7 (4–10)',
+      (function(){
+        var P = TP.PRILEPIN;
+        return !!P && P.length === 4 &&
+          P[0].max === 70 && P[0].repsMin === 3 && P[0].repsMax === 6 && P[0].optimal === 24 && P[0].rangeMin === 18 && P[0].rangeMax === 30 &&
+          P[1].max === 80 && P[1].repsMin === 3 && P[1].repsMax === 6 && P[1].optimal === 18 && P[1].rangeMin === 12 && P[1].rangeMax === 24 &&
+          P[2].max === 90 && P[2].repsMin === 2 && P[2].repsMax === 4 && P[2].optimal === 15 && P[2].rangeMin === 10 && P[2].rangeMax === 20 &&
+          P[3].max === Infinity && P[3].repsMin === 1 && P[3].repsMax === 2 && P[3].optimal === 7 && P[3].rangeMin === 4 && P[3].rangeMax === 10;
+      })());
+    t('v3.67.0 home-calc: prilepinSetsReps gives the table sets and reps — 60% 6x4, 76% 5x4, 85% 5x3, 95% and 100% 7x1',
+      (function(){
+        var f = TP.prilepinSetsReps;
+        var a = f(60), b = f(76), c = f(85), d = f(95), e = f(100);
+        return a && a.sets === 6 && a.reps === 4 && a.total === 24 &&
+          b && b.sets === 5 && b.reps === 4 && b.total === 20 &&
+          c && c.sets === 5 && c.reps === 3 && c.total === 15 &&
+          d && d.sets === 7 && d.reps === 1 && d.total === 7 &&
+          e && e.sets === 7 && e.reps === 1 && e.total === 7;
+      })());
+    t('v3.67.0 home-calc: the athlete’s own numbers — best Back Squat 85 lb: 65 lb is 76% and 5 sets of 4 reps; 85 lb is 100% and 7 sets of 1 rep',
+      (function(){ try{
+        TP._test.clear();
+        TP.logLift('Back Squat', 65, 5, 3, '2026-12-01');
+        TP.logLift('Back Squat', 85, 4, 5, '2026-12-08');
+        var a = TP.calcSetsReps('Back Squat', 65);
+        var b = TP.calcSetsReps('Back Squat', 85);
+        var ok = a.ok && a.pct === 76 && a.sets === 5 && a.reps === 4 && a.best === 85 && a.bestSource === 'logged' &&
+          TP.setsRepsText(a) === '65 lb is 76% of your best (85 lb, logged). Do 5 sets of 4 reps. At this weight the chart says 3–6 reps per set and about 18 reps in total.' &&
+          b.ok && b.pct === 100 && b.sets === 7 && b.reps === 1 && b.best === 85 &&
+          TP.setsRepsText(b) === '85 lb is 100% of your best (85 lb, logged). Do 7 sets of 1 rep. At this weight the chart says 1–2 reps per set and about 7 reps in total.';
+        TP._test.clear();
+        return ok;
+      }catch(e){ return false; } })());
+    t('v3.67.0 home-calc: a weight over the best still uses the 90%+ band and says it is heavier than the best',
+      (function(){ try{
+        TP._test.clear();
+        TP.logLift('Back Squat', 85, 4, 5, '2026-12-08');
+        var r = TP.calcSetsReps('Back Squat', 95);
+        var ok = r.ok && r.pct === 112 && r.sets === 7 && r.reps === 1 &&
+          TP.setsRepsText(r).indexOf('heavier than your best') >= 0;
+        TP._test.clear();
+        return ok;
+      }catch(e){ return false; } })());
+    t('v3.67.0 home-calc: a lift with no best says so honestly and prescribes nothing — never an invented best',
+      (function(){ try{
+        TP._test.clear();
+        var r = TP.calcSetsReps('Front Squat', 65);
+        var ok = !r.ok && r.reason === 'no-best' &&
+          TP.setsRepsText(r) === 'No best logged for this lift yet — log a best for this lift first, or type your best in the box above.';
+        TP._test.clear();
+        return ok;
+      }catch(e){ return false; } })());
+    t('v3.67.0 home-calc: typing a best by hand works, and it wins over a logged best',
+      (function(){ try{
+        TP._test.clear();
+        var a = TP.calcSetsReps('Front Squat', 65, 85);
+        TP.logLift('Front Squat', 80, 5, 3, '2026-12-08');
+        var b = TP.calcSetsReps('Front Squat', 65, 85);
+        var c = TP.calcSetsReps('Front Squat', 65);
+        var ok = a.ok && a.pct === 76 && a.sets === 5 && a.reps === 4 && a.best === 85 && a.bestSource === 'typed' &&
+          b.ok && b.best === 85 && b.bestSource === 'typed' &&
+          c.ok && c.best === 80 && c.bestSource === 'logged' && c.pct === 81 && c.sets === 5 && c.reps === 3;
+        TP._test.clear();
+        return ok;
+      }catch(e){ return false; } })());
+    t('v3.67.0 home-calc: a bad weight gives the honest no-weight line, and plate maths still says 65 lb is bar + 10s and 85 lb is bar + 20s',
+      (function(){ try{
+        var a = TP.calcSetsReps('Back Squat', 0);
+        var b = TP.calcSetsReps('Back Squat', '');
+        var p65 = TP.platesFor(65), p85 = TP.platesFor(85);
+        return !a.ok && a.reason === 'no-weight' &&
+          TP.setsRepsText(a) === 'Type a weight above 0 lb to see your sets and reps.' &&
+          !b.ok && b.reason === 'no-weight' &&
+          p65.exact && p65.total === 65 && p65.plates.join(',') === '10' &&
+          p85.exact && p85.total === 85 && p85.plates.join(',') === '20';
+      }catch(e){ return false; } })());
+    t('v3.67.0 home-calc: logging a set updates the calculator on the same page — no reload needed',
+      (function(){ try{
+        TP._test.clear();
+        $('prgCalcLift').value = 'Back Squat';
+        $('prgCalcWeight').value = '65';
+        $('prgCalcBest').value = '';
+        TP.render();
+        var before = $('prgCalcOut').textContent;
+        TP.logLift('Back Squat', 85, 4, 5, '2026-12-08');
+        TP.render();
+        var after = $('prgCalcOut').textContent;
+        var ok = before === 'No best logged for this lift yet — log a best for this lift first, or type your best in the box above.' &&
+          after === '65 lb is 76% of your best (85 lb, logged). Do 5 sets of 4 reps. At this weight the chart says 3–6 reps per set and about 18 reps in total.';
+        TP._test.clear();
+        $('prgCalcWeight').value = '';
+        return ok;
+      }catch(e){ return false; } })());
+    t('v3.67.0 home-calc: the calculator panel is in index.html and in the Progress snippet — lift picker, typed weight, typed best, output line, Prilepin source note, no slider, no stopwatch',
+      (function(){
+        var prgHtml = fs.readFileSync(ROOT + 'dev/progress-html.snippet.html', 'utf8');
+        var prgSrc = fs.readFileSync(ROOT + 'js/progress.js', 'utf8');
+        for(var i = 0; i < 2; i++){
+          var h = i === 0 ? idxHtml : prgHtml;
+          if(h.indexOf('id="prgCalcLift"') === -1) return false;
+          if(h.indexOf('id="prgCalcWeight"') === -1) return false;
+          if(h.indexOf('id="prgCalcBest"') === -1) return false;
+          if(h.indexOf('id="prgCalcOut"') === -1) return false;
+          if(h.indexOf('How many sets and reps?') === -1) return false;
+          if(h.indexOf('Prilepin') === -1) return false;
+          if(h.indexOf('one-rep max') === -1) return false;
+        }
+        // The picker starts empty in HTML and is filled by render() —
+        // so the 69-option snippet count stays 69.
+        if((prgHtml.match(/<option value="/g) || []).length !== 69) return false;
+        // No slider and no stopwatch anywhere in the calculator panel.
+        var panelStart = idxHtml.indexOf('How many sets and reps?');
+        var panelEnd = idxHtml.indexOf('Log a lift', panelStart);
+        var panel = idxHtml.slice(panelStart, panelEnd);
+        if(/type="range"|slider|stopwatch/i.test(panel)) return false;
+        if(/stopwatch/i.test(prgSrc)) return false;
+        if(prgSrc.indexOf('localStorage') === -1) return false;
+        return prgSrc.indexOf('Prilepin') >= 0 && prgSrc.indexOf('Tyazhelaya Atletika') >= 0;
+      })());
+    t('v3.68.0 home-calc: version guards — version.json, changelog, update.js and all 22 ?v= stamps read 3.68.0, no stale 3.67.0 stamp',
+      (function(){
+        var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        if(v.version !== '3.68.0' || v.updated !== '2026-12-10') return false;
+        if(cl[0].version !== '3.68.0' || cl[0].date !== '2026-12-10' || cl[1].version !== '3.67.0') return false;
+        if(upd.indexOf("var VERSION = '3.68.0'") === -1) return false;
+        if(upd.indexOf('version: "3.68.0"') === -1 ||
+           upd.indexOf('version: "3.68.0"') > upd.indexOf('version: "3.67.0"')) return false;
+        if(v.notes.length !== 2) return false;
+        if(v.notes[0].indexOf('fresh, consistent look') === -1) return false;
+        if(v.notes[1].indexOf('Form Score') === -1) return false;
+        if((idxHtml.match(/\?v=3\.68\.0/g) || []).length !== 22) return false;
+        if(idxHtml.indexOf('?v=3.67.0') >= 0) return false;
+        return true;
+      })());
+    t('v3.68.0 home-calc: the single file is rebuilt — it inlines every script, carries all 10 new cards and version 3.68.0',
+      (function(){
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        if(single.indexOf('src="js/') !== -1) return false;
+        if(single.indexOf("var VERSION = '3.68.0'") === -1) return false;
+        if(single.indexOf("var VERSION = '3.67.0'") !== -1) return false;
+        for(var i = 0; i < NEW10.length; i++)
+          if(single.indexOf('id="' + NEW10[i][0] + '"') === -1) return false;
+        if(single.indexOf('id="prgCalcLift"') === -1) return false;
+        if(single.indexOf('Prilepin') === -1) return false;
+        return true;
+      })());
+  })();

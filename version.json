@@ -1,9 +1,9 @@
 {
- "version": "3.65.0",
+ "version": "3.68.0",
  "updated": "2026-12-10",
  "notify": true,
  "notes": [
-  "Fifteen new workouts join the app, college levels first: recovery runs, easy runs with strides and drills, extensive tempo, short hill sprints, fartlek, medicine-ball throws, standing throws, pogo hops, and hurdle walkovers and wall drills. Every new workout has a real, checked video.",
-  "The Weekly Plan now fills Thursday and Friday in every week: Thursday is a real training day in all 20 weeks, so there is no second rest day — Sunday is still rest. Friday keeps its lifts and adds one short workout after them. Thirteen workouts that were in no week are now in the plan too."
+  "The whole app has a fresh, consistent look — every tab, the tab bar, the headers and the camera screen now share the same spacing, type and card style, still emerald on black. No workout, lift or plan content changed.",
+  "The AI Analyzer now shows a Form Score for each analysis — the middle score of your measured frames, with the three scores underneath and the formula in plain words — plus Early, Middle and Late cards for each rep, a 'Work on this first' link that opens the exact drill card, form history in Progress, a Focus card with a 14-day retest nudge, a film guide, a small ask box that only answers from your own logs, and one-tap delete of analyzer data. The skeleton rig now says plainly when it is locked on you, and measures faster on phones that can take it."
  ]
 }

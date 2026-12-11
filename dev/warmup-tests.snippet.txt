@@ -13,8 +13,9 @@
     if(!WARM) return;
     var C = WARM.classifyWarmup;
     var UNPLANNED = 'Not in the weekly plan — pick a day that fits.';
-    /* The ten routines, step for step, as the design doc writes
-     * them. The tests below pin the exact wording. */
+    /* The eleven routines, step for step, as the design doc writes
+     * them. The tests below pin the exact wording. v3.67.0 adds
+     * the home routine. */
     var R_SPRINT = [
       'Jog easily for 5 minutes to get warm.',
       'Swing each leg forward and back 10 times, then side to side 10 times.',
@@ -76,6 +77,11 @@
       'Swing each leg forward and back 10 times, then side to side 10 times.',
       'Do 30 seconds of high knees in place, 3 times.',
       'Do the first drill on the card at half effort, 2 times.'];
+    var R_HOME = [
+      'Move easily for 5 minutes — walk around the room or march in place — to get warm.',
+      'Swing each leg forward and back 10 times, then side to side 10 times.',
+      'Do 30 seconds of high knees in place, 3 times.',
+      'Do the first move of the workout at half effort, 2 times.'];
     function sameSteps(a, b){ return JSON.stringify(a) === JSON.stringify(b); }
     function fakeCard(id, isLift, title, sets){
       var setsEl = sets === null ? null : { textContent: sets };
@@ -156,6 +162,8 @@
       sameSteps(WARM.warmupFor('jumps'), R_JUMPS) && sameSteps(WARM.warmupFor('hurdles'), R_HURDLES));
     t('v3.59.0 warmup: warmupFor — drills get the 4-step drills warmup',
       sameSteps(WARM.warmupFor('drills'), R_DRILLS));
+    t('v3.67.0 warmup: warmupFor — home gets the 4-step at-home warmup, indoors with the high-knees substitute',
+      sameSteps(WARM.warmupFor('home'), R_HOME));
     t('v3.59.0 warmup: warmupFor — the step lists are copies, so a caller cannot change the shared routine',
       (function(){
         var a = WARM.warmupFor('blocks');
@@ -566,12 +574,12 @@
       });
       return res;
     })();
-    t('v3.59.0 warmup: all 568 real cards parse out of index.html (128 workouts, 440 lifts)',
-      allCards.length === 568 &&
+    t('v3.59.0 warmup: all 578 real cards parse out of index.html (138 workouts, 440 lifts)',
+      allCards.length === 578 &&
       allCards.filter(function(c){ return c.isLift; }).length === 440 &&
-      allCards.filter(function(c){ return !c.isLift; }).length === 128);
-    t('v3.59.0 warmup: every one of the 568 cards gets a day line and a warmup section, in the right order — 351 with a day, 217 not in the plan',
-      run177.dayLines === 568 && run177.unplanned === 217 && run177.warmups === 568 &&
+      allCards.filter(function(c){ return !c.isLift; }).length === 138);
+    t('v3.59.0 warmup: every one of the 578 cards gets a day line and a warmup section, in the right order — 361 with a day, 217 not in the plan',
+      run177.dayLines === 578 && run177.unplanned === 217 && run177.warmups === 578 &&
       run177.orderBad.length === 0, 'orderBad=' + run177.orderBad.slice(0, 3).join('; '));
     t('v3.59.0 warmup: every day line matches the Weekly Plan data (checked straight from PLANS)',
       run177.dayBad.length === 0, 'dayBad=' + run177.dayBad.slice(0, 3).join('; '));
@@ -607,8 +615,8 @@
       (() => { try{
         var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
         var bs = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
-        return idx.indexOf('<script src="js/warmup.js?v=3.65.0"></script>') >= 0 &&
-          idx.indexOf('js/progress.js?v=3.65.0') < idx.indexOf('js/warmup.js?v=3.65.0') &&
+        return idx.indexOf('<script src="js/warmup.js?v=3.68.0"></script>') >= 0 &&
+          idx.indexOf('js/progress.js?v=3.68.0') < idx.indexOf('js/warmup.js?v=3.68.0') &&
           bs.indexOf('"progress.js", "warmup.js"') >= 0;
       }catch(e){ return false; } })());
   })();

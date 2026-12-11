@@ -239,6 +239,10 @@ function viewOf(card){
  * order. The first rule that matches wins:
  *  1. lifts: a lift card whose title names a heavy barbell lift
  *     is flat; every other lift card is lift.
+ *  1b. home workouts (v3.67.0): a title naming "home" is done at
+ *     home, on the floor — its "outside" alternative is the
+ *     track version. Before the complex rule, so a home plyo
+ *     circuit is not answered as a strength session or a drill.
  *  2. strength complexes: a workout card that pairs a lift with
  *     a sprint or jumps in the same session ("Contrast",
  *     "Complex") is complex — unless it is a sled-pull contrast,
@@ -266,6 +270,11 @@ function classifyKind(title, sets, text, view, liftCard){
   if(liftCard){
     return FLAT_LIFT_RE.test(title) ? 'flat' : 'lift';
   }
+
+  /* 1b. home workouts (v3.67.0): a title naming "home" is done
+   * at home, on the floor. No existing card title or sets line
+   * says "home", so this catches only the home cards. */
+  if(/\bhome\b/i.test(title)) return 'home';
 
   /* 2. strength complexes. */
   if(/contrast|complex/i.test(title) && !/sled|hill/i.test(text)) return 'complex';
@@ -318,6 +327,29 @@ function classifyKind(title, sets, text, view, liftCard){
 
   /* 6. any other workout. */
   return 'general';
+}
+
+/* ---------- the outside line: home workouts ---------- */
+/* outsideFor(kind, title, sets) -> { available, line } for a home
+ * card. A home workout's first alternative is the track version,
+ * not a treadmill version — there is nothing to run on a
+ * treadmill in a core circuit or a mobility session. The line
+ * starts with "Outside: ", matching the label refresh() writes.
+ * Hurdle is tested before mobility, so the hurdle-mobility card
+ * gets the hurdle line, and plyo before ankle, so the plyo
+ * circuit gets the jumps line. No speeds are invented: every
+ * line says "as written" or "with the same sets and rest". */
+function outsideFor(kind, title, sets){
+  if(kind !== 'home') return { available:false, line:'' };
+  if(/plyo/i.test(title)) return { available:true, line:'Outside: Do the jumps on the track or on grass, with the same sets and rest.' };
+  if(/jump rope/i.test(title)) return { available:true, line:'Outside: Do the rope work on the track or on a flat path, with the same rounds and rest.' };
+  if(/core circuit/i.test(title)) return { available:true, line:'Outside: Do the core circuit on the track infield or on grass, as written.' };
+  if(/medicine ball/i.test(title)) return { available:true, line:'Outside: Do the throws at the track, against a solid wall, with the same rounds.' };
+  if(/ankle|foot/i.test(title)) return { available:true, line:'Outside: Do the calf raises on a step and the hops on the track or on grass, as written.' };
+  if(/hurdle/i.test(title)) return { available:true, line:'Outside: Do the drills on the track, as written.' };
+  if(/bodyweight strength/i.test(title)) return { available:true, line:'Outside: Do the circuit on the track infield or on grass, as written.' };
+  if(/mobility/i.test(title)) return { available:true, line:'Outside: Do the stretches on the track after a run, as written.' };
+  return { available:true, line:'Outside: Do it on the track or on grass, as written.' };
 }
 
 /* ---------- the treadmill line ---------- */
@@ -383,6 +415,9 @@ function treadmillFor(kind, title, sets, hasTarget){
  * available on a workout card: a bike is only ever for fitness,
  * and the line always says cycling does not train the work. */
 function bikeFor(kind, title, sets){
+  /* A home workout has no bike version of its own moves — a bike
+   * is fitness only, and the line says so plainly. */
+  if(kind === 'home') return { available:true, line:'Bike: Ride for fitness at an easy effort. This is for fitness only — cycling doesn\'t train this work.' };
   if(kind === 'easy'){
     if(/core circuit/i.test(sets)) return { available:true, line:BIKE_EASY_CORE };
     return { available:true, line:BIKE_EASY };
@@ -737,6 +772,9 @@ function homeVideoLinkText(parts){
  *    throw, hammer winds and turns, and discus turns, each in
  *    turn. */
 function homeForWorkout(kind, title, sets, text){
+  /* A home workout is already at home — the line says so, and
+   * the outside version lives in the first slot instead. */
+  if(kind === 'home') return 'At home: Do it as written — this workout is already at home.';
   if(kind === 'blocks'){
     return /hurdle/i.test(text) ? HOME_BLOCKS_HURDLES : HOME_BLOCKS;
   }
@@ -829,11 +867,14 @@ function homeForWorkout(kind, title, sets, text){
 
 /* ---------- the classifier ---------- */
 /* classifyAlternatives(cardEl) ->
- * { kind, isLift,
+ * { kind, isLift, firstLabel,
  *   treadmill:{available,line}, bike:{available,line},
  *   home:{available,line} }
  * or null for a card that cannot be read at all (no card, no
- * sets line) — never for a real card. A lift is a card whose
+ * sets line) — never for a real card. firstLabel is the label of
+ * the first option line: 'Outside: ' for a home card (its first
+ * alternative is the track version), 'Treadmill: ' for every
+ * other workout. A lift is a card whose
  * kind is flat or lift: a lift card, or one of the four strength
  * sessions on the Throws tab. Lift cards get only a home line;
  * the treadmill and bike options are empty for them. */
@@ -864,8 +905,8 @@ function classifyAlternatives(cardEl){
       bike:{ available:false, line:'' },
       home:{ available:true, line:homeLine, videos:homeVideos } };
   }
-  return { kind:kind, isLift:false,
-    treadmill:treadmillFor(kind, titleL, lower(sets), hasTarget),
+  return { kind:kind, isLift:false, firstLabel:(kind === 'home' ? 'Outside: ' : 'Treadmill: '),
+    treadmill:(kind === 'home' ? outsideFor(kind, titleL, lower(sets)) : treadmillFor(kind, titleL, lower(sets), hasTarget)),
     bike:bikeFor(kind, titleL, lower(sets)),
     home:{ available:true, line:homeForWorkout(kind, titleL, lower(sets), text) } };
 }
@@ -947,11 +988,13 @@ function refresh(){
     var head = document.createElement('p');
     head.className = 'workout-alts-head';
     var headStrong = document.createElement('strong');
-    headStrong.textContent = res.isLift ? 'No weights at home?' : 'Can\'t get outside?';
+    /* A home card's alternatives point the other way: the first
+     * line is the outside version, so the head asks about that. */
+    headStrong.textContent = res.isLift ? 'No weights at home?' : (res.kind === 'home' ? 'Want to take it outside?' : 'Can\'t get outside?');
     head.appendChild(headStrong);
     section.appendChild(head);
     if(!res.isLift){
-      section.appendChild(optionLine(document, 'Treadmill: ', res.treadmill.line));
+      section.appendChild(optionLine(document, res.firstLabel || 'Treadmill: ', res.treadmill.line));
       section.appendChild(optionLine(document, 'Bike: ', res.bike.line));
     }
     section.appendChild(optionLine(document, 'At home: ', res.home.line));
@@ -993,10 +1036,11 @@ if(typeof document !== 'undefined'){
 }
 window.TrackAlternatives = { refresh:refresh, classifyAlternatives:classifyAlternatives,
   classifyKind:classifyKind, treadmillFor:treadmillFor, bikeFor:bikeFor,
+  outsideFor:outsideFor,
   homeFor:homeForWorkout, homeForLift:homeForLift,
   homeVideosForLift:homeVideosForLift, homeVideosForThrowsStrength:homeVideosForThrowsStrength,
   _test:{ classifyAlternatives:classifyAlternatives, classifyKind:classifyKind,
-    treadmillFor:treadmillFor, bikeFor:bikeFor, homeFor:homeForWorkout,
+    treadmillFor:treadmillFor, bikeFor:bikeFor, outsideFor:outsideFor, homeFor:homeForWorkout,
     homeForLift:homeForLift, homeForThrowsStrength:homeForThrowsStrength,
     homeVideosForLift:homeVideosForLift, homeVideosForThrowsStrength:homeVideosForThrowsStrength,
     homeVideoParts:homeVideoParts, homeVideoLinkText:homeVideoLinkText,

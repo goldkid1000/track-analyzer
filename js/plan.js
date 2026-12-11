@@ -104,7 +104,7 @@ var PLANS = {
    },
    {
     "type": "easy",
-    "focus": "Easy day — drills, light and quick",
+    "focus": "Easy day — drills, light and quick, then plyo at home",
     "refs": [
      {
       "cardId": "card-sprints-hs-6",
@@ -115,6 +115,16 @@ var PLANS = {
       "setsLabel": "Sets / distance:",
       "sets": "3 x 20m A-skip + 3 x 20m B-skip, with a walk-back between each",
       "rest": "Walk back to the start (about 30–60 seconds). This is a drill, not a sprint."
+     },
+     {
+      "cardId": "card-sprints-hs-13",
+      "view": "sprints",
+      "level": "hs",
+      "kind": "workout",
+      "title": "Home Plyo Circuit — Squat Jumps, Ankle Bounces and Side Jumps",
+      "setsLabel": "Sets / reps:",
+      "sets": "Squat jumps 3 sets of 6–10, ankle bounces 3 sets of 6–10, side jumps over a line on the floor 2 sets of 6–10, drop and catch push-ups 4 sets of 6–10.",
+      "rest": "Rest 2 minutes between sets."
      }
     ]
    },
@@ -537,7 +547,7 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Power day — lift, then jump",
+    "focus": "Power day — lift, then jump, then core at home",
     "refs": [
      {
       "cardId": "card-sprints-d1-4",
@@ -548,6 +558,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "4 x (3 hang cleans at 60–70% of the most you can lift once + 5 depth jumps from a low box)",
       "rest": "2–3 minutes between sets"
+     },
+     {
+      "cardId": "card-sprints-d1-10",
+      "view": "sprints",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Home Core Circuit — Plank, Dead Bug, Bird Dog and Russian Twists",
+      "setsLabel": "Sets / reps:",
+      "sets": "Forearm plank 3 sets of 30 seconds, dead bug 3 sets of 10 each side, bird dog 3 sets of 10 each side, Russian twists 3 sets of 12 each side.",
+      "rest": "Rest 30 seconds between sets, and 45 seconds after the Russian twists."
      }
     ]
    },
@@ -918,7 +938,7 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Speed day — resisted, then free",
+    "focus": "Speed day — resisted, then free, then rope work at home",
     "refs": [
      {
       "cardId": "card-sprints-d2-3",
@@ -929,6 +949,16 @@ var PLANS = {
       "setsLabel": "Sets / distance:",
       "sets": "4 x (20m sled pull + 20m free sprint), light sled, about 10–20% of your body weight",
       "rest": "3–4 minutes between sets"
+     },
+     {
+      "cardId": "card-sprints-d2-9",
+      "view": "sprints",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Jump Rope at Home — Fast Feet, 6 x 30 Seconds",
+      "setsLabel": "Sets / reps:",
+      "sets": "6 rounds of 30 seconds on, 15 seconds off, jumping with both feet together. Then 10 rounds of 30 seconds of high knees with the rope, with 30 seconds of rest between rounds.",
+      "rest": "Rest 15 seconds between rounds in the first part, and 30 seconds between rounds in the second part."
      }
     ]
    },
@@ -1299,7 +1329,7 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Power day — lift, then jump",
+    "focus": "Power day — lift, then jump, then hip mobility at home",
     "refs": [
      {
       "cardId": "card-sprints-d3-4",
@@ -1310,6 +1340,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "4 x (5 back squats at 80–85% of the most you can lift once + 5 box jumps)",
       "rest": "2–3 minutes between sets"
+     },
+     {
+      "cardId": "card-sprints-d3-9",
+      "view": "sprints",
+      "level": "d3",
+      "kind": "workout",
+      "title": "Hip Mobility at Home — 90/90, Pigeon and Couch Stretch",
+      "setsLabel": "Sets / reps:",
+      "sets": "Hold each stretch: hip flexor stretch 45 seconds each side, 90/90 stretch 45 seconds each side, pigeon stretch 60 seconds each side, couch stretch 60 seconds each side. Finish with leg swings, 10 each leg, forward and back.",
+      "rest": "Move slowly from one stretch to the next. Rest as long as you need between stretches."
      }
     ]
    },
@@ -1511,7 +1551,7 @@ var PLANS = {
    },
    {
     "type": "easy",
-    "focus": "Easy day — slow recovery run",
+    "focus": "Easy day — slow recovery run, then hip and core at home",
     "refs": [
      {
       "cardId": "card-distance-d1-9",
@@ -1522,6 +1562,16 @@ var PLANS = {
       "setsLabel": "Sets / distance:",
       "sets": "20 minutes very easy — slow enough to talk in full sentences the whole way. If you feel good, stay slow anyway. This run is for recovery, not fitness.",
       "rest": "No timed rest — this is one easy run. Walk for a few minutes at the end if your legs feel stiff."
+     },
+     {
+      "cardId": "card-distance-d1-11",
+      "view": "distance",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Home Hip and Core Circuit for Runners",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 rounds of: forearm plank 30 seconds, side plank with hip dip 8 each side, dead bug 8 each side, bird dog 8 each side, single-leg glute bridge 10 each side.",
+      "rest": "Rest 20–30 seconds between rounds."
      }
     ]
    },
@@ -1642,7 +1692,7 @@ var PLANS = {
    },
    {
     "type": "easy",
-    "focus": "Easy day — easy run, then strides",
+    "focus": "Easy day — easy run, then strides, then bodyweight strength at home",
     "refs": [
      {
       "cardId": "card-distance-d2-9",
@@ -1653,6 +1703,16 @@ var PLANS = {
       "setsLabel": "Sets / distance:",
       "sets": "25 minutes easy, then 4 x 100m strides at about 80% speed, with a walk back between each",
       "rest": "Walk back between strides. No other rest — the run itself is easy."
+     },
+     {
+      "cardId": "card-distance-d2-11",
+      "view": "distance",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Home Bodyweight Strength — Squats, Lunges, Push-Ups and Plank",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 rounds of: reverse lunges 8 each leg, glute bridges 12, incline push-ups 8–12, forearm plank 20–30 seconds, side plank 20 seconds each side, bodyweight squats 10–15.",
+      "rest": "Rest as long as you need between rounds, so the second round looks like the first."
      }
     ]
    },
@@ -2089,7 +2149,7 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Throwing day — full throws",
+    "focus": "Throwing day — full throws, then med-ball work at home",
     "refs": [
      {
       "cardId": "card-throws-d1-4",
@@ -2100,6 +2160,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "6–8 full-turn throws, non-reverse, at competition weight",
       "rest": "2–3 minutes between throws"
+     },
+     {
+      "cardId": "card-throws-d1-10",
+      "view": "throws",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Medicine Ball at Home — Wall Throws Circuit",
+      "setsLabel": "Sets / reps:",
+      "sets": "3 rounds of: chest pass 8, squat-to-press 8, overhead slam 6, rotational throw 5 each side, Russian twist 8 each side.",
+      "rest": "Rest 20–30 seconds between moves, and 90 seconds between rounds."
      }
     ]
    },
@@ -2855,7 +2925,7 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Jump day — full jumps",
+    "focus": "Jump day — full jumps, then ankle and foot strength at home",
     "refs": [
      {
       "cardId": "card-jumps-d1-4",
@@ -2866,6 +2936,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "6–8 jumps at 85–95% of your personal best, from your full approach",
       "rest": "3–4 minutes between jumps"
+     },
+     {
+      "cardId": "card-jumps-d1-10",
+      "view": "jumps",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Ankle and Foot Strength at Home — Calf Raises, Toe Walks and Single-Leg Hops",
+      "setsLabel": "Sets / reps:",
+      "sets": "Calf raises 3 sets of 10 on both legs, on a step. Toe walks forward and backward, 2–3 sets of 3–4 laps. Single-leg hops with a stuck landing, 8–10 hops, 3 sets.",
+      "rest": "Rest as long as you need between sets, so every hop lands soft and still."
      }
     ]
    },
@@ -3236,7 +3316,7 @@ var PLANS = {
    },
    {
     "type": "key",
-    "focus": "Jump day — take-off",
+    "focus": "Jump day — take-off, then standing jumps",
     "refs": [
      {
       "cardId": "card-jumps-d2-4",
@@ -3247,6 +3327,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "6–8 takeoffs from your full approach — plant, drive the knee and arms, land on the mat (bar low or no bar)",
       "rest": "2–3 minutes between reps"
+     },
+     {
+      "cardId": "card-jumps-d2-9",
+      "view": "jumps",
+      "level": "d2",
+      "kind": "workout",
+      "title": "Standing Long Jump — Swing, Jump and Stick the Landing",
+      "setsLabel": "Sets / reps:",
+      "sets": "2 sets of 5 jumps. Each set: 5 loading swings with no jump, 5 small jumps landing stuck, then 5 full jumps, measured.",
+      "rest": "Rest as long as you need between sets, so every jump is a fresh one."
      }
     ]
    },
@@ -3829,7 +3919,7 @@ var PLANS = {
    },
    {
     "type": "easy",
-    "focus": "Easy day — strength and mobility, slow and controlled",
+    "focus": "Easy day — strength and mobility, slow and controlled, then hurdle mobility at home",
     "refs": [
      {
       "cardId": "card-hurdles-d1-4",
@@ -3840,6 +3930,16 @@ var PLANS = {
       "setsLabel": "Sets / reps:",
       "sets": "Bulgarian split squat 3 x 8 each leg, then hurdle walkovers 2 x 8 each side (lead leg, then trail leg)",
       "rest": "90 seconds between sets"
+     },
+     {
+      "cardId": "card-hurdles-d1-10",
+      "view": "hurdles",
+      "level": "d1",
+      "kind": "workout",
+      "title": "Hurdle Mobility at Home — KSU Hurdler and 90/90 Switches",
+      "setsLabel": "Sets / reps:",
+      "sets": "KSU Hurdler 2 sets of 6 each side, then 90/90 hip switches 3 sets of 10 each side.",
+      "rest": "Move slowly, and rest as long as you need between sets."
      }
     ]
    },

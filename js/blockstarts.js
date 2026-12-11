@@ -16,6 +16,13 @@
  *  - A saved video carries the session's top fix + best-frame score
  *    from the deep report, so the before/after comparison shows what
  *    changed, not just two clips.
+ *  - v3.68.0: a saved video also carries the per-frame data captured
+ *    at record time (score, lean, knee per frame), so the saved clip
+ *    can be stepped through frame by frame with the measured numbers
+ *    under each frame. Clips saved before this update — and clips
+ *    added from the camera roll — have no frame data, and the viewer
+ *    says so plainly instead of inventing it. Pose is never re-run
+ *    on a stored clip: the app runs pose live, not on stored video.
  * Quota errors surface as a plain message, never a silent failure.
  */
 (function(){
@@ -100,6 +107,24 @@ function removeRec(id){
     return idbTx(db, 'readwrite', function(store){ return store.delete(id); }).then(function(){ return true; });
   });
 }
+/* v3.68.0: delete EVERYTHING — the one-tap analyzer-data delete in
+ * the Analyzer tab. IndexedDB clear, or the in-memory Map when
+ * IndexedDB is missing. */
+function clearRecs(){
+  return idbOpen().then(function(db){
+    if(!db){ mem.clear(); return true; }
+    return idbTx(db, 'readwrite', function(store){ return store.clear(); }).then(function(){ return true; });
+  });
+}
+function clearAll(){
+  return clearRecs().then(function(){
+    compareIds = [];
+    frameStep = { rec: null, idx: 0 };
+    var viewer = $('bsFrameStep');
+    if(viewer) viewer.hidden = true;
+    return refresh();
+  });
+}
 function getRec(id){
   return idbOpen().then(function(db){
     if(!db) return memGet(id);
@@ -117,6 +142,75 @@ function storageInfo(){
     }).catch(function(){ return { used: null, quota: null, supported: false }; });
   }
   return Promise.resolve({ used: null, quota: null, supported: false });
+}
+
+/* ---------- frame stepping (v3.68.0) ---------- */
+/* Step through a saved clip frame by frame, with the numbers that
+ * were measured when the clip was recorded (score, lean, knee per
+ * frame). Seek is relative to the clip's first stored frame, so it
+ * works for live recordings (wall-clock frame times) and uploaded
+ * clips (clip-relative times) alike. Nothing is re-measured: pose
+ * runs live, not on stored video. */
+var frameStep = { rec: null, idx: 0 };
+function frameSeekSecs(frames, idx){
+  if(!frames || !frames.length || idx < 0 || idx >= frames.length) return 0;
+  var t0 = frames[0].t, t = frames[idx].t;
+  if(typeof t !== 'number' || typeof t0 !== 'number') return 0;
+  return Math.max(0, (t - t0) / 1000);
+}
+function frameReadout(frames, idx){
+  if(!frames || !frames.length) return 'No frame data saved for this clip';
+  if(idx < 0 || idx >= frames.length) return 'No frame data saved for this clip';
+  var fr = frames[idx];
+  var line = 'Frame ' + (idx + 1) + ' of ' + frames.length + ' · ' +
+    frameSeekSecs(frames, idx).toFixed(2) + 's into the clip';
+  if(typeof fr.score === 'number') line += ' · Score ' + fr.score;
+  if(typeof fr.lean === 'number') line += ' · Lean ' + fr.lean + '°';
+  if(typeof fr.knee === 'number') line += ' · Knee ' + fr.knee + '°';
+  if(fr.act) line += ' · ' + fr.act;
+  if(fr.trip) line += ' · ' + fr.trip;
+  return line;
+}
+function renderFrameStep(){
+  var viewer = $('bsFrameStep');
+  if(!viewer) return;
+  var rec = frameStep.rec;
+  if(!rec){ viewer.hidden = true; return; }
+  viewer.hidden = false;
+  var frames = rec.frames || [];
+  var readout = $('bsFrameReadout');
+  var video = $('bsFrameVideo');
+  if(!frames.length){
+    if(readout) readout.textContent = 'No frame data saved for this clip — clips saved before this update, and clips added from your camera roll, have no frame data.';
+    if(video) video.removeAttribute('src');
+    return;
+  }
+  if(video){
+    if(!objUrls[rec.id]){
+      try{ objUrls[rec.id] = URL.createObjectURL(rec.blob); }catch(e){ objUrls[rec.id] = ''; }
+    }
+    if(video.getAttribute('data-bs-rec') !== rec.id){
+      video.src = objUrls[rec.id] || '';
+      video.setAttribute('data-bs-rec', rec.id);
+    }
+    try{ video.currentTime = frameSeekSecs(frames, frameStep.idx); video.pause(); }catch(e){}
+  }
+  if(readout) readout.textContent = frameReadout(frames, frameStep.idx);
+}
+function showFrameStep(rec){
+  frameStep = { rec: rec || null, idx: 0 };
+  renderFrameStep();
+  var viewer = $('bsFrameStep');
+  if(viewer && viewer.scrollIntoView){
+    try{ viewer.scrollIntoView({ behavior: 'auto', block: 'nearest' }); }catch(e){}
+  }
+}
+function stepFrame(dir){
+  var rec = frameStep.rec;
+  if(!rec || !(rec.frames || []).length) return;
+  var n = rec.frames.length;
+  frameStep.idx = Math.max(0, Math.min(n - 1, frameStep.idx + dir));
+  renderFrameStep();
 }
 
 /* ---------- compare: pick any two, earlier = before, later = after ---------- */
@@ -162,6 +256,7 @@ function renderList(){
       '<p class="bs-item-meta">' + meta + '</p>' +
       '<div class="bs-item-btns">' +
       '<button type="button" class="ghost-control small" data-bs-act="play" data-bs-id="' + esc(r.id) + '">Play</button>' +
+      '<button type="button" class="ghost-control small" data-bs-act="frames" data-bs-id="' + esc(r.id) + '">Step frames</button>' +
       '<button type="button" class="ghost-control small" data-bs-act="download" data-bs-id="' + esc(r.id) + '">Download</button>' +
       '<button type="button" class="ghost-control small" data-bs-act="delete" data-bs-id="' + esc(r.id) + '">Delete</button>' +
       '</div></li>';
@@ -218,9 +313,15 @@ function saveRecorded(){
   var label = labelEl && labelEl.value ? labelEl.value.trim() : '';
   if(!label) label = 'Block start — ' + shortDate(todayStr());
   var fix = currentTopFix();
+  /* v3.68.0: the per-frame data captured at record time rides along
+   * on the saved clip, so it can be stepped through later. Clips
+   * with nothing recorded carry no frames — never invented. */
+  var frames = null;
+  try{ frames = (window.TrackAI && window.TrackAI.getFrameData) ? window.TrackAI.getFrameData() : null; }catch(e){ frames = null; }
   var rec = { id: uid(), date: todayStr(), label: label,
     mime: blob.type || 'video/webm', size: blob.size || 0, blob: blob,
     topFix: fix.topFix, score: fix.score };
+  if(frames) rec.frames = frames;
   return saveRec(rec).then(function(){
     msg('Saved “' + label + '” on this phone only.');
     if(labelEl) labelEl.value = '';
@@ -265,6 +366,12 @@ function downloadRec(rec){
 function init(){
   var saveBtn = $('bsSaveBtn');
   if(saveBtn && saveBtn.addEventListener) saveBtn.addEventListener('click', function(){ saveRecorded(); });
+  /* v3.68.0: frame-stepping buttons — step the saved clip one
+   * stored frame at a time. */
+  var prevBtn = $('bsFramePrev');
+  if(prevBtn && prevBtn.addEventListener) prevBtn.addEventListener('click', function(){ stepFrame(-1); });
+  var nextBtn = $('bsFrameNext');
+  if(nextBtn && nextBtn.addEventListener) nextBtn.addEventListener('click', function(){ stepFrame(1); });
   var addFile = $('bsAddFile');
   if(addFile && addFile.addEventListener) addFile.addEventListener('change', function(){
     var f = addFile.files && addFile.files[0];
@@ -283,6 +390,7 @@ function init(){
     var rec = items.filter(function(r){ return r.id === rid; })[0];
     if(!rec) return;
     if(act === 'download'){ downloadRec(rec); return; }
+    if(act === 'frames'){ showFrameStep(rec); return; }
     if(act === 'delete'){
       removeRec(rid).then(function(){ compareIds = compareIds.filter(function(x){ return x !== rid; }); msg('Deleted “' + (rec.label || 'Block start') + '”.'); refresh(); });
       return;
@@ -316,10 +424,14 @@ window.TrackBlockStarts = {
   save: saveRec, list: listRecs, remove: removeRec, get: getRec,
   pickForCompare: pickForCompare, storageInfo: storageInfo,
   saveRecorded: saveRecorded, saveFile: saveFile, refresh: refresh,
+  clearAll: clearAll, /* v3.68.0: one-tap analyzer-data delete */
+  showFrameStep: showFrameStep, stepFrame: stepFrame, /* v3.68.0: frame stepping */
   _test: { memSave: memSave, memList: memList, memRemove: memRemove, memGet: memGet,
     fmtSize: fmtSize, shortDate: shortDate, todayStr: todayStr,
     getItems: function(){ return items; }, getCompareIds: function(){ return compareIds; },
-    setCompareIds: function(ids){ compareIds = ids || []; } }
+    setCompareIds: function(ids){ compareIds = ids || []; },
+    /* v3.68.0 */ frameSeekSecs: frameSeekSecs, frameReadout: frameReadout,
+    getFrameStep: function(){ return frameStep; }, setFrameStep: function(s){ frameStep = s || { rec: null, idx: 0 }; } }
 };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

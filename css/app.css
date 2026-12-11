@@ -190,6 +190,23 @@
   --glass-sidebar-2:rgba(7,8,10,.75);
   --glass-control:rgba(9,15,12,.78);
   --glass-control-2:rgba(10,16,13,.82);
+  /* --- v3.68.0 UI rework: one spacing scale, one type scale, one
+   * radius scale for the whole app — every tab, header, card and
+   * control reads from these, so the app looks like one design. */
+  --space-1:4px;
+  --space-2:8px;
+  --space-3:12px;
+  --space-4:16px;
+  --space-5:24px;
+  --space-6:32px;
+  --type-xs:11px;
+  --type-sm:13px;
+  --type-base:15px;
+  --type-lg:17px;
+  --type-xl:20px;
+  --radius-sm:10px;
+  --radius-md:14px;
+  --radius-lg:18px;
 }
 
 *{box-sizing:border-box}
@@ -1705,3 +1722,65 @@ body[data-active-view="break"] .view-break{display:block}
 .coach-year-switcher button .coach-year-abbr{font-family:"Barlow Condensed",sans-serif;font-size:19px;letter-spacing:.04em;line-height:1;white-space:nowrap}
 .coach-year-switcher button[aria-pressed="true"]{background:linear-gradient(180deg,var(--accent-bright),var(--accent) 60%,var(--accent-deep));color:var(--white);box-shadow:0 4px 14px var(--accent-glow)}
 .coach-year-caption{margin:0 0 12px;font-size:14px;line-height:1.5;color:var(--muted)}
+
+/* ============ v3.68.0 — full UI / layout rework ============
+ * One designed app, not 14 different pages. RESTYLE ONLY: no card
+ * content, sets, rest, videos, IDs or plan refs changed anywhere —
+ * only CSS and layout structure around the content.
+ *  - One spacing scale (--space-1..6), one type scale (--type-*),
+ *    one radius scale (--radius-*) — see the single :root token set.
+ *  - One panel treatment: same padding, radius and border on every
+ *    tab; one type scale for panel headings (h2/h3/h4/h5).
+ *  - One tab bar (bottom, phone) and one top nav (desktop): same
+ *    sizing, same active state — an emerald marker on the active
+ *    tab, never a different treatment per tab.
+ *  - One button treatment: 44px+ tap targets, one radius, one
+ *    weight; .small keeps its own 40px size.
+ *  - The Analyzer HUD is one block: the camera card, the lock
+ *    line, the state rows (with dividers), the score readout, and
+ *    the controls in one wrapping grid.
+ *  - New in this version: phase cards, Focus card, film list, ask
+ *    box, frame-step video, drill links — all token-only styles.
+ * Emerald + black kept. No colour literal lives outside :root.
+ * No animation added anywhere in this section, so the existing
+ * reduced-motion guard still covers everything. Phone-first at
+ * 390px: grids use minmax() so nothing pushes past the screen. */
+.panel{padding:var(--space-4);border-radius:var(--radius-lg)}
+.panel h2{font-size:30px;margin:0 0 var(--space-2)}
+.panel h3{font-size:var(--type-xl);font-weight:800;margin:0 0 var(--space-2);line-height:1.2}
+.panel h4{font-size:var(--type-lg);font-weight:800;margin:var(--space-4) 0 var(--space-2);line-height:1.25}
+.panel h5{font-size:var(--type-sm);font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-soft);margin:var(--space-4) 0 var(--space-2)}
+.ai-note{font-size:var(--type-sm);line-height:1.55}
+/* Section rhythm: every view's panels share one gap, top to bottom. */
+.view-section>.panel+.panel,.view-section>.panel+section,.view-section>section+.panel{margin-top:var(--gap-section)}
+/* Tab bar (phone) + top nav (desktop): one active treatment. */
+.app-tabbar{padding:var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom))}
+.tab-item{min-height:60px;border-radius:var(--radius-md);font-size:var(--type-xs);position:relative}
+.tab-item[aria-current="page"]{color:var(--volt);background:var(--legacy-volt-a08)}
+.tab-item[aria-current="page"]::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:24px;height:3px;border-radius:99px;background:var(--accent)}
+.nav-item[aria-current="page"]{box-shadow:inset 3px 0 0 var(--accent)}
+/* Buttons: one size, one radius, one weight. */
+.primary,.ghost-control{min-height:44px;border-radius:12px;font-size:var(--type-base);font-weight:700}
+.ghost-control.small{min-height:40px;font-size:var(--type-sm)}
+/* Analyzer HUD: camera card, lock line, state rows, controls. */
+.ai-live .ai-preview-card{border:1px solid var(--hairline);border-radius:var(--radius-md)}
+.ai-state{gap:0}
+.ai-state>div{padding:var(--space-2) 0;border-bottom:1px solid var(--hairline)}
+.ai-state>div:last-child{border-bottom:0}
+.ai-lock{font-weight:700;color:var(--accent-bright);border-left:3px solid var(--accent);padding-left:var(--space-3)}
+.ai-controls{gap:var(--space-2)}
+.ai-controls .primary,.ai-controls .ghost-control{flex:1 1 44%;min-width:0}
+.cam-mode-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+.cam-mode-btn{min-height:64px;border-radius:var(--radius-md)}
+/* v3.68.0 analyzer components. */
+.phase-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:var(--space-2);margin:var(--space-2) 0}
+.phase-card{background:var(--surface-raised);border:1px solid var(--hairline);border-radius:var(--radius-sm);padding:var(--space-3);font-size:var(--type-sm);line-height:1.5;min-width:0;overflow-wrap:break-word}
+.phase-card strong{display:block;font-size:var(--type-base);margin-bottom:var(--space-1)}
+.phase-card p{margin:var(--space-1) 0 0}
+.ai-focus{border-left:3px solid var(--accent)}
+.ai-drill-link{margin-left:var(--space-2);white-space:nowrap}
+.ai-film-list{margin:0;padding-left:var(--space-4);display:grid;gap:var(--space-1);font-size:var(--type-base);line-height:1.55}
+.ai-ask .ai-ref-label{display:block;margin-bottom:var(--space-2)}
+.ai-ask input{width:100%}
+#bsFrameVideo{width:100%;border-radius:var(--radius-md);background:var(--black)}
+#bsFrameStep video{width:100%}

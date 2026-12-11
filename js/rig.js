@@ -67,6 +67,25 @@
  * phones and read as lag. The in-flight guard (inferBusy) is the only
  * throttle now: a new inference never starts while one is running,
  * so the pipeline can never pile up.
+ *
+ * v3.68.0 (Dec 10: rig sync — tighter lock, honest pace):
+ * - ADAPTIVE CADENCE. The inference interval is no longer a fixed
+ *   140ms: every completed inference is timed, and the interval
+ *   follows the device — 100ms on a fast phone (under 70ms per
+ *   inference), 200ms on a slow one (over 170ms), 140ms in between,
+ *   with a dead band (70–90ms, 150–170ms) so it never flip-flops.
+ *   The in-flight guard stays the only hard throttle, so the
+ *   pipeline still cannot pile up. The last measured inference time
+ *   is readable (TrackRig._test.getQuality().lastInferMs) — the app
+ *   never claims a rate it is not measuring.
+ * - LOCK STATE. TrackRig.getLockState(key) reports 'locked' (a fresh
+ *   pose within 800ms), 'lost' (the rig had a body and lost it),
+ *   'searching' (camera on, no body found yet) or 'off' (no camera).
+ *   The Analyzer HUD shows that state in plain words, so the athlete
+ *   always knows whether the skeleton is actually on them.
+ * - What is NOT claimed: pose still runs at device speed (typically
+ *   15–30/sec per feed on a phone); the 120Hz number is the rig
+ *   REDRAW rate only, and the UI says exactly that.
  * The draw loop allocates nothing per frame (preallocated stores,
  * fixed bone lists, no Object.keys, one clearRect per canvas).
  *
@@ -345,6 +364,7 @@ function Rig(opts){
   this.prevT = 0; this.targetT = 0;
   this.faultJoints = [];
   this.hasTarget = false;
+  this.everLocked = false; /* v3.68.0: a body was locked at least once — lock state can say 'lost' instead of 'searching' */
   this.cleared = true;
   this.ctx = null;
   this.sizeCheckedAt = 0;
@@ -399,7 +419,11 @@ function computeFps(nowMs){
 var inferTimer = null;
 var inferIdx = 0;
 var inferBusy = false;
-var quality = { interval: 140, inputWidth: 320, steppedDown: false };
+var quality = { interval: 140, inputWidth: 320, steppedDown: false,
+  /* v3.68.0: adaptive cadence — interval follows the measured inference
+   * time (see noteInferDuration); lastInferMs is the last measured
+   * inference duration in ms, or null before the first one. */
+  lastInferMs: null, adaptive: true };
 var poseInst = null, handsInst = null, handsPromise = null;
 var poseFailCount = 0, handsFailed = false, poseGotResult = false;
 var poseWatchdog = null;
@@ -422,6 +446,36 @@ function anyFreshTarget(){
   return false;
 }
 
+/* v3.68.0: lock state for the HUD — pure over the rig's own state,
+ * so the smoke test can call it directly. 'locked' = a fresh pose
+ * landed within 800ms. 'lost' = the rig had a body and the pose went
+ * stale while the camera is still on. 'searching' = camera on, no
+ * body found yet. 'off' = no camera feed. The 800ms bar matches
+ * getPoseLandmarks' freshness window. */
+function lockStateFor(rig, nowMs){
+  if(!rig) return 'off';
+  var now = nowMs === undefined ? Date.now() : nowMs;
+  if(!rig.video || rig.video.readyState < 2) return 'off';
+  if(rig.hasTarget && rig.lastTargetT && now - rig.lastTargetT <= 800) return 'locked';
+  if(rig.everLocked) return 'lost';
+  return 'searching';
+}
+/* v3.68.0: adaptive inference cadence. The interval follows the
+ * device's measured inference time: under 70ms -> 100ms (measure
+ * more often while the phone is fast), over 170ms -> 200ms (back
+ * off so the pipeline never piles up), 90–150ms -> back to 140ms.
+ * The dead bands (70–90, 150–170) hold the current interval so the
+ * rate never flip-flops at a boundary. Pure over quality — the
+ * smoke test can call it directly. */
+function noteInferDuration(durMs){
+  if(typeof durMs !== 'number' || !isFinite(durMs) || durMs < 0) return quality.interval;
+  quality.lastInferMs = Math.round(durMs);
+  if(durMs < 70) quality.interval = 100;
+  else if(durMs > 170) quality.interval = 200;
+  else if(durMs >= 90 && durMs <= 150) quality.interval = 140;
+  return quality.interval;
+}
+
 function findRigByCanvas(canvas){
   for(var i = 0; i < rigs.length; i++) if(rigs[i].canvas === canvas) return rigs[i];
   return null;
@@ -436,7 +490,7 @@ function setTargetOnRig(rig, poseDict, hands, faultJoints){
   }
   rig.faultJoints = faultJoints || [];
   rig.hasTarget = poseAny || handAny;
-  if(rig.hasTarget){ rig.lastTargetT = Date.now(); rig.targetT = rig.lastTargetT; }
+  if(rig.hasTarget){ rig.everLocked = true; rig.lastTargetT = Date.now(); rig.targetT = rig.lastTargetT; }
   // Gesture info from this frame: frontal face + best hand count.
   var faceSeen = false, frontal = false;
   if(poseDict){
@@ -1006,6 +1060,7 @@ function runInference(rig){
   if(inferBusy) return Promise.resolve();
   if(!rig.video || rig.video.readyState < 2) return Promise.resolve();
   inferBusy = true;
+  var inferStartedAt = Date.now(); /* v3.68.0: adaptive cadence times each inference */
   var chain = Promise.resolve();
   return chain.then(function(){
     var pose = ensurePose();
@@ -1071,7 +1126,7 @@ function runInference(rig){
         if(fillHandFromArray(rig.handTarget[h], keptHands[h])) handAny = true;
       }
       rig.hasTarget = poseAny || handAny;
-      if(rig.hasTarget){ rig.lastTargetT = Date.now(); rig.targetT = rig.lastTargetT; }
+      if(rig.hasTarget){ rig.everLocked = true; rig.lastTargetT = Date.now(); rig.targetT = rig.lastTargetT; }
       /* v2.2.0: inference rate for the fps readout. */
       inferTimes.push(Date.now());
       while(inferTimes.length && Date.now() - inferTimes[0] > 1000) inferTimes.shift();
@@ -1107,6 +1162,9 @@ function runInference(rig){
     poseFailCount++;
     if(poseFailCount >= 3 && !anyFreshTarget()) notifyAll('poseFail');
   }).then(function(){
+    /* v3.68.0: time this inference and let the cadence follow the
+     * device — fast phones measure more often, slow ones back off. */
+    if(quality.adaptive) noteInferDuration(Date.now() - inferStartedAt);
     inferBusy = false;
   });
 }
@@ -1242,6 +1300,20 @@ window.TrackRig = {
   },
   setRigFpsMode: setRigFpsMode,
   getRigFpsMode: getRigFpsMode,
+  /* v3.68.0: lock state for the Analyzer HUD — 'locked', 'lost',
+   * 'searching' or 'off'. */
+  getLockState: function(key){
+    var rig = rigByKey[key];
+    if(!rig) return 'off';
+    return lockStateFor(rig);
+  },
+  /* v3.68.0: same, for a draw-only rig found by its canvas (the
+   * solo camera registers with no key). */
+  getLockStateByCanvas: function(canvas){
+    var rig = findRigByCanvas(canvas);
+    if(!rig) return 'off';
+    return lockStateFor(rig);
+  },
   /* Test hooks (smoke tests only — the app never calls these on its own). */
   _test: {
     advanceRigInterp: advanceRigInterp,
@@ -1266,7 +1338,12 @@ window.TrackRig = {
     handsMinScore: HANDS_MIN_SCORE,
     registeredKeys: function(){ var ks = []; for(var k in rigByKey) ks.push(k); return ks; },
     getRigByKey: function(key){ return rigByKey[key] || null; },
-    getQuality: function(){ return { interval: quality.interval, inputWidth: quality.inputWidth, steppedDown: quality.steppedDown }; },
+    getQuality: function(){ return { interval: quality.interval, inputWidth: quality.inputWidth, steppedDown: quality.steppedDown,
+      /* v3.68.0 */ lastInferMs: quality.lastInferMs, adaptive: quality.adaptive }; },
+    /* v3.68.0 rig sync hooks */
+    lockStateFor: lockStateFor,
+    noteInferDuration: noteInferDuration,
+    setQuality: function(q){ if(q && typeof q.interval === 'number') quality.interval = q.interval; if(q && typeof q.lastInferMs !== 'undefined') quality.lastInferMs = q.lastInferMs; },
     /* v3.0.0 fps honesty hooks */
     computeFps: computeFps,
     noteInfer: function(ts){ inferTimes.push(ts); },

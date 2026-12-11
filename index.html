@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAFfklEQVR42u2dQVLcMBBFbRWrADsOQhUX4TAcg8PkIlRxkOwywzoLUhQMjMeW5Fb/7vc3WUAKqfX8uyVZ8jyZ6NfN9YT66e1wNPgrM0AAih0cMBGGkhkmoGRHOMAiKiIzWIDIORXIiK2WYZrBAgvp5hyQkcdCCmTAR2taAYuEKaZABhZSDwdkpOWjQAZ8nNNV2tAcH+/W//L17z8JQ1Ry2sYmMip+P4Z5FMiAj21wQAZ8TC17KyhjzcEMhZnLz3BABnyQVtDGtIJtYB44B9roHNgGOsEA50BbprIIfYGDnIK+Z5Z0ztGyv5ptbzZjWqkb44S79iVnTtk60tnIeEdipuCYzm+35nzH511vhyOzFUTNgSrgIKegc2UHzoFIKwg4EHAg4EDAgYADiWlOu87BWVngqEEBXFLAYXCAMTAlMeEYcqg1HiWh4HBy0DkMJUHgcHj+PQAi8nA4vxZBGhFhOIRuyxBFRBIO0UtU5BApkEHLIzjHqIWstAtoMnC0j1DHIXHVmOxwtAzGmmE4/j18+S+3N04aBhy7RH9T6KvhMG4ncLRGvCLc7XAYNzg7HBWBro5yLzjsW54Rjq3xbQxuXziGdCELHPav4ewBx6i+dFSBjL40NNXFzlbJCmRcNJK0fDhKK+vjsgcW+2UWJx0Udg65wO1qIU78o0SNL+0PAsfKByXG63ejdvsk4UhFhhYfgwvShGQI9b2Eec6M9fD6HL7+KM4fHc9k2PAxMLkUyGikpBERz3xwyr5DQmm3ENJKNNvoZSFuzcOpc7glY4GAl/unYP0dAMfFhyDnZRgXe21vHtQc422DmkPeNgyqTm/mgXN0UEjbsIYD29AyD5wD21CAI9v01X8c7ODQPR3vTWaR9OIc2IbDaFBzoNFwiOYUt6teNvF04RxRX+dRjwlphenrUDgUc4r/bRSDqI53jswf9nUeGdKKpG0ABwIObMOrrqDBw8Q1KRz+pyorsXBoG8fHu12L1sFpZXhB7twwxsYndc2xnoxs1UZ2OCgygAOJz1ZWXtDW8Z6urbbx8PrcMbPY9xfnQMCBgAMBB6IgdVZ5vdw/bapJ+65zDK80cQ4EHA3mMcQ2gCMOH2nJGA/H8D3b5bEfTsbY+FhcUrvcQyfvkJ7UpxJvEe8dOl72IX1QcyDgQMCBcsDBvR1uI2MBB2faRKNKWkG+4SCz+IyJERxkFsV4klaQezjILA6jYQcHmUUukoXHBdug5kC+4XD4vRk527DMzjgHcgMH5qFiGzgHcgYH5iFhG36dIxsfPvs7Bg7n33B3SMaQJURqDuQPDszDuW0Mdg748EyGRlqJyof/flmceOsSo70foJN7uva+JcFJr707x8r+R/IPCTImrc94xeBDhQy9qaw6H1rt1/uurC4f61vu5K258QVp9cD3jeCuBenAfsVJK5viomIhomR4rDmC8aFLhru0Uj3q7WHtnlbsu5AFjjpXaIlvRziMW54RjuqsURfoLnBYNjg7HC1VxdaIN8Jh1k5TOKZpcs5HY+G5dvm1Cg6Dho3S2+GoAUeXiUnHwXDVGODYZeI6ak9H4tiwGBwqaxvqWHzAUd7/Ib60/ISM/wWpnHnIWYgc0PJwSCAi6nNf4JDmwyciuunvo8wIAocrRNTvMIoJx1hKwtxr9QMcwfgwoyTYXWefp67B4diPkqj3352FIzYfLbgkuQrxZMUrLxzoIhxl+ccoLRnTj++QwgdknIUDoSU4MA9sY8k54CM5GRfSCnxkJoOaA031cGAeaW1jlXPAR04y1qYV+EhIxvR9+XxZLK4nwaKmIMVC8pBRM1uBjyRkbE4rpJgkWFQ6BxaShIwm58BCAmPRDQ4QiYdFZzigJAwTO8IBJepMWMABKIpAfNY/EPS+Klenr/UAAAAASUVORK5CYII=" />
   <title>Track Analyzer</title>
   <!-- v2.3.3: asset URLs carry ?v= so an update always loads fresh files, never stale cached JS. Bump on every release — including the ?v= tags above. -->
-  <link rel="stylesheet" href="css/app.css?v=3.65.0" />
+  <link rel="stylesheet" href="css/app.css?v=3.68.0" />
 </head>
 <body data-active-view="ai">
   <div class="app-shell">
@@ -69,6 +69,11 @@
             <span class="cam-mode-label">Two cameras</span>
             <span class="cam-mode-sub">Both sides of the body</span>
           </button>
+        </div>
+        <div class="panel ai-focus" id="aiFocusCard" hidden>
+          <h2>Your focus</h2>
+          <p class="ai-note">One fix at a time — the top fix from your last analysis, and the drill that fixes it.</p>
+          <div id="aiFocusBody"><p>No focus yet — finish a run and your top fix will show up here as the one thing to work on.</p></div>
         </div>
         <div id="aiSoloWrap">
 <div class="panel ai-intro">
@@ -156,7 +161,7 @@
               </select>
             </label>
           </div>
-          <p class="ai-note">Rig redraw rate only &mdash; pose detection still runs at your device&rsquo;s speed (usually 15&ndash;30/sec).</p>
+          <p class="ai-note">Rig redraw rate only &mdash; pose detection still runs at your device&rsquo;s speed (usually 15&ndash;30/sec). On a fast phone it measures more often; on a slow one it backs off so the rig never lags.</p>
         </div>
 <div class="panel ai-analyzing" id="aiAnalyzing" hidden>
           <h3>Reviewing your reps&hellip;</h3>
@@ -195,6 +200,7 @@
             <div><strong>Can’t see:</strong> <span id="aiCantSee">—</span></div>
             <div><strong>Reps:</strong> <span id="aiRepCount">0</span> · <strong>Form score:</strong> <span id="aiScore">—</span></div>
           </div>
+          <p class="ai-note ai-lock" id="aiLockState" aria-live="polite">Skeleton: off — camera is off.</p>
           <div class="ai-classic-metrics" id="aiClassicMetrics"></div>
           <div class="ai-callouts" id="aiCallouts"></div>
           <button class="review-sheet-button" id="openReviewSheet" type="button">See full rep review</button>
@@ -374,6 +380,15 @@
             </div>
             <p class="ai-note" id="bsCompareNote"></p>
           </div>
+          <div id="bsFrameStep" hidden>
+            <h4>Step through frames</h4>
+            <video id="bsFrameVideo" controls playsinline></video>
+            <div class="dual-replay-controls">
+              <button class="ghost-control" id="bsFramePrev" type="button">⏮ Back 1 frame</button>
+              <button class="ghost-control" id="bsFrameNext" type="button">Forward 1 frame ⏭</button>
+            </div>
+            <p class="ai-note" id="bsFrameReadout" aria-live="polite"></p>
+          </div>
         </div>
         </div>
 <div class="panel ai-kb">
@@ -383,6 +398,32 @@
             <select id="aiKbFilter" aria-label="Filter knowledge base by topic"></select>
           </label>
           <div id="aiKbList"></div>
+        </div>
+<div class="panel ai-film">
+          <h3>How to film</h3>
+          <ul class="ai-film-list">
+            <li>Side-on, square to the lane.</li>
+            <li>About 10&ndash;15 ft back, whole body in frame &mdash; feet, hips, shoulders, head.</li>
+            <li>One athlete in frame &mdash; the camera locks onto one person.</li>
+            <li>Steady phone &mdash; prop it, don&rsquo;t hold it.</li>
+            <li>Normal speed &mdash; no slow motion.</li>
+            <li>One rep of 5&ndash;10 seconds.</li>
+          </ul>
+        </div>
+<div class="panel ai-ask">
+          <h3>Ask about your training</h3>
+          <p class="ai-note">I can only answer from your own logs and the coaching guide in the app. I can&rsquo;t see the internet, I can&rsquo;t diagnose pain or injury, and I&rsquo;m not a coach.</p>
+          <label class="ai-ref-label">Your question
+            <input id="aiAskInput" type="text" placeholder="e.g. What was my Form Score last time?" aria-label="Ask about your training" />
+          </label>
+          <button class="ghost-control" id="aiAskBtn" type="button">Ask</button>
+          <p class="ai-note" id="aiAskAnswer" aria-live="polite"></p>
+        </div>
+<div class="panel ai-delete">
+          <h3>Delete my analyzer data</h3>
+          <p class="ai-note">Deletes your form history, past sessions and saved block-start videos from this phone. Your lifts, times and workouts stay.</p>
+          <button class="ghost-control" id="aiDeleteDataBtn" type="button">Delete my analyzer data</button>
+          <p class="ai-note" id="aiDeleteDataMsg" role="status"></p>
         </div>
       </div>
     </section>
@@ -647,7 +688,7 @@
           </div>
         </header>
         <div class="ev-level" data-level-panel="hs">
-          <p class="ev-level-head"><span class="level-badge">HS · Development</span><span class="ev-level-count">8 workouts — high-school level</span></p>
+          <p class="ev-level-head"><span class="level-badge">HS · Development</span><span class="ev-level-count">9 workouts — high-school level</span></p>
           <article id="card-sprints-hs-1" class="panel workout-card">
             <div class="workout-head"><h3>Block Starts — 10m to 30m</h3><span class="level-badge">HS · Development</span></div>
             <p class="workout-why"><strong>What it trains:</strong> Your start and first steps. A good start sets up your whole race. Push well out of the blocks, and you reach top speed sooner.</p>
@@ -768,6 +809,21 @@
             <div class="workout-video"><iframe src="https://www.youtube.com/embed/1i2ZPpXtuOk" title="How To Run Strides And How They Make You Faster" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=1i2ZPpXtuOk" target="_blank" rel="noopener">Watch on YouTube: How To Run Strides And How They Make You Faster — The Run Experience</a></p>
           </article>
+          <article id="card-sprints-hs-13" class="panel workout-card">
+            <div class="workout-head"><h3>Home Plyo Circuit — Squat Jumps, Ankle Bounces and Side Jumps</h3><span class="level-badge">HS · Development</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Jumping trains your legs to push hard and fast — the same push as sprinting. This circuit uses squat jumps, ankle bounces and side jumps, with no equipment, on the floor at home.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> Squat jumps 3 sets of 6–10, ankle bounces 3 sets of 6–10, side jumps over a line on the floor 2 sets of 6–10, drop and catch push-ups 4 sets of 6–10.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 2 minutes between sets.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Land soft on the balls of your feet, with your knees bent — never land stiff-legged</li>
+              <li>Jump as high as you can on every squat jump, and land in the same spot</li>
+              <li>For the side jumps, jump over a line on the floor — a towel or a piece of tape works</li>
+              <li>Stop the set if your landings get loud or sloppy. Tired jumping teaches bad habits</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/bBWDnwzoOog" title="Full body plyometric workout training for beginners" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=bBWDnwzoOog" target="_blank" rel="noopener">Watch on YouTube: Full body plyometric workout training for beginners — TestoFuel — video shows jump squats, lunge jumps and plyo push-ups; it does not show ankle bounces or side jumps</a></p>
+          </article>
           <h3 class="ev-lifts-head">Lifts</h3>
           <p class="ev-lifts-note">Lifts only with a coach watching. Warm up first, cool down after. Stop if anything hurts.</p>
           <article id="card-sprints-hs-8" class="panel workout-card lift-card">
@@ -837,7 +893,7 @@
 
         </div>
         <div class="ev-level" data-level-panel="d1" hidden>
-          <p class="ev-level-head"><span class="level-badge">D1 · College</span><span class="ev-level-count">5 workouts — NCAA Division I</span></p>
+          <p class="ev-level-head"><span class="level-badge">D1 · College</span><span class="ev-level-count">6 workouts — NCAA Division I</span></p>
           <p class="ev-coming-warn"><strong>Build toward it — not a plan to copy:</strong> These are college-program standards to build toward with a coach — not a personal plan. A D1 volume week is not a prescription for a high-school athlete. Build up slowly: fewer reps, more rest, lighter weights, lower hurdles, shorter runs — add more only when the easy version is comfortable. Lifts, throws, pole vault, depth jumps and hurdle work only with a coach watching.</p>
           <div class="panel college-rules">
             <h3>College rules — NCAA countable hours</h3>
@@ -918,6 +974,21 @@
             </ul>
             <div class="workout-video"><iframe src="https://www.youtube.com/embed/-wbyIsHrE7g" title="Tempo Running for Recovery &amp; Regeneration" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=-wbyIsHrE7g" target="_blank" rel="noopener">Watch on YouTube: Tempo Running for Recovery &amp; Regeneration</a></p>
+          </article>
+          <article id="card-sprints-d1-10" class="panel workout-card">
+            <div class="workout-head"><h3>Home Core Circuit — Plank, Dead Bug, Bird Dog and Russian Twists</h3><span class="level-badge">D1 · College</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> A strong middle keeps you tall and steady when you sprint. This circuit trains the muscles around your waist and hips — the plank, the dead bug, the bird dog and Russian twists — with no equipment, on the floor at home.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> Forearm plank 3 sets of 30 seconds, dead bug 3 sets of 10 each side, bird dog 3 sets of 10 each side, Russian twists 3 sets of 12 each side.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 30 seconds between sets, and 45 seconds after the Russian twists.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Keep your back flat on the floor during the dead bug — do not let it arch</li>
+              <li>Move slowly. Fast, sloppy reps do not train your core</li>
+              <li>Breathe out as you twist, and keep your feet on the floor</li>
+              <li>Stop a set if your back starts to sag — tired core work teaches bad shape</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/Mvp7JPYNdfI" title="15-MINUTE CORE STABILITY WORKOUT AT HOME | NO EQUIPMENT" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=Mvp7JPYNdfI" target="_blank" rel="noopener">Watch on YouTube: 15-Minute Core Stability Workout at Home | No Equipment — video shows planks, dead bug, bird dog and side planks, but not Russian twists</a></p>
           </article>
           <h3 class="ev-lifts-head">Lifts</h3>
           <p class="ev-lifts-note">Same lifts for D1, D2 and D3 — no source gives different lifts for the three divisions. What changes is the total work and how heavy the loads are, and that is set by your college coach.</p>
@@ -1919,7 +1990,7 @@
 
         </div>
         <div class="ev-level" data-level-panel="d2" hidden>
-          <p class="ev-level-head"><span class="level-badge">D2 · College</span><span class="ev-level-count">4 workouts — NCAA Division II</span></p>
+          <p class="ev-level-head"><span class="level-badge">D2 · College</span><span class="ev-level-count">5 workouts — NCAA Division II</span></p>
           <p class="ev-coming-warn"><strong>Build toward it — not a plan to copy:</strong> These are college-program standards to build toward with a coach — not a personal plan. A college volume week is not a prescription for a high-school athlete. Build up slowly: fewer reps, more rest, lighter weights, lower hurdles, shorter runs — add more only when the easy version is comfortable. Lifts, throws, pole vault, depth jumps and hurdle work only with a coach watching.</p>
           <div class="panel college-rules">
             <h3>College rules — NCAA countable hours</h3>
@@ -1985,6 +2056,21 @@
             </ul>
             <div class="workout-video"><iframe src="https://www.youtube.com/embed/-wbyIsHrE7g" title="Tempo Running for Recovery &amp; Regeneration" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=-wbyIsHrE7g" target="_blank" rel="noopener">Watch on YouTube: Tempo Running for Recovery &amp; Regeneration</a></p>
+          </article>
+          <article id="card-sprints-d2-9" class="panel workout-card">
+            <div class="workout-head"><h3>Jump Rope at Home — Fast Feet, 6 x 30 Seconds</h3><span class="level-badge">D2 · College</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Fast feet come from quick, springy ankles. Jumping rope trains your feet to leave the ground fast and land light, and it builds ankle stiffness — the spring that helps you run faster.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> 6 rounds of 30 seconds on, 15 seconds off, jumping with both feet together. Then 10 rounds of 30 seconds of high knees with the rope, with 30 seconds of rest between rounds.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 15 seconds between rounds in the first part, and 30 seconds between rounds in the second part.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Stay on the balls of your feet. Your heels barely touch the floor</li>
+              <li>Keep your elbows close to your sides and turn the rope with your wrists, not your arms</li>
+              <li>Jump just high enough for the rope to pass — small, quick jumps, not big ones</li>
+              <li>If you trip, pick the rope up and start the next round. Do not rush the one you missed</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/YGTh9WT9H4U" title="How to Develop 10/10 Jump Rope Speed | Complete Guide To Jumping Faster" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=YGTh9WT9H4U" target="_blank" rel="noopener">Watch on YouTube: How to Develop 10/10 Jump Rope Speed | Complete Guide To Jumping Faster — Elite Jumps</a></p>
           </article>
           <h3 class="ev-lifts-head">Lifts</h3>
           <p class="ev-lifts-note">Same lifts for D1, D2 and D3 — no source gives different lifts for the three divisions. What changes is the total work and how heavy the loads are, and that is set by your college coach.</p>
@@ -2986,7 +3072,7 @@
 
         </div>
         <div class="ev-level" data-level-panel="d3" hidden>
-          <p class="ev-level-head"><span class="level-badge">D3 · College</span><span class="ev-level-count">4 workouts — NCAA Division III</span></p>
+          <p class="ev-level-head"><span class="level-badge">D3 · College</span><span class="ev-level-count">5 workouts — NCAA Division III</span></p>
           <p class="ev-coming-warn"><strong>Build toward it — not a plan to copy:</strong> These are college-program standards to build toward with a coach — not a personal plan. A college volume week is not a prescription for a high-school athlete. Build up slowly: fewer reps, more rest, lighter weights, lower hurdles, shorter runs — add more only when the easy version is comfortable. Lifts, throws, pole vault, depth jumps and hurdle work only with a coach watching.</p>
           <div class="panel college-rules">
             <h3>College rules — NCAA countable hours</h3>
@@ -3051,6 +3137,21 @@
             </ul>
             <div class="workout-video"><iframe src="https://www.youtube.com/embed/k3B5oFtxCV0" title="Complete Guide to Plyometrics: Exercises, Benefits, and Training Tips" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=k3B5oFtxCV0" target="_blank" rel="noopener">Watch on YouTube: Complete Guide to Plyometrics: Exercises, Benefits, and Training Tips — GymAware</a></p>
+          </article>
+          <article id="card-sprints-d3-9" class="panel workout-card">
+            <div class="workout-head"><h3>Hip Mobility at Home — 90/90, Pigeon and Couch Stretch</h3><span class="level-badge">D3 · College</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Tight hips shorten your stride. These stretches open the front and sides of your hips, so your legs can swing further behind and in front of you when you sprint.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> Hold each stretch: hip flexor stretch 45 seconds each side, 90/90 stretch 45 seconds each side, pigeon stretch 60 seconds each side, couch stretch 60 seconds each side. Finish with leg swings, 10 each leg, forward and back.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Move slowly from one stretch to the next. Rest as long as you need between stretches.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Move into each stretch until you feel a mild pull — never pain</li>
+              <li>Breathe out slowly as you settle into the stretch</li>
+              <li>Keep your hips level in the 90/90 — do not let one side lift off the floor</li>
+              <li>If a stretch hurts, ease out of it and skip it today</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/o_O_s0WLfQQ" title="Hip Mobility Routine: 10 Yoga Stretches for Tight Hips (No Equipment, Follow Along)" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=o_O_s0WLfQQ" target="_blank" rel="noopener">Watch on YouTube: Hip Mobility Routine: 10 Yoga Stretches for Tight Hips (No Equipment, Follow Along) — video shows a follow-along hip routine with the 90 to 90 stretch and King Pigeon; it does not show the couch stretch</a></p>
           </article>
           <h3 class="ev-lifts-head">Lifts</h3>
           <p class="ev-lifts-note">Same lifts for D1, D2 and D3 — no source gives different lifts for the three divisions. What changes is the total work and how heavy the loads are, and that is set by your college coach.</p>
@@ -4261,7 +4362,7 @@
 
         </div>
         <div class="ev-level" data-level-panel="d1" hidden>
-          <p class="ev-level-head"><span class="level-badge">D1 · College</span><span class="ev-level-count">6 workouts — NCAA Division I</span></p>
+          <p class="ev-level-head"><span class="level-badge">D1 · College</span><span class="ev-level-count">7 workouts — NCAA Division I</span></p>
           <p class="ev-coming-warn"><strong>Build toward it — not a plan to copy:</strong> These are college-program standards to build toward with a coach — not a personal plan. A D1 volume week is not a prescription for a high-school athlete. Build up slowly: fewer reps, more rest, lighter weights, lower hurdles, shorter runs — add more only when the easy version is comfortable. Lifts, throws, pole vault, depth jumps and hurdle work only with a coach watching.</p>
           <div class="panel college-rules">
             <h3>College rules — NCAA countable hours</h3>
@@ -4358,6 +4459,21 @@
             <div class="workout-video"><iframe src="https://www.youtube.com/embed/mv-jj3uTPok" title="The Science of Sprint Training For Athletes" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=mv-jj3uTPok" target="_blank" rel="noopener">Watch on YouTube: The Science of Sprint Training For Athletes</a></p>
           </article>
+          <article id="card-distance-d1-11" class="panel workout-card">
+            <div class="workout-head"><h3>Home Hip and Core Circuit for Runners</h3><span class="level-badge">D1 · College</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> A steady core keeps your stride straight when you get tired. This circuit trains your hips and core with five floor moves — plank, side plank, dead bug, bird dog and glute bridge — in about 10 minutes, at home.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> 2 rounds of: forearm plank 30 seconds, side plank with hip dip 8 each side, dead bug 8 each side, bird dog 8 each side, single-leg glute bridge 10 each side.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 20–30 seconds between rounds.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Keep your hips level in the side plank — do not let them sag toward the floor</li>
+              <li>Press through your heel on the glute bridge, and squeeze at the top</li>
+              <li>Keep your back flat on the floor during the dead bug</li>
+              <li>Move slowly. The slow moves train your core more than fast ones</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/UPwKiMzy-TQ" title="10-Minute Core Workout for Runners | Race Week Core Training (No Equipment)" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=UPwKiMzy-TQ" target="_blank" rel="noopener">Watch on YouTube: 10-Minute Core Workout for Runners | Race Week Core Training (No Equipment)</a></p>
+          </article>
           <h3 class="ev-lifts-head">Lifts</h3>
           <p class="ev-lifts-note">Same lifts for D1, D2 and D3 — no source gives different lifts for the three divisions. What changes is the total work and how heavy the loads are, and that is set by your college coach.</p>
           <article id="card-distance-d1-5" class="panel workout-card lift-card">
@@ -4425,7 +4541,7 @@
 
         </div>
         <div class="ev-level" data-level-panel="d2" hidden>
-          <p class="ev-level-head"><span class="level-badge">D2 · College</span><span class="ev-level-count">6 workouts — NCAA Division II</span></p>
+          <p class="ev-level-head"><span class="level-badge">D2 · College</span><span class="ev-level-count">7 workouts — NCAA Division II</span></p>
           <p class="ev-coming-warn"><strong>Build toward it — not a plan to copy:</strong> These are college-program standards to build toward with a coach — not a personal plan. A college volume week is not a prescription for a high-school athlete. Build up slowly: fewer reps, more rest, lighter weights, lower hurdles, shorter runs — add more only when the easy version is comfortable. Lifts, throws, pole vault, depth jumps and hurdle work only with a coach watching.</p>
           <div class="panel college-rules">
             <h3>College rules — NCAA countable hours</h3>
@@ -4521,6 +4637,21 @@
             </ul>
             <div class="workout-video"><iframe src="https://www.youtube.com/embed/fnevYyyE8Bo" title="What Is a Fartlek Workout? | New Running Workouts" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=fnevYyyE8Bo" target="_blank" rel="noopener">Watch on YouTube: What Is a Fartlek Workout? | New Running Workouts — Matt Choi</a></p>
+          </article>
+          <article id="card-distance-d2-11" class="panel workout-card">
+            <div class="workout-head"><h3>Home Bodyweight Strength — Squats, Lunges, Push-Ups and Plank</h3><span class="level-badge">D2 · College</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Strong legs and a steady core help you hold your form late in a race. This circuit uses squats, lunges, push-ups and planks — no weights, about 15 minutes, at home.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> 2 rounds of: reverse lunges 8 each leg, glute bridges 12, incline push-ups 8–12, forearm plank 20–30 seconds, side plank 20 seconds each side, bodyweight squats 10–15.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest as long as you need between rounds, so the second round looks like the first.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>For the incline push-ups, put your hands on a sturdy table or a low step — the higher your hands, the easier it is</li>
+              <li>Step back into the lunge, not forward, and keep your front knee over your ankle</li>
+              <li>Squeeze your glutes at the top of every bridge</li>
+              <li>Keep your body in one straight line in the planks — do not let your hips sag</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/qvhHhDNjtxM" title="Beginner Body Weight Circuit Workout | Nerd Fitness" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=qvhHhDNjtxM" target="_blank" rel="noopener">Watch on YouTube: Beginner Body Weight Circuit Workout | Nerd Fitness — video shows bodyweight squats, push-ups, lunges and planks; it does not show glute bridges or side planks</a></p>
           </article>
           <h3 class="ev-lifts-head">Lifts</h3>
           <p class="ev-lifts-note">Same lifts for D1, D2 and D3 — no source gives different lifts for the three divisions. What changes is the total work and how heavy the loads are, and that is set by your college coach.</p>
@@ -4947,7 +5078,7 @@
 
         </div>
         <div class="ev-level" data-level-panel="d1" hidden>
-          <p class="ev-level-head"><span class="level-badge">D1 · College</span><span class="ev-level-count">5 workouts — NCAA Division I</span></p>
+          <p class="ev-level-head"><span class="level-badge">D1 · College</span><span class="ev-level-count">6 workouts — NCAA Division I</span></p>
           <p class="ev-coming-warn"><strong>Build toward it — not a plan to copy:</strong> These are college-program standards to build toward with a coach — not a personal plan. A D1 volume week is not a prescription for a high-school athlete. Build up slowly: fewer reps, more rest, lighter weights, lower hurdles, shorter runs — add more only when the easy version is comfortable. Lifts, throws, pole vault, depth jumps and hurdle work only with a coach watching.</p>
           <div class="panel college-rules">
             <h3>College rules — NCAA countable hours</h3>
@@ -5028,6 +5159,21 @@
             </ul>
             <div class="workout-video"><iframe src="https://www.youtube.com/embed/EXV9UhUMTiY" title="Med Ball Rotational Shotput" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=EXV9UhUMTiY" target="_blank" rel="noopener">Watch on YouTube: Med Ball Rotational Shotput — Champion PT and Performance</a></p>
+          </article>
+          <article id="card-throws-d1-10" class="panel workout-card">
+            <div class="workout-head"><h3>Medicine Ball at Home — Wall Throws Circuit</h3><span class="level-badge">D1 · College</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Throwing a medicine ball trains your whole body to work together — legs, hips and arms in one fast move. This circuit uses a ball and a solid wall, at home.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> 3 rounds of: chest pass 8, squat-to-press 8, overhead slam 6, rotational throw 5 each side, Russian twist 8 each side.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest 20–30 seconds between moves, and 90 seconds between rounds.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Throw against a solid wall — a brick or concrete wall, not drywall, which will not survive it</li>
+              <li>For the overhead slam, use a slam ball that does not bounce. If your ball bounces, skip the slam</li>
+              <li>Turn your hips first on the rotational throw, then let your arms follow</li>
+              <li>Catch the ball soft, with bent knees, before the next throw</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/eyQithc9c7Q" title="18 Med Ball Exercises - Medicine Ball Workouts" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=eyQithc9c7Q" target="_blank" rel="noopener">Watch on YouTube: 18 Med Ball Exercises - Medicine Ball Workouts — Redefining Strength — video shows chest passes, rotational throws, overhead throws, squat and throw, slams and Russian twists</a></p>
           </article>
           <h3 class="ev-lifts-head">Lifts</h3>
           <p class="ev-lifts-note">Same lifts for D1, D2 and D3 — no source gives different lifts for the three divisions. What changes is the total work and how heavy the loads are, and that is set by your college coach.</p>
@@ -5612,7 +5758,7 @@
 
         </div>
         <div class="ev-level" data-level-panel="d1" hidden>
-          <p class="ev-level-head"><span class="level-badge">D1 · College</span><span class="ev-level-count">5 workouts — NCAA Division I</span></p>
+          <p class="ev-level-head"><span class="level-badge">D1 · College</span><span class="ev-level-count">6 workouts — NCAA Division I</span></p>
           <p class="ev-coming-warn"><strong>Build toward it — not a plan to copy:</strong> These are college-program standards to build toward with a coach — not a personal plan. A D1 volume week is not a prescription for a high-school athlete. Build up slowly: fewer reps, more rest, lighter weights, lower hurdles, shorter runs — add more only when the easy version is comfortable. Lifts, throws, pole vault, depth jumps and hurdle work only with a coach watching.</p>
           <div class="panel college-rules">
             <h3>College rules — NCAA countable hours</h3>
@@ -5693,6 +5839,21 @@
             </ul>
             <div class="workout-video"><iframe src="https://www.youtube.com/embed/4feAUZ_sfFk" title="Jumping Workout - 15 Minute Plyometric &amp; Mobility Routine" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=4feAUZ_sfFk" target="_blank" rel="noopener">Watch on YouTube: Jumping Workout - 15 Minute Plyometric &amp; Mobility Routine — Jumpers University</a></p>
+          </article>
+          <article id="card-jumps-d1-10" class="panel workout-card">
+            <div class="workout-head"><h3>Ankle and Foot Strength at Home — Calf Raises, Toe Walks and Single-Leg Hops</h3><span class="level-badge">D1 · College</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Strong ankles and feet give you a stiffer spring at take-off. This session trains your calves, your feet and your landings — calf raises, toe walks and single-leg hops — at home, with no weights.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> Calf raises 3 sets of 10 on both legs, on a step. Toe walks forward and backward, 2–3 sets of 3–4 laps. Single-leg hops with a stuck landing, 8–10 hops, 3 sets.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest as long as you need between sets, so every hop lands soft and still.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Rise up slowly on the calf raises, pause at the top, and lower down slowly</li>
+              <li>On the toe walks, stay up on the balls of your feet — do not let your heels touch</li>
+              <li>On the hops, land soft and hold still for a second before the next hop</li>
+              <li>Start on two legs for the calf raises. Move to one leg only when two legs feel easy</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/4MAivfhR8Hw" title="Soleus raises on step" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=4MAivfhR8Hw" target="_blank" rel="noopener">Watch on YouTube: Soleus raises on step — video shows calf raises on a step only; it does not show toe walks or hops</a></p>
           </article>
           <h3 class="ev-lifts-head">Lifts</h3>
           <p class="ev-lifts-note">Same lifts for D1, D2 and D3 — no source gives different lifts for the three divisions. What changes is the total work and how heavy the loads are, and that is set by your college coach.</p>
@@ -6693,7 +6854,7 @@
 
         </div>
         <div class="ev-level" data-level-panel="d2" hidden>
-          <p class="ev-level-head"><span class="level-badge">D2 · College</span><span class="ev-level-count">4 workouts — NCAA Division II</span></p>
+          <p class="ev-level-head"><span class="level-badge">D2 · College</span><span class="ev-level-count">5 workouts — NCAA Division II</span></p>
           <p class="ev-coming-warn"><strong>Build toward it — not a plan to copy:</strong> These are college-program standards to build toward with a coach — not a personal plan. A college volume week is not a prescription for a high-school athlete. Build up slowly: fewer reps, more rest, lighter weights, lower hurdles, shorter runs — add more only when the easy version is comfortable. Lifts, throws, pole vault, depth jumps and hurdle work only with a coach watching.</p>
           <div class="panel college-rules">
             <h3>College rules — NCAA countable hours</h3>
@@ -6759,6 +6920,21 @@
             </ul>
             <div class="workout-video"><iframe src="https://www.youtube.com/embed/sPWqimEgXO8" title="How to Improve your High Jump Technique" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=sPWqimEgXO8" target="_blank" rel="noopener">Watch on YouTube: How to Improve your High Jump Technique — TeachPE</a></p>
+          </article>
+          <article id="card-jumps-d2-9" class="panel workout-card">
+            <div class="workout-head"><h3>Standing Long Jump — Swing, Jump and Stick the Landing</h3><span class="level-badge">D2 · College</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> The standing long jump trains take-off power and landing control — the same push as a full jump, without a run-up. You swing, jump, and stick the landing.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> 2 sets of 5 jumps. Each set: 5 loading swings with no jump, 5 small jumps landing stuck, then 5 full jumps, measured.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Rest as long as you need between sets, so every jump is a fresh one.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>Swing your arms back as you bend your knees, then swing them forward as you jump</li>
+              <li>Push through the balls of your feet, and jump up as much as forward</li>
+              <li>Land on both feet at the same time, soft, with your knees bent — then hold still</li>
+              <li>Measure your best jump, and try to beat it next time — but never at the cost of a bad landing</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/qTE4UN-4hCM" title="PHYSICAL FITNESS TEST FOR POWER | STANDING LONG JUMP" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=qTE4UN-4hCM" target="_blank" rel="noopener">Watch on YouTube: Physical Fitness Test for Power | Standing Long Jump — Physical Education Videos For All — video shows the standing long jump step by step</a></p>
           </article>
           <h3 class="ev-lifts-head">Lifts</h3>
           <p class="ev-lifts-note">Same lifts for D1, D2 and D3 — no source gives different lifts for the three divisions. What changes is the total work and how heavy the loads are, and that is set by your college coach.</p>
@@ -9019,7 +9195,7 @@
 
         </div>
         <div class="ev-level" data-level-panel="d1" hidden>
-          <p class="ev-level-head"><span class="level-badge">D1 · College</span><span class="ev-level-count">5 workouts — NCAA Division I</span></p>
+          <p class="ev-level-head"><span class="level-badge">D1 · College</span><span class="ev-level-count">6 workouts — NCAA Division I</span></p>
           <p class="ev-coming-warn"><strong>Build toward it — not a plan to copy:</strong> These are college-program standards to build toward with a coach — not a personal plan. A D1 volume week is not a prescription for a high-school athlete. Build up slowly: fewer reps, more rest, lighter weights, lower hurdles, shorter runs — add more only when the easy version is comfortable. Lifts, throws, pole vault, depth jumps and hurdle work only with a coach watching.</p>
           <div class="panel college-rules">
             <h3>College rules — NCAA countable hours</h3>
@@ -9099,6 +9275,21 @@
             </ul>
             <div class="workout-video"><iframe src="https://www.youtube.com/embed/GXxovLy8JjI" title="Improve Posture and Technique for the Hurdles! - Track 2015 #39" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
             <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=GXxovLy8JjI" target="_blank" rel="noopener">Watch on YouTube: Improve Posture and Technique for the Hurdles! - Track 2015 #39 — Championship Productions</a></p>
+          </article>
+          <article id="card-hurdles-d1-10" class="panel workout-card">
+            <div class="workout-head"><h3>Hurdle Mobility at Home — KSU Hurdler and 90/90 Switches</h3><span class="level-badge">D1 · College</span></div>
+            <p class="workout-why"><strong>What it trains:</strong> Hurdling needs hips that open wide and turn freely. These two moves — the KSU Hurdler and 90/90 hip switches — train the lead-leg and trail-leg shapes, on the floor at home, with no equipment.</p>
+            <p class="workout-sets"><strong>Sets / reps:</strong> KSU Hurdler 2 sets of 6 each side, then 90/90 hip switches 3 sets of 10 each side.</p>
+            <p class="workout-rest"><strong>Rest:</strong> Move slowly, and rest as long as you need between sets.</p>
+            <h4>Coaching cues</h4>
+            <ul class="workout-cues">
+              <li>In the KSU Hurdler, step into a deep lunge, then turn your hips open like your trail leg clearing a hurdle</li>
+              <li>Keep your chest tall — do not lean forward as you turn</li>
+              <li>In the 90/90 switches, keep both knees bent at 90 degrees as you switch sides</li>
+              <li>Move only as far as your hips allow today. A smaller move, done well, still counts</li>
+            </ul>
+            <div class="workout-video"><iframe src="https://www.youtube.com/embed/i77o9cYQgmc" title="5 Hurdle Mobility Drills That Instantly Improve Hip Speed" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <p class="workout-video-link"><a href="https://www.youtube.com/watch?v=i77o9cYQgmc" target="_blank" rel="noopener">Watch on YouTube: 5 Hurdle Mobility Drills That Instantly Improve Hip Speed — Eric Kramer, Grand Valley State University — video shows hurdle mobility drills over low hurdles; it does not show the KSU Hurdler or the 90/90 switches</a></p>
           </article>
           <h3 class="ev-lifts-head">Lifts</h3>
           <p class="ev-lifts-note">Same lifts for D1, D2 and D3 — no source gives different lifts for the three divisions. What changes is the total work and how heavy the loads are, and that is set by your college coach.</p>
@@ -9546,6 +9737,22 @@
         </div>
 
         <div class="panel">
+          <h2>How many sets and reps?</h2>
+          <p class="ai-note">Pick a lift and type the weight on the bar. The calculator works out the weight as a percent of your best for that lift, then tells you how many sets and reps to do. Your best is the heaviest weight you have logged for that lift. If you know your one-rep max — the most you can lift once — type it in the last box instead.</p>
+          <label class="prg-field">Lift
+            <select id="prgCalcLift" aria-label="Lift for the sets and reps calculator"></select>
+          </label>
+          <label class="prg-field">Weight on the bar (lb)
+            <input id="prgCalcWeight" type="text" inputmode="decimal" placeholder="e.g. 65" aria-label="Weight on the bar in pounds" />
+          </label>
+          <label class="prg-field">Your best for this lift, if you know it (lb, optional)
+            <input id="prgCalcBest" type="text" inputmode="decimal" placeholder="e.g. 85" aria-label="Your best for this lift in pounds, optional" />
+          </label>
+          <p class="prg-out" id="prgCalcOut" aria-live="polite">Pick a lift and type a weight to see your sets and reps.</p>
+          <p class="ai-note">Sets and reps come from Prilepin's chart — a table a Soviet weightlifting coach, A. S. Prilepin, built from the training logs of elite lifters in the 1970s. It gives reps per set and total reps for each weight as a percent of your max. Coaches use it as a guide for squats, bench press and deadlifts too. It is a starting point, not a rule — and it counts only the heavy sets, not warm-ups.</p>
+        </div>
+
+        <div class="panel">
           <h2>Log a lift</h2>
           <form id="prgForm" class="prg-form" autocomplete="off">
             <label class="prg-field">Lift
@@ -9650,6 +9857,12 @@
           <h2>All your bests</h2>
           <p class="ai-note">Your heaviest logged weight for every lift you have logged, with the plates for that weight. Each lift has a bar that fills to your latest weight against your best.</p>
           <ul class="prg-list" id="prgAllBests"></ul>
+        </div>
+
+        <div class="panel">
+          <h2>Form over time</h2>
+          <p class="ai-note">Your Form Score from each analysis in the AI Analyzer, with the middle lean and knee angle and the stride rate when it could be measured. Newest first — all on this device only.</p>
+          <div id="prgFormHistory" aria-live="polite"></div>
         </div>
       </div>
     </section>
@@ -9983,26 +10196,26 @@
     </div>
   </dialog>
 
-  <script src="js/mediapipe-pose.js?v=3.65.0"></script>
-  <script src="js/mediapipe-draw.js?v=3.65.0"></script>
-  <script src="js/camera-kit.js?v=3.65.0"></script>
-  <script src="js/rig.js?v=3.65.0"></script>
-  <script src="js/app.js?v=3.65.0"></script>
-  <script src="js/dualcam.js?v=3.65.0"></script>
-  <script src="js/update.js?v=3.65.0"></script>
-  <script src="js/ai-knowledge.js?v=3.65.0"></script>
-  <script src="js/knowledge-library.js?v=3.65.0"></script>
-  <script src="js/search.js?v=3.65.0"></script>
-  <script src="js/plan.js?v=3.65.0"></script>
-  <script src="js/ai-analyzer.js?v=3.65.0"></script>
-  <script src="js/nutrition.js?v=3.65.0"></script>
-  <script src="js/cam-mode.js?v=3.65.0"></script>
-  <script src="js/times.js?v=3.65.0"></script>
-  <script src="js/targets.js?v=3.65.0"></script>
-  <script src="js/footwear.js?v=3.65.0"></script>
-  <script src="js/alternatives.js?v=3.65.0"></script>
-  <script src="js/blockstarts.js?v=3.65.0"></script>
-  <script src="js/progress.js?v=3.65.0"></script>
-  <script src="js/warmup.js?v=3.65.0"></script>
+  <script src="js/mediapipe-pose.js?v=3.68.0"></script>
+  <script src="js/mediapipe-draw.js?v=3.68.0"></script>
+  <script src="js/camera-kit.js?v=3.68.0"></script>
+  <script src="js/rig.js?v=3.68.0"></script>
+  <script src="js/app.js?v=3.68.0"></script>
+  <script src="js/dualcam.js?v=3.68.0"></script>
+  <script src="js/update.js?v=3.68.0"></script>
+  <script src="js/ai-knowledge.js?v=3.68.0"></script>
+  <script src="js/knowledge-library.js?v=3.68.0"></script>
+  <script src="js/search.js?v=3.68.0"></script>
+  <script src="js/plan.js?v=3.68.0"></script>
+  <script src="js/ai-analyzer.js?v=3.68.0"></script>
+  <script src="js/nutrition.js?v=3.68.0"></script>
+  <script src="js/cam-mode.js?v=3.68.0"></script>
+  <script src="js/times.js?v=3.68.0"></script>
+  <script src="js/targets.js?v=3.68.0"></script>
+  <script src="js/footwear.js?v=3.68.0"></script>
+  <script src="js/alternatives.js?v=3.68.0"></script>
+  <script src="js/blockstarts.js?v=3.68.0"></script>
+  <script src="js/progress.js?v=3.68.0"></script>
+  <script src="js/warmup.js?v=3.68.0"></script>
 </body>
 </html>

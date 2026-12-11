@@ -13,6 +13,14 @@
  * log, so it fills in as soon as a set is saved — no reload needed.
  * The fill slides with a short transition, except for users with
  * reduced motion turned on, where it fills instantly (see css).
+ * Sets and reps calculator (v3.67.0): pick a lift, type the
+ * weight on the bar, and the calculator works out the weight as
+ * a percent of that lift's best and the sets and reps to do,
+ * from Prilepin's chart (see PRILEPIN below). The best is the
+ * heaviest weight logged for that lift, or a best typed in by
+ * hand. A lift with no best anywhere says so honestly and
+ * prescribes nothing. It updates when a set is logged — render()
+ * already runs after every log, so no reload is needed.
  *
  *
  * Plate maths: the bar is 45 lb. Plates per side are picked
@@ -270,6 +278,154 @@ function barHtml(stats){
     '</div>';
 }
 
+/* ---------- sets and reps calculator: Prilepin's chart (pure — no DOM needed) ---------- */
+/* Prilepin's chart (v3.67.0): A. S. Prilepin, Soviet
+ * weightlifting coach, built from the training logs of elite
+ * Olympic lifters in the 1970s (original publication
+ * Tyazhelaya Atletika 1974); reproduced by exrx.net, T-Nation
+ * (Hristov 2004), LiftGauge and FitnessVolt. It gives reps per
+ * set and total reps for a weight as a percent of your best
+ * (your one-rep max — the most you can lift once). The chart
+ * has no row for 65–70%; the Hristov / T-Nation variant covers
+ * "70% and below" as one band, so the under-70% band below is
+ * that variant — every percent is covered. The 90%+ optimal
+ * total is 7 in most reproductions; one T-Nation table gives 4
+ * — 7 is used here. The chart was built for Olympic lifts
+ * (snatch, clean and jerk); coaches use it as a guide for
+ * squats, bench press and deadlifts too. It is a starting
+ * point, not a rule, and it counts only the heavy sets, not
+ * warm-ups. The app's "best" is the heaviest weight logged for
+ * that lift, used as a stand-in for a one-rep max. */
+var PRILEPIN = [
+  { max: 70, repsMin: 3, repsMax: 6, optimal: 24, rangeMin: 18, rangeMax: 30 },
+  { max: 80, repsMin: 3, repsMax: 6, optimal: 18, rangeMin: 12, rangeMax: 24 },
+  { max: 90, repsMin: 2, repsMax: 4, optimal: 15, rangeMin: 10, rangeMax: 20 },
+  { max: Infinity, repsMin: 1, repsMax: 2, optimal: 7, rangeMin: 4, rangeMax: 10 }
+];
+/* prilepinBand(pct): the band a percent of best falls in. */
+function prilepinBand(pct){
+  var p = parseFloat(pct);
+  if(!isFinite(p)) return null;
+  var i;
+  for(i = 0; i < PRILEPIN.length; i++){
+    if(p < PRILEPIN[i].max) return PRILEPIN[i];
+  }
+  return PRILEPIN[PRILEPIN.length - 1];
+}
+/* prilepinSetsReps(pct): the sets and reps for a percent of
+ * best. Reps per set is the middle of the band's rep range
+ * (rounded down); sets is the band's optimal total divided by
+ * those reps (rounded) — so the total always lands inside the
+ * band's published range: under 70% 6x4=24, 70–80% 5x4=20,
+ * 80–90% 5x3=15, 90%+ 7x1=7. Returns null for a bad percent. */
+function prilepinSetsReps(pct){
+  var b = prilepinBand(pct);
+  if(!b) return null;
+  var reps = Math.floor((b.repsMin + b.repsMax) / 2);
+  var sets = Math.round(b.optimal / reps);
+  return { band: b, reps: reps, sets: sets, total: sets * reps };
+}
+/* calcSetsReps(lift, weightLbs, manualBest): the calculator's
+ * answer for one lift and one weight on the bar. The best is the
+ * typed best when one is given (a number above 0), otherwise
+ * the heaviest weight logged for that lift. Returns
+ * { ok:true, lift, weight, best, bestSource:'typed'|'logged',
+ *   pct, sets, reps, total, band } or
+ * { ok:false, reason:'no-weight'|'no-best', lift, weight, best }.
+ * A lift with no best anywhere — nothing logged, nothing typed
+ * — is an honest no-best, never an invented best or
+ * prescription. */
+function calcSetsReps(lift, weightLbs, manualBest){
+  var w = parseFloat(weightLbs);
+  var out = { ok: false, lift: lift, weight: isFinite(w) ? w : null, best: null };
+  if(!isFinite(w) || w <= 0){ out.reason = 'no-weight'; return out; }
+  var mb = parseFloat(manualBest);
+  var best = null, source = null;
+  if(isFinite(mb) && mb > 0){ best = mb; source = 'typed'; }
+  else {
+    var s = statsFor(lift);
+    if(s){ best = s.best; source = 'logged'; }
+  }
+  if(best === null){ out.reason = 'no-best'; return out; }
+  var pct = Math.round(w / best * 100);
+  var sr = prilepinSetsReps(pct);
+  if(!sr){ out.reason = 'no-weight'; return out; }
+  out.ok = true;
+  out.best = best;
+  out.bestSource = source;
+  out.pct = pct;
+  out.sets = sr.sets;
+  out.reps = sr.reps;
+  out.total = sr.total;
+  out.band = sr.band;
+  return out;
+}
+/* setsRepsText(r): the plain-words answer line for a
+ * calcSetsReps result. */
+function setsRepsText(r){
+  if(!r) return 'Pick a lift and type a weight to see your sets and reps.';
+  if(r.reason === 'no-weight') return 'Type a weight above 0 lb to see your sets and reps.';
+  if(r.reason === 'no-best') return 'No best logged for this lift yet — log a best for this lift first, or type your best in the box above.';
+  var over = r.pct > 100 ? ' That is heavier than your best.' : '';
+  return r.weight + ' lb is ' + r.pct + '% of your best (' + r.best + ' lb, ' +
+    (r.bestSource === 'typed' ? 'typed in' : 'logged') + '). Do ' + r.sets + ' sets of ' + r.reps + ' rep' +
+    (r.reps === 1 ? '' : 's') + '. At this weight the chart says ' + r.band.repsMin + '–' + r.band.repsMax +
+    ' reps per set and about ' + r.band.optimal + ' reps in total.' + over;
+}
+
+/* ---------- form history: Form Score over time (v3.68.0) ---------- */
+/* Reads the form-history record the Analyzer writes
+ * (trackAnalyzer.formHistory.v1): one entry per analysis — date,
+ * activity, Form Score, median lean, median knee, stride rate.
+ * On-device only; numbers only, no video. The retest-line wording
+ * is the same as the Analyzer's (ai-analyzer.js formRetestLine) —
+ * both wordings are pinned by tests, so drift fails loudly. */
+var LS_FORM = 'trackAnalyzer.formHistory.v1';
+var FORM_ACT_LABEL = { sprint: 'Sprint rep', 'block-start': 'Block start', 'wicket-run': 'Wicket run',
+  askip: 'A skip', drill: 'Drill', moving: 'Moving', set: 'Set position' };
+function loadFormHistory(){
+  try{
+    var raw = localStorage.getItem(LS_FORM);
+    var arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  }catch(e){ return []; }
+}
+function formDateStr(t){
+  try{ return new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' }); }catch(e){ return ''; }
+}
+function formRetestLine(entry, prev){
+  if(!entry || typeof entry.score !== 'number') return '';
+  var act = FORM_ACT_LABEL[entry.activity] || entry.activity || 'run';
+  if(!prev || typeof prev.score !== 'number')
+    return 'First score — film again after your next session to see the change.';
+  var d = entry.score - prev.score;
+  var base = 'Form Score ' + entry.score + ' — ';
+  if(d > 0) return base + 'up ' + d + ' since your last ' + act + ' on ' + formDateStr(prev.t) + '.';
+  if(d < 0) return base + 'down ' + Math.abs(d) + ' since your last ' + act + ' on ' + formDateStr(prev.t) + '.';
+  return base + 'same as your last ' + act + ' on ' + formDateStr(prev.t) + '.';
+}
+function formHistoryHtml(entries){
+  entries = entries || [];
+  if(!entries.length)
+    return '<p class="ai-note">No Form Scores yet — film a rep in the AI Analyzer and your score will show up here.</p>';
+  var latest = entries[0], prev = entries[1] || null;
+  var h = '<p>' + esc(formRetestLine(latest, prev)) + '</p><ul class="prg-list">';
+  var i, e;
+  for(i = 0; i < entries.length; i++){
+    e = entries[i];
+    h += '<li><b>Form Score ' + e.score + '</b> · ' + esc(formDateStr(e.t)) + ' · ' + esc(FORM_ACT_LABEL[e.activity] || e.activity || 'run');
+    if(typeof e.lean === 'number') h += ' · lean ~' + e.lean + '°';
+    if(typeof e.knee === 'number') h += ' · knee ~' + e.knee + '°';
+    if(typeof e.rate === 'number') h += ' · stride rate ~' + e.rate.toFixed(1) + ' steps/s';
+    h += '</li>';
+  }
+  return h + '</ul>';
+}
+function renderFormHistory(){
+  var el = $('prgFormHistory');
+  if(el) el.innerHTML = formHistoryHtml(loadFormHistory());
+}
+
 /* ---------- lift cards: "Your best" on each card ---------- */
 function annotateLiftCards(){
   var cards = document.querySelectorAll ? document.querySelectorAll('article.workout-card.lift-card') : [];
@@ -326,6 +482,19 @@ function updateCalculator(){
       : '45 lb in total — just the bar, no plates yet.';
   }
 }
+/* updateSetsReps(): the sets/reps calculator output line. Reads
+ * the lift picker, the weight on the bar and the typed best;
+ * called from render() so it updates the moment a set is logged,
+ * with no reload. */
+function updateSetsReps(){
+  var outEl = $('prgCalcOut');
+  if(!outEl) return;
+  var sel = $('prgCalcLift');
+  var wEl = $('prgCalcWeight'), bEl = $('prgCalcBest');
+  var lift = sel ? sel.value : LIFTS[0];
+  var r = calcSetsReps(lift, wEl ? wEl.value : '', bEl ? bEl.value : '');
+  outEl.textContent = setsRepsText(r);
+}
 function statsHtml(stats){
   if(!stats) return barHtml(null) + '<p class="ai-note">No sessions logged for this lift yet. Log your first set above.</p>';
   var sign = stats.change > 0 ? '+' : '';
@@ -350,9 +519,26 @@ function render(){
       }
     }
   }
+  /* The sets/reps calculator has its own lift picker, with the
+   * same 69 lifts. */
+  var csel = $('prgCalcLift');
+  if(csel){
+    var copts = csel.querySelectorAll ? csel.querySelectorAll('option') : [];
+    if(!copts.length){
+      var ci, co;
+      for(ci = 0; ci < LIFTS.length; ci++){
+        co = document.createElement('option');
+        co.value = LIFTS[ci];
+        co.textContent = LIFTS[ci];
+        csel.appendChild(co);
+      }
+    }
+  }
   var dateEl = $('prgDate');
   if(dateEl && !dateEl.value) dateEl.value = localDateStr();
   updateCalculator();
+  updateSetsReps();
+  renderFormHistory(); /* v3.68.0: Form Score over time */
   var lift = sel ? sel.value : LIFTS[0];
   var statsEl = $('prgStats');
   if(statsEl) statsEl.innerHTML = statsHtml(statsFor(lift));
@@ -399,6 +585,14 @@ function bind(){
   }
   var sel = $('prgLift');
   if(sel) sel.addEventListener('change', render);
+  /* The sets/reps calculator answers as you type — no button,
+   * no reload — and render() re-runs it after every log. */
+  var csel = $('prgCalcLift');
+  if(csel) csel.addEventListener('change', updateSetsReps);
+  var cw = $('prgCalcWeight');
+  if(cw) cw.addEventListener('input', updateSetsReps);
+  var cb = $('prgCalcBest');
+  if(cb) cb.addEventListener('input', updateSetsReps);
   var form = $('prgForm');
   if(form) form.addEventListener('submit', function(ev){
     if(ev && ev.preventDefault) ev.preventDefault();
@@ -420,10 +614,19 @@ function bind(){
 window.TrackProgress = {
   BAR_LBS: BAR_LBS, PLATES: PLATES, LIFTS: LIFTS, LS_KEY: LS,
   platesFor: platesFor, totalFor: totalFor, formatPlates: formatPlates,
+  PRILEPIN: PRILEPIN, prilepinBand: prilepinBand, prilepinSetsReps: prilepinSetsReps,
+  calcSetsReps: calcSetsReps, setsRepsText: setsRepsText, updateSetsReps: updateSetsReps,
   logLift: logLift, entriesFor: entriesFor, statsFor: statsFor, allBests: allBests,
   barPct: barPct, barHtml: barHtml,
+  /* v3.68.0: Form Score over time */
+  loadFormHistory: loadFormHistory, formHistoryHtml: formHistoryHtml,
+  formRetestLine: formRetestLine, renderFormHistory: renderFormHistory,
   annotateLiftCards: annotateLiftCards, render: render,
-  _test: { clear: function(){ try{ localStorage.removeItem(LS); }catch(e){} } }
+  _test: { clear: function(){ try{ localStorage.removeItem(LS); }catch(e){} },
+    prilepinBand: prilepinBand, prilepinSetsReps: prilepinSetsReps,
+    calcSetsReps: calcSetsReps, setsRepsText: setsRepsText, PRILEPIN: PRILEPIN,
+    /* v3.68.0 */ loadFormHistory: loadFormHistory, formHistoryHtml: formHistoryHtml,
+    formRetestLine: formRetestLine, clearFormHistory: function(){ try{ localStorage.removeItem(LS_FORM); }catch(e){} } }
 };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
 else bind();

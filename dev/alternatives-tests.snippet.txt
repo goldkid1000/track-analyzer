@@ -549,7 +549,7 @@
       })());
 
     // --- full inventory: the real classifier over every real card ---
-    t('v3.58.0 alternatives: inventory — all 568 cards classify non-null (128 workouts + 440 lifts): 35 treadmill versions, 89 "no treadmill version" lines, 124 bike versions, 568 home versions, 440 lift cards home-only plus the 4 Throws-tab strength sessions',
+    t('v3.58.0 alternatives: inventory — all 578 cards classify non-null (138 workouts + 440 lifts): 44 treadmill-or-outside versions, 90 "no treadmill version" lines, 134 bike versions, 578 home versions, 440 lift cards home-only plus the 4 Throws-tab strength sessions',
       (function(){
         if(!W.TrackTargets){ try{ load('js/targets.js'); }catch(e){ return false; } }
         if(!W.TrackTargets) return false;
@@ -601,7 +601,7 @@
           if(r.treadmill.line.indexOf('There is no treadmill version') >= 0) counts.tmNo++;
           if(r.bike.available) counts.bikeAvail++;
           if(r.home.available) counts.homeAvail++;
-          if(r.treadmill.line && !lineOk(r.treadmill.line, 'Treadmill: ', sets)) return false;
+          if(r.treadmill.line && !lineOk(r.treadmill.line, r.firstLabel || 'Treadmill: ', sets)) return false;
           if(r.bike.line && !lineOk(r.bike.line, 'Bike: ', sets)) return false;
           if(!lineOk(r.home.line, 'At home: ', sets)) return false;
           /* A lift card, or a Throws-tab strength session, gets a
@@ -609,16 +609,16 @@
           if(r.isLift && (r.treadmill.line !== '' || r.bike.line !== '')) return false;
           if(!r.isLift && r.bike.line === '') return false;
         }
-        return total === 568 && counts.lifts === 440 && total - counts.lifts === 128 &&
-          counts.tmAvail === 35 && counts.tmNo === 89 &&
-          counts.bikeAvail === 124 && counts.homeAvail === 568 &&
+        return total === 578 && counts.lifts === 440 && total - counts.lifts === 138 &&
+          counts.tmAvail === 44 && counts.tmNo === 90 &&
+          counts.bikeAvail === 134 && counts.homeAvail === 578 &&
           counts.homeOnly === 444 &&
           (kinds.general || 0) === 0 &&
           kinds.blocks === 3 && kinds.flying === 4 && kinds.wickets === 1 &&
           kinds.speed === 10 && kinds.hurdles === 10 && kinds.float === 1 &&
           kinds.jumps === 8 && kinds.javelin === 3 && kinds.flat === 109 && kinds.lift === 335 &&
           kinds.easy === 19 && kinds.tempo === 4 && kinds.intervals === 7 &&
-          kinds.fartlek === 3 && kinds.hills === 2 && kinds.drills === 25 &&
+          kinds.fartlek === 3 && kinds.hills === 2 && kinds.drills === 26 && kinds.home === 9 &&
           kinds.throws === 17 && kinds.resisted === 4 && kinds.complex === 3;
       })());
 

@@ -63,6 +63,7 @@ var LINES = {
   throws:   { shoes:'trainers', line:'Shoes: Wear trainers — throws from the circle are done in trainers, not spikes.' },
   resisted: { shoes:'trainers', line:'Shoes: Wear trainers, not spikes — sled pulls and hill sprints are done in trainers.' },
   complex:  { shoes:'trainers', line:'Shoes: Wear trainers, not spikes — this is a strength session, not a track session.' },
+  home:     { shoes:'trainers', line:'Shoes: Wear trainers — this workout is done at home, on the floor.' },
   lift:     { shoes:'trainers', line:'Shoes: Wear trainers.' },
   general:  { shoes:'trainers', line:'Shoes: Wear trainers, not spikes — this is not fast work on the track.' }
 };
@@ -104,6 +105,10 @@ function isLiftCard(card){
  * The rules, in order. The first rule that matches wins:
  *  1. lifts: a lift card whose title names a heavy barbell lift
  *     gets flat shoes; every other lift card gets trainers.
+ *  1b. home workouts (v3.67.0): a title naming "home" is done at
+ *     home, on the floor — trainers, with the reason said
+ *     plainly. Before the complex rule, so a home plyo circuit
+ *     is not answered as a strength session or a drill.
  *  2. strength complexes: a workout card that pairs a lift with
  *     a sprint or jumps in the same session ("Contrast", "Complex")
  *     is done in trainers — you do the whole session in one pair
@@ -157,6 +162,11 @@ function classifyFootwear(cardEl){
   if(isLiftCard(cardEl)){
     return FLAT_LIFT_RE.test(title) ? result('flat') : result('lift');
   }
+
+  /* 1b. home workouts (v3.67.0): a title naming "home" is done
+   * at home, on the floor. No existing card title or sets line
+   * says "home", so this catches only the home cards. */
+  if(/\bhome\b/i.test(title)) return result('home');
 
   /* 2. strength complexes: one session, one pair of shoes.
    * A sled-pull contrast is resisted work, not a lift pairing. */

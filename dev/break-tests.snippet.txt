@@ -500,15 +500,15 @@
           w4.indexOf('Break Test — Timed 60m and 150m') >= 0 &&
           w4.indexOf('data-card-id="card-break-w4-16"') >= 0;
       })());
-    t('v3.62.0 break: the Weekly Plan data — PLANS still has 5 events x 4 levels x 7 days, now with 329 refs (v3.65.0 adds 8 Thursday + 20 Friday refs)',
+    t('v3.62.0 break: the Weekly Plan data — PLANS still has 5 events x 4 levels x 7 days, now with 339 refs (v3.67.0 adds 10 refs: 4 Thursday + 6 Saturday)',
       (function(){
         var P = W.TrackPlan.PLANS, refs = 0;
         for(var e in P) for(var l in P[e]) for(var d = 0; d < P[e][l].length; d++) refs += (P[e][l][d].refs || []).length;
-        return Object.keys(P).length === 5 && refs === 329;
+        return Object.keys(P).length === 5 && refs === 339;
       })());
 
     // --- no existing card changed; search; version ---
-    t('v3.62.0 break: 568 cards in total — the 537 pre-v3.62.0 cards hash to the v3.61.0 snapshot, and the 16 break-card lines hash to their own pinned value',
+    t('v3.62.0 break: 578 cards in total — the 537 pre-v3.62.0 cards hash to the v3.61.0 snapshot, and the 16 break-card lines hash to their own pinned value',
       (function(){
         try{
           var crypto = require('crypto');
@@ -521,6 +521,9 @@
             'card-distance-d2-9', 'card-distance-d2-10', 'card-distance-d3-9', 'card-throws-d1-9',
             'card-throws-d2-9', 'card-throws-d2-10', 'card-throws-d3-9', 'card-jumps-d1-9',
             'card-hurdles-d1-9', 'card-hurdles-d2-9', 'card-hurdles-d3-9'];
+          var NEW10 = ['card-sprints-d1-10', 'card-sprints-d2-9', 'card-sprints-d3-9', 'card-sprints-hs-13',
+  'card-distance-d1-11', 'card-distance-d2-11', 'card-throws-d1-10', 'card-jumps-d1-10',
+  'card-hurdles-d1-10', 'card-jumps-d2-9'];
           function clean(s){ return (s || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); }
           while((m = re.exec(idxHtml)) !== null){
             var block = m[0];
@@ -533,11 +536,11 @@
             total++;
             var line = [id, hm ? clean(hm[1]) : '', clean(sm[1]), clean(rm[1]), vm ? vm[1] : 'none'].join('\t');
             if(id.indexOf('card-break-') === 0) brkLines.push(line);
-            else if(NEW15.indexOf(id) === -1) lines.push(line);
+            else if(NEW15.indexOf(id) === -1 && NEW10.indexOf(id) === -1) lines.push(line);
           }
           var first = crypto.createHash('sha256').update(lines.join('\n'), 'utf8').digest('hex');
           var brk = crypto.createHash('sha256').update(brkLines.join('\n'), 'utf8').digest('hex');
-          return total === 568 && lines.length === 537 && brkLines.length === 16 &&
+          return total === 578 && lines.length === 537 && brkLines.length === 16 &&
             first === '7e9124105ca37914f9ea2d4c92cd429b1e04ab903875bebe34e997f92ec298e4' &&
             brk === '8bc5aefa5976bc438bd12b52d4a509794f585436a91be8b35e3241ac9c8506d9';
         }catch(e){ return false; }
@@ -555,15 +558,15 @@
         }
         return true;
       })());
-    t('v3.65.0 break: version guards — version.json, changelog and update.js read 3.65.0, and the rebuilt single file carries the break cards',
+    t('v3.68.0 break: version guards — version.json, changelog and update.js read 3.68.0, and the rebuilt single file carries the break cards',
       (function(){
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '3.65.0' && v.updated === '2026-12-10' &&
-          cl[0].version === '3.65.0' && cl[1].version === '3.64.0' &&
-          upd.indexOf("var VERSION = '3.65.0'") >= 0 &&
+        return v.version === '3.68.0' && v.updated === '2026-12-10' &&
+          cl[0].version === '3.68.0' && cl[1].version === '3.67.0' &&
+          upd.indexOf("var VERSION = '3.68.0'") >= 0 &&
           single.indexOf('src="js/') === -1 &&
           single.indexOf('card-break-w1-1') >= 0 && single.indexOf('card-break-w4-16') >= 0 &&
           single.indexOf('Week 1 — Recover + rebuild base') >= 0 &&

@@ -56,6 +56,22 @@
         </div>
 
         <div class="panel">
+          <h2>How many sets and reps?</h2>
+          <p class="ai-note">Pick a lift and type the weight on the bar. The calculator works out the weight as a percent of your best for that lift, then tells you how many sets and reps to do. Your best is the heaviest weight you have logged for that lift. If you know your one-rep max — the most you can lift once — type it in the last box instead.</p>
+          <label class="prg-field">Lift
+            <select id="prgCalcLift" aria-label="Lift for the sets and reps calculator"></select>
+          </label>
+          <label class="prg-field">Weight on the bar (lb)
+            <input id="prgCalcWeight" type="text" inputmode="decimal" placeholder="e.g. 65" aria-label="Weight on the bar in pounds" />
+          </label>
+          <label class="prg-field">Your best for this lift, if you know it (lb, optional)
+            <input id="prgCalcBest" type="text" inputmode="decimal" placeholder="e.g. 85" aria-label="Your best for this lift in pounds, optional" />
+          </label>
+          <p class="prg-out" id="prgCalcOut" aria-live="polite">Pick a lift and type a weight to see your sets and reps.</p>
+          <p class="ai-note">Sets and reps come from Prilepin's chart — a table a Soviet weightlifting coach, A. S. Prilepin, built from the training logs of elite lifters in the 1970s. It gives reps per set and total reps for each weight as a percent of your max. Coaches use it as a guide for squats, bench press and deadlifts too. It is a starting point, not a rule — and it counts only the heavy sets, not warm-ups.</p>
+        </div>
+
+        <div class="panel">
           <h2>Log a lift</h2>
           <form id="prgForm" class="prg-form" autocomplete="off">
             <label class="prg-field">Lift

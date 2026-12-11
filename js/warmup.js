@@ -44,10 +44,16 @@ var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 
 var UNPLANNED_LINE = 'Not in the weekly plan — pick a day that fits.';
 
 /* ---------- warmup routines ---------- */
-/* Ten routines, one per kind of work. Step text is plain and
+/* Eleven routines, one per kind of work. Step text is plain and
  * short, one short sentence per step. The same kind always gets
  * the same routine. */
 var ROUTINES = {
+  home: [
+    'Move easily for 5 minutes — walk around the room or march in place — to get warm.',
+    'Swing each leg forward and back 10 times, then side to side 10 times.',
+    'Do 30 seconds of high knees in place, 3 times.',
+    'Do the first move of the workout at half effort, 2 times.'
+  ],
   sprint: [
     'Jog easily for 5 minutes to get warm.',
     'Swing each leg forward and back 10 times, then side to side 10 times.',
@@ -120,10 +126,11 @@ var ROUTINES = {
     'Do the first drill on the card at half effort, 2 times.'
   ]
 };
-/* Kind (from the classifier) -> routine. Ten routines cover the
- * nineteen kinds; no real card lands on 'general', but if one
+/* Kind (from the classifier) -> routine. Eleven routines cover
+ * the twenty kinds; no real card lands on 'general', but if one
  * ever did it gets the light-run warmup rather than nothing. */
 var KIND_TO_ROUTINE = {
+  home: 'home',
   blocks: 'sprint', flying: 'sprint', speed: 'sprint', wickets: 'sprint',
   float: 'sprint', resisted: 'sprint',
   complex: 'power',
@@ -167,6 +174,10 @@ var EFFORT_RE = /(\d+)\s*(?:[–\-]\s*(\d+)\s*)?%\s*effort/i;
  * loaded. The first rule that matches wins:
  *  1. lifts: a lift card whose title names a heavy barbell lift
  *     is flat; every other lift card is lift.
+ *  1b. home workouts (v3.67.0): a title naming "home" is done at
+ *     home, on the floor — it gets the home warmup. Before the
+ *     complex rule, so a home plyo circuit is not answered as a
+ *     strength session or a drill.
  *  2. strength complexes: a workout card that pairs a lift with
  *     a sprint or jumps in the same session ("Contrast",
  *     "Complex") is complex — unless it is a sled-pull contrast,
@@ -194,6 +205,11 @@ function classifyKindFallback(title, sets, text, view, liftCard){
   if(liftCard){
     return FLAT_LIFT_RE.test(title) ? 'flat' : 'lift';
   }
+
+  /* 1b. home workouts (v3.67.0): a title naming "home" is done
+   * at home, on the floor. No existing card title or sets line
+   * says "home", so this catches only the home cards. */
+  if(/\bhome\b/i.test(title)) return 'home';
 
   /* 2. strength complexes. */
   if(/contrast|complex/i.test(title) && !/sled|hill/i.test(text)) return 'complex';

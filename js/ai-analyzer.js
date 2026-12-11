@@ -307,7 +307,13 @@ function renderLatestFix(){
   var box = $('latestFixBox'), text = $('latestFixText');
   if(!box || !text) return;
   var rep = AI.deepReport, top = rep && rep.faultList && rep.faultList[0];
-  if(top) text.textContent = top.fault + ' — Cue: “' + top.cue + '” Drill: ' + top.drill + '.';
+  if(top){
+    /* v3.68.0: "Work on this first" deep-links the drill to the
+     * exact card when it resolves honestly; no match -> plain text. */
+    var link = drillCardLinkHtml(top.drill, 'Open drill');
+    if(link) text.innerHTML = escHtml(top.fault) + ' — Cue: “' + escHtml(top.cue) + '” Drill: ' + escHtml(top.drill) + '.' + link;
+    else text.textContent = top.fault + ' — Cue: “' + top.cue + '” Drill: ' + top.drill + '.';
+  }
   else if(AI.lastSession && AI.lastSession.fixes.length) text.textContent = 'Top fix this run: ' + AI.lastSession.fixes[0] + '.';
   else text.textContent = 'No repeated fault stood out in this run — nice work.';
   box.hidden = false;
@@ -2099,6 +2105,9 @@ function drawLiveSkeleton(rawLm){
   if(window.TrackRig){
     window.TrackRig.setTarget(canvas, rawLm ? fullPoseDict(rawLm) : null,
       AI.gesture.lastHands || null, skelFaultJoints(AI.lastTripped || ''));
+    /* v3.68.0: every fresh pose result refreshes the lock line, so
+     * the HUD says plainly whether the skeleton is on the athlete. */
+    updateLockState();
     return;
   }
   // Fallback (rig engine missing): direct draw as before.
@@ -2144,6 +2153,7 @@ function clearLiveSkeleton(){
   if(window.TrackRig){
     window.TrackRig.clearTarget($('aiSkelOverlay'));
     window.TrackRig.clearTarget($('aiSkelOverlay2'));
+    updateLockState(); /* v3.68.0: the lock line follows the camera */
     return;
   }
   ['aiSkelOverlay', 'aiSkelOverlay2'].forEach(function(id){
@@ -3566,6 +3576,12 @@ function buildDeepReport(reps, frames2count, opts){
     frames2count: frames2count || 0,
     best: opts.best || [], worst: opts.worst || null,
     videos: pickVideos({ faults: faultList, activities: activities }),
+    /* v3.68.0: Form Score + phase cards, computed from the same
+     * stored samples — no new measurement, no new data. */
+    formScore: formScoreForReport({ reps: reps }),
+    phaseCards: reps.map(function(r, i){
+      return { rep: i + 1, activity: r.activity, cards: phaseCardsForRep(r) };
+    }).filter(function(p){ return p.cards.length; }),
     refNote: opts.ref
       ? 'You gave this reference: "' + opts.ref + '" — times use it as context. Speeds are still approximate.'
       : 'No distance/time reference given — so no speed is reported. Add one above next time for calibrated measurements.',
@@ -3574,6 +3590,501 @@ function buildDeepReport(reps, frames2count, opts){
       : 'One camera only — add Camera 2 for the other side.'
   };
 }
+
+/* ================= v3.68.0 — Form Score, phase cards, drill links,
+ * form history, focus card, Q&A, delete =================
+ * Design: ta-drivephase-research.md sections 3.1–3.10. Honesty rules
+ * from that doc's section 4 apply to every function here:
+ *  - The analyzer is RULE-BASED against published coaching bands —
+ *    never a trained model, never claimed as one, anywhere.
+ *  - Form Score is OUR transparent formula: the median of the rep's
+ *    per-frame scoreFrame scores (never DrivePhase's formula, which
+ *    is not public and not copied). The formula is shown on screen.
+ *  - Phase cards are thirds of the rep BY TIME — never race
+ *    distances; the screen says the camera can't see the 30 m mark.
+ *  - Never invent stride length, speed, or ground-contact time.
+ *  - No A-skips/B-skips, no in-app stopwatch, no subscriptions,
+ *    no paywall, no cloud. On-device only.
+ *  - A metric that cannot be measured shows as missing, never as
+ *    a number. */
+var FORM_SCORE_MIN_FRAMES = 10;
+/* Activities whose scoreFrame is pure over the frame's own features.
+ * Squat and sit-up score their depth/curl from live rep state
+ * (AI.squat.dip / AI.situp.curl), so a stored sample cannot be
+ * re-scored honestly after the fact — those reps never contribute
+ * to a Form Score or a phase card. */
+var PURE_SCORE_ACTIVITIES = { sprint: 1, drill: 1, moving: 1, 'block-start': 1, set: 1,
+  hinge: 1, bench: 1, 'wicket-run': 1, askip: 1, 'arm-swing': 1 };
+/* scoredFrames(rep): the rep's per-frame scores + per-metric values,
+ * recomputed from the stored samples with the same scoreFrame the
+ * live camera used. Frames that measured nothing score 0 and are
+ * left out — a score only counts measured frames (the same bar the
+ * clip markers already use: fr.score > 0). Null for activities
+ * whose score cannot be recomputed from stored samples. */
+function scoredFrames(rep){
+  if(!rep || !PURE_SCORE_ACTIVITIES[rep.activity]) return null;
+  var out = { scores: [], metrics: [[], [], []], labels: null };
+  var samples = rep.samples || [];
+  for(var i = 0; i < samples.length; i++){
+    var s = samples[i];
+    if(!s) continue;
+    var sc = scoreFrame(rep.activity, s);
+    if(typeof sc.score === 'number' && isFinite(sc.score) && sc.score > 0) out.scores.push(sc.score);
+    if(sc.labels) out.labels = sc.labels;
+    if(sc.metrics) for(var m = 0; m < 3; m++){
+      if(typeof sc.metrics[m] === 'number' && isFinite(sc.metrics[m])) out.metrics[m].push(sc.metrics[m]);
+    }
+  }
+  return out;
+}
+function metricMedians(sf){
+  var out = [];
+  for(var j = 0; j < 3; j++){
+    if(sf.metrics[j].length) out.push({ label: (sf.labels && sf.labels[j]) || ('Metric ' + (j + 1)),
+      score: Math.round(median(sf.metrics[j])) });
+  }
+  return out;
+}
+/* formScoreForRep(rep): one rep's Form Score — the MEDIAN of its
+ * per-frame scores (the middle of the run, not the best frame).
+ * Fewer than 10 scored frames -> no score, reason 'few-frames'.
+ * A lift rep -> no score, reason 'lift'. */
+function formScoreForRep(rep){
+  var sf = scoredFrames(rep);
+  if(!sf) return { score: null, n: 0, activity: rep ? rep.activity : null, metrics: [], reason: 'lift' };
+  if(sf.scores.length < FORM_SCORE_MIN_FRAMES)
+    return { score: null, n: sf.scores.length, activity: rep.activity, metrics: [], reason: 'few-frames' };
+  return { score: Math.round(median(sf.scores)), n: sf.scores.length, activity: rep.activity,
+    metrics: metricMedians(sf), reason: null };
+}
+/* formScoreForReport(report): one score per analysis — the median of
+ * every scored frame across the analysis's runs. The three metric
+ * scores come from the activity with the most scored frames, so the
+ * labels always match one real activity. */
+function formScoreForReport(report){
+  var reps = (report && report.reps) || [];
+  var allScores = [], domAct = null, domSf = null, domN = 0, total = 0;
+  for(var i = 0; i < reps.length; i++){
+    var sf = scoredFrames(reps[i]);
+    if(!sf) continue;
+    total += sf.scores.length;
+    allScores = allScores.concat(sf.scores);
+    if(sf.scores.length > domN){ domN = sf.scores.length; domAct = reps[i].activity; domSf = sf; }
+  }
+  if(total < FORM_SCORE_MIN_FRAMES)
+    return { score: null, n: total, activity: domAct, metrics: [],
+      reason: total === 0 ? 'no-runs' : 'few-frames' };
+  return { score: Math.round(median(allScores)), n: total, activity: domAct,
+    metrics: domSf ? metricMedians(domSf) : [], reason: null };
+}
+/* phaseCardsForRep(rep): Early / Middle / Late thirds BY TIME, plus a
+ * Start card for a block-start rep. Each card: median metric scores
+ * for that part, the worst trip in it, and its cue + drill. A part
+ * with fewer than 3 scored frames is marked tooFew — shown as
+ * "not enough clear frames", never as a number. Lifts get no phase
+ * cards: they are not runs, and a fake phase would be invented. */
+function phaseCard(name, label, samples, activity){
+  var scores = [], metrics = [[], [], []], labels = null, trips = {};
+  (samples || []).forEach(function(s){
+    if(!s) return;
+    var sc = scoreFrame(activity, s);
+    if(typeof sc.score === 'number' && isFinite(sc.score) && sc.score > 0) scores.push(sc.score);
+    if(sc.labels) labels = sc.labels;
+    if(sc.metrics) for(var m = 0; m < 3; m++){
+      if(typeof sc.metrics[m] === 'number' && isFinite(sc.metrics[m])) metrics[m].push(sc.metrics[m]);
+    }
+    if(sc.tripped) trips[sc.tripped] = (trips[sc.tripped] || 0) + 1;
+  });
+  var worst = null, worstCount = 0;
+  Object.keys(trips).forEach(function(k){ if(trips[k] > worstCount){ worstCount = trips[k]; worst = k; } });
+  var fb = worst ? feedbackFor(worst, activity) : null;
+  var med = [];
+  for(var j = 0; j < 3; j++){
+    if(metrics[j].length) med.push({ label: (labels && labels[j]) || ('Metric ' + (j + 1)),
+      score: Math.round(median(metrics[j])) });
+  }
+  return { name: name, label: label, n: scores.length,
+    score: scores.length >= 3 ? Math.round(median(scores)) : null,
+    metrics: med, worstTrip: worst,
+    worstFault: fb ? fb.fault : null, cue: fb ? fb.cue : null, drill: fb ? fb.drill : null,
+    tooFew: scores.length < 3 };
+}
+function phaseCardsForRep(rep){
+  if(!rep || !rep.samples || !rep.samples.length) return [];
+  var act = rep.activity;
+  if(act === 'block-start' || act === 'set')
+    return [phaseCard('Start', 'Start — out of the blocks', rep.samples, act)];
+  if(act !== 'sprint' && act !== 'drill' && act !== 'moving' &&
+     act !== 'wicket-run' && act !== 'askip') return [];
+  var startT = rep.startT, endT = rep.endT;
+  if(typeof startT !== 'number' || typeof endT !== 'number' || endT <= startT) return [];
+  var span = endT - startT, b1 = startT + span / 3, b2 = startT + 2 * span / 3;
+  var thirds = [[], [], []];
+  rep.samples.forEach(function(s){
+    if(!s || typeof s.t !== 'number') return;
+    if(s.t < b1) thirds[0].push(s);
+    else if(s.t < b2) thirds[1].push(s);
+    else thirds[2].push(s);
+  });
+  return [
+    phaseCard('Early', 'Early in the rep', thirds[0], act),
+    phaseCard('Middle', 'Middle of the rep', thirds[1], act),
+    phaseCard('Late', 'Late in the rep', thirds[2], act)
+  ];
+}
+/* phaseCardHtml(c): one phase card as HTML. The honest label line
+ * (thirds by time, not race distances) is rendered once per rep by
+ * the caller, not here. */
+function phaseCardHtml(c){
+  var h = '<div class="phase-card"><strong>' + escHtml(c.label) + '</strong>';
+  if(c.tooFew){
+    h += '<p>Not enough clear frames in this part to score it.</p>';
+  } else {
+    if(c.score !== null) h += '<p>Score ' + c.score + ' — from ' + c.n + ' frames.</p>';
+    if(c.metrics.length) h += '<p>' + c.metrics.map(function(m){ return escHtml(m.label) + ' ' + m.score; }).join(' · ') + '</p>';
+    if(c.worstFault) h += '<p>Work on: ' + escHtml(c.worstFault) + ' — ' + escHtml(c.cue) + ' Drill: ' + escHtml(c.drill) + '.' + drillCardLinkHtml(c.drill, 'Open drill') + '</p>';
+  }
+  return h + '</div>';
+}
+/* formScoreHtml(fs): the Form Score block for the deep report and
+ * the results card. The formula is written out in plain words, and
+ * the too-few-frames case shows the honest line, never a number. */
+function formScoreHtml(fs){
+  if(!fs) return '';
+  var h = '<h5>Form Score</h5>';
+  if(fs.score !== null){
+    h += '<p>Form Score (from your frames): <strong>' + fs.score + '</strong> — from ' + fs.n + ' measured frames.</p>';
+    if(fs.metrics.length){
+      var labels = fs.metrics.map(function(m){ return m.label; });
+      var joined = labels.length > 1
+        ? labels.slice(0, -1).join(', ') + ' and ' + labels[labels.length - 1]
+        : labels[0];
+      h += '<p>Your Form Score is the middle score of your measured frames. ' + escHtml(joined) + ' each count the same.</p>';
+      h += '<p>' + fs.metrics.map(function(m){ return escHtml(m.label) + ' ' + m.score; }).join(' · ') + '</p>';
+    } else {
+      h += '<p>Your Form Score is the middle score of your measured frames. Each measured part counts the same.</p>';
+    }
+  } else if(fs.reason === 'lift'){
+    h += '<p>No Form Score for lifts — the score comes from running frames, and this was a lift.</p>';
+  } else {
+    h += '<p>Not enough clear frames for a score — film side-on, steady, with the whole body in frame.</p>';
+  }
+  return h;
+}
+
+/* ---------- drill links: KB drill text -> exact workout card ---------- */
+/* The KB drill is a prescription ("3 × 20 m wicket runs at relaxed
+ * speed"), not a card title. Resolve it the same way search jumps
+ * resolve cards: token-match the drill's own words against card
+ * titles. A link only appears when at least 2 of the drill's words
+ * match a card title AND at least half of the drill's words are
+ * covered — "Wicket Runs — Max-Velocity Technique" matches "wicket
+ * runs", but "Seated Hip Flexor Raise" does not match "seated arm
+ * action" (one shared word). Words are counted once each, even when
+ * a title repeats one: "Double-Arm or Single-Arm Hang" says "arm"
+ * twice but that is still one shared word, so it never matches a
+ * seated-arm drill. No match -> plain drill text, never a
+ * guessed card. */
+var DRILL_STOP = { x: 1, m: 1, cm: 1, s: 1, sec: 1, seconds: 1, second: 1, min: 1, minutes: 1,
+  reps: 1, rep: 1, each: 1, side: 1, sides: 1, then: 1, and: 1, at: 1, the: 1, a: 1, an: 1,
+  of: 1, to: 1, for: 1, with: 1, in: 1, on: 1, per: 1, up: 1, down: 1, fast: 1, slow: 1,
+  relaxed: 1, speed: 1, full: 1, recovery: 1 };
+function drillTokens(text){
+  return String(text || '').toLowerCase().split(/[^a-z0-9]+/).filter(function(tok){
+    if(!tok || tok.length < 2) return false;
+    if(/^[0-9]+$/.test(tok)) return false;
+    if(DRILL_STOP[tok]) return false;
+    return true;
+  });
+}
+function resolveDrillCard(drill, cards){
+  var dt = drillTokens(drill);
+  if(!dt.length || !cards || !cards.length) return null;
+  var best = null, bestScore = 0, bestTitleLen = 1e9;
+  for(var i = 0; i < cards.length; i++){
+    var c = cards[i];
+    if(!c || !c.title) continue;
+    var tt = drillTokens(c.title);
+    if(!tt.length) continue;
+    var shared = 0, seen = {};
+    tt.forEach(function(tok){ if(!seen[tok] && dt.indexOf(tok) !== -1){ seen[tok] = 1; shared++; } });
+    if(shared < 2) continue;
+    if(shared / dt.length < 0.5) continue;
+    if(shared > bestScore || (shared === bestScore && tt.length < bestTitleLen)){
+      best = c; bestScore = shared; bestTitleLen = tt.length;
+    }
+  }
+  return best;
+}
+var drillCardsOverride = null; /* tests only — a fixture card list */
+function collectDrillCards(){
+  if(drillCardsOverride) return drillCardsOverride;
+  var out = [];
+  try{
+    var cards = document.querySelectorAll('article.workout-card');
+    for(var i = 0; i < cards.length; i++){
+      var card = cards[i];
+      var h = card.querySelector ? card.querySelector('h3') : null;
+      if(!h) continue;
+      var view = '', level = '';
+      var sec = card.closest ? card.closest('.view-section') : null;
+      if(sec){ var m = /view-(\w+)/.exec(sec.className || ''); if(m) view = m[1]; }
+      var panel = card.closest ? card.closest('.ev-level') : null;
+      if(panel) level = panel.getAttribute('data-level-panel') || '';
+      out.push({ id: card.id || '', title: h.textContent.trim(), view: view, level: level });
+    }
+  }catch(e){}
+  return out;
+}
+/* drillCardLinkHtml(drill, label, extra): the "Open drill" button for
+ * a drill string — or '' when no card matches honestly. extra is an
+ * optional attribute string (the Focus card marks its link so the
+ * tap counts as an open). */
+function drillCardLinkHtml(drill, label, extra){
+  var hit = resolveDrillCard(drill, collectDrillCards());
+  if(!hit || !hit.id) return '';
+  return ' <button type="button" class="ghost-control small ai-drill-link" data-drill-card="' +
+    escHtml(hit.id) + '" data-drill-view="' + escHtml(hit.view) + '" data-drill-level="' + escHtml(hit.level) + '"' +
+    (extra ? ' ' + extra : '') + '>' + escHtml(label || 'Open drill') + '</button>';
+}
+
+/* ---------- form history (Progress) + retest line ---------- */
+var LS_FORM_HISTORY = 'trackAnalyzer.formHistory.v1';
+function loadFormHistory(){
+  try{
+    var raw = localStorage.getItem(LS_FORM_HISTORY);
+    var arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  }catch(e){ return []; }
+}
+function storeFormHistory(arr){
+  try{ localStorage.setItem(LS_FORM_HISTORY, JSON.stringify(arr || [])); }catch(e){}
+}
+function buildFormHistoryEntry(report){
+  var fs = formScoreForReport(report);
+  if(!fs || fs.score === null) return null;
+  var leanVals = [], kneeVals = [], rateSamples = [];
+  (report.reps || []).forEach(function(r){
+    (r.samples || []).forEach(function(s){
+      if(!s) return;
+      if(typeof s.lean === 'number' && isFinite(s.lean)) leanVals.push(s.lean);
+      if(typeof s.kneeL === 'number' && isFinite(s.kneeL)) kneeVals.push(s.kneeL);
+      if(r.activity === 'sprint' || r.activity === 'wicket-run' || r.activity === 'askip') rateSamples.push(s);
+    });
+  });
+  return { t: Date.now(), activity: fs.activity, score: fs.score,
+    lean: leanVals.length ? Math.round(median(leanVals)) : null,
+    knee: kneeVals.length ? Math.round(median(kneeVals)) : null,
+    rate: strideRate(rateSamples) };
+}
+function recordFormHistory(entry){
+  if(!entry || typeof entry.score !== 'number') return null;
+  var arr = loadFormHistory();
+  var prev = arr[0] || null;
+  arr.unshift(entry);
+  arr = arr.slice(0, 20);
+  storeFormHistory(arr);
+  return { entry: entry, prev: prev };
+}
+function shortDayStr(t){
+  try{ return new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' }); }catch(e){ return ''; }
+}
+function formRetestLine(entry, prev){
+  if(!entry || typeof entry.score !== 'number') return '';
+  var act = ACTIVITY_LABEL[entry.activity] || entry.activity || 'run';
+  if(!prev || typeof prev.score !== 'number')
+    return 'First score — film again after your next session to see the change.';
+  var d = entry.score - prev.score;
+  var base = 'Form Score ' + entry.score + ' — ';
+  if(d > 0) return base + 'up ' + d + ' since your last ' + act + ' on ' + shortDayStr(prev.t) + '.';
+  if(d < 0) return base + 'down ' + Math.abs(d) + ' since your last ' + act + ' on ' + shortDayStr(prev.t) + '.';
+  return base + 'same as your last ' + act + ' on ' + shortDayStr(prev.t) + '.';
+}
+
+/* ---------- focus card ---------- */
+var LS_FOCUS = 'trackAnalyzer.focus.v1';
+var FOCUS_RETEST_MS = 14 * 24 * 60 * 60 * 1000;
+function loadFocus(){
+  try{
+    var raw = localStorage.getItem(LS_FOCUS);
+    var o = raw ? JSON.parse(raw) : null;
+    return o && o.check ? o : null;
+  }catch(e){ return null; }
+}
+function saveFocus(o){ try{ localStorage.setItem(LS_FOCUS, JSON.stringify(o)); }catch(e){} }
+function setFocusFromReport(report){
+  var top = report && report.faultList && report.faultList[0];
+  if(!top) return loadFocus();
+  var cur = loadFocus();
+  if(cur && cur.check === top.check){ saveFocus(cur); return cur; }
+  var f = { check: top.check, fault: top.fault, cue: top.cue, drill: top.drill, since: Date.now(), opened: 0 };
+  saveFocus(f);
+  return f;
+}
+function bumpFocusOpened(){
+  var f = loadFocus();
+  if(!f) return 0;
+  f.opened = (f.opened || 0) + 1;
+  saveFocus(f);
+  return f.opened;
+}
+function focusRetestDue(f, nowMs){
+  if(!f || typeof f.since !== 'number') return false;
+  return (nowMs === undefined ? Date.now() : nowMs) - f.since >= FOCUS_RETEST_MS;
+}
+function renderFocusCard(){
+  var box = $('aiFocusCard'), body = $('aiFocusBody');
+  if(!box || !body) return;
+  var f = loadFocus();
+  if(!f){
+    body.innerHTML = '<p>No focus yet — finish a run and your top fix will show up here as the one thing to work on.</p>';
+    box.hidden = false;
+    return;
+  }
+  var html = '<p><strong>' + escHtml(f.fault) + '</strong> — ' + escHtml(f.cue) + '</p>' +
+    '<p>Drill: ' + escHtml(f.drill) + '.' + drillCardLinkHtml(f.drill, 'Open drill', 'data-focus-open="1"') + '</p>' +
+    '<p>Opened ' + (f.opened || 0) + ' time' + ((f.opened || 0) === 1 ? '' : 's') + ' from this card.</p>';
+  if(focusRetestDue(f)) html += '<p><strong>Time to retest</strong> — film the same sprint from the same spot and see if the score moved.</p>';
+  body.innerHTML = html;
+  box.hidden = false;
+}
+
+/* ---------- rule-based Q&A ---------- */
+/* Answers ONLY from the athlete's own on-device data (form history,
+ * last session, deep report, Times bests) plus the coaching guide
+ * (feedbackFor). No web search, no training-week writer, no medical
+ * advice, no freeform memory. Anything it cannot answer from data
+ * gets the honest refusal, never an invented answer. */
+var QA_LIMITS = 'I can only answer from your own logs and the coaching guide in the app. I can\'t see the internet, I can\'t diagnose pain or injury, and I\'m not a coach.';
+function answerQuestion(q, ctx){
+  ctx = ctx || {};
+  var s = String(q || '').toLowerCase().trim();
+  if(!s) return 'Ask something about your own training — your last Form Score, your worst fault, a drill, or a best time.';
+  if(/pain|hurt|injur|ache|sore|doctor|physio|clinic/.test(s))
+    return 'I can\'t help with pain or injury — talk to your coach or a clinician. I only answer from your logs and the coaching guide.';
+  if(/train\w* week|weekly plan|plan my|plan a week|schedule my|write.*week/.test(s))
+    return 'I can\'t write a training week — your Weekly Plan tab already has your week. Ask me about a score, a fault, a drill or a best time instead.';
+  if(/form score/.test(s)){
+    var h = ctx.history || [];
+    if(!h.length || typeof h[0].score !== 'number') return 'No Form Score yet — film a rep first and I\'ll have one to read back.';
+    var line = 'Your last Form Score was ' + h[0].score + ' on ' + shortDayStr(h[0].t) + '.';
+    if(h[1] && typeof h[1].score === 'number'){
+      var d = h[0].score - h[1].score;
+      line += d > 0 ? ' That is up ' + d + ' from the time before.'
+        : d < 0 ? ' That is down ' + Math.abs(d) + ' from the time before.'
+        : ' Same as the time before.';
+    }
+    return line;
+  }
+  if(/worst fault|top fix|work on|biggest|what.*fix|what.*wrong/.test(s)){
+    var rep = ctx.deepReport;
+    var top = rep && rep.faultList && rep.faultList[0];
+    if(top) return 'Your top fix right now is ' + top.fault + ' — ' + top.cue + ' Drill: ' + top.drill + '.';
+    var ls = ctx.lastSession;
+    if(ls && ls.topFix) return 'Your last session\'s top fix was ' + ls.topFix + '.';
+    return 'I don\'t have a fault on record yet — film a rep first.';
+  }
+  if(/best/.test(s)){
+    var m = /(\d+)\s*m\b/.exec(s);
+    if(m && ctx.bestTime){
+      var best = ctx.bestTime(m[1]);
+      if(best) return 'Your ' + m[1] + ' m best is ' + best + '.';
+      return 'No ' + m[1] + ' m best logged in Times yet.';
+    }
+    return 'Tell me which distance — for example, "What is my 60 m best?"';
+  }
+  if(/drill/.test(s)){
+    var map = { overstrid: 'overstride', early: 'earlyRise', arm: 'armCross', elbow: 'elbowShape',
+      posture: 'tallPosture', tall: 'tallPosture', foot: 'footRecovery', heel: 'footRecovery',
+      thigh: 'thighSep', knee: 'squatKnee', squat: 'squatDepth', hinge: 'hingeBack', hand: 'armSplit' };
+    var found = null;
+    Object.keys(map).forEach(function(w){ if(s.indexOf(w) !== -1 && !found) found = map[w]; });
+    if(found){
+      var fb = feedbackFor(found);
+      if(fb) return 'For ' + fb.fault + ': ' + fb.cue + ' Drill: ' + fb.drill + '.';
+    }
+    return 'Tell me which fault — for example, "Which drill fixes overstriding?"';
+  }
+  if(/film|how to|set up|camera/.test(s))
+    return 'Film side-on, square to the lane, about 10–15 ft back, with your whole body in frame. One athlete, steady phone, normal speed, one rep of 5–10 seconds.';
+  if(/focus/.test(s)){
+    var f = ctx.focus || null;
+    if(f) return 'Your focus right now is ' + f.fault + ' — ' + f.cue + ' Drill: ' + f.drill + '.';
+    return 'No focus set yet — film a rep first and your top fix becomes your focus.';
+  }
+  return 'I don\'t have that in your logs — I can only answer from your own logs and the coaching guide in the app.';
+}
+function qaContext(){
+  var ctx = { history: loadFormHistory(), deepReport: AI.deepReport, focus: loadFocus() };
+  try{
+    var arr = loadLastSessions();
+    ctx.lastSession = arr && arr[0] ? arr[0] : null;
+  }catch(e){ ctx.lastSession = null; }
+  ctx.bestTime = function(evId){
+    try{
+      if(!window.TrackTimes || !window.TrackTimes.bests) return null;
+      var b = window.TrackTimes.bests(evId);
+      if(!b || !b.pr) return null;
+      var v = window.TrackTimes.fatOf ? window.TrackTimes.fatOf(b.pr) : b.pr.mark;
+      if(typeof v === 'number') return v.toFixed(2) + 's';
+      return String(v);
+    }catch(e){ return null; }
+  };
+  return ctx;
+}
+
+/* ---------- one-tap delete of analyzer data ---------- */
+function deleteAnalyzerData(){
+  try{ localStorage.removeItem(LS_FORM_HISTORY); }catch(e){}
+  try{ localStorage.removeItem(LS_LAST_SESSIONS); }catch(e){}
+  try{ localStorage.removeItem(LS_FOCUS); }catch(e){}
+  AI.deepReport = null; AI.lastSession = null;
+  renderFocusCard(); renderLastSession(); renderLatestFix();
+  if(window.TrackBlockStarts && window.TrackBlockStarts.clearAll){
+    return window.TrackBlockStarts.clearAll().then(function(){ return true; });
+  }
+  return Promise.resolve(true);
+}
+
+/* ---------- frame data captured at record time (block-start clips) ---------- */
+var FRAME_DATA_MAX = 600;
+function getFrameData(){
+  var frames = AI.deep.frames1 || [];
+  if(!frames.length) return null;
+  var step = frames.length > FRAME_DATA_MAX ? Math.ceil(frames.length / FRAME_DATA_MAX) : 1;
+  var out = [];
+  for(var i = 0; i < frames.length; i += step){
+    var fr = frames[i];
+    if(!fr || !fr.f) continue;
+    out.push({ t: fr.t, score: typeof fr.score === 'number' ? Math.round(fr.score) : null,
+      lean: typeof fr.f.lean === 'number' ? Math.round(fr.f.lean) : null,
+      knee: typeof fr.f.kneeL === 'number' ? Math.round(fr.f.kneeL) : null,
+      act: fr.activity || null, trip: fr.tripped || null });
+  }
+  return out.length ? out : null;
+}
+
+/* ---------- skeleton lock state for the HUD ---------- */
+var LOCK_TEXT = {
+  locked: 'Skeleton locked on you — green joints look good, red joints need work.',
+  lost: 'Skeleton lost — step back into frame, full body in view.',
+  searching: 'Looking for you — step into frame so the skeleton can lock on.',
+  off: 'Skeleton: off — camera is off.' };
+var lastLockText = '';
+function updateLockState(){
+  var el = $('aiLockState');
+  if(!el) return;
+  var text;
+  if(AI.camOff) text = LOCK_TEXT.off;
+  else if(!window.TrackRig) text = 'Skeleton: on — drawn straight from the camera.';
+  else {
+    var state = 'off';
+    try{ state = window.TrackRig.getLockStateByCanvas($('aiSkelOverlay')) || 'off'; }catch(e){ state = 'off'; }
+    text = LOCK_TEXT[state] || LOCK_TEXT.off;
+  }
+  if(text !== lastLockText){ lastLockText = text; el.textContent = text; }
+}
+
 function skelFaultJoints(check){
   var map = {
     overstride: [27, 28], earlyRise: [23, 24], armCross: [15, 16], elbowShape: [13, 14],
@@ -3712,7 +4223,22 @@ function renderDeepReport(report){
     html += '<p>No full reps in this clip — the camera still watched. Do a full rep (move, then rest) and it will show up here.</p>';
   } else {
     html += '<p>' + report.totalReps + ' rep' + (report.totalReps === 1 ? '' : 's') + ' reviewed · ~' + report.spanSecs + 's of rep time.</p>';
+    /* v3.68.0: Form Score at the top of the deep report — median of
+     * the measured frames, formula in plain words, three metric
+     * scores underneath; no score when too few frames were measured. */
+    html += formScoreHtml(report.formScore);
     html += '<h5>Per-rep breakdown</h5><ul>' + report.measurements.map(function(m){ return '<li>' + escHtml(m) + '</li>'; }).join('') + '</ul>';
+    /* v3.68.0: phase cards — Early / Middle / Late thirds BY TIME
+     * (plus a Start card for block starts). The honest label line
+     * sits right above them: these are not race distances. */
+    if(report.phaseCards && report.phaseCards.length){
+      html += '<h5>Parts of the rep</h5>';
+      html += '<p>These are thirds of your rep by time, not race distances — the camera can\'t see where the 30 m mark is.</p>';
+      report.phaseCards.forEach(function(pc){
+        html += '<p>Rep ' + pc.rep + ' (' + escHtml(ACTIVITY_LABEL[pc.activity] || pc.activity) + ')</p>';
+        html += '<div class="phase-cards">' + pc.cards.map(function(c){ return phaseCardHtml(c); }).join('') + '</div>';
+      });
+    }
   }
   /* v3.50.0: wicket / A-skip step breakdown. Steps are measured from
    * the clip's own frames — never from the wicket count, because the
@@ -3752,8 +4278,10 @@ function renderDeepReport(report){
   }
   html += '<h5>What looked good</h5><ul>' + report.strengths.map(function(x){ return '<li>' + escHtml(x) + '</li>'; }).join('') + '</ul>';
   if(report.faultList.length){
+    /* v3.68.0: every fault row links its drill to the exact card
+     * when the drill resolves honestly; no match -> plain text. */
     html += '<h5>Fixes, with cue + drill</h5><ul>' + report.faultList.map(function(f){
-      return '<li><strong>' + escHtml(f.fault) + '</strong> (×' + f.count + ') — Cue: “' + escHtml(f.cue) + '” Drill: ' + escHtml(f.drill) + '.</li>';
+      return '<li><strong>' + escHtml(f.fault) + '</strong> (×' + f.count + ') — Cue: “' + escHtml(f.cue) + '” Drill: ' + escHtml(f.drill) + '.' + drillCardLinkHtml(f.drill, 'Open drill') + '</li>';
     }).join('') + '</ul>';
   } else {
     html += '<h5>Fixes</h5><p>No repeated fault stood out in this clip.</p>';
@@ -3901,6 +4429,13 @@ function stopAndAnalyze(){
      * goes back to its idle prompt instead of sitting on "Finding
      * the best video…" forever. */
     if(!AI.lastGuideIssue) setGuideVideoState('idle');
+    /* v3.68.0: record this analysis FIRST — the results card's
+     * retest line reads form history, and the Focus card reads the
+     * deep report's top fault. */
+    saveLastSession();
+    recordFormHistory(buildFormHistoryEntry(AI.deepReport));
+    setFocusFromReport(AI.deepReport);
+    renderFocusCard();
     renderSessionSummary(AI.lastSession);
     showEl($('aiSummary'), true);
     showEl($('aiSoloDoubleCheck'), true);
@@ -3915,7 +4450,6 @@ function stopAndAnalyze(){
      * these gates use the separate replayClip flag. */
     if(AI.clipMode || AI.replayClip) setupReplayAutoSlow();
     notifyAnalysisDone();
-    saveLastSession();
     renderLastSession(true);
     if(AI.clipMode || AI.replayClip) renderClipMarkers();
     if(AI.clipMode || AI.replayClip) setupReplayRig();
@@ -4171,8 +4705,15 @@ function renderSessionSummary(s){
     ? Object.keys(s.reps).map(function(k){ return '<div class="ai-sum-row"><span>' + (ACTIVITY_LABEL[k] || k) + '</span><span>' + s.reps[k] + '</span></div>'; }).join('')
     : '<p>No full reps yet — do a rep and it will show up here.</p>';
   var faults = Object.keys(s.faultCounts).sort(function(a, b){ return s.faultCounts[b] - s.faultCounts[a]; });
+  /* v3.68.0: every top-fault row names its drill and links the exact
+   * card when the drill resolves honestly; no match -> plain text. */
   var faultsHtml = faults.length
-    ? faults.map(function(k){ return '<div class="ai-sum-row"><span>' + k + '</span><span>×' + s.faultCounts[k] + '</span></div>'; }).join('')
+    ? faults.map(function(k){
+        var fb = feedbackFor(k);
+        var link = fb && fb.drill ? drillCardLinkHtml(fb.drill, 'Open drill') : '';
+        return '<div class="ai-sum-row"><span>' + k + '</span><span>×' + s.faultCounts[k] + '</span></div>' +
+          (fb && fb.drill ? '<p class="ai-note">Drill: ' + escHtml(fb.drill) + '.' + link + '</p>' : '');
+      }).join('')
     : '<p>No repeated faults — nice.</p>';
   var fixesHtml = s.fixes.length ? '<ul>' + s.fixes.map(function(f){ return '<li>' + f + '</li>'; }).join('') + '</ul>' : '<p>No fixes yet.</p>';
   var framesHtml = s.bestFrames.length
@@ -4190,6 +4731,16 @@ function renderSessionSummary(s){
   var body = $('aiSummaryBody');
   if(body) body.innerHTML =
     '<p>Time: ' + Math.floor(secs / 60) + 'm ' + (secs % 60) + 's · Total reps: ' + totalReps(s) + '</p>' +
+    /* v3.68.0: Form Score + retest line at the top of the results
+     * card — the same score as the deep report, compared with the
+     * last analysis in form history. */
+    (function(){
+      if(!AI.deepReport || !AI.deepReport.formScore || AI.deepReport.formScore.score === null) return '';
+      var h = '<h4>Form Score</h4><p>Form Score (from your frames): <strong>' + AI.deepReport.formScore.score + '</strong></p>';
+      var hist = loadFormHistory();
+      if(hist.length) h += '<p>' + escHtml(formRetestLine(hist[0], hist[1] || null)) + '</p>';
+      return h;
+    })() +
     '<h4>Reps</h4>' + repsHtml +
     '<h4>Top faults</h4>' + faultsHtml +
     '<h4>Fixes given</h4>' + fixesHtml + clipsHtml +
@@ -4729,9 +5280,67 @@ function initAI(){
   // drawing on requestAnimationFrame). If the engine is missing, the
   // draw functions fall back to direct drawing.
   if(window.TrackRig){
-    window.TrackRig.registerDraw($('aiSkelOverlay'), $('aiVideo'));
-    window.TrackRig.registerDraw($('aiSkelOverlay2'), $('aiVideo2'));
+    /* v3.68.0: the rig's status changes (ok / poseFail) refresh the
+     * lock line too — a failed load must not leave a stale "locked". */
+    var lockCb = function(){ updateLockState(); };
+    window.TrackRig.registerDraw($('aiSkelOverlay'), $('aiVideo'), { onStatus: lockCb });
+    window.TrackRig.registerDraw($('aiSkelOverlay2'), $('aiVideo2'), { onStatus: lockCb });
   }
+  renderFocusCard(); /* v3.68.0: the Focus card reads the last top fix */
+  updateLockState(); /* v3.68.0: the lock line starts at "off" */
+  /* v3.68.0: one delegated listener for every "Open drill" button
+   * the renderers emit (deep report, results card, Focus card,
+   * latest-fix box, phase cards). A tap jumps to the exact card
+   * the same way Plan/search jumps do; a Focus-card tap also
+   * counts as an open (labelled "opened", never "completed"). */
+  if(typeof document !== 'undefined' && document.addEventListener){
+    document.addEventListener('click', function(e){
+      var t = e.target || null, btn = null;
+      while(t && t !== document){
+        if(t.getAttribute && t.getAttribute('data-drill-card')){ btn = t; break; }
+        t = t.parentNode;
+      }
+      if(!btn) return;
+      if(btn.getAttribute('data-focus-open') === '1'){ bumpFocusOpened(); renderFocusCard(); }
+      if(window.TrackPlan && window.TrackPlan.jumpToCard){
+        window.TrackPlan.jumpToCard(btn.getAttribute('data-drill-card'),
+          btn.getAttribute('data-drill-view') || '', btn.getAttribute('data-drill-level') || '');
+      }
+    });
+  }
+  /* v3.68.0: rule-based Q&A — answers only from the athlete's own
+   * logs and the coaching guide; the limits are printed on screen. */
+  var askBtn = $('aiAskBtn');
+  if(askBtn) askBtn.addEventListener('click', function(){
+    var inp = $('aiAskInput'), ans = $('aiAskAnswer');
+    if(!inp || !ans) return;
+    ans.textContent = answerQuestion(inp.value, qaContext());
+  });
+  /* v3.68.0: one-tap delete of analyzer data, with a confirm step
+   * (first tap arms it for 5 seconds; second tap deletes). */
+  var delBtn = $('aiDeleteDataBtn'), delMsg = $('aiDeleteDataMsg');
+  var delArmed = false, delTimer = null;
+  if(delBtn) delBtn.addEventListener('click', function(){
+    if(!delArmed){
+      delArmed = true;
+      delBtn.textContent = 'Tap again to delete all analyzer data';
+      if(delMsg) delMsg.textContent = 'This deletes your form history, past sessions and saved block-start videos. Nothing else changes.';
+      delTimer = setTimeout(function(){
+        delArmed = false;
+        delBtn.textContent = 'Delete my analyzer data';
+        if(delMsg) delMsg.textContent = '';
+      }, 5000);
+      return;
+    }
+    if(delTimer) clearTimeout(delTimer);
+    delArmed = false;
+    delBtn.textContent = 'Delete my analyzer data';
+    deleteAnalyzerData().then(function(){
+      if(delMsg) delMsg.textContent = 'Deleted — form history, past sessions and saved block-start videos are gone.';
+      var q = $('aiAskAnswer'); if(q) q.textContent = '';
+      if(window.TrackProgress && window.TrackProgress.render) window.TrackProgress.render();
+    });
+  });
   var toastClose = $('aiNotifyClose');
   if(toastClose) toastClose.addEventListener('click', function(){ var t = $('aiNotifyToast'); if(t) t.hidden = true; });
   var playBtn = $('runwayPlay');
@@ -4902,6 +5511,14 @@ window.TrackAI = { setBlockStarts: setBlockStarts, getBlockStarts: function(){ r
     try{ return new Blob(AI.recChunks, { type: AI.recordedMime || 'video/webm' }); }catch(e){ return null; }
   },
   getDeepReport: function(){ return AI.deepReport; },
+  /* v3.68.0: frame data captured at record time (block-start save),
+   * one-tap delete, Focus card, Q&A, form history. */
+  getFrameData: getFrameData,
+  deleteAnalyzerData: deleteAnalyzerData,
+  renderFocusCard: renderFocusCard,
+  answerQuestion: answerQuestion,
+  getFormHistory: loadFormHistory,
+  getFocus: loadFocus,
   /* v2.2.0 test hooks (smoke tests only). */
   _test: { classify: classify, scoreFrame: scoreFrame, notifyScanDone: notifyScanDone,
     /* v3.50.0 */ setGuideVideoState: setGuideVideoState, updateGuideVideo: updateGuideVideo,
@@ -4936,7 +5553,21 @@ window.TrackAI = { setBlockStarts: setBlockStarts, getBlockStarts: function(){ r
     /* v3.38.0 */ resetSitupHold: function(){ AI.lastSitupT = -1e9; AI.lastFlatT = -1e9; AI.lastUprightT = -1e9; }, // v3.42.0: the arrived-from-flat stamps are bout memory too
     getRecorder: function(){ return AI.recorder; }, isReplayClip: function(){ return AI.replayClip; },
     getRecordedUrl: function(){ return AI.recordedUrl; }, isReplayRigBound: function(){ return AI.replayRigBound; },
-    prefersReducedMotion: prefersReducedMotion } };
+    prefersReducedMotion: prefersReducedMotion,
+    /* v3.68.0 */ formScoreForRep: formScoreForRep, formScoreForReport: formScoreForReport,
+    phaseCardsForRep: phaseCardsForRep, resolveDrillCard: resolveDrillCard, drillTokens: drillTokens,
+    collectDrillCards: collectDrillCards, drillCardLinkHtml: drillCardLinkHtml,
+    setDrillCards: function(cards){ drillCardsOverride = cards || null; },
+    buildFormHistoryEntry: buildFormHistoryEntry, recordFormHistory: recordFormHistory,
+    loadFormHistory: loadFormHistory, formRetestLine: formRetestLine,
+    setFocusFromReport: setFocusFromReport, loadFocus: loadFocus,
+    bumpFocusOpened: bumpFocusOpened, focusRetestDue: focusRetestDue,
+    answerQuestion: answerQuestion, qaContext: qaContext,
+    updateLockState: updateLockState, getFrameData: getFrameData,
+    deleteAnalyzerData: deleteAnalyzerData, renderFocusCard: renderFocusCard,
+    FORM_SCORE_MIN_FRAMES: FORM_SCORE_MIN_FRAMES,
+    setDeepReport: function(r){ AI.deepReport = r; },
+    getDeepReport: function(){ return AI.deepReport; } } };
 window.TrackFrameMarks = { build: buildFrameMarks, draw: drawFrameMarks, at: frameMarkAt,
   figureHtml: frameMarksFigureHtml, drawAll: drawAllFrameMarks,
   /* v3.47.0 */ jointVisible: frameJointVisible, visMin: FRAME_MARK_VIS_MIN,
@@ -4953,7 +5584,9 @@ window.TrackAIQuality = { extractAI: extractAI, gatePose: gatePose, poseHipTorso
 window.TrackAIDeep = { segmentReps: segmentReps, buildDeepReport: buildDeepReport, pickVideos: pickVideos, absorbFrame: absorbFrame,
   /* v3.23.0 */ strideRate: strideRate,
   /* v3.31.0 */ firstMovementMs: firstMovementMs,
-  /* v3.50.0 */ wicketSteps: wicketSteps };
+  /* v3.50.0 */ wicketSteps: wicketSteps,
+  /* v3.68.0 */ formScoreForReport: formScoreForReport, formScoreForRep: formScoreForRep,
+  phaseCardsForRep: phaseCardsForRep, resolveDrillCard: resolveDrillCard };
 window.TrackFeedback = { feedbackFor: feedbackFor,
   photoCheck: function(issue){ return PHOTO_ISSUE_CHECK[issue] || null; } };
 window.TrackAISkeleton = { drawSkeleton: drawSkeleton, skelFaultJoints: skelFaultJoints, drawLiveSkeleton: drawLiveSkeleton, drawLiveSkeleton2: drawLiveSkeleton2,
