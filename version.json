@@ -1,9 +1,9 @@
 {
- "version": "3.84.0",
+ "version": "3.85.0",
  "updated": "2026-12-14",
  "notify": true,
  "notes": [
-  "My Whole Plan now reads in easy words. Every day from Mon Dec 14 to Sun Jan 10 says: Do this in order — 1, 2, 3 — warm up first, then hops, then the runs or moves, with the rest written in each step. The full card for each day has the same steps. Hard words are explained at the top in short lines: tempo, Redbird, float, FEF, EFE, EFEFE, pogos, rest 1:6 and guide time.",
-  "Same workouts, easier words. Sets, reps, rest, effort, guide times, shoes and videos did not change. Coach Willy’s sessions stay as written, changed-because-unclear moves stay labelled, pogos stay on speed days, the last week stays lighter so you arrive fresh for team training Jan 11, and no barbell lifts were added — those wait for his sheet. Guide times are still estimates to check with your own stopwatch, not bests."
+  "New measure tool in the Break tab, above My Whole Plan. Pick FEF / EFE marks (20, 40, 60m), fast-start marks (20, 25, 30, 40m), 60m, 100m, or type your own marks. Stand at your start line, tap Start measuring, allow location, and walk — the phone buzzes, beeps and flashes at each mark so you can drop a cone there. It shows how far you have walked in metres, feet and yards, how far the next mark is, and the GPS accuracy.",
+  "Honest accuracy: GPS is approximate and can be off by several meters, so the tool says so on screen. Tape measure, field yard lines and painted track marks are exact for 20m FEF marks — the exact conversions are listed too (20m = 65 ft 7 in, about 22 yd). Distance only, no stopwatch added, and no workout, guide time, shoe line or video changed."
  ]
 }
