@@ -1,5 +1,14 @@
 [
  {
+  "version": "3.85.0",
+  "date": "2026-12-14",
+  "notify": true,
+  "notes": [
+   "New measure tool in the Break tab, above My Whole Plan. Pick FEF / EFE marks (20, 40, 60m), fast-start marks (20, 25, 30, 40m), 60m, 100m, or type your own marks. Stand at your start line, tap Start measuring, allow location, and walk — the phone buzzes, beeps and flashes at each mark so you can drop a cone there. It shows how far you have walked in metres, feet and yards, how far the next mark is, and the GPS accuracy.",
+   "Honest accuracy: GPS is approximate and can be off by several meters, so the tool says so on screen. Tape measure, field yard lines and painted track marks are exact for 20m FEF marks — the exact conversions are listed too (20m = 65 ft 7 in, about 22 yd). Distance only, no stopwatch added, and no workout, guide time, shoe line or video changed."
+  ]
+ },
+ {
   "version": "3.84.0",
   "date": "2026-12-14",
   "notify": true,

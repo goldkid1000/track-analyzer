@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAFfklEQVR42u2dQVLcMBBFbRWrADsOQhUX4TAcg8PkIlRxkOwywzoLUhQMjMeW5Fb/7vc3WUAKqfX8uyVZ8jyZ6NfN9YT66e1wNPgrM0AAih0cMBGGkhkmoGRHOMAiKiIzWIDIORXIiK2WYZrBAgvp5hyQkcdCCmTAR2taAYuEKaZABhZSDwdkpOWjQAZ8nNNV2tAcH+/W//L17z8JQ1Ry2sYmMip+P4Z5FMiAj21wQAZ8TC17KyhjzcEMhZnLz3BABnyQVtDGtIJtYB44B9roHNgGOsEA50BbprIIfYGDnIK+Z5Z0ztGyv5ptbzZjWqkb44S79iVnTtk60tnIeEdipuCYzm+35nzH511vhyOzFUTNgSrgIKegc2UHzoFIKwg4EHAg4EDAgYADiWlOu87BWVngqEEBXFLAYXCAMTAlMeEYcqg1HiWh4HBy0DkMJUHgcHj+PQAi8nA4vxZBGhFhOIRuyxBFRBIO0UtU5BApkEHLIzjHqIWstAtoMnC0j1DHIXHVmOxwtAzGmmE4/j18+S+3N04aBhy7RH9T6KvhMG4ncLRGvCLc7XAYNzg7HBWBro5yLzjsW54Rjq3xbQxuXziGdCELHPav4ewBx6i+dFSBjL40NNXFzlbJCmRcNJK0fDhKK+vjsgcW+2UWJx0Udg65wO1qIU78o0SNL+0PAsfKByXG63ejdvsk4UhFhhYfgwvShGQI9b2Eec6M9fD6HL7+KM4fHc9k2PAxMLkUyGikpBERz3xwyr5DQmm3ENJKNNvoZSFuzcOpc7glY4GAl/unYP0dAMfFhyDnZRgXe21vHtQc422DmkPeNgyqTm/mgXN0UEjbsIYD29AyD5wD21CAI9v01X8c7ODQPR3vTWaR9OIc2IbDaFBzoNFwiOYUt6teNvF04RxRX+dRjwlphenrUDgUc4r/bRSDqI53jswf9nUeGdKKpG0ABwIObMOrrqDBw8Q1KRz+pyorsXBoG8fHu12L1sFpZXhB7twwxsYndc2xnoxs1UZ2OCgygAOJz1ZWXtDW8Z6urbbx8PrcMbPY9xfnQMCBgAMBB6IgdVZ5vdw/bapJ+65zDK80cQ4EHA3mMcQ2gCMOH2nJGA/H8D3b5bEfTsbY+FhcUrvcQyfvkJ7UpxJvEe8dOl72IX1QcyDgQMCBcsDBvR1uI2MBB2faRKNKWkG+4SCz+IyJERxkFsV4klaQezjILA6jYQcHmUUukoXHBdug5kC+4XD4vRk527DMzjgHcgMH5qFiGzgHcgYH5iFhG36dIxsfPvs7Bg7n33B3SMaQJURqDuQPDszDuW0Mdg748EyGRlqJyof/flmceOsSo70foJN7uva+JcFJr707x8r+R/IPCTImrc94xeBDhQy9qaw6H1rt1/uurC4f61vu5K258QVp9cD3jeCuBenAfsVJK5viomIhomR4rDmC8aFLhru0Uj3q7WHtnlbsu5AFjjpXaIlvRziMW54RjuqsURfoLnBYNjg7HC1VxdaIN8Jh1k5TOKZpcs5HY+G5dvm1Cg6Dho3S2+GoAUeXiUnHwXDVGODYZeI6ak9H4tiwGBwqaxvqWHzAUd7/Ib60/ISM/wWpnHnIWYgc0PJwSCAi6nNf4JDmwyciuunvo8wIAocrRNTvMIoJx1hKwtxr9QMcwfgwoyTYXWefp67B4diPkqj3352FIzYfLbgkuQrxZMUrLxzoIhxl+ccoLRnTj++QwgdknIUDoSU4MA9sY8k54CM5GRfSCnxkJoOaA031cGAeaW1jlXPAR04y1qYV+EhIxvR9+XxZLK4nwaKmIMVC8pBRM1uBjyRkbE4rpJgkWFQ6BxaShIwm58BCAmPRDQ4QiYdFZzigJAwTO8IBJepMWMABKIpAfNY/EPS+Klenr/UAAAAASUVORK5CYII=" />
   <title>Track Analyzer</title>
   <!-- v2.3.3: asset URLs carry ?v= so an update always loads fresh files, never stale cached JS. Bump on every release — including the ?v= tags above. -->
-  <link rel="stylesheet" href="css/app.css?v=3.84.0" />
+  <link rel="stylesheet" href="css/app.css?v=3.85.0" />
 </head>
 <body data-active-view="ai">
   <div class="app-shell">
@@ -10536,6 +10536,61 @@
             <p class="ai-note">Four weeks of training for a break away from campus — one hard session a day, with lifting and rest built in. It works for any break: the dates below use the winter break, Dec 11 to Jan 10, as the example.</p>
           </div>
         </div>
+        <div class="panel measure-tool" id="measureTool">
+          <p class="ev-kicker">Break · Measure tool</p>
+          <h2>Measure your marks</h2>
+          <p class="ai-note">Walk from your start line. The phone buzzes at each mark — drop a cone there. Distance only, no stopwatch.</p>
+          <ol class="easy-steps">
+            <li>Pick your marks below.</li>
+            <li>Stand at your start line.</li>
+            <li>Tap <strong>Start measuring</strong>. Allow location if your phone asks.</li>
+            <li>Walk in a straight line. Keep the app open — a locked screen can pause GPS.</li>
+            <li>Buzz + flash = mark reached. Drop a cone, keep walking to the next mark.</li>
+          </ol>
+          <div class="measure-presets" role="group" aria-label="Mark presets">
+            <button type="button" class="measure-preset" data-measure-preset="fef" aria-pressed="true">FEF / EFE<br>20 · 40 · 60m</button>
+            <button type="button" class="measure-preset" data-measure-preset="starts" aria-pressed="false">Fast starts<br>20 · 25 · 30 · 40m</button>
+            <button type="button" class="measure-preset" data-measure-preset="sixty" aria-pressed="false">60m</button>
+            <button type="button" class="measure-preset" data-measure-preset="hundred" aria-pressed="false">100m</button>
+          </div>
+          <label class="measure-custom-label" for="measureCustom">Your own marks, in metres — type them, like 20, 40, 60
+            <span class="measure-custom-row">
+              <input id="measureCustom" type="text" inputmode="decimal" placeholder="e.g. 20, 40, 60" autocomplete="off" />
+              <button type="button" class="ghost-control measure-custom-btn" id="measureCustomBtn">Use my marks</button>
+            </span>
+          </label>
+          <div class="measure-readout-wrap" aria-live="off">
+            <div class="measure-readout" id="measureReadout">0.0 m</div>
+            <div class="measure-readout-sub" id="measureReadoutSub">0.0 m · 0 ft 0 in · 0.0 yd</div>
+            <div class="measure-next" id="measureNext">Next mark: 20m — 20.0 m to go</div>
+            <div class="measure-accuracy" id="measureAccuracy">GPS accuracy: waiting for GPS…</div>
+          </div>
+          <ul class="measure-mark-list" id="measureMarkList"></ul>
+          <p class="measure-status" id="measureStatus" role="status" aria-live="polite">Stand at your start line, then tap Start measuring.</p>
+          <div class="measure-controls">
+            <button type="button" class="primary measure-big-btn" id="measureStart">Start measuring</button>
+            <button type="button" class="ghost-control measure-big-btn" id="measureStop" disabled>Stop</button>
+            <button type="button" class="ghost-control measure-big-btn" id="measureReset">Reset</button>
+            <button type="button" class="ghost-control measure-big-btn" id="measureSound" aria-pressed="true">Sound: on</button>
+          </div>
+          <p class="measure-honest"><strong>Approximate — GPS can be off by several meters; tape measure / field yard lines / painted track marks are exact for 20m FEF marks.</strong> Standing-still wobble and weak GPS fixes are ignored, so the distance does not creep up while you wait.</p>
+          <h3 class="measure-subhead">Metres in feet and yards</h3>
+          <ul class="measure-table">
+            <li><strong>20m</strong> = 65 ft 7 in, about 22 yd</li>
+            <li><strong>25m</strong> = 82 ft 0 in, about 27 yd</li>
+            <li><strong>30m</strong> = 98 ft 5 in, about 33 yd</li>
+            <li><strong>40m</strong> = 131 ft 3 in, about 44 yd</li>
+            <li><strong>60m</strong> = 196 ft 10 in, about 66 yd</li>
+            <li><strong>100m</strong> = 328 ft 1 in, about 109 yd</li>
+          </ul>
+          <h3 class="measure-subhead">Exact ways to mark it</h3>
+          <ul class="easy-steps easy-defs">
+            <li><strong>FEF / EFE:</strong> cones at 0, 20, 40 and 60m. Fast or float between the cones.</li>
+            <li><strong>Football field:</strong> the lines are yards. 20m is about the 22-yard line, 30m about the 33, 40m about the 44, 60m about the 66.</li>
+            <li><strong>Apple Measure app:</strong> already on your iPhone. Good close up, approximate over a full 20m — check it against a yard line or tape.</li>
+            <li><strong>Painted track marks:</strong> start and finish lines are exact. Measure your 20m from a painted line when you can.</li>
+          </ul>
+        </div>
         <div id="myWholePlan" class="coach-break whole-plan">
           <div class="panel coach-break-head">
             <p class="ev-kicker">Break · My Whole Plan</p>
@@ -11886,26 +11941,27 @@
     </div>
   </dialog>
 
-  <script src="js/mediapipe-pose.js?v=3.84.0"></script>
-  <script src="js/mediapipe-draw.js?v=3.84.0"></script>
-  <script src="js/camera-kit.js?v=3.84.0"></script>
-  <script src="js/rig.js?v=3.84.0"></script>
-  <script src="js/app.js?v=3.84.0"></script>
-  <script src="js/dualcam.js?v=3.84.0"></script>
-  <script src="js/update.js?v=3.84.0"></script>
-  <script src="js/ai-knowledge.js?v=3.84.0"></script>
-  <script src="js/knowledge-library.js?v=3.84.0"></script>
-  <script src="js/search.js?v=3.84.0"></script>
-  <script src="js/plan.js?v=3.84.0"></script>
-  <script src="js/ai-analyzer.js?v=3.84.0"></script>
-  <script src="js/nutrition.js?v=3.84.0"></script>
-  <script src="js/cam-mode.js?v=3.84.0"></script>
-  <script src="js/times.js?v=3.84.0"></script>
-  <script src="js/targets.js?v=3.84.0"></script>
-  <script src="js/footwear.js?v=3.84.0"></script>
-  <script src="js/alternatives.js?v=3.84.0"></script>
-  <script src="js/blockstarts.js?v=3.84.0"></script>
-  <script src="js/progress.js?v=3.84.0"></script>
-  <script src="js/warmup.js?v=3.84.0"></script>
+  <script src="js/mediapipe-pose.js?v=3.85.0"></script>
+  <script src="js/mediapipe-draw.js?v=3.85.0"></script>
+  <script src="js/camera-kit.js?v=3.85.0"></script>
+  <script src="js/rig.js?v=3.85.0"></script>
+  <script src="js/app.js?v=3.85.0"></script>
+  <script src="js/dualcam.js?v=3.85.0"></script>
+  <script src="js/update.js?v=3.85.0"></script>
+  <script src="js/ai-knowledge.js?v=3.85.0"></script>
+  <script src="js/knowledge-library.js?v=3.85.0"></script>
+  <script src="js/search.js?v=3.85.0"></script>
+  <script src="js/plan.js?v=3.85.0"></script>
+  <script src="js/ai-analyzer.js?v=3.85.0"></script>
+  <script src="js/nutrition.js?v=3.85.0"></script>
+  <script src="js/cam-mode.js?v=3.85.0"></script>
+  <script src="js/times.js?v=3.85.0"></script>
+  <script src="js/targets.js?v=3.85.0"></script>
+  <script src="js/footwear.js?v=3.85.0"></script>
+  <script src="js/alternatives.js?v=3.85.0"></script>
+  <script src="js/blockstarts.js?v=3.85.0"></script>
+  <script src="js/progress.js?v=3.85.0"></script>
+  <script src="js/warmup.js?v=3.85.0"></script>
+  <script src="js/measure.js?v=3.85.0"></script>
 </body>
 </html>

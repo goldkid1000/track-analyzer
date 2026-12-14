@@ -1819,3 +1819,37 @@ body[data-active-view="break"] .view-break{display:block}
 .easy-steps strong,.easy-lead strong{display:inline;color:var(--ink)}
 ul.easy-defs{list-style:disc}
 @media (prefers-reduced-motion:reduce){.easy-steps,.easy-words{transition:none;animation:none}}
+/* ---- v3.85.0: measure tool (Break, above My Whole Plan) ---- */
+.measure-tool{min-width:0;overflow-wrap:break-word}
+.measure-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0;min-width:0}
+.measure-preset{min-height:56px;padding:10px 8px;border-radius:var(--radius-md);border:1px solid var(--emerald-hairline);background:var(--surface-raised);color:var(--ink);font-size:15px;font-weight:700;line-height:1.35;cursor:pointer;min-width:0;overflow-wrap:break-word}
+.measure-preset[aria-pressed="true"]{background:var(--accent-deep);border-color:var(--accent);color:var(--ink)}
+.measure-custom-label{display:block;color:var(--muted);font-size:15px;line-height:1.5;margin:8px 0;min-width:0}
+.measure-custom-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;min-width:0}
+.measure-custom-row input{flex:1 1 160px;min-width:0;min-height:56px;padding:10px 12px;border-radius:var(--radius-md);border:1px solid var(--white-a10);background:var(--surface);color:var(--ink);font-size:17px}
+.measure-custom-btn{min-height:56px;flex:0 1 auto}
+.measure-readout-wrap{border:1px solid var(--emerald-hairline);border-radius:var(--radius-md);padding:14px 12px;margin:12px 0;text-align:center;min-width:0;background:var(--accent-a05)}
+.measure-readout{font-size:52px;font-weight:800;line-height:1.1;color:var(--ink);overflow-wrap:break-word}
+.measure-readout-sub{font-size:16px;color:var(--accent-soft);line-height:1.5;overflow-wrap:break-word}
+.measure-next{font-size:18px;font-weight:700;color:var(--ink);line-height:1.5;margin-top:6px;overflow-wrap:break-word}
+.measure-accuracy{font-size:15px;color:var(--muted);line-height:1.5;overflow-wrap:break-word}
+.measure-mark-list{list-style:none;margin:8px 0;padding:0;min-width:0}
+.measure-mark{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--white-a10);border-radius:var(--radius-md);margin:0 0 8px;color:var(--muted);font-size:16px;line-height:1.45;min-width:0;overflow-wrap:break-word}
+.measure-mark.is-next{border-color:var(--accent);color:var(--ink)}
+.measure-mark.is-done{border-color:var(--accent);background:var(--accent-a12);color:var(--ink)}
+.measure-mark-box{flex:0 0 28px;width:28px;height:28px;border:2px solid var(--emerald-hairline);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--accent-bright);font-weight:800}
+.measure-mark.is-done .measure-mark-box{background:var(--accent-deep);color:var(--ink)}
+.measure-status{color:var(--ink);font-size:16px;line-height:1.55;min-height:24px;overflow-wrap:break-word}
+.measure-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0;min-width:0}
+.measure-big-btn{min-height:60px;font-size:17px;font-weight:700;min-width:0;overflow-wrap:break-word}
+.measure-big-btn:disabled{opacity:.45}
+.measure-honest{color:var(--muted);font-size:15px;line-height:1.6;overflow-wrap:break-word}
+.measure-honest strong{color:var(--ink)}
+.measure-subhead{margin:14px 0 6px;font-size:16px;color:var(--ink)}
+.measure-table{list-style:none;margin:4px 0 10px;padding:0;min-width:0}
+.measure-table li{padding:8px 12px;border-top:1px solid var(--white-a10);color:var(--muted);font-size:16px;line-height:1.5;overflow-wrap:break-word}
+.measure-table strong{color:var(--accent-soft)}
+@keyframes measure-flash{0%{box-shadow:0 0 0 4px var(--accent);background:var(--accent-a22)}100%{box-shadow:none;background:transparent}}
+.measure-tool.measure-flash{animation:measure-flash .9s ease-out}
+.measure-tool.measure-hit-static{box-shadow:0 0 0 4px var(--accent);background:var(--accent-a12)}
+@media (prefers-reduced-motion:reduce){.measure-tool.measure-flash{animation:none;box-shadow:0 0 0 4px var(--accent);background:var(--accent-a12)}.measure-preset,.measure-big-btn{transition:none}}
