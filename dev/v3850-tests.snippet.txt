@@ -90,7 +90,7 @@
       measureSrc.indexOf('navigator.geolocation.watchPosition') !== -1 &&
       measureSrc.indexOf('enableHighAccuracy: true') !== -1 &&
       measureSrc.indexOf('clearWatch') !== -1 &&
-      measureSrc.indexOf('navigator.vibrate([200, 80, 200])') !== -1 &&
+      measureSrc.indexOf('navigator.vibrate([300, 100, 300, 100, 500])') !== -1 &&
       measureSrc.indexOf('prefers-reduced-motion: reduce') !== -1 &&
       measureSrc.indexOf('measure-hit-static') !== -1 &&
       (function(){ var css = fs.readFileSync(ROOT + 'css/app.css', 'utf8');

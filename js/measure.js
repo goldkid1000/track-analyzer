@@ -1,4 +1,4 @@
-/* Track Analyzer — Measure tool (v3.85.0)
+/* Track Analyzer — Measure tool (v3.87.0: GPS + camera)
  *
  * Walk and mark workout distances (20/40/60m for FEF/EFE, fast-start
  * marks, 60m, 100m, or your own marks) with the phone's GPS. The
@@ -105,7 +105,10 @@ function createTracker(marks){
     lastFix: null,     /* last accepted fix, for jump checks */
     accuracy: null,
     reached: [],       /* marks already buzzed */
-    started: false
+    started: false,
+    smooth: null,      /* smoothed position (accuracy-weighted) */
+    startPoint: null,  /* where the walk began, for straight guidance */
+    dirPoint: null     /* a point ~10m in, sets the walk direction */
   };
   function nextMark(){
     for(var i = 0; i < state.marks.length; i++){
@@ -124,7 +127,8 @@ function createTracker(marks){
       newlyReached: newlyReached || [],
       next: next,
       left: next == null ? 0 : Math.max(0, next - state.total),
-      done: next == null && state.marks.length > 0
+      done: next == null && state.marks.length > 0,
+      guidance: straightGuidance(state)
     };
   }
   function addFix(fix){
@@ -138,6 +142,8 @@ function createTracker(marks){
     var when = isFinite(fix.timestamp) ? fix.timestamp : null;
     if(!state.anchor){
       state.anchor = point;
+      state.smooth = point;
+      state.startPoint = point;
       state.lastFix = { point: point, when: when };
       state.started = true;
       return snapshot(true, 'start');
@@ -153,6 +159,16 @@ function createTracker(marks){
         return snapshot(false, 'jump');
     }
     state.lastFix = { point: point, when: when };
+    /* Smoothing: blend each fix toward the last smoothed point,
+     * trusting accurate fixes more. Standing wobble shrinks. */
+    if(state.smooth){
+      var w = acc == null ? 0.7 : Math.max(0.45, Math.min(0.95, 6 / acc));
+      point = { lat: state.smooth.lat + (point.lat - state.smooth.lat) * w,
+                lon: state.smooth.lon + (point.lon - state.smooth.lon) * w };
+    }
+    state.smooth = point;
+    if(!state.dirPoint && state.startPoint &&
+       haversineM(state.startPoint, point) >= 6) state.dirPoint = point;
     var step = haversineM(state.anchor, point);
     var threshold = MIN_STEP_M;
     if(acc != null) threshold = Math.max(MIN_STEP_M, Math.min(MAX_STEP_M, acc * 0.4));
@@ -175,6 +191,22 @@ function createTracker(marks){
   };
 }
 
+/* Walk-straight guidance: how far sideways from the line you
+ * started on. Plain words, only once you are ~10m in. */
+function straightGuidance(state){
+  if(!state.startPoint || !state.dirPoint || !state.smooth) return '';
+  var a = state.startPoint, b = state.dirPoint, p = state.smooth;
+  var kx = 111320 * Math.cos(a.lat * Math.PI / 180), ky = 110540;
+  var bx = (b.lon - a.lon) * kx, by = (b.lat - a.lat) * ky;
+  var px = (p.lon - a.lon) * kx, py = (p.lat - a.lat) * ky;
+  var len = Math.sqrt(bx * bx + by * by);
+  if(len < 5) return '';
+  var side = (bx * py - by * px) / len; /* + = left of direction */
+  if(Math.abs(side) < 1.0) return 'Walking straight. Keep going.';
+  return 'You drifted about ' + Math.abs(side).toFixed(0) + 'm to the ' +
+    (side > 0 ? 'left' : 'right') + '. Angle back ' +
+    (side > 0 ? 'right' : 'left') + ' a little.';
+}
 function errorText(err){
   var code = err && err.code;
   if(code === 1) return 'Location is off for this app. Allow location in your phone settings, then tap Start measuring again. Nothing is measured without it.';
@@ -235,6 +267,7 @@ function render(snap){
 }
 function flash(){
   if(!els.panel) return;
+  initCamera();
   var cls = reducedMotion() ? 'measure-hit-static' : 'measure-flash';
   els.panel.classList.add(cls);
   if(flashTimer) clearTimeout(flashTimer);
@@ -265,12 +298,25 @@ function beep(){
 function buzz(){
   try{
     if(typeof navigator !== 'undefined' && navigator.vibrate)
-      navigator.vibrate([200, 80, 200]);
+      navigator.vibrate([300, 100, 300, 100, 500]);
+  }catch(e){}
+}
+var voiceOn = true;
+function speakMark(mark){
+  if(!voiceOn) return;
+  try{
+    if(typeof window !== 'undefined' && window.speechSynthesis &&
+       typeof SpeechSynthesisUtterance !== 'undefined'){
+      var u = new SpeechSynthesisUtterance(mark + ' metres. Drop a cone.');
+      u.rate = 1.05;
+      window.speechSynthesis.speak(u);
+    }
   }catch(e){}
 }
 function celebrate(mark){
   buzz();
   beep();
+  speakMark(mark);
   flash();
   setStatus(mark + 'm reached — drop a cone here. GPS is approximate, so check the mark if it has to be exact.');
 }
@@ -289,6 +335,8 @@ function onFix(pos){
       ' m), so that fix was ignored. Keep walking outside and it should sharpen up.');
   else if(snap.reason === 'jump')
     setStatus('GPS jumped, so that fix was ignored. Keep walking — the distance did not change.');
+  else if(snap.reason === 'moved' && snap.guidance)
+    setStatus(snap.guidance + ' Next mark ' + (snap.next == null ? 'done' : snap.next + 'm') + '.');
   if(snap.newlyReached.length) celebrate(snap.newlyReached[snap.newlyReached.length - 1]);
   if(snap.done) stopMeasuring('All marks reached. Tap Reset to measure again.');
 }
@@ -360,6 +408,418 @@ function setMarks(marks, label){
     '. Stand at your start line, then tap Start measuring.');
 }
 
+
+/* ---------------- Camera measure (v3.87.0) ----------------
+ * Tap points on a live camera view or a frozen photo. First tap
+ * two points whose real distance you know (one lane width is
+ * 1.22m, football yard lines are 5 yd = 4.57m apart, or type a
+ * cone distance you measured), then tap the two points you want
+ * to measure. The estimate corrects a little for perspective:
+ * points higher in the picture are farther away, so the same
+ * real distance looks smaller there.
+ *
+ * Honest accuracy: this is an estimate, not AR and not exact.
+ * It depends on your calibration taps and the camera angle.
+ * A tape measure or painted track marks are exact. WebXR is
+ * only mentioned when the phone really supports it; the tap
+ * photo way always works as the fallback. */
+var CAM_REFS = {
+  lane:  { label: 'One lane width — 1.22m', metres: 1.22 },
+  yard5: { label: 'Football lines, 5 yd apart — 4.57m', metres: 4.572 },
+  yard10:{ label: 'Football lines, 10 yd apart — 9.14m', metres: 9.144 }
+};
+function pxDist(a, b){
+  var dx = b.x - a.x, dy = b.y - a.y;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+/* Perspective-aware estimate. Points are in picture fractions
+ * (x,y from 0 to 1, y down). Returns metres plus warnings. */
+function cameraEstimate(refA, refB, refMetres, a, b){
+  var warnings = [];
+  if(!refA || !refB || !a || !b) return { ok: false, metres: 0, warnings: ['Tap all 4 points first.'] };
+  if(!(refMetres > 0) || refMetres > 1000)
+    return { ok: false, metres: 0, warnings: ['Type the real distance between your first 2 taps, in metres.'] };
+  var refPx = pxDist(refA, refB), px = pxDist(a, b);
+  if(refPx < 0.02) return { ok: false, metres: 0, warnings: ['Your first 2 taps are too close together. Tap two points farther apart.'] };
+  if(px < 0.005) return { ok: false, metres: 0, warnings: ['Your last 2 taps are too close together.'] };
+  var refMidY = Math.max(0.05, (refA.y + refB.y) / 2);
+  var midY = Math.max(0.05, (a.y + b.y) / 2);
+  var factor = refMidY / midY;
+  if(factor > 2 || factor < 0.5){
+    warnings.push('The points you measured are much nearer or farther than your calibration points, so this estimate is rough. Calibrate at about the same distance for a better guess.');
+    factor = Math.max(0.5, Math.min(2, factor));
+  }
+  var metres = px * (refMetres / refPx) * factor;
+  /* Confidence range, honest and rough: small calibration taps
+   * or a big depth difference widen the range. Never zero. */
+  var depthGap = Math.abs(Math.log(factor));
+  var pct = 0.06 + Math.min(0.20, 0.012 / Math.max(0.02, refPx)) + depthGap * 0.18;
+  pct = Math.max(0.07, Math.min(0.40, pct));
+  var plusMinus = metres * pct;
+  if(metres > 400) warnings.push('That is a very long distance for one photo. Check your calibration taps.');
+  return { ok: true, metres: metres, factor: factor, warnings: warnings,
+    plusMinus: plusMinus, low: Math.max(0, metres - plusMinus),
+    high: metres + plusMinus, pct: pct };
+}
+/* Where 20/40/60m would fall along the line from tap A to tap B,
+ * using the same calibration. Returns picture-fraction points. */
+function cameraMarkPoints(refA, refB, refMetres, a, b, marks){
+  var est = cameraEstimate(refA, refB, refMetres, a, b);
+  if(!est.ok || !(est.metres > 0)) return [];
+  return cleanMarks(marks || [20, 40, 60]).map(function(mark){
+    var t = mark / est.metres;
+    return { mark: mark, t: t,
+      x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t,
+      inFrame: t >= 0 && t <= 1 };
+  });
+}
+function cameraErrorText(err){
+  var name = err && err.name;
+  if(name === 'NotAllowedError' || name === 'SecurityError')
+    return 'Camera is off for this app. Allow camera in your phone settings, then tap Open camera again. GPS measuring above still works.';
+  if(name === 'NotFoundError' || name === 'OverconstrainedError')
+    return 'No back camera was found on this phone. Use GPS measuring above, or field yard lines or a tape measure.';
+  if(name === 'NotReadableError')
+    return 'The camera is busy in another app. Close that app, then tap Open camera again.';
+  if(err && err.kind === 'unsupported')
+    return 'This browser cannot open the camera. Open Track Analyzer in Safari or Chrome on your phone, or use GPS measuring above.';
+  if(err && err.kind === 'insecure')
+    return 'Camera only works on the secure https link. Open Track Analyzer from its https address, then tap Open camera.';
+  return 'Camera stopped. Tap Open camera to try again, or use GPS measuring above.';
+}
+/* GPS vs camera agreement: warn when they disagree a lot. */
+function agreementCheck(gpsM, camM){
+  if(!(gpsM > 0) || !(camM > 0)) return { ok: false, agree: null, text: '' };
+  var diff = Math.abs(gpsM - camM);
+  var pct = diff / Math.max(gpsM, camM) * 100;
+  if(diff > 3 && pct > 15)
+    return { ok: true, agree: false, diff: diff,
+      text: 'GPS said ' + gpsM.toFixed(1) + 'm and camera said ' + camM.toFixed(1) +
+        'm. They disagree by ' + diff.toFixed(1) + 'm, so one of them is off. Check the mark with a tape or a painted line before you trust it.' };
+  return { ok: true, agree: true, diff: diff,
+    text: 'GPS (' + gpsM.toFixed(1) + 'm) and camera (' + camM.toFixed(1) +
+      'm) roughly agree. Both are still approximate.' };
+}
+/* Saved marks history, per track, on this phone only. */
+var HISTORY_KEY = 'trackMeasureHistoryV1';
+function loadHistory(){
+  try{
+    var raw = typeof localStorage !== 'undefined' && localStorage.getItem(HISTORY_KEY);
+    var list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list : [];
+  }catch(e){ return []; }
+}
+function saveHistoryEntry(entry){
+  var list = loadHistory();
+  list.unshift(entry);
+  list = list.slice(0, 30);
+  try{ localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); }catch(e){}
+  return list;
+}
+function clearHistory(){
+  try{ localStorage.removeItem(HISTORY_KEY); }catch(e){}
+  return [];
+}
+
+var cam = { stream: null, taps: [], frozen: false, lastEstimate: null };
+function camStatus(text){
+  var el = $('camMeasureStatus'); if(el) el.textContent = text;
+  var wiz = $('camWizardStep');
+  if(wiz){
+    var step = Math.min(4, cam.taps.length + 1);
+    wiz.textContent = cam.taps.length >= 4
+      ? 'Wizard: done — 4 of 4 taps. Read the estimate, save it, or tap again to re-measure.'
+      : 'Wizard step ' + step + ' of 4: ' + camTapLabel(cam.taps.length).replace(/^Tap \d of 4: /, '');
+  }
+}
+function camTapLabel(i){
+  return ['Tap 1 of 4: one end of your known distance (for example one lane line).',
+    'Tap 2 of 4: the other end of your known distance (the next lane line).',
+    'Tap 3 of 4: the start of the distance you want to measure.',
+    'Tap 4 of 4: the end of the distance you want to measure.'][i] || '';
+}
+function drawCamTaps(){
+  var layer = $('camMeasureTaps');
+  if(!layer) return;
+  var names = ['Ref A', 'Ref B', 'Start', 'End'];
+  var html = cam.taps.map(function(pt, i){
+    return '<span class="cam-tap" style="left:' + (pt.x * 100) + '%;top:' + (pt.y * 100) +
+      '%"><span class="cam-tap-dot"></span><span class="cam-tap-name">' + names[i] + '</span></span>';
+  }).join('');
+  if(cam.taps.length === 4 && cam.lastEstimate && cam.lastEstimate.ok){
+    var refM = camRefMetres();
+    cameraMarkPoints(cam.taps[0], cam.taps[1], refM, cam.taps[2], cam.taps[3], [20, 40, 60])
+      .forEach(function(mp){
+        if(!mp.inFrame) return;
+        html += '<span class="cam-tap cam-tap-mark" style="left:' + (mp.x * 100) + '%;top:' + (mp.y * 100) +
+          '%"><span class="cam-tap-dot"></span><span class="cam-tap-name">' + mp.mark + 'm</span></span>';
+      });
+  }
+  layer.innerHTML = html;
+}
+function camRefMetres(){
+  var sel = $('camRefPreset');
+  var typed = $('camRefTyped');
+  if(sel && sel.value && CAM_REFS[sel.value]) return CAM_REFS[sel.value].metres;
+  var n = typed ? Number(typed.value) : NaN;
+  return isFinite(n) && n > 0 ? n : 0;
+}
+function updateCamResult(){
+  var out = $('camMeasureResult');
+  if(cam.taps.length < 4){ cam.lastEstimate = null; drawCamTaps(); return; }
+  var est = cameraEstimate(cam.taps[0], cam.taps[1], camRefMetres(), cam.taps[2], cam.taps[3]);
+  cam.lastEstimate = est;
+  drawCamTaps();
+  if(!out) return;
+  if(!est.ok){ out.textContent = est.warnings.join(' '); return; }
+  var text = 'Camera estimate: about ' + est.metres.toFixed(1) + 'm ±' +
+    est.plusMinus.toFixed(1) + 'm (likely ' + est.low.toFixed(1) + ' to ' +
+    est.high.toFixed(1) + 'm) · ' + formatDistance(est.metres) +
+    '. Approximate — it depends on your calibration taps and camera angle. Tape or painted lines are exact.';
+  if(est.warnings.length) text += ' ' + est.warnings.join(' ');
+  var mp = cameraMarkPoints(cam.taps[0], cam.taps[1], camRefMetres(), cam.taps[2], cam.taps[3], [20, 40, 60]);
+  text += ' In this one photo: ' + mp.map(function(m){
+    return m.mark + 'm ' + (m.inFrame ? 'dot shown' : 'is past the end tap');
+  }).join(', ') + '.';
+  if(cam.previousEstimate && cam.previousEstimate.ok){
+    var d = est.metres - cam.previousEstimate.metres;
+    text += ' Compared with your last camera measure (' +
+      cam.previousEstimate.metres.toFixed(1) + 'm): ' +
+      (Math.abs(d) < 0.05 ? 'same.' : (d > 0 ? '+' : '') + d.toFixed(1) + 'm difference.');
+  }
+  var agree = agreementCheck(tracker.snapshot().total, est.metres);
+  if(agree.ok) text += ' ' + agree.text;
+  out.textContent = text;
+}
+function onCamTap(ev){
+  var stage = $('camMeasureStage');
+  if(!stage) return;
+  var rect = stage.getBoundingClientRect ? stage.getBoundingClientRect() : { left: 0, top: 0, width: 320, height: 240 };
+  var cx = ev.clientX != null ? ev.clientX : (ev.touches && ev.touches[0] && ev.touches[0].clientX);
+  var cy = ev.clientY != null ? ev.clientY : (ev.touches && ev.touches[0] && ev.touches[0].clientY);
+  if(cx == null || cy == null || !rect.width || !rect.height) return;
+  if(cam.taps.length >= 4) cam.taps = [];
+  cam.taps.push({
+    x: Math.max(0, Math.min(1, (cx - rect.left) / rect.width)),
+    y: Math.max(0, Math.min(1, (cy - rect.top) / rect.height))
+  });
+  if(cam.taps.length < 4) camStatus(camTapLabel(cam.taps.length));
+  else camStatus('Done. Tap the picture again to start new taps, or Save this measurement below.');
+  updateCamResult();
+}
+function stopCamera(){
+  if(cam.stream){
+    try{ cam.stream.getTracks().forEach(function(tr){ tr.stop(); }); }catch(e){}
+  }
+  cam.stream = null;
+  var video = $('camMeasureVideo');
+  if(video) video.srcObject = null;
+}
+function openCamera(){
+  if(typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    camStatus(cameraErrorText({ kind: 'unsupported' })); return;
+  }
+  if(typeof location !== 'undefined' && location.protocol === 'http:' &&
+     location.hostname !== 'localhost' && location.hostname !== '127.0.0.1'){
+    camStatus(cameraErrorText({ kind: 'insecure' })); return;
+  }
+  camStatus('Opening camera… allow camera if your phone asks.');
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+    .then(function(stream){
+      cam.stream = stream; cam.frozen = false;
+      var video = $('camMeasureVideo');
+      var photo = $('camMeasurePhoto');
+      if(photo) photo.hidden = true;
+      if(video){ video.hidden = false; video.srcObject = stream; if(video.play) video.play(); }
+      camStatus('Point the camera at the track so your start and marks are in view. ' + camTapLabel(cam.taps.length % 4));
+    })
+    .catch(function(err){ camStatus(cameraErrorText(err)); });
+}
+function freezePhoto(){
+  var video = $('camMeasureVideo'), canvas = $('camMeasurePhoto');
+  if(!video || !canvas || !cam.stream){ camStatus('Open the camera first, then tap Freeze photo.'); return; }
+  var w = video.videoWidth || 640, h = video.videoHeight || 480;
+  canvas.width = w; canvas.height = h;
+  var ctx = canvas.getContext && canvas.getContext('2d');
+  if(ctx && ctx.drawImage) ctx.drawImage(video, 0, 0, w, h);
+  canvas.hidden = false; video.hidden = true; cam.frozen = true;
+  stopCamera();
+  camStatus('Photo frozen. ' + camTapLabel(cam.taps.length % 4));
+}
+function savePhotoWithMarks(){
+  var src = $('camMeasurePhoto'), video = $('camMeasureVideo');
+  var out = document.createElement ? document.createElement('canvas') : null;
+  if(!out || !out.getContext){ camStatus('Saving a photo is not supported in this browser.'); return; }
+  var base = (!cam.frozen && cam.stream && video) ? video : src;
+  var w = (base && (base.videoWidth || base.width)) || 640;
+  var h = (base && (base.videoHeight || base.height)) || 480;
+  out.width = w; out.height = h;
+  var ctx = out.getContext('2d');
+  if(ctx.drawImage && base) ctx.drawImage(base, 0, 0, w, h);
+  var names = ['Ref A', 'Ref B', 'Start', 'End'];
+  cam.taps.forEach(function(pt, i){
+    if(ctx.beginPath){ ctx.beginPath(); ctx.arc(pt.x * w, pt.y * h, 14, 0, 6.2832); ctx.fillStyle = '#ffb020'; ctx.fill(); }
+    if(ctx.fillText){ ctx.fillStyle = '#ffffff'; ctx.font = 'bold 28px sans-serif'; ctx.fillText(names[i], pt.x * w + 18, pt.y * h); }
+  });
+  if(cam.taps.length === 4 && cam.lastEstimate && cam.lastEstimate.ok){
+    cameraMarkPoints(cam.taps[0], cam.taps[1], camRefMetres(), cam.taps[2], cam.taps[3], [20, 40, 60])
+      .forEach(function(mp){
+        if(!mp.inFrame) return;
+        if(ctx.beginPath){ ctx.beginPath(); ctx.arc(mp.x * w, mp.y * h, 14, 0, 6.2832); ctx.fillStyle = '#2ee66b'; ctx.fill(); }
+        if(ctx.fillText){ ctx.fillStyle = '#ffffff'; ctx.font = 'bold 28px sans-serif'; ctx.fillText(mp.mark + 'm', mp.x * w + 18, mp.y * h); }
+      });
+    if(ctx.fillText){
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 30px sans-serif';
+      ctx.fillText('About ' + cam.lastEstimate.metres.toFixed(1) + 'm (camera estimate, approximate)', 16, h - 20);
+    }
+  }
+  var link = $('camMeasureDownload');
+  if(link && out.toDataURL){
+    link.href = out.toDataURL('image/jpeg', 0.9);
+    link.hidden = false;
+    camStatus('Photo ready below — tap Download photo with marks to save it.');
+  }
+}
+function renderHistory(){
+  var list = $('measureHistoryList');
+  if(!list) return;
+  var entries = loadHistory();
+  if(!entries.length){
+    list.innerHTML = '<li>No saved measurements yet. Measure with GPS or camera, then tap Save this measurement.</li>';
+    return;
+  }
+  list.innerHTML = entries.map(function(e){
+    return '<li><strong>' + String(e.track || 'Track').replace(/</g, '&lt;') + '</strong> — ' +
+      String(e.method || '') + ': ' + String(e.summary || '').replace(/</g, '&lt;') +
+      ' <span class="measure-history-date">' + String(e.date || '') + '</span></li>';
+  }).join('');
+}
+function saveMeasurement(){
+  var trackEl = $('measureTrackName');
+  var track = trackEl && trackEl.value ? trackEl.value.trim() : 'Amsterdam High School';
+  var gpsTotal = tracker.snapshot().total;
+  var camM = cam.lastEstimate && cam.lastEstimate.ok ? cam.lastEstimate.metres : 0;
+  if(!(gpsTotal > 0) && !(camM > 0)){
+    camStatus('Nothing to save yet. Walk a GPS measure or finish the 4 camera taps first.');
+    return;
+  }
+  var method = camM > 0 && gpsTotal > 0 ? 'GPS + camera' : camM > 0 ? 'Camera' : 'GPS';
+  var summary = [];
+  if(gpsTotal > 0) summary.push('GPS ' + gpsTotal.toFixed(1) + 'm');
+  if(camM > 0) summary.push('camera about ' + camM.toFixed(1) + 'm');
+  summary.push('marks ' + tracker.getMarks().join('/') + 'm');
+  saveHistoryEntry({
+    track: track || 'Amsterdam High School', method: method,
+    summary: summary.join(' · '),
+    date: new Date().toISOString().slice(0, 10)
+  });
+  renderHistory();
+  camStatus('Saved for ' + (track || 'Amsterdam High School') + '. It stays on this phone.');
+}
+
+/* Auto-detect lane lines on a frozen photo: scan columns for
+ * bright vertical-ish lines. This is a guess to check, never
+ * trusted on its own — the user still confirms the taps. */
+function detectLaneColumns(data, width, height){
+  if(!data || !width || !height) return [];
+  var colScore = new Array(width).fill(0);
+  var y0 = Math.floor(height * 0.45), y1 = Math.floor(height * 0.95);
+  for(var x = 1; x < width - 1; x++){
+    var sum = 0, n = 0;
+    for(var y = y0; y < y1; y += 2){
+      var i = (y * width + x) * 4;
+      var bright = (data[i] + data[i + 1] + data[i + 2]) / 3;
+      var li = (y * width + x - 1) * 4, ri = (y * width + x + 1) * 4;
+      var side = ((data[li] + data[li + 1] + data[li + 2]) +
+                  (data[ri] + data[ri + 1] + data[ri + 2])) / 6;
+      sum += Math.max(0, bright - side); n++;
+    }
+    colScore[x] = n ? sum / n : 0;
+  }
+  var peaks = [];
+  for(var x2 = 2; x2 < width - 2; x2++){
+    if(colScore[x2] > 18 && colScore[x2] >= colScore[x2 - 1] &&
+       colScore[x2] >= colScore[x2 + 1]){
+      if(!peaks.length || x2 - peaks[peaks.length - 1].x > width * 0.04)
+        peaks.push({ x: x2, score: colScore[x2] });
+      else if(colScore[x2] > peaks[peaks.length - 1].score)
+        peaks[peaks.length - 1] = { x: x2, score: colScore[x2] };
+    }
+  }
+  return peaks.sort(function(a, b){ return b.score - a.score; })
+    .slice(0, 4).sort(function(a, b){ return a.x - b.x; })
+    .map(function(pk){ return { x: pk.x / width, score: Math.round(pk.score) }; });
+}
+function detectLaneLines(){
+  var canvas = $('camMeasurePhoto');
+  if(!canvas || canvas.hidden || !canvas.getContext){
+    camStatus('Freeze a photo first, then tap Find lane lines. It guesses — you check the taps.');
+    return;
+  }
+  try{
+    var ctx = canvas.getContext('2d');
+    var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    var lines = detectLaneColumns(img.data, canvas.width, canvas.height);
+    if(lines.length < 2){
+      camStatus('No clear lane lines found in this photo. Tap the 4 points yourself — that still works.');
+      return;
+    }
+    cam.taps = [
+      { x: lines[0].x, y: 0.75 },
+      { x: lines[1].x, y: 0.75 }
+    ];
+    cam.lastEstimate = null;
+    drawCamTaps();
+    camStatus('Guessed 2 lane lines and set Ref A and Ref B on them. Check they sit on real lines — Undo or tap again if wrong. ' + camTapLabel(2));
+  }catch(e){
+    camStatus('Lane-line guessing failed on this photo. Tap the 4 points yourself — that still works.');
+  }
+}
+
+function initCamera(){
+  var stage = $('camMeasureStage');
+  if(!stage) return;
+  stage.addEventListener('click', onCamTap);
+  var open = $('camMeasureOpen'), freeze = $('camMeasureFreeze'),
+      save = $('camMeasureSavePhoto'), undo = $('camMeasureUndo'),
+      saveMeas = $('measureSaveEntry'), clearHist = $('measureClearHistory');
+  if(open) open.addEventListener('click', openCamera);
+  if(freeze) freeze.addEventListener('click', freezePhoto);
+  if(save) save.addEventListener('click', savePhotoWithMarks);
+  var remeasure = $('camMeasureRemeasure');
+  if(remeasure) remeasure.addEventListener('click', function(){
+    if(cam.lastEstimate && cam.lastEstimate.ok) cam.previousEstimate = cam.lastEstimate;
+    cam.taps = []; cam.lastEstimate = null;
+    camStatus('Re-measure: ' + camTapLabel(0)); drawCamTaps();
+    var out = $('camMeasureResult'); if(out) out.textContent = '';
+  });
+  var detect = $('camMeasureDetect');
+  if(detect) detect.addEventListener('click', detectLaneLines);
+  if(undo) undo.addEventListener('click', function(){
+    cam.taps.pop(); cam.lastEstimate = null;
+    camStatus(camTapLabel(cam.taps.length)); updateCamResult(); drawCamTaps();
+  });
+  if(saveMeas) saveMeas.addEventListener('click', saveMeasurement);
+  if(clearHist) clearHist.addEventListener('click', function(){ clearHistory(); renderHistory(); });
+  ['camRefPreset', 'camRefTyped'].forEach(function(id){
+    var el = $(id);
+    if(el) el.addEventListener('change', updateCamResult);
+  });
+  var xr = $('camMeasureXR');
+  if(xr){
+    if(typeof navigator !== 'undefined' && navigator.xr && navigator.xr.isSessionSupported){
+      navigator.xr.isSessionSupported('immersive-ar').then(function(ok){
+        xr.textContent = ok
+          ? 'This phone supports WebXR AR. The tap-photo way above still works and is the one to trust here — no fake AR precision is claimed.'
+          : 'No WebXR AR on this phone, so use the tap-photo way above. It is an estimate, not exact.';
+      }).catch(function(){ xr.textContent = 'Use the tap-photo way above. It is an estimate, not exact.'; });
+    } else {
+      xr.textContent = 'No WebXR AR in this browser, so use the tap-photo way above. It is an estimate, not exact.';
+    }
+  }
+  renderHistory();
+}
+
 function init(){
   els = {
     panel: $('measureTool'), status: $('measureStatus'),
@@ -378,6 +838,9 @@ function init(){
     stopMeasuring('Stopped. Your marks stay checked above. Tap Reset to measure again.');
   });
   if(els.reset) els.reset.addEventListener('click', resetMeasuring);
+  if(els.custom) els.custom.addEventListener('keydown', function(ev){
+    if(ev && ev.key === 'Enter' && els.customBtn) els.customBtn.click();
+  });
   if(els.customBtn) els.customBtn.addEventListener('click', function(){
     setMarks(parseMarks(els.custom ? els.custom.value : ''), 'your marks');
   });
@@ -385,6 +848,18 @@ function init(){
     soundOn = !soundOn;
     els.sound.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
     els.sound.textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
+  });
+  var voiceBtn = $('measureVoice');
+  if(voiceBtn) voiceBtn.addEventListener('click', function(){
+    voiceOn = !voiceOn;
+    voiceBtn.setAttribute('aria-pressed', voiceOn ? 'true' : 'false');
+    voiceBtn.textContent = 'Voice: ' + (voiceOn ? 'on' : 'off');
+  });
+  var glareBtn = $('measureGlare');
+  if(glareBtn) glareBtn.addEventListener('click', function(){
+    var on = els.panel.classList.toggle('measure-glare');
+    glareBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    glareBtn.textContent = 'Outdoor glare mode: ' + (on ? 'on' : 'off');
   });
   var presetBtns = document.querySelectorAll ?
     document.querySelectorAll('[data-measure-preset]') : [];
@@ -419,6 +894,18 @@ window.TrackMeasure = {
   stopMeasuring: stopMeasuring,
   resetMeasuring: resetMeasuring,
   setMarks: setMarks,
+  CAM_REFS: CAM_REFS,
+  cameraEstimate: cameraEstimate,
+  cameraMarkPoints: cameraMarkPoints,
+  cameraErrorText: cameraErrorText,
+  agreementCheck: agreementCheck,
+  loadHistory: loadHistory,
+  saveHistoryEntry: saveHistoryEntry,
+  clearHistory: clearHistory,
+  detectLaneColumns: detectLaneColumns,
+  straightGuidance: straightGuidance,
+  openCamera: openCamera,
+  freezePhoto: freezePhoto,
   _test: { MAX_ACCURACY_M: MAX_ACCURACY_M, MIN_STEP_M: MIN_STEP_M }
 };
 })();

@@ -1,5 +1,16 @@
 [
  {
+  "version": "3.87.0",
+  "date": "2026-12-14",
+  "notify": true,
+  "notes": [
+   "Camera measuring is here, in Break, under Measure your marks. Tap Open camera, pick a known distance (one lane is 1.22m, football lines are 5 yards apart, or type your own), tap its 2 ends on the picture, then tap the start and end you want to measure. Green dots show about where 20m, 40m and 60m fall, and you can freeze the photo and save it with the marks on it.",
+   "Honest accuracy: the camera number is an estimate. It depends on your calibration taps and the camera angle, and the tool says so on screen. A tape measure or painted track marks are exact. If GPS and camera disagree by a lot, the tool warns you to check that mark.",
+   "You can now save measurements for a track (Amsterdam High School is filled in) and see them later. They stay on this phone only. No workout, guide time, shoe line or video changed, and still no stopwatch — use your own.",
+   "Measuring is better: GPS smoothing, walk-straight guidance, stronger buzz with voice at each mark, a step-by-step camera wizard, lane-line guessing you check, 20/40/60 dots in one photo, a confidence range like 20m ±1.5m, re-measure and compare, and an outdoor glare mode with big high-contrast buttons."
+  ]
+ },
+ {
   "version": "3.86.0",
   "date": "2026-12-14",
   "notify": true,
