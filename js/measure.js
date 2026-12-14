@@ -1,4 +1,4 @@
-/* Track Analyzer — Measure tool (v3.87.0: GPS + camera)
+/* Track Analyzer — Measure tool (v3.88.0: GPS + camera, correctness audit)
  *
  * Walk and mark workout distances (20/40/60m for FEF/EFE, fast-start
  * marks, 60m, 100m, or your own marks) with the phone's GPS. The
@@ -162,7 +162,7 @@ function createTracker(marks){
     /* Smoothing: blend each fix toward the last smoothed point,
      * trusting accurate fixes more. Standing wobble shrinks. */
     if(state.smooth){
-      var w = acc == null ? 0.7 : Math.max(0.45, Math.min(0.95, 6 / acc));
+      var w = acc == null ? 0.8 : Math.max(0.65, Math.min(0.95, 6 / acc));
       point = { lat: state.smooth.lat + (point.lat - state.smooth.lat) * w,
                 lon: state.smooth.lon + (point.lon - state.smooth.lon) * w };
     }
@@ -172,6 +172,11 @@ function createTracker(marks){
     var step = haversineM(state.anchor, point);
     var threshold = MIN_STEP_M;
     if(acc != null) threshold = Math.max(MIN_STEP_M, Math.min(MAX_STEP_M, acc * 0.4));
+    /* Near the next mark, count in finer steps so the buzz is not
+     * a whole threshold (up to 8m at poor accuracy) late. */
+    var upcoming = nextMark();
+    if(upcoming != null && upcoming - state.total < threshold)
+      threshold = Math.max(0.8, upcoming - state.total);
     if(step < threshold) return snapshot(true, 'still');
     state.total += step;
     state.anchor = point;
@@ -261,7 +266,10 @@ function render(snap){
     els.accuracy.textContent = snap.accuracy == null
       ? 'GPS accuracy: waiting for GPS…'
       : 'GPS accuracy: about ±' + Math.round(snap.accuracy) +
-        ' m — approximate, not exact';
+        ' m — approximate, not exact' +
+        (snap.accuracy > 10
+          ? '. Weak: marks can be off by several metres. Wait for ±10m or better if you can.'
+          : '. Good enough for cone marks; tape is exact.');
   }
   renderMarks(snap);
 }
@@ -409,7 +417,7 @@ function setMarks(marks, label){
 }
 
 
-/* ---------------- Camera measure (v3.87.0) ----------------
+/* ---------------- Camera measure (v3.88.0) ----------------
  * Tap points on a live camera view or a frozen photo. First tap
  * two points whose real distance you know (one lane width is
  * 1.22m, football yard lines are 5 yd = 4.57m apart, or type a
@@ -428,20 +436,89 @@ var CAM_REFS = {
   yard5: { label: 'Football lines, 5 yd apart — 4.57m', metres: 4.572 },
   yard10:{ label: 'Football lines, 10 yd apart — 9.14m', metres: 9.144 }
 };
-function pxDist(a, b){
-  var dx = b.x - a.x, dy = b.y - a.y;
+function pxDist(a, b, aspect){
+  /* Picture fractions: x spans the width, y the height, so a
+   * fraction of width is not the same pixels as a fraction of
+   * height. Scale dx by the stage aspect (width/height) or
+   * horizontal vs vertical distances are compared wrongly. */
+  var asp = aspect > 0 ? aspect : 1;
+  var dx = (b.x - a.x) * asp, dy = b.y - a.y;
   return Math.sqrt(dx * dx + dy * dy);
 }
-/* Perspective-aware estimate. Points are in picture fractions
- * (x,y from 0 to 1, y down). Returns metres plus warnings. */
-function cameraEstimate(refA, refB, refMetres, a, b){
+function segAngleDeg(a, b, aspect){
+  var asp = aspect > 0 ? aspect : 1;
+  return Math.atan2(Math.abs(b.y - a.y), Math.abs(b.x - a.x) * asp) * 180 / Math.PI;
+}
+/* Ground-plane model (v3.88.0 correctness audit). With a horizon
+ * tap (where the lane lines meet far away), each picture point
+ * maps to ground coordinates: depth from how far below the
+ * horizon it sits, sideways from how far off centre it sits.
+ * A typical phone focal length is assumed, the known distance
+ * sets the scale, and the confidence range is widened by
+ * re-running the maths with the horizon tap and focal length
+ * nudged — so the range shows how sensitive the answer is.
+ * Without a horizon tap this falls back to the old picture-size
+ * ratio, which is only fair when the known distance points the
+ * same way as the measured one at about the same distance. */
+var CAM_FOCAL = 0.9; /* focal length in picture-height units, typical phone */
+function groundPoint(pt, horizonY, aspect, focal){
+  var dv = pt.y - horizonY;
+  if(!(dv > 0.004)) return null;
+  var pitch = Math.atan((0.5 - horizonY) / focal);
+  var depth = (focal / dv - Math.sin(pitch) * Math.cos(pitch)) / Math.cos(pitch);
+  var side = (pt.x - 0.5) * (aspect > 0 ? aspect : 1) / dv;
+  return { depth: depth, side: side };
+}
+function groundEstimate(refA, refB, refMetres, a, b, horizonY, aspect, focal){
+  var g = function(pt){ return groundPoint(pt, horizonY, aspect, focal); };
+  var rA = g(refA), rB = g(refB), gA = g(a), gB = g(b);
+  if(!rA || !rB || !gA || !gB) return null;
+  var dist = function(p, q){
+    var dd = q.depth - p.depth, ds = q.side - p.side;
+    return Math.sqrt(dd * dd + ds * ds);
+  };
+  var refUnit = dist(rA, rB);
+  if(!(refUnit > 0)) return null;
+  return dist(gA, gB) * (refMetres / refUnit);
+}
+function cameraEstimate(refA, refB, refMetres, a, b, opts){
+  opts = opts || {};
+  var aspect = opts.aspect > 0 ? opts.aspect : 1;
   var warnings = [];
-  if(!refA || !refB || !a || !b) return { ok: false, metres: 0, warnings: ['Tap all 4 points first.'] };
+  if(!refA || !refB || !a || !b) return { ok: false, metres: 0, warnings: ['Tap all the points first.'] };
   if(!(refMetres > 0) || refMetres > 1000)
     return { ok: false, metres: 0, warnings: ['Type the real distance between your first 2 taps, in metres.'] };
-  var refPx = pxDist(refA, refB), px = pxDist(a, b);
+  var refPx = pxDist(refA, refB, aspect), px = pxDist(a, b, aspect);
   if(refPx < 0.02) return { ok: false, metres: 0, warnings: ['Your first 2 taps are too close together. Tap two points farther apart.'] };
   if(px < 0.005) return { ok: false, metres: 0, warnings: ['Your last 2 taps are too close together.'] };
+  var angleGap = Math.abs(segAngleDeg(refA, refB, aspect) - segAngleDeg(a, b, aspect));
+  var horizonY = isFinite(opts.horizonY) ? opts.horizonY : null;
+  var minY = Math.min(refA.y, refB.y, a.y, b.y);
+  if(horizonY != null && horizonY < minY - 0.004){
+    var metres = groundEstimate(refA, refB, refMetres, a, b, horizonY, aspect, CAM_FOCAL);
+    if(metres != null && isFinite(metres)){
+      /* Sensitivity range: horizon tap nudged, focal varied. */
+      var variants = [metres];
+      [-0.015, 0.015].forEach(function(dy){
+        [0.8, 0.9, 1.0].forEach(function(f){
+          var v = groundEstimate(refA, refB, refMetres, a, b, horizonY + dy, aspect, f);
+          if(v != null && isFinite(v) && v > 0) variants.push(v);
+        });
+      });
+      var low = Math.min.apply(null, variants), high = Math.max.apply(null, variants);
+      var plusMinus = Math.min(metres, Math.max(metres - low, high - metres, metres * 0.07));
+      if(angleGap > 35)
+        warnings.push('Your known distance points a different way from the measured one, so this estimate is rough. A known distance pointing the same way (football lines along the track) works best.');
+      if(metres > 400) warnings.push('That is a very long distance for one photo. Check your calibration taps.');
+      if(plusMinus > metres * 0.35)
+        warnings.push('The far point is too close to the horizon in this photo, so the range is wide. Measure in shorter pieces (about 20m at a time), stand higher or farther back, and calibrate with a known distance pointing the same way.');
+      return { ok: true, metres: metres, factor: 1, warnings: warnings,
+        plusMinus: plusMinus, low: Math.max(0, metres - plusMinus),
+        high: metres + plusMinus, pct: metres > 0 ? plusMinus / metres : 0,
+        groundModel: true, angleGap: angleGap };
+    }
+    warnings.push('The horizon tap did not work with these points, so this is the rough picture-size estimate. Tap the horizon where the lane lines meet far away.');
+  }
   var refMidY = Math.max(0.05, (refA.y + refB.y) / 2);
   var midY = Math.max(0.05, (a.y + b.y) / 2);
   var factor = refMidY / midY;
@@ -449,28 +526,46 @@ function cameraEstimate(refA, refB, refMetres, a, b){
     warnings.push('The points you measured are much nearer or farther than your calibration points, so this estimate is rough. Calibrate at about the same distance for a better guess.');
     factor = Math.max(0.5, Math.min(2, factor));
   }
-  var metres = px * (refMetres / refPx) * factor;
-  /* Confidence range, honest and rough: small calibration taps
-   * or a big depth difference widen the range. Never zero. */
+  if(angleGap > 35)
+    warnings.push('Your known distance points a different way from the measured one (for example lane width across, measuring down the track). Picture size alone cannot measure down the track — tap the horizon as the last point, or calibrate with a known distance pointing the same way. Treat this number as very rough.');
+  var metres2 = px * (refMetres / refPx) * factor;
   var depthGap = Math.abs(Math.log(factor));
   var pct = 0.06 + Math.min(0.20, 0.012 / Math.max(0.02, refPx)) + depthGap * 0.18;
-  pct = Math.max(0.07, Math.min(0.40, pct));
-  var plusMinus = metres * pct;
-  if(metres > 400) warnings.push('That is a very long distance for one photo. Check your calibration taps.');
-  return { ok: true, metres: metres, factor: factor, warnings: warnings,
-    plusMinus: plusMinus, low: Math.max(0, metres - plusMinus),
-    high: metres + plusMinus, pct: pct };
+  if(angleGap > 35) pct += 0.35;
+  pct = Math.max(0.07, Math.min(0.60, pct));
+  var plusMinus2 = metres2 * pct;
+  if(metres2 > 400) warnings.push('That is a very long distance for one photo. Check your calibration taps.');
+  return { ok: true, metres: metres2, factor: factor, warnings: warnings,
+    plusMinus: plusMinus2, low: Math.max(0, metres2 - plusMinus2),
+    high: metres2 + plusMinus2, pct: pct, groundModel: false, angleGap: angleGap };
 }
-/* Where 20/40/60m would fall along the line from tap A to tap B,
- * using the same calibration. Returns picture-fraction points. */
-function cameraMarkPoints(refA, refB, refMetres, a, b, marks){
-  var est = cameraEstimate(refA, refB, refMetres, a, b);
+/* Where 20/40/60m would fall along the line from tap A to tap B.
+ * With a horizon tap the dots are placed by ground distance, so
+ * far dots bunch up near the horizon like real cones do in a
+ * photo. Without one they are spaced evenly in the picture,
+ * which is only fair side-on. */
+function cameraMarkPoints(refA, refB, refMetres, a, b, marks, opts){
+  opts = opts || {};
+  var aspect = opts.aspect > 0 ? opts.aspect : 1;
+  var est = cameraEstimate(refA, refB, refMetres, a, b, opts);
   if(!est.ok || !(est.metres > 0)) return [];
+  var horizonY = isFinite(opts.horizonY) ? opts.horizonY : null;
+  var gA = horizonY != null ? groundPoint(a, horizonY, aspect, CAM_FOCAL) : null;
+  var gB = horizonY != null ? groundPoint(b, horizonY, aspect, CAM_FOCAL) : null;
   return cleanMarks(marks || [20, 40, 60]).map(function(mark){
     var t = mark / est.metres;
-    return { mark: mark, t: t,
-      x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t,
-      inFrame: t >= 0 && t <= 1 };
+    var x, y;
+    if(gA && gB && est.groundModel){
+      var pitch = Math.atan((0.5 - horizonY) / CAM_FOCAL);
+      var depth = gA.depth + (gB.depth - gA.depth) * t;
+      var side = gA.side + (gB.side - gA.side) * t;
+      var dv = CAM_FOCAL / (depth * Math.cos(pitch) + Math.sin(pitch) * Math.cos(pitch));
+      y = horizonY + dv;
+      x = 0.5 + side * dv / aspect;
+    } else {
+      x = a.x + (b.x - a.x) * t; y = a.y + (b.y - a.y) * t;
+    }
+    return { mark: mark, t: t, x: x, y: y, inFrame: t >= 0 && t <= 1 };
   });
 }
 function cameraErrorText(err){
@@ -526,29 +621,30 @@ function camStatus(text){
   var el = $('camMeasureStatus'); if(el) el.textContent = text;
   var wiz = $('camWizardStep');
   if(wiz){
-    var step = Math.min(4, cam.taps.length + 1);
-    wiz.textContent = cam.taps.length >= 4
-      ? 'Wizard: done — 4 of 4 taps. Read the estimate, save it, or tap again to re-measure.'
-      : 'Wizard step ' + step + ' of 4: ' + camTapLabel(cam.taps.length).replace(/^Tap \d of 4: /, '');
+    var step = Math.min(5, cam.taps.length + 1);
+    wiz.textContent = cam.taps.length >= 5
+      ? 'Wizard: done — 5 of 5 taps. Read the estimate, save it, or tap again to re-measure.'
+      : 'Wizard step ' + step + ' of 5: ' + camTapLabel(cam.taps.length).replace(/^Tap \d of 5: /, '');
   }
 }
 function camTapLabel(i){
-  return ['Tap 1 of 4: one end of your known distance (for example one lane line).',
-    'Tap 2 of 4: the other end of your known distance (the next lane line).',
-    'Tap 3 of 4: the start of the distance you want to measure.',
-    'Tap 4 of 4: the end of the distance you want to measure.'][i] || '';
+  return ['Tap 1 of 5: one end of your known distance (for example one lane line).',
+    'Tap 2 of 5: the other end of your known distance (the next lane line). Best: a known distance pointing the same way as what you measure.',
+    'Tap 3 of 5: the start of the distance you want to measure.',
+    'Tap 4 of 5: the end of the distance you want to measure.',
+    'Tap 5 of 5: the horizon — where the lane lines meet far away. This makes down-the-track measuring work.'][i] || '';
 }
 function drawCamTaps(){
   var layer = $('camMeasureTaps');
   if(!layer) return;
-  var names = ['Ref A', 'Ref B', 'Start', 'End'];
+  var names = ['Ref A', 'Ref B', 'Start', 'End', 'Horizon'];
   var html = cam.taps.map(function(pt, i){
     return '<span class="cam-tap" style="left:' + (pt.x * 100) + '%;top:' + (pt.y * 100) +
       '%"><span class="cam-tap-dot"></span><span class="cam-tap-name">' + names[i] + '</span></span>';
   }).join('');
-  if(cam.taps.length === 4 && cam.lastEstimate && cam.lastEstimate.ok){
+  if(cam.taps.length === 5 && cam.lastEstimate && cam.lastEstimate.ok){
     var refM = camRefMetres();
-    cameraMarkPoints(cam.taps[0], cam.taps[1], refM, cam.taps[2], cam.taps[3], [20, 40, 60])
+    cameraMarkPoints(cam.taps[0], cam.taps[1], refM, cam.taps[2], cam.taps[3], [20, 40, 60], camOpts())
       .forEach(function(mp){
         if(!mp.inFrame) return;
         html += '<span class="cam-tap cam-tap-mark" style="left:' + (mp.x * 100) + '%;top:' + (mp.y * 100) +
@@ -564,10 +660,18 @@ function camRefMetres(){
   var n = typed ? Number(typed.value) : NaN;
   return isFinite(n) && n > 0 ? n : 0;
 }
+function camOpts(){
+  var stage = $('camMeasureStage');
+  var aspect = 1;
+  if(stage && stage.clientWidth > 0 && stage.clientHeight > 0)
+    aspect = stage.clientWidth / stage.clientHeight;
+  return { aspect: aspect,
+    horizonY: cam.taps.length >= 5 ? cam.taps[4].y : null };
+}
 function updateCamResult(){
   var out = $('camMeasureResult');
-  if(cam.taps.length < 4){ cam.lastEstimate = null; drawCamTaps(); return; }
-  var est = cameraEstimate(cam.taps[0], cam.taps[1], camRefMetres(), cam.taps[2], cam.taps[3]);
+  if(cam.taps.length < 5){ cam.lastEstimate = null; drawCamTaps(); return; }
+  var est = cameraEstimate(cam.taps[0], cam.taps[1], camRefMetres(), cam.taps[2], cam.taps[3], camOpts());
   cam.lastEstimate = est;
   drawCamTaps();
   if(!out) return;
@@ -577,7 +681,7 @@ function updateCamResult(){
     est.high.toFixed(1) + 'm) · ' + formatDistance(est.metres) +
     '. Approximate — it depends on your calibration taps and camera angle. Tape or painted lines are exact.';
   if(est.warnings.length) text += ' ' + est.warnings.join(' ');
-  var mp = cameraMarkPoints(cam.taps[0], cam.taps[1], camRefMetres(), cam.taps[2], cam.taps[3], [20, 40, 60]);
+  var mp = cameraMarkPoints(cam.taps[0], cam.taps[1], camRefMetres(), cam.taps[2], cam.taps[3], [20, 40, 60], camOpts());
   text += ' In this one photo: ' + mp.map(function(m){
     return m.mark + 'm ' + (m.inFrame ? 'dot shown' : 'is past the end tap');
   }).join(', ') + '.';
@@ -598,12 +702,12 @@ function onCamTap(ev){
   var cx = ev.clientX != null ? ev.clientX : (ev.touches && ev.touches[0] && ev.touches[0].clientX);
   var cy = ev.clientY != null ? ev.clientY : (ev.touches && ev.touches[0] && ev.touches[0].clientY);
   if(cx == null || cy == null || !rect.width || !rect.height) return;
-  if(cam.taps.length >= 4) cam.taps = [];
+  if(cam.taps.length >= 5) cam.taps = [];
   cam.taps.push({
     x: Math.max(0, Math.min(1, (cx - rect.left) / rect.width)),
     y: Math.max(0, Math.min(1, (cy - rect.top) / rect.height))
   });
-  if(cam.taps.length < 4) camStatus(camTapLabel(cam.taps.length));
+  if(cam.taps.length < 5) camStatus(camTapLabel(cam.taps.length));
   else camStatus('Done. Tap the picture again to start new taps, or Save this measurement below.');
   updateCamResult();
 }
@@ -631,7 +735,7 @@ function openCamera(){
       var photo = $('camMeasurePhoto');
       if(photo) photo.hidden = true;
       if(video){ video.hidden = false; video.srcObject = stream; if(video.play) video.play(); }
-      camStatus('Point the camera at the track so your start and marks are in view. ' + camTapLabel(cam.taps.length % 4));
+      camStatus('Point the camera at the track so your start and marks are in view. ' + camTapLabel(cam.taps.length % 5));
     })
     .catch(function(err){ camStatus(cameraErrorText(err)); });
 }
@@ -644,7 +748,7 @@ function freezePhoto(){
   if(ctx && ctx.drawImage) ctx.drawImage(video, 0, 0, w, h);
   canvas.hidden = false; video.hidden = true; cam.frozen = true;
   stopCamera();
-  camStatus('Photo frozen. ' + camTapLabel(cam.taps.length % 4));
+  camStatus('Photo frozen. ' + camTapLabel(cam.taps.length % 5));
 }
 function savePhotoWithMarks(){
   var src = $('camMeasurePhoto'), video = $('camMeasureVideo');
@@ -656,13 +760,13 @@ function savePhotoWithMarks(){
   out.width = w; out.height = h;
   var ctx = out.getContext('2d');
   if(ctx.drawImage && base) ctx.drawImage(base, 0, 0, w, h);
-  var names = ['Ref A', 'Ref B', 'Start', 'End'];
+  var names = ['Ref A', 'Ref B', 'Start', 'End', 'Horizon'];
   cam.taps.forEach(function(pt, i){
     if(ctx.beginPath){ ctx.beginPath(); ctx.arc(pt.x * w, pt.y * h, 14, 0, 6.2832); ctx.fillStyle = '#ffb020'; ctx.fill(); }
     if(ctx.fillText){ ctx.fillStyle = '#ffffff'; ctx.font = 'bold 28px sans-serif'; ctx.fillText(names[i], pt.x * w + 18, pt.y * h); }
   });
-  if(cam.taps.length === 4 && cam.lastEstimate && cam.lastEstimate.ok){
-    cameraMarkPoints(cam.taps[0], cam.taps[1], camRefMetres(), cam.taps[2], cam.taps[3], [20, 40, 60])
+  if(cam.taps.length === 5 && cam.lastEstimate && cam.lastEstimate.ok){
+    cameraMarkPoints(cam.taps[0], cam.taps[1], camRefMetres(), cam.taps[2], cam.taps[3], [20, 40, 60], camOpts())
       .forEach(function(mp){
         if(!mp.inFrame) return;
         if(ctx.beginPath){ ctx.beginPath(); ctx.arc(mp.x * w, mp.y * h, 14, 0, 6.2832); ctx.fillStyle = '#2ee66b'; ctx.fill(); }
@@ -722,28 +826,38 @@ function saveMeasurement(){
  * trusted on its own — the user still confirms the taps. */
 function detectLaneColumns(data, width, height){
   if(!data || !width || !height) return [];
-  var colScore = new Array(width).fill(0);
+  /* Lane lines converge toward the horizon, so they are slanted,
+   * not straight down. Score slanted lines (several slopes) and
+   * report each line's x at 75% down the picture, where the
+   * calibration taps are placed. Still a guess to check. */
   var y0 = Math.floor(height * 0.45), y1 = Math.floor(height * 0.95);
-  for(var x = 1; x < width - 1; x++){
-    var sum = 0, n = 0;
-    for(var y = y0; y < y1; y += 2){
-      var i = (y * width + x) * 4;
-      var bright = (data[i] + data[i + 1] + data[i + 2]) / 3;
-      var li = (y * width + x - 1) * 4, ri = (y * width + x + 1) * 4;
-      var side = ((data[li] + data[li + 1] + data[li + 2]) +
-                  (data[ri] + data[ri + 1] + data[ri + 2])) / 6;
-      sum += Math.max(0, bright - side); n++;
+  var yRef = height * 0.75;
+  var slopes = [-0.35, -0.25, -0.15, -0.07, 0, 0.07, 0.15, 0.25, 0.35];
+  var best = new Array(width).fill(0);
+  slopes.forEach(function(slope){
+    for(var xb = 2; xb < width - 2; xb++){
+      var sum = 0, n = 0;
+      for(var y = y0; y < y1; y += 2){
+        var x = Math.round(xb + slope * (y - yRef));
+        if(x < 1 || x >= width - 1) continue;
+        var i = (y * width + x) * 4;
+        var bright = (data[i] + data[i + 1] + data[i + 2]) / 3;
+        var li = (y * width + x - 1) * 4, ri = (y * width + x + 1) * 4;
+        var side = ((data[li] + data[li + 1] + data[li + 2]) +
+                    (data[ri] + data[ri + 1] + data[ri + 2])) / 6;
+        sum += Math.max(0, bright - side); n++;
+      }
+      var score = n ? sum / n : 0;
+      if(score > best[xb]) best[xb] = score;
     }
-    colScore[x] = n ? sum / n : 0;
-  }
+  });
   var peaks = [];
   for(var x2 = 2; x2 < width - 2; x2++){
-    if(colScore[x2] > 18 && colScore[x2] >= colScore[x2 - 1] &&
-       colScore[x2] >= colScore[x2 + 1]){
+    if(best[x2] > 18 && best[x2] >= best[x2 - 1] && best[x2] >= best[x2 + 1]){
       if(!peaks.length || x2 - peaks[peaks.length - 1].x > width * 0.04)
-        peaks.push({ x: x2, score: colScore[x2] });
-      else if(colScore[x2] > peaks[peaks.length - 1].score)
-        peaks[peaks.length - 1] = { x: x2, score: colScore[x2] };
+        peaks.push({ x: x2, score: best[x2] });
+      else if(best[x2] > peaks[peaks.length - 1].score)
+        peaks[peaks.length - 1] = { x: x2, score: best[x2] };
     }
   }
   return peaks.sort(function(a, b){ return b.score - a.score; })
@@ -761,7 +875,7 @@ function detectLaneLines(){
     var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
     var lines = detectLaneColumns(img.data, canvas.width, canvas.height);
     if(lines.length < 2){
-      camStatus('No clear lane lines found in this photo. Tap the 4 points yourself — that still works.');
+      camStatus('No clear lane lines found in this photo. Tap the 5 points yourself — that still works.');
       return;
     }
     cam.taps = [
@@ -772,7 +886,7 @@ function detectLaneLines(){
     drawCamTaps();
     camStatus('Guessed 2 lane lines and set Ref A and Ref B on them. Check they sit on real lines — Undo or tap again if wrong. ' + camTapLabel(2));
   }catch(e){
-    camStatus('Lane-line guessing failed on this photo. Tap the 4 points yourself — that still works.');
+    camStatus('Lane-line guessing failed on this photo. Tap the 5 points yourself — that still works.');
   }
 }
 

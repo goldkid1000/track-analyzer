@@ -4309,8 +4309,8 @@ const W = sandbox;
     (() => { try{
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      const n700 = (html470.match(/\?v=3\.86\.0/g) || []).length;
-      return v.version === '3.87.0' && upd.indexOf("var VERSION = '3.87.0'") >= 0 &&
+      const n700 = (html470.match(/\?v=3\.88\.0/g) || []).length;
+      return v.version === '3.88.0' && upd.indexOf("var VERSION = '3.88.0'") >= 0 &&
         n700 === 23 && html470.indexOf('?v=3.84.0') === -1;
     }catch(e){ return false; } })());
 
@@ -4469,15 +4469,13 @@ const W = sandbox;
       const cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
-      return cl[0].version === '3.87.0' && cl[0].date === '2026-12-14' && cl[0].notify === true &&
-        cl[1].version === '3.86.0' &&
+      return cl[0].version === '3.88.0' && cl[0].date === '2026-12-14' && cl[0].notify === true &&
+        cl[1].version === '3.87.0' &&
         upd.indexOf('version: "3.84.0"') >= 0 &&
-        upd.indexOf('version: "3.87.0"') < upd.indexOf('version: "3.86.0"') &&
-        v.updated === '2026-12-14' && v.notes.length === 2 &&
-        v.notes.some(n => n.indexOf('Verified marks are here') >= 0) &&
-        v.notes.some(n => n.indexOf('no mark means not checked yet') >= 0) &&
-        cl[0].notes.some(n => n.indexOf('Verified marks are here') >= 0) &&
-        cl[0].notes.some(n => n.indexOf('no mark means not checked yet') >= 0) &&
+        upd.indexOf('version: "3.88.0"') < upd.indexOf('version: "3.87.0"') &&
+        v.updated === '2026-12-14' && v.notes.length === 3 &&
+        v.notes.some(n => n.indexOf('Measuring correctness fix') >= 0) &&
+        cl[0].notes.some(n => n.indexOf('Measuring correctness fix') >= 0) &&
         upd.indexOf('Block starts get their own checks') >= 0;
     }catch(e){ return false; } })());
   // Stamps: no stale CURRENT-version stamp anywhere — the 3.65.0
@@ -4488,9 +4486,9 @@ const W = sandbox;
     (() => { try{
       const idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      return idx.indexOf('?v=3.87.0') === -1 && idx.indexOf('?v=3.87.0') >= 0 &&
+      return idx.indexOf('?v=3.87.0') === -1 && idx.indexOf('?v=3.88.0') >= 0 &&
         upd.indexOf("var VERSION = '3.77.0'") === -1 &&
-        upd.indexOf('version: "3.87.0"') < upd.indexOf('version: "3.86.0"');
+        upd.indexOf('version: "3.88.0"') < upd.indexOf('version: "3.87.0"');
     }catch(e){ return false; } })());
 
   /* ================= v3.48.0 phase 2: event tabs ================= */
@@ -8108,9 +8106,9 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       (() => { try{
         var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
         var bs = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
-        return idx.indexOf('<script src="js/warmup.js?v=3.87.0"></script>') >= 0 &&
-          idx.indexOf('js/progress.js?v=3.87.0') < idx.indexOf('js/warmup.js?v=3.87.0') &&
-          idx.indexOf('js/warmup.js?v=3.87.0') < idx.indexOf('js/measure.js?v=3.87.0') &&
+        return idx.indexOf('<script src="js/warmup.js?v=3.88.0"></script>') >= 0 &&
+          idx.indexOf('js/progress.js?v=3.88.0') < idx.indexOf('js/warmup.js?v=3.88.0') &&
+          idx.indexOf('js/warmup.js?v=3.88.0') < idx.indexOf('js/measure.js?v=3.88.0') &&
           bs.indexOf('"progress.js", "warmup.js", "measure.js"') >= 0;
       }catch(e){ return false; } })());
   })();
@@ -8491,10 +8489,10 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        var n370 = (idxHtml.match(/\?v=3\.86\.0/g) || []).length;
-        if(v.version !== '3.87.0' || v.updated !== '2026-12-14') return false;
-        if(cl[0].version !== '3.87.0' || cl[0].date !== '2026-12-14' || cl[1].version !== '3.86.0') return false;
-        if(upd.indexOf("var VERSION = '3.87.0'") === -1) return false;
+        var n370 = (idxHtml.match(/\?v=3\.88\.0/g) || []).length;
+        if(v.version !== '3.88.0' || v.updated !== '2026-12-14') return false;
+        if(cl[0].version !== '3.88.0' || cl[0].date !== '2026-12-14' || cl[1].version !== '3.87.0') return false;
+        if(upd.indexOf("var VERSION = '3.88.0'") === -1) return false;
         if(upd.indexOf('version: "3.77.0"') === -1 ||
            upd.indexOf('version: "3.77.0"') > upd.indexOf('version: "3.75.0"')) return false;
         if(upd.indexOf("var VERSION = '3.77.0'") >= 0) return false;
@@ -10076,9 +10074,9 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        if(v.version !== '3.87.0' || v.updated !== '2026-12-14') return false;
-        if(cl[0].version !== '3.87.0' || cl[0].date !== '2026-12-14' || cl[1].version !== '3.86.0') return false;
-        if(upd.indexOf("var VERSION = '3.87.0'") === -1) return false;
+        if(v.version !== '3.88.0' || v.updated !== '2026-12-14') return false;
+        if(cl[0].version !== '3.88.0' || cl[0].date !== '2026-12-14' || cl[1].version !== '3.87.0') return false;
+        if(upd.indexOf("var VERSION = '3.88.0'") === -1) return false;
         if(upd.indexOf('version: "3.77.0"') === -1 ||
            upd.indexOf('version: "3.77.0"') > upd.indexOf('version: "3.75.0"')) return false;
         if(v.notes.length !== 2) return false;
@@ -10281,9 +10279,9 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
-        if(v.version !== '3.87.0' || v.updated !== '2026-12-14') return false;
-        if(cl[0].version !== '3.87.0' || cl[0].date !== '2026-12-14' || cl[1].version !== '3.86.0') return false;
-        if(upd.indexOf("var VERSION = '3.87.0'") === -1) return false;
+        if(v.version !== '3.88.0' || v.updated !== '2026-12-14') return false;
+        if(cl[0].version !== '3.88.0' || cl[0].date !== '2026-12-14' || cl[1].version !== '3.87.0') return false;
+        if(upd.indexOf("var VERSION = '3.88.0'") === -1) return false;
         if(upd.indexOf('version: "3.77.0"') === -1 ||
            upd.indexOf('version: "3.77.0"') > upd.indexOf('version: "3.75.0"')) return false;
         if(v.notes.length !== 2) return false;
@@ -10685,9 +10683,9 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.87.0' || v.updated !== '2026-12-14') return false;
-        if(cl[0].version !== '3.87.0' || cl[0].date !== '2026-12-14' || cl[1].version !== '3.86.0') return false;
-        if(upd.indexOf("var VERSION = '3.87.0'") === -1) return false;
+        if(v.version !== '3.88.0' || v.updated !== '2026-12-14') return false;
+        if(cl[0].version !== '3.88.0' || cl[0].date !== '2026-12-14' || cl[1].version !== '3.87.0') return false;
+        if(upd.indexOf("var VERSION = '3.88.0'") === -1) return false;
         if(upd.indexOf('version: "3.77.0"') === -1 ||
            upd.indexOf('version: "3.77.0"') > upd.indexOf('version: "3.75.0"')) return false;
         if(v.notes.length !== 2) return false;
@@ -11122,9 +11120,9 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.87.0' || v.updated !== '2026-12-14') return false;
-        if(cl[0].version !== '3.87.0' || cl[0].date !== '2026-12-14' || cl[1].version !== '3.86.0') return false;
-        if(upd.indexOf("var VERSION = '3.87.0'") === -1) return false;
+        if(v.version !== '3.88.0' || v.updated !== '2026-12-14') return false;
+        if(cl[0].version !== '3.88.0' || cl[0].date !== '2026-12-14' || cl[1].version !== '3.87.0') return false;
+        if(upd.indexOf("var VERSION = '3.88.0'") === -1) return false;
         if(upd.indexOf('version: "3.77.0"') === -1 ||
            upd.indexOf('version: "3.77.0"') > upd.indexOf('version: "3.75.0"')) return false;
         if(v.notes.length !== 2) return false;
@@ -11503,9 +11501,9 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.87.0' || v.updated !== '2026-12-14') return false;
-        if(cl[0].version !== '3.87.0' || cl[0].date !== '2026-12-14' || cl[1].version !== '3.86.0') return false;
-        if(upd.indexOf("var VERSION = '3.87.0'") === -1) return false;
+        if(v.version !== '3.88.0' || v.updated !== '2026-12-14') return false;
+        if(cl[0].version !== '3.88.0' || cl[0].date !== '2026-12-14' || cl[1].version !== '3.87.0') return false;
+        if(upd.indexOf("var VERSION = '3.88.0'") === -1) return false;
         if(upd.indexOf('version: "3.77.0"') === -1 ||
            upd.indexOf('version: "3.77.0"') > upd.indexOf('version: "3.75.0"')) return false;
         if(v.notes.length !== 2) return false;
@@ -11843,9 +11841,9 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.87.0' || v.updated !== '2026-12-14') return false;
-        if(cl[0].version !== '3.87.0' || cl[0].date !== '2026-12-14' || cl[1].version !== '3.86.0') return false;
-        if(upd.indexOf("var VERSION = '3.87.0'") === -1) return false;
+        if(v.version !== '3.88.0' || v.updated !== '2026-12-14') return false;
+        if(cl[0].version !== '3.88.0' || cl[0].date !== '2026-12-14' || cl[1].version !== '3.87.0') return false;
+        if(upd.indexOf("var VERSION = '3.88.0'") === -1) return false;
         if(upd.indexOf('version: "3.77.0"') === -1 ||
            upd.indexOf('version: "3.77.0"') > upd.indexOf('version: "3.75.0"')) return false;
         if(v.notes.length !== 2) return false;
@@ -12283,9 +12281,9 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.87.0' || v.updated !== '2026-12-14') return false;
-        if(cl[0].version !== '3.87.0' || cl[0].date !== '2026-12-14' || cl[1].version !== '3.86.0') return false;
-        if(upd.indexOf("var VERSION = '3.87.0'") === -1) return false;
+        if(v.version !== '3.88.0' || v.updated !== '2026-12-14') return false;
+        if(cl[0].version !== '3.88.0' || cl[0].date !== '2026-12-14' || cl[1].version !== '3.87.0') return false;
+        if(upd.indexOf("var VERSION = '3.88.0'") === -1) return false;
         if(upd.indexOf('version: "3.77.0"') === -1 ||
            upd.indexOf('version: "3.77.0"') > upd.indexOf('version: "3.75.0"')) return false;
         if(v.notes.length !== 2) return false;
@@ -12669,9 +12667,9 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '3.87.0' || v.updated !== '2026-12-14') return false;
-        if(cl[0].version !== '3.87.0' || cl[0].date !== '2026-12-14' || cl[1].version !== '3.86.0') return false;
-        if(upd.indexOf("var VERSION = '3.87.0'") === -1) return false;
+        if(v.version !== '3.88.0' || v.updated !== '2026-12-14') return false;
+        if(cl[0].version !== '3.88.0' || cl[0].date !== '2026-12-14' || cl[1].version !== '3.87.0') return false;
+        if(upd.indexOf("var VERSION = '3.88.0'") === -1) return false;
         if(upd.indexOf('version: "3.77.0"') === -1 ||
            upd.indexOf('version: "3.77.0"') > upd.indexOf('version: "3.75.0"')) return false;
         if(v.notes.length !== 2) return false;
@@ -13898,7 +13896,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
           upd.indexOf('version: "3.87.0"') < upd.indexOf('version: "3.86.0"') &&
           (idxHtml.match(/\?v=3\.87\.0/g) || []).length === 23 &&
           idxHtml.indexOf('?v=3.86.0') === -1 &&
-          idxHtml.indexOf('js/warmup.js?v=3.87.0') < idxHtml.indexOf('js/measure.js?v=3.87.0') &&
+          idxHtml.indexOf('js/warmup.js?v=3.88.0') < idxHtml.indexOf('js/measure.js?v=3.88.0') &&
           bs.indexOf('"warmup.js", "measure.js"') >= 0 &&
           single.indexOf('TrackMeasure') >= 0 &&
           single.indexOf('Measure your marks') >= 0 &&
@@ -14119,6 +14117,94 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       idxHtml.indexOf('Re-measure and compare') !== -1 &&
       css.indexOf('.measure-tool.measure-glare{') !== -1 &&
       css.indexOf('min-height:76px') !== -1);
+  })();
+
+  // --- v3.88.0 measuring correctness audit (ground truth) ---
+  (function(){
+    var M = W.TrackMeasure;
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    // Synthetic pinhole camera: height h, pitch down, focal F
+    // (picture-height units), stage aspect 4:3. Ground point
+    // (side X, forward D) -> picture fractions. Known truth.
+    function proj(X, D, h, pitch, F){
+      var p = pitch * Math.PI / 180;
+      var zc = D * Math.cos(p) + h * Math.sin(p);
+      var yc = -h * Math.cos(p) + D * Math.sin(p);
+      return { x: 0.5 + F * X / zc / (4 / 3), y: 0.5 - F * yc / zc };
+    }
+    function horizon(pitch, F){ return 0.5 - F * Math.tan(pitch * Math.PI / 180); }
+    t('v3.88.0 audit GPS: haversine + conversions exact (20/40/60m, 1deg lon at Amsterdam lat)',
+      !!M && Math.abs(M.haversineM({lat:42.93,lon:-74.18},{lat:42.93,lon:-73.18}) - 81415) < 60 &&
+      M.tableLine(20) === '20m = 65 ft 7 in, about 22 yd' &&
+      M.tableLine(40) === '40m = 131 ft 3 in, about 44 yd' &&
+      M.tableLine(60) === '60m = 196 ft 10 in, about 66 yd');
+    t('v3.88.0 audit GPS: buzz not a threshold late — clean 1.4m/s walk, acc 20, marks buzz within 2.5m past true',
+      !!M && (function(){
+        var tr = M.createTracker([20, 40, 60]), buzz = {};
+        for(var t2 = 0; t2 <= 50; t2++){
+          var d = 1.4 * t2;
+          var s = tr.addFix({ lat: 42.93 + d / 111073, lon: -74.18, accuracy: 20, timestamp: t2 * 1000 });
+          s.newlyReached.forEach(function(m){ buzz[m] = d; });
+        }
+        return buzz[20] >= 20 && buzz[20] <= 22.5 && buzz[40] <= 42.5 && buzz[60] <= 62.5;
+      })());
+    t('v3.88.0 audit camera: synthetic along-track 20m with horizon tap lands near truth, range covers truth',
+      !!M && (function(){
+        var ok = true;
+        [[1.6,20,1],[1.4,15,0.85],[1.7,25,0.95],[1.5,10,0.8]].forEach(function(c){
+          var P = function(X, D){ return proj(X, D, c[0], c[1], c[2]); };
+          var est = M.cameraEstimate(P(-0.61,5), P(0.61,5), 1.22, P(0,5), P(0,25),
+            { aspect: 4/3, horizonY: horizon(c[1], c[2]) });
+          if(!est.ok || !est.groundModel || Math.abs(est.metres - 20) > 3 ||
+             est.low > 20 || est.high < 20) ok = false;
+        });
+        return ok;
+      })());
+    t('v3.88.0 audit camera: same-direction yard-line calibration is near-exact; across-track 10m exact',
+      !!M && (function(){
+        var P = function(X, D){ return proj(X, D, 1.6, 20, 1); };
+        var o = { aspect: 4/3, horizonY: horizon(20, 1) };
+        var along = M.cameraEstimate(P(0,10), P(0,14.572), 4.572, P(0,10), P(0,30), o);
+        var across = M.cameraEstimate(P(-0.61,5), P(0.61,5), 1.22, P(-5,15), P(5,15), o);
+        return Math.abs(along.metres - 20) < 0.6 && Math.abs(across.metres - 10) < 0.6;
+      })());
+    t('v3.88.0 audit camera: no horizon + across-vs-along warns very rough, wide range (old silent ~2m bug)',
+      !!M && (function(){
+        var P = function(X, D){ return proj(X, D, 1.6, 20, 1); };
+        var est = M.cameraEstimate(P(-0.61,5), P(0.61,5), 1.22, P(0,5), P(0,25), { aspect: 4/3 });
+        return est.warnings.some(function(w){ return w.indexOf('different way') !== -1; }) &&
+          est.pct >= 0.4;
+      })());
+    t('v3.88.0 audit camera: 20/40/60 dots bunch toward horizon, near true picture spots',
+      !!M && (function(){
+        var P = function(X, D){ return proj(X, D, 1.6, 20, 1); };
+        var pts = M.cameraMarkPoints(P(-0.61,5), P(0.61,5), 1.22, P(0,5), P(0,65),
+          [20, 40, 60], { aspect: 4/3, horizonY: horizon(20, 1) });
+        return pts.length === 3 && Math.abs(pts[0].y - P(0,25).y) < 0.03 &&
+          pts[0].y > pts[1].y && pts[1].y > pts[2].y;
+      })());
+    t('v3.88.0 audit lane detector: slanted converging lines found at tap height',
+      !!M && (function(){
+        var W2 = 400, H2 = 300, data = new Uint8ClampedArray(W2 * H2 * 4);
+        for(var i = 0; i < W2 * H2; i++){ data[i*4] = data[i*4+1] = data[i*4+2] = 60; data[i*4+3] = 255; }
+        [[120, 0.25], [240, -0.25]].forEach(function(line){
+          for(var y = 100; y < H2; y++){
+            var x = Math.round(line[0] + (y - 225) * line[1]);
+            for(var dx = -1; dx <= 1; dx++){
+              var j = (y * W2 + x + dx) * 4;
+              data[j] = data[j+1] = data[j+2] = 240;
+            }
+          }
+        });
+        var lines = M.detectLaneColumns(data, W2, H2);
+        return lines.length >= 2 && Math.abs(lines[0].x - 0.30) < 0.03 &&
+          Math.abs(lines[1].x - 0.60) < 0.03;
+      })());
+    t('v3.88.0 audit panel: 5-tap horizon wizard + plain accuracy guidance, no slider',
+      idxHtml.indexOf('Tap the horizon') !== -1 &&
+      idxHtml.indexOf('Wizard step 1 of 5') !== -1 &&
+      idxHtml.indexOf('Measure about 20m at a time') !== -1 &&
+      idxHtml.indexOf('±10m or better') !== -1);
   })();
 
   t('v3.50.0 build: the single file exists and inlines every script (no src="js/ left)',
