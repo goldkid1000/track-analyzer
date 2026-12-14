@@ -1853,3 +1853,11 @@ ul.easy-defs{list-style:disc}
 .measure-tool.measure-flash{animation:measure-flash .9s ease-out}
 .measure-tool.measure-hit-static{box-shadow:0 0 0 4px var(--accent);background:var(--accent-a12)}
 @media (prefers-reduced-motion:reduce){.measure-tool.measure-flash{animation:none;box-shadow:0 0 0 4px var(--accent);background:var(--accent-a12)}.measure-preset,.measure-big-btn{transition:none}}
+
+/* v3.86.0 verified marks: check + word, never colour-only; no animation */
+.verified-mark{color:var(--muted);font-size:14px;line-height:1.55;margin:0 0 8px;padding:8px 10px;border-left:3px solid var(--accent);background:var(--accent-a08);border-radius:0 8px 8px 0;overflow-wrap:break-word}
+.verified-mark strong{color:var(--ink)}
+.verified-check{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:999px;background:var(--accent);color:var(--white);font-size:12px;font-weight:900;vertical-align:-3px}
+.verified-source{font-size:13px}
+.verified-legend{color:var(--muted);font-size:14px;line-height:1.55;margin:10px 0 0;overflow-wrap:break-word}
+.verified-legend strong{color:var(--ink)}
