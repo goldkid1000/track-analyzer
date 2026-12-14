@@ -1,0 +1,78 @@
+  // --- v3.81.0 My Whole Plan plyos (pogos) + unclear items changed ---
+  (function(){
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    function block(id){ var at = idxHtml.indexOf('<article id="' + id + '"');
+      return at === -1 ? '' : idxHtml.slice(at, idxHtml.indexOf('</article>', at)); }
+    function row(date){ var at = idxHtml.indexOf('data-date="' + date + '"');
+      if(at === -1) return '';
+      var ends = [idxHtml.indexOf('whole-plan-links', at), idxHtml.indexOf('whole-plan-week', at),
+        idxHtml.indexOf('data-date="', at + 20)].filter(function(x){ return x > at; });
+      return idxHtml.slice(at, Math.min.apply(null, ends)); }
+    var secAt = idxHtml.indexOf('id="myWholePlan"');
+    var sec = idxHtml.slice(secAt, idxHtml.indexOf('id="coachBreak"', secAt));
+    t('v3.81.0 plyos: pogos on Mon/Thu speed days after warmup, light Wednesdays, explained plainly with checked video',
+      sec.indexOf('<strong>Plyos:</strong> pogos are small fast hops on both feet') !== -1 &&
+      row('2026-12-14').indexOf('<strong>Plyos:</strong> pogos (small fast ankle hops) 2 x 10, fast and springy, after warmup, before the fast runs') !== -1 &&
+      row('2026-12-17').indexOf('pogos (small fast ankle hops) 2 x 10 + line hops 1 x 10 forward and back over a line') !== -1 &&
+      row('2026-12-24').indexOf('line hops 2 x 8 side to side over a line') !== -1 &&
+      row('2026-12-28').indexOf('pogos (small fast ankle hops) 3 x 10') !== -1 &&
+      row('2026-12-31').indexOf('tuck jumps 2 x 5 (jump up, knees to chest, land soft)') !== -1 &&
+      row('2026-12-16').indexOf('pogos (small fast ankle hops) 2 x 8, light and springy') !== -1 &&
+      row('2026-12-23').indexOf('pogos (small fast ankle hops) 2 x 8') !== -1 &&
+      row('2026-12-30').indexOf('pogos (small fast ankle hops) 2 x 8') !== -1 &&
+      block('card-break-winter-1').indexOf('class="workout-plyos"') !== -1 &&
+      block('card-break-winter-1').indexOf('youtube.com/embed/OHOIpTZ-LPw') !== -1 &&
+      block('card-break-winter-1').indexOf('Watch on YouTube: Springs - Pogo Hops') !== -1 &&
+      (idxHtml.match(/youtube\.com\/embed\/OHOIpTZ-LPw/g) || []).length === 11);
+    t('v3.81.0 plyos: none on Redbird/Saturday/Sunday or Dec 12, tapered last week, stop-if-slow and icy rules stated',
+      row('2026-12-12').indexOf('<strong>Plyos:</strong> none today — easy strength only') !== -1 &&
+      row('2027-01-06').indexOf('<strong>Plyos:</strong> none today — 75% only, stay fresh for Jan 11') !== -1 &&
+      row('2027-01-04').indexOf('pogos (small fast ankle hops) 1 x 10 only, light and springy') !== -1 &&
+      row('2027-01-07').indexOf('pogos (small fast ankle hops) 2 x 8 only, light and springy') !== -1 &&
+      ['2026-12-15','2026-12-18','2026-12-19','2026-12-20','2026-12-22','2026-12-25','2026-12-26',
+       '2026-12-27','2026-12-29','2027-01-01','2027-01-02','2027-01-03','2027-01-05','2027-01-08',
+       '2027-01-09','2027-01-10','2026-12-11','2026-12-13'].every(function(d){
+        return row(d).indexOf('<strong>Plyos:</strong>') === -1; }) &&
+      sec.indexOf('Stop if hops get slow or heavy. Icy: skip plyos') !== -1 &&
+      sec.indexOf('No plyos on Redbird, Saturday or Sunday, none Sat Dec 12, and less in the last week') !== -1);
+    t('v3.81.0 unclear items changed: wall phases, centerfold, claw +out, EFEFE length, 35BL all give a clear move instead',
+      sec.indexOf('<strong>Changed because unclear:</strong>') !== -1 &&
+      row('2026-12-14').indexOf('wall drives 2 x 6 switches each leg') !== -1 &&
+      row('2026-12-14').indexOf('coach wrote wall drives x 4, phases 1, 2, 3') !== -1 &&
+      row('2026-12-15').indexOf('prone pike, crab hip, push-ups, sumo squat') !== -1 &&
+      row('2026-12-22').indexOf('push-ups') !== -1 && row('2027-01-05').indexOf('push-ups') !== -1 &&
+      row('2026-12-15').indexOf('coach wrote push up centerfold — we do not know that move, so do push-ups instead') !== -1 &&
+      row('2026-12-17').indexOf('fast knee drives 2 x 6 each leg') !== -1 &&
+      row('2026-12-17').indexOf('finish tall, slow down easy for 10m') !== -1 &&
+      row('2026-12-28').indexOf('3 x EFEFE (20 easy, 20 fast, 20 easy, 20 fast, 20 easy)') !== -1 &&
+      row('2027-01-04').indexOf('3 x EFEFE (20 easy, 20 fast, 20 easy, 20 fast, 20 easy)') !== -1 &&
+      sec.indexOf('3 x 35m fast (changed because unclear — coach wrote 35BL') !== -1 &&
+      sec.indexOf('push up centerfold, sumo') === -1 &&
+      sec.indexOf('claw drill x 4') === -1 &&
+      sec.indexOf('Part length not written — run it how he taught you') === -1 &&
+      block('card-break-winter-4').indexOf('Fast Knee Drives, Accelerations and EFE') !== -1);
+    t('v3.81.0 format kept: Plyos line sits between Workout and Rest in rows and cards; no A/B-skips, no barbell added',
+      ['2026-12-14','2026-12-16','2026-12-17','2026-12-21','2026-12-23','2026-12-24','2026-12-28',
+       '2026-12-30','2026-12-31','2027-01-04','2027-01-07'].every(function(d){
+        var r = row(d);
+        return r.indexOf('<strong>Workout:</strong>') < r.indexOf('<strong>Plyos:</strong>') &&
+          r.indexOf('<strong>Plyos:</strong>') < r.indexOf('<strong>Rest:</strong>'); }) &&
+      [1,3,4,7,9,10,12,14,15,24,19].every(function(n){
+        var b = block('card-break-winter-' + n);
+        return b.indexOf('class="workout-plyos"') > b.indexOf('class="workout-sets"') &&
+          b.indexOf('class="workout-plyos"') < b.indexOf('class="workout-rest"'); }) &&
+      sec.toLowerCase().indexOf('a-skip') === -1 && sec.toLowerCase().indexOf('b-skip') === -1);
+    t('v3.81.0 counts and version: 672 cards, 528 embeds, version.json/changelog/update.js/stamps read 3.81.0',
+      (idxHtml.match(/<article id="card-/g) || []).length === 672 &&
+      (idxHtml.match(/youtube\.com\/embed\//g) || []).length === 528 &&
+      (function(){ var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        return v.version === '3.81.0' && cl[0].version === '3.81.0' && cl[1].version === '3.80.0' &&
+          upd.indexOf("var VERSION = '3.81.0'") >= 0 &&
+          (idxHtml.match(/\?v=3\.81\.0/g) || []).length === 22 &&
+          idxHtml.indexOf('?v=3.80.0') === -1 &&
+          single.indexOf('pogos (small fast ankle hops) 2 x 10') >= 0 &&
+          single.indexOf('src="js/') === -1; })());
+  })();

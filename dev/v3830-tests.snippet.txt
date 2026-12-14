@@ -1,0 +1,52 @@
+  // --- v3.83.0 guide time on every My Whole Plan training day ---
+  (function(){
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    function block(id){ var at = idxHtml.indexOf('<article id="' + id + '"');
+      return at === -1 ? '' : idxHtml.slice(at, idxHtml.indexOf('</article>', at)); }
+    function row(date){ var at = idxHtml.indexOf('data-date="' + date + '"');
+      if(at === -1) return '';
+      var ends = [idxHtml.indexOf('whole-plan-links', at), idxHtml.indexOf('whole-plan-week', at),
+        idxHtml.indexOf('data-date="', at + 20)].filter(function(x){ return x > at; });
+      return idxHtml.slice(at, Math.min.apply(null, ends)); }
+    var training = ['2026-12-12','2026-12-14','2026-12-15','2026-12-16','2026-12-17','2026-12-18',
+      '2026-12-19','2026-12-21','2026-12-22','2026-12-23','2026-12-24','2026-12-25','2026-12-26',
+      '2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-04',
+      '2027-01-05','2027-01-06','2027-01-07','2027-01-08','2027-01-09'];
+    t('v3.83.0 guide time everywhere: all 25 training-day rows carry a Guide time line, Sundays OFF carry none',
+      training.every(function(d){ return row(d).indexOf('<strong>Guide time:</strong>') !== -1; }) &&
+      ['2026-12-13','2026-12-20','2026-12-27','2027-01-03','2027-01-10'].every(function(d){
+        return row(d).indexOf('<strong>Guide time:</strong>') === -1; }) &&
+      idxHtml.indexOf('the time to aim for with your own stopwatch, not a race') !== -1);
+    t('v3.83.0 contrast guides: FEF 7.5-8.0, EFE 7.8-8.4, EFEFE 13.0-14.5, fast 20m parts 2.0-2.2, estimates from 7.60 best',
+      row('2026-12-14').indexOf('each FEF rep (60m total) about 7.5 to 8.0 seconds') !== -1 &&
+      row('2026-12-17').indexOf('each EFE rep (60m total) about 7.8 to 8.4 seconds') !== -1 &&
+      row('2026-12-28').indexOf('each EFEFE rep (100m total) about 13.0 to 14.5 seconds') !== -1 &&
+      row('2027-01-04').indexOf('each EFEFE rep (100m total) about 13.0 to 14.5 seconds') !== -1 &&
+      block('card-break-winter-1').indexOf('the fast 20m parts about 2.0 to 2.2 seconds each') !== -1 &&
+      block('card-break-winter-1').indexOf('estimates from your 60m best of 7.60 seconds, not bests') !== -1 &&
+      idxHtml.indexOf('Too short to time honestly') === -1);
+    t('v3.83.0 acceleration + easy guides: 20/25/30/40m ranges, Jan 7 60m kept, Redbird time structure plain',
+      row('2026-12-31').indexOf('20m about 3.2 to 3.5 seconds') !== -1 &&
+      row('2026-12-14').indexOf('25m about 3.7 to 4.0 seconds') !== -1 &&
+      row('2026-12-14').indexOf('30m about 4.2 to 4.5 seconds') !== -1 &&
+      row('2026-12-17').indexOf('40m about 5.2 to 5.6 seconds') !== -1 &&
+      row('2027-01-07').indexOf('each 60m about 8.0 to 8.4 seconds') !== -1 &&
+      row('2026-12-15').indexOf('each move 10 seconds, whole session about 15 to 20 minutes, easy — no running guide time today') !== -1 &&
+      row('2027-01-08').indexOf('1 round only, whole session about 10 minutes') !== -1 &&
+      row('2026-12-19').indexOf('200m about 30 to 34 seconds, 100m about 16 to 18 seconds') !== -1);
+    t('v3.83.0 cards match rows: all 24 winter cards carry Guide time in the workout guide',
+      (idxHtml.match(/<p class="workout-guide">[\s\S]*?<strong>Guide time:<\/strong>/g) || []).length >= 24);
+    t('v3.83.0 counts and version: 672 cards, 528 embeds, version.json/changelog/update.js/stamps read 3.83.0',
+      (idxHtml.match(/<article id="card-/g) || []).length === 672 &&
+      (idxHtml.match(/youtube\.com\/embed\//g) || []).length === 528 &&
+      (function(){ var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        return v.version === '3.83.0' && cl[0].version === '3.83.0' && cl[1].version === '3.82.0' &&
+          upd.indexOf("var VERSION = '3.83.0'") >= 0 &&
+          (idxHtml.match(/\?v=3\.83\.0/g) || []).length === 22 &&
+          idxHtml.indexOf('?v=3.82.0') === -1 &&
+          single.indexOf('each FEF rep (60m total) about 7.5 to 8.0 seconds') >= 0 &&
+          single.indexOf('src="js/') === -1; })());
+  })();

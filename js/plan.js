@@ -5090,7 +5090,10 @@ var COACH_BREAK = {
  "card-break-winter-18": "Coach Willy’s winter sheet (“Greatest winter ever 2026/2027”) — Week 4, Wednesday, as written.",
  "card-break-winter-19": "Coach Willy’s winter sheet (“Greatest winter ever 2026/2027”) — Week 4, Thursday, as written.",
  "card-break-winter-20": "Made in Coach Willy’s style — not from the winter sheet. Coach Willy’s Week 4 Friday says “gs: sme” (same), so this one is made different and lighter before you travel back: his Friday moves once through, in a new order.",
- "card-break-winter-21": "Made in Coach Willy’s style — not from the winter sheet. Coach Willy’s Week 4 Saturday repeats the 5 x 200m + 100m tempo from Week 2, and you travel back tomorrow, so this one is made different and shorter: 3 reps in his Saturday pattern."
+ "card-break-winter-21": "Made in Coach Willy’s style — not from the winter sheet. Coach Willy’s Week 4 Saturday repeats the 5 x 200m + 100m tempo from Week 2, and you travel back tomorrow, so this one is made different and shorter: 3 x 150m + 100m tempo.",
+ "card-break-winter-22": "Made in Coach Willy’s style — not from the winter sheet. Coach Willy’s Week 3 Saturday repeats the 5 x 200m + 100m tempo from Week 2, so this one is made different: 5 x 150m + 150m tempo, same total distance.",
+ "card-break-winter-24": "Coach Willy’s winter sheet (“Greatest winter ever 2026/2027”) — Week 4, Monday, as written.",
+ "card-break-winter-23": "Made in Coach Willy’s style — not from the winter sheet. His Week 1 has not started yet, and tempo was done Fri Dec 11, so this lead-in Saturday is an easy general strength circuit, not tempo again."
 };
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function dayHtml(dayName, day){

@@ -1,0 +1,56 @@
+  // --- v3.79.0 simple words, Saturday double-check, fresh-for-Jan-11 taper ---
+  (function(){
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    function block(id){ var at = idxHtml.indexOf('<article id="' + id + '"');
+      return at === -1 ? '' : idxHtml.slice(at, idxHtml.indexOf('</article>', at)); }
+    function row(date){ var at = idxHtml.indexOf('data-date="' + date + '"');
+      return at === -1 ? '' : idxHtml.slice(at, idxHtml.indexOf('whole-plan-row', at + 20)); }
+    t('v3.79.0 simple: every winter card sets line is step by step in plain words',
+      [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24].every(function(n){
+        return block('card-break-winter-' + n).indexOf('Step 1:') !== -1; }) &&
+      block('card-break-winter-6').indexOf('Run 200m easy. Step 2: Run 100m easy. That is 1 rep. Do 4 reps.') !== -1 &&
+      block('card-break-winter-1').indexOf('That is FEF.') !== -1 &&
+      block('card-break-winter-3').indexOf('This is UHB.') !== -1);
+    t('v3.79.0 Saturdays: Dec 19 and Dec 26 are Coach Willy’s as written; Dec 12, Jan 2, Jan 9 made different in his style',
+      row('2026-12-19').indexOf('Coach Willy’s Saturday, as he wrote it') !== -1 &&
+      row('2026-12-19').indexOf('card-break-winter-6') !== -1 &&
+      row('2026-12-26').indexOf('Coach Willy’s Saturday, as he wrote it') !== -1 &&
+      row('2026-12-26').indexOf('card-break-winter-11') !== -1 &&
+      row('2026-12-12').indexOf('card-break-winter-23') !== -1 &&
+      row('2027-01-02').indexOf('card-break-winter-22') !== -1 &&
+      row('2027-01-02').indexOf('3 x 300m') === -1 &&
+      row('2027-01-09').indexOf('card-break-winter-21') !== -1 &&
+      block('card-break-winter-22').indexOf('5 x 150m + 150m Tempo, Made Different') !== -1 &&
+      block('card-break-winter-23').indexOf('3 x 200m + 100m Tempo, Made Different') !== -1 &&
+      block('card-break-winter-21').indexOf('3 x 150m + 100m Tempo, Made Different') !== -1);
+    t('v3.79.0 taper: heavy Jan 4 session out, Coach Willy’s Monday in, fresh for Jan 11 stated',
+      row('2027-01-04').indexOf('card-break-winter-24') !== -1 &&
+      row('2027-01-04').indexOf('heavy 200m session is out') !== -1 &&
+      row('2027-01-04').indexOf('train with the team Jan 11') !== -1 &&
+      idxHtml.indexOf('Fresh for Jan 11:') !== -1 &&
+      idxHtml.indexOf('no hero sessions in the last week') !== -1 &&
+      block('card-break-winter-24').indexOf('Week 4, Monday, as written') !== -1 &&
+      block('card-break-winter-24').indexOf('IF COLD/ICE') !== -1);
+    t('v3.79.0 counts: 672 cards, 220 workouts, 452 lifts, 517 embeds, 24 winter cards with guide lines',
+      (idxHtml.match(/<article id="card-/g) || []).length === 672 &&
+      (idxHtml.match(/class="panel workout-card"/g) || []).length === 220 &&
+      (idxHtml.match(/class="panel workout-card lift-card"/g) || []).length === 452 &&
+      (idxHtml.match(/youtube\.com\/embed\//g) || []).length === 517 &&
+      (idxHtml.match(/class="workout-guide"/g) || []).length === 24 &&
+      idxHtml.indexOf('24 workouts — his winter sheet sessions') !== -1);
+    t('v3.79.0 version guards: version.json, changelog, update.js and all 22 stamps read 3.79.0, no stale 3.78.0 stamp',
+      (function(){ var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        return v.version === '3.79.0' && v.updated === '2026-12-11' &&
+          cl[0].version === '3.79.0' && cl[1].version === '3.78.0' &&
+          upd.indexOf("var VERSION = '3.79.0'") >= 0 &&
+          upd.indexOf('version: "3.79.0"') < upd.indexOf('version: "3.78.0"') &&
+          (idxHtml.match(/\?v=3\.79\.0/g) || []).length === 22 &&
+          idxHtml.indexOf('?v=3.78.0') === -1 &&
+          single.indexOf("var VERSION = '3.79.0'") >= 0 &&
+          single.indexOf('card-break-winter-24') >= 0 &&
+          single.indexOf('src="js/') === -1; })());
+  })();
+

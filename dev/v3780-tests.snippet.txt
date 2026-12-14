@@ -1,0 +1,49 @@
+  // --- v3.78.0 My Whole Plan improvement pass ---
+  (function(){
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    function block(id){ var at = idxHtml.indexOf('<article id="' + id + '"');
+      return at === -1 ? '' : idxHtml.slice(at, idxHtml.indexOf('</article>', at)); }
+    t('v3.78.0 guides: all 21 winter cards carry one effort-and-cold-day guide line, coach sessions unchanged in count',
+      (idxHtml.match(/class="workout-guide"/g) || []).length === 21 &&
+      [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21].every(function(n){
+        return block('card-break-winter-' + n).indexOf('Effort and cold day:') !== -1; }) &&
+      (idxHtml.match(/<article id="card-/g) || []).length === 669 &&
+      (idxHtml.match(/youtube\.com\/embed\//g) || []).length === 514);
+    t('v3.78.0 guides: tempo guide times are labelled estimates, never bests; Jan 6 stays 75% only',
+      block('card-break-winter-3').indexOf('16 to 18 seconds') !== -1 &&
+      block('card-break-winter-3').indexOf('an estimate, not a best') !== -1 &&
+      block('card-break-winter-6').indexOf('30 to 34') !== -1 &&
+      block('card-break-winter-6').indexOf('estimates, not bests') !== -1 &&
+      block('card-break-winter-18').indexOf('75% effort only') !== -1 &&
+      block('card-break-winter-18').indexOf('never faster') !== -1);
+    t('v3.78.0 guides: speed days name 90-95% with no invented short-rep target; Jan 7 guide comes from the 60m best',
+      block('card-break-winter-1').indexOf('90 to 95% effort') !== -1 &&
+      block('card-break-winter-1').indexOf('too short to time honestly') !== -1 &&
+      block('card-break-winter-19').indexOf('8.0 to 8.4 seconds') !== -1 &&
+      block('card-break-winter-19').indexOf('7.60') !== -1);
+    t('v3.78.0 plan: warmup, effort guides and Jan 2 to Jan 4 guardrails stated; estimates never called bests',
+      idxHtml.indexOf('Warm up and effort:') !== -1 &&
+      idxHtml.indexOf('30 seconds of high knees in place 3 times') !== -1 &&
+      idxHtml.indexOf('Heaviest stretch:') !== -1 &&
+      idxHtml.indexOf('41 to 42 seconds') !== -1 &&
+      idxHtml.indexOf('24 to 25 seconds per rep (an estimate; you have no 200m best') !== -1 &&
+      idxHtml.indexOf('do 2 x 200m instead of 3') !== -1);
+    t('v3.78.0 w4-16 aligned: break test says it is not in My Whole Plan, never on Jan 9 or 10',
+      block('card-break-w4-16').indexOf('not in My Whole Plan') !== -1 &&
+      block('card-break-w4-16').indexOf('never add it on') !== -1);
+    t('v3.78.0 version guards: version.json, changelog, update.js and all 22 stamps read 3.78.0, no stale 3.77.0 stamp',
+      (function(){ var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        return v.version === '3.78.0' && v.updated === '2026-12-11' &&
+          cl[0].version === '3.78.0' && cl[1].version === '3.77.0' &&
+          upd.indexOf("var VERSION = '3.78.0'") >= 0 &&
+          upd.indexOf('version: "3.78.0"') < upd.indexOf('version: "3.77.0"') &&
+          (idxHtml.match(/\?v=3\.78\.0/g) || []).length === 22 &&
+          idxHtml.indexOf('?v=3.77.0') === -1 &&
+          single.indexOf("var VERSION = '3.78.0'") >= 0 &&
+          single.indexOf('workout-guide') >= 0 &&
+          single.indexOf('src="js/') === -1; })());
+  })();
+

@@ -1400,8 +1400,8 @@ body[data-active-view="hurdles"] .view-hurdles{display:block}
 .ev-hero h2{margin:0 0 8px}
 .workout-card h3{margin:0;font-size:20px}
 .workout-card h4{margin:16px 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
-.workout-why,.workout-sets,.workout-rest{color:var(--muted);font-size:15px;line-height:1.6;margin:0 0 8px}
-.workout-why strong,.workout-sets strong,.workout-rest strong{color:var(--ink)}
+.workout-why,.workout-sets,.workout-plyos,.workout-rest,.workout-guide{color:var(--muted);font-size:15px;line-height:1.6;margin:0 0 8px}
+.workout-why strong,.workout-sets strong,.workout-plyos strong,.workout-rest strong,.workout-guide strong{color:var(--ink)}
 .workout-cues{margin:0;padding-left:20px;color:var(--muted);font-size:15px;line-height:1.7}
 .workout-cues li::marker{color:var(--accent)}
 .workout-video{position:relative;aspect-ratio:16/9;margin-top:16px;border-radius:14px;overflow:hidden;background:var(--black)}
@@ -1811,3 +1811,11 @@ body[data-active-view="break"] .view-break{display:block}
 .whole-plan-links{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
 .whole-plan-open{max-width:100%}
 @media (min-width:640px){.whole-plan-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+/* ---- v3.84.0: easy words, numbered steps ---- */
+.easy-words{border:1px solid var(--white-a10);border-radius:var(--radius-md);padding:10px 12px;margin:8px 0 12px;min-width:0}
+.easy-lead{margin:8px 0 4px;color:var(--ink);font-size:15px;line-height:1.5;overflow-wrap:break-word}
+.easy-steps{margin:4px 0 10px;padding-left:24px;color:var(--muted);font-size:15px;line-height:1.6;min-width:0}
+.easy-steps li{margin:0 0 4px;overflow-wrap:break-word}
+.easy-steps strong,.easy-lead strong{display:inline;color:var(--ink)}
+ul.easy-defs{list-style:disc}
+@media (prefers-reduced-motion:reduce){.easy-steps,.easy-words{transition:none;animation:none}}

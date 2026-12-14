@@ -1,0 +1,75 @@
+  // --- v3.84.0 easy words: numbered steps in My Whole Plan ---
+  (function(){
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    function block(id){ var at = idxHtml.indexOf('<article id="' + id + '"');
+      return at === -1 ? '' : idxHtml.slice(at, idxHtml.indexOf('</article>', at)); }
+    function row(date){ var at = idxHtml.indexOf('data-date="' + date + '"');
+      if(at === -1) return '';
+      var ends = [idxHtml.indexOf('whole-plan-links', at), idxHtml.indexOf('whole-plan-week', at),
+        idxHtml.indexOf('data-date="', at + 20)].filter(function(x){ return x > at; });
+      return idxHtml.slice(at, Math.min.apply(null, ends)); }
+    var days = ['2026-12-14','2026-12-15','2026-12-16','2026-12-17','2026-12-18','2026-12-19','2026-12-20',
+      '2026-12-21','2026-12-22','2026-12-23','2026-12-24','2026-12-25','2026-12-26','2026-12-27',
+      '2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03',
+      '2027-01-04','2027-01-05','2027-01-06','2027-01-07','2027-01-08','2027-01-09','2027-01-10'];
+    t('v3.84.0 easy steps: all 28 days Dec 14-Jan 10 have Do this in order numbered steps',
+      days.length === 28 && days.every(function(d){
+        var r = row(d);
+        return r.indexOf('Do this in order:') !== -1 && r.indexOf('<ol class="easy-steps">') !== -1 &&
+          (r.match(/<li>/g) || []).length >= 2; }));
+    t('v3.84.0 Dec 14 steps: warmup, pogos 2x10, wall drives, 25m/30m, FEF x3, rest 3 and 8 minutes, effort 90-95%',
+      (function(){ var r = row('2026-12-14');
+        return r.indexOf('jog 5 minutes easy') !== -1 &&
+          r.indexOf('High knees in place, 30 seconds. Do it 3 times') !== -1 &&
+          r.indexOf('2 sets of 10 small hops. Rest 1 minute between sets') !== -1 &&
+          r.indexOf('2 sets of 6 switches each leg') !== -1 &&
+          r.indexOf('Run 25m fast.</strong> Do it 3 times') !== -1 &&
+          r.indexOf('Run 30m fast.</strong> Do it 3 times. Rest 3 minutes after these') !== -1 &&
+          r.indexOf('20m fast, 20m float, 20m fast. Do it 3 times. Rest 8 minutes between each one') !== -1 &&
+          r.indexOf('<strong>Effort:</strong> fast parts 90 to 95%') !== -1 &&
+          r.indexOf('each FEF rep (60m total) about 7.5 to 8.0 seconds') !== -1 &&
+          r.indexOf('Changed because unclear') !== -1; })());
+    t('v3.84.0 easy words box: tempo/Redbird/float/FEF/EFE/EFEFE/pogos/rest 1:6/guide defined, rules listed',
+      idxHtml.indexOf('Easy words — read this first') !== -1 &&
+      idxHtml.indexOf('<strong>Tempo:</strong> easy run. Relaxed. Not fast.') !== -1 &&
+      idxHtml.indexOf('<strong>Redbird:</strong> Coach Willy’s easy day.') !== -1 &&
+      idxHtml.indexOf('<strong>Float:</strong> stay tall. Relax. Keep moving. Do not jog. Do not brake.') !== -1 &&
+      idxHtml.indexOf('<strong>EFEFE:</strong> 20m float, 20m fast, 20m float, 20m fast, 20m float.') !== -1 &&
+      idxHtml.indexOf('<strong>Pogos:</strong> small fast hops on both feet.') !== -1 &&
+      idxHtml.indexOf('Run 48 seconds = rest about 4 minutes 48 seconds') !== -1 &&
+      idxHtml.indexOf('time to try to hit with your own stopwatch') !== -1 &&
+      idxHtml.indexOf('Miss a day? Do not do 2 hard days to catch up.') !== -1);
+    t('v3.84.0 full cards: 23 winter day cards carry the same easy steps, Sundays and Dec 25 row covered',
+      [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24].filter(function(n){
+        return block('card-break-winter-' + n).indexOf('<ol class="easy-steps">') !== -1; }).length === 23 &&
+      row('2026-12-25').indexOf('Hip flexor stretch, 45 seconds each side') !== -1 &&
+      row('2026-12-20').indexOf('Rest all day.') !== -1 &&
+      row('2027-01-10').indexOf('Team training starts Mon Jan 11.') !== -1);
+    t('v3.84.0 preserved: guide estimates, chest pass, taper, no A/B-skips in whole plan, honest empty video slots',
+      row('2026-12-16').indexOf('6 x chest pass tosses') !== -1 &&
+      row('2027-01-09').indexOf('3 x (150 + 100) tempo') !== -1 &&
+      row('2027-01-06').indexOf('75% effort only') !== -1 &&
+      row('2026-12-15').indexOf('no video for this one') !== -1 &&
+      (function(){ var a = idxHtml.indexOf('id="myWholePlan"');
+        var seg = idxHtml.slice(a, idxHtml.indexOf('id="coachBreak"', a) === -1 ? a + 120000 : idxHtml.indexOf('id="coachBreak"', a));
+        return seg.indexOf('A-skip') === -1 && seg.indexOf('B-skip') === -1 &&
+          seg.indexOf('A-skips') === -1 && seg.indexOf('B-skips') === -1; })());
+    t('v3.84.0 counts and version: 672 cards, 528 embeds, version.json/changelog/update.js/stamps read 3.84.0',
+      (idxHtml.match(/<article id="card-/g) || []).length === 672 &&
+      (idxHtml.match(/youtube\.com\/embed\//g) || []).length === 528 &&
+      (function(){ var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var css = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        return v.version === '3.84.0' && v.updated === '2026-12-14' &&
+          cl[0].version === '3.84.0' && cl[0].date === '2026-12-14' && cl[1].version === '3.83.0' &&
+          upd.indexOf("var VERSION = '3.84.0'") >= 0 &&
+          upd.indexOf('version: "3.84.0"') < upd.indexOf('version: "3.83.0"') &&
+          (idxHtml.match(/\?v=3\.84\.0/g) || []).length === 22 &&
+          idxHtml.indexOf('?v=3.83.0') === -1 &&
+          css.indexOf('.easy-steps{') !== -1 &&
+          single.indexOf('Do this in order:') >= 0 &&
+          single.indexOf('src="js/') === -1; })());
+  })();
+

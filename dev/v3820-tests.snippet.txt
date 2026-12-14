@@ -1,0 +1,57 @@
+  // --- v3.82.0 UHB switched to chest pass + general strength switched up ---
+  (function(){
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    function block(id){ var at = idxHtml.indexOf('<article id="' + id + '"');
+      return at === -1 ? '' : idxHtml.slice(at, idxHtml.indexOf('</article>', at)); }
+    function row(date){ var at = idxHtml.indexOf('data-date="' + date + '"');
+      if(at === -1) return '';
+      var ends = [idxHtml.indexOf('whole-plan-links', at), idxHtml.indexOf('whole-plan-week', at),
+        idxHtml.indexOf('data-date="', at + 20)].filter(function(x){ return x > at; });
+      return idxHtml.slice(at, Math.min.apply(null, ends)); }
+    var secAt = idxHtml.indexOf('id="myWholePlan"');
+    var sec = idxHtml.slice(secAt, idxHtml.indexOf('id="coachBreak"', secAt));
+    t('v3.82.0 UHB switched: chest pass tosses Dec 16 and Week 5, labelled changed from UHB, no UHB tosses left, UHF/UHU kept',
+      row('2026-12-16').indexOf('6 x chest pass tosses') !== -1 &&
+      row('2026-12-16').indexOf('Chest pass toss (changed from UHB): hold the ball at your chest, throw it forward hard with both hands') !== -1 &&
+      row('2026-12-16').indexOf('No video for the chest pass yet') !== -1 &&
+      block('card-break-winter-3').indexOf('Grass 100s and Chest Pass Tosses') !== -1 &&
+      sec.indexOf('6 x chest pass tosses (changed from UHB)') !== -1 &&
+      sec.indexOf('UHB tosses') === -1 && idxHtml.indexOf('UHB tosses') === -1 &&
+      row('2026-12-23').indexOf('6 x UHF tosses') !== -1 &&
+      row('2026-12-30').indexOf('6 x UHU tosses') !== -1 &&
+      row('2027-01-06').indexOf('8 x UHU tosses') !== -1);
+    t('v3.82.0 gs switched up: each made-different Redbird day has its own theme, coach Dec 15/18 as written',
+      row('2026-12-15').indexOf('prone pike, crab hip, push-ups, sumo squat') !== -1 &&
+      row('2026-12-18').indexOf('table lift, split squat jump, bird dog, speed skater, dead bug') !== -1 &&
+      row('2026-12-22').indexOf('core moves 2 rounds, each move 10 seconds: dead bug, side plank') !== -1 &&
+      row('2026-12-29').indexOf('hip and glute circuit 2 rounds, each move 10 seconds: glute bridges, side-lying leg raises') !== -1 &&
+      row('2027-01-01').indexOf('upper-body circuit 2 rounds, each move 10 seconds: push-ups, table lift, prone arm raises (optional: hold your light dumbbells)') !== -1 &&
+      row('2027-01-05').indexOf('single-leg circuit 2 rounds, each move 10 seconds: split squat hold, single-leg glute bridge') !== -1 &&
+      row('2027-01-08').indexOf('mobility and balance 1 round only, each move 10 seconds: balance stand, cat-cow, 90/90 hip switches') !== -1 &&
+      sec.indexOf('Redbird general strength is switched up week to week') !== -1);
+    t('v3.82.0 gs variety: no repeated gs list, no split squat jump on made-different Redbird days, Dec 12 optional light dumbbells',
+      ['2026-12-22','2026-12-29','2027-01-01','2027-01-05','2027-01-08'].every(function(d){
+        return row(d).indexOf('split squat jump') === -1 &&
+          row(d).indexOf('<strong>Plyos:</strong>') === -1; }) &&
+      row('2026-12-12').indexOf('Optional: hold your light dumbbells (1.5 to 2.5 kg plates) for squats and lunges — only if it stays easy') !== -1 &&
+      block('card-break-winter-8').indexOf('Core Moves, Made Different') !== -1 &&
+      block('card-break-winter-13').indexOf('Hip and Glute Circuit, Made Different') !== -1 &&
+      block('card-break-winter-16').indexOf('Upper-Body Circuit, Made Different') !== -1 &&
+      block('card-break-winter-17').indexOf('Single-Leg Circuit, Made Different') !== -1 &&
+      block('card-break-winter-20').indexOf('Mobility and Balance, Made Different and Lighter') !== -1 &&
+      sec.toLowerCase().indexOf('a-skip') === -1 && sec.toLowerCase().indexOf('b-skip') === -1);
+    t('v3.82.0 counts and version: 672 cards, 528 embeds, version.json/changelog/update.js/stamps read 3.82.0',
+      (idxHtml.match(/<article id="card-/g) || []).length === 672 &&
+      (idxHtml.match(/youtube\.com\/embed\//g) || []).length === 528 &&
+      (function(){ var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        return v.version === '3.82.0' && cl[0].version === '3.82.0' && cl[1].version === '3.81.0' &&
+          upd.indexOf("var VERSION = '3.82.0'") >= 0 &&
+          (idxHtml.match(/\?v=3\.82\.0/g) || []).length === 22 &&
+          idxHtml.indexOf('?v=3.81.0') === -1 &&
+          single.indexOf('6 x chest pass tosses') >= 0 &&
+          single.indexOf('core moves 2 rounds') >= 0 &&
+          single.indexOf('src="js/') === -1; })());
+  })();
