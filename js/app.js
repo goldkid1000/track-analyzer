@@ -903,6 +903,7 @@ var screenCopy = {
   break: ['Break', 'Four weeks of training for a break away from campus — tempo, hills, speed and a test, with lifts and rest built in']
 };
 var viewSwitching = false, pendingView = null;
+window.TrackNav={activateView:function(v){activateView(v);}};
 function activateView(view){
   if(!screenCopy[view]) return;
   if(viewSwitching){ pendingView = view; return; }

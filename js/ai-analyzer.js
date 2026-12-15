@@ -950,7 +950,7 @@ function extractAI(lm){
      * reaches classify: a frame whose leg chain is unseen is
      * rejected as missing above, so this is never a guessed joint. */
     ankleY: lm[ankI].y,
-    sideRatio: Math.abs(lm[11].x - lm[12].x) / (Math.abs(lm[11].y - lm[12].y) + 0.03),
+    sideRatio: (visOf(lm[11]) > 0.58 && visOf(lm[12]) > 0.58) ? Math.abs(lm[11].x - lm[12].x) / (Math.abs(lm[11].y - lm[12].y) + 0.03) : null, /* v3.91 hidden shoulder = not measured */
     /* v3.75.0 block-start fields (see above). */
     facing: facing,
     shoulderX: sh.x, shoulderY: sh.y,
@@ -1472,7 +1472,7 @@ function scoreFrame(activity, f){
    * null metric (can't be judged from this angle) never counts. */
   var avail = metrics.filter(function(v){ return typeof v === 'number' && isFinite(v); });
   var score = avail.length ? Math.round(avail.reduce(function(s, v){ return s + v; }, 0) / avail.length) : 0;
-  return { score: score, metrics: metrics, labels: labels, tripped: tripped };
+  return { score: score, metrics: metrics, labels: labels, tripped: tripped, metricsMeasured: avail.length, metricsTotal: metrics.length }; /* v3.91 confidence */
 }
 /* v3.2.0: label stabilization. The raw classifier re-decides every
  * frame, so on the owner's block-start clip the "Seeing:" line flipped
@@ -1505,7 +1505,7 @@ function stabilizeLabel(raw, now){
   return AI.state;
 }
 function countRep(activity){
-  AI.session.reps[activity] = (AI.session.reps[activity] || 0) + 1;
+  if(!AI.session)AI.session={startedAt:Date.now(),reps:{},faultCounts:{},fixes:[],bestFrames:[]}; AI.session.reps[activity] = (AI.session.reps[activity] || 0) + 1;
   setText('aiRepCount', String(totalReps()));
 }
 function totalReps(sess){
@@ -1734,6 +1734,49 @@ function situpRepTick(st, lean){
   }
   return false;
 }
+
+/* v3.91 lift rig: explicit lift mode from a lift card. Wide bands only;
+   hidden joint = not measured; wrist is a bar proxy, never bar/load. */
+var LIFT_CUES={
+ squat:{cam:'Side or diagonal, 6-7 ft back, whole body in frame',check:function(f){return f.hipY==null?null:'Depth: hips to about knee height. Chest and hips rise together. Knees track over toes.';}},
+ deadlift:{cam:'Side-on, hip height, whole body + bar in frame',check:function(f){return 'Bar close to legs, flat back, hips and shoulders rise together. Finish tall, do not lean back.';}},
+ rdl:{cam:'Side-on, hip height, whole body in frame',check:function(f){return 'Soft knees stay fixed, hips push back, bar brushes legs. Stop when hips stop going back.';}},
+ bench:{cam:'Side-on, whole bench in frame. Spotter or safeties for heavy sets',check:function(f){return 'Same touch point on lower chest every rep. Press up and slightly back. Elbows about 45-75 degrees from body.';}},
+ press:{cam:'Side-on, whole body in frame',check:function(f){return 'Bar straight up over mid-foot, glutes tight, no big lean-back. Finish bar over ears, elbows straight.';}},
+ row:{cam:'Side-on, whole body in frame',check:function(f){return 'Torso about 45 degrees, flat back, pull to lower ribs. No hip heave; torso angle stays put.';}},
+ lunge:{cam:'Diagonal, 6-7 ft back, whole body in frame',check:function(f){return 'Both knees bend to about 90 degrees, front knee over ankle, torso tall, push through front foot.';}}
+};
+function liftRepTick(st,signal,downAt,upAt){
+ if(typeof signal!=='number'||!isFinite(signal))return false;
+ if(st.phase==='up'&&confirmTwo(st,'down',signal>=downAt)){st.phase='down';return false;}
+ if(st.phase==='down'&&confirmTwo(st,'up2',signal<=upAt)){st.phase='up';st.reps++;return true;}
+ return false;
+}
+function liftSignal(mode,f){
+ if(!f||f.missing&&f.missing.length)return null;
+ if(mode==='squat'||mode==='lunge')return typeof f.hipY==='number'?f.hipY:null;
+ if(mode==='deadlift'||mode==='rdl'||mode==='row')return typeof f.lean==='number'?f.lean:null;
+ if(mode==='bench'||mode==='press')return typeof f.elbow==='number'&&isFinite(f.elbow)?180-f.elbow:null;
+ return null;
+}
+var LIFT_THRESH={squat:[0.62,0.52],lunge:[0.62,0.52],deadlift:[45,20],rdl:[40,15],row:[35,35],bench:[70,25],press:[70,25]};
+/* row counts on elbow bend while torso held: signal override */
+function liftTick(mode,f){
+ var st=AI.lift; if(!st||st.mode!==mode)return false;
+ var sig=mode==='row'?(typeof f.elbow==='number'&&isFinite(f.elbow)?180-f.elbow:null):liftSignal(mode,f);
+ var th=mode==='row'?[70,25]:LIFT_THRESH[mode]; if(!th)return false;
+ var counted=liftRepTick(st,sig,th[0],th[1]);
+ if(counted)countRep(mode);
+ return counted;
+}
+function setLiftMode(mode){
+ if(!LIFT_CUES[mode])return false;
+ AI.lift={mode:mode,phase:'up',reps:0,confirm:{}};
+ setText('aiSeeing','Lift rig: '+mode);
+ setText('aiCantSee',LIFT_CUES[mode].cam+'. Stop if anything hurts.');
+ setText('aiFix',LIFT_CUES[mode].check({}));
+ return true;
+}
 function onFrame(f, angle, nowMs){
   if(angle !== 1) return; // state machine + reps run off angle 1 only
   /* v3.0.0 auto slow-mo: how far the fastest joint jumped since the
@@ -1751,17 +1794,17 @@ function onFrame(f, angle, nowMs){
   var now = (typeof nowMs === 'number' && isFinite(nowMs)) ? nowMs : Date.now();
   // Squat cycle tracking (hip dips then returns) — v3.25.0: the dip
   // is measured against a held standing baseline, not the 2s window.
-  if(activity === 'squat' && f && !f.missing){
+  if(!AI.lift && activity === 'squat' && f && !(f.missing&&f.missing.length)){
     if(squatRepTick(AI.squat, f.hipY)) countRep('squat');
   }
   /* v3.34.0: bench presses count live, one per press — the same held
    * baseline pattern as squats, on bar height (see benchRepTick). */
-  if(activity === 'bench' && f && !f.missing){
+  if(!AI.lift && activity === 'bench' && f && !(f.missing&&f.missing.length)){
     if(benchRepTick(AI.bench, f.barY)) countRep('bench');
   }
   /* v3.36.0: sit-ups count live, one per curl — the same held
    * baseline pattern as squats, on trunk angle (see situpRepTick). */
-  if(activity === 'sit-up' && f && !f.missing){
+  if(!AI.lift && activity === 'sit-up' && f && !(f.missing&&f.missing.length)){
     if(situpRepTick(AI.situp, f.lean)) countRep('sit-up');
   }
   /* v3.38.0: the tick's flat baseline must settle BEFORE the label
@@ -1773,9 +1816,10 @@ function onFrame(f, angle, nowMs){
    * frames (lean > 60) under any label, so the baseline is the lying
    * flat the athlete starts from; the return value is ignored here —
    * a rep only counts when the label is sit-up (above). */
-  else if(f && !f.missing && typeof f.lean === 'number' && f.lean > 60){
+  else if(f && !(f.missing&&f.missing.length) && typeof f.lean === 'number' && f.lean > 60){
     situpRepTick(AI.situp, f.lean);
   }
+  if(AI.lift&&f&&!(f.missing&&f.missing.length))liftTick(AI.lift.mode,f); /* v3.91 explicit lift mode */
   if(activity === 'set') AI.lastSetT = now;
   if(activity !== prev){
     AI.state = activity; AI.stateSince = now;
@@ -1816,7 +1860,7 @@ function onFrame(f, angle, nowMs){
     return;
   }
   if(!f){ AI.deep.worstStreak = 0; AI.deep.bestStreak = 0; return; }
-  setText('aiCantSee', 'All key joints visible ✓');
+  setText('aiCantSee', AI.lift ? (LIFT_CUES[AI.lift.mode].cam+'. Stop if anything hurts.'+(AI.lift.mode==='bench'?' Spotter or safeties for heavy sets.':'')) : 'All key joints visible ✓');
   if(AI.quality) AI.quality.scored++;
   var scored = scoreFrame(activity, f);
   setText('aiScore', scored.score ? scored.score + '%' : '—');
@@ -1852,7 +1896,11 @@ function onFrame(f, angle, nowMs){
     /* v3.35.0: hip height rides along too, so the deep segmenter can
      * split a squat set into squats with the same hip-cycle rule the
      * live counter uses (squatRepTick, see absorbFrame). */
-    barY: f.barY, hipY: f.hipY } });
+    barY: f.barY, hipY: f.hipY,
+    /* v3.91: block-check fields ride along (were dropped, checks always not-measured) */
+    hipX: f.hipX, shoulderX: f.shoulderX, torso: f.torso, hipAboveShoulder: f.hipAboveShoulder,
+    torsoRiseAngle: f.torsoRiseAngle, facing: f.facing, kneeAngleL: f.kneeAngleL, kneeAngleR: f.kneeAngleR,
+    ankleLX: f.ankleLX, ankleLY: f.ankleLY, ankleLVis: f.ankleLVis, ankleRX: f.ankleRX, ankleRY: f.ankleRY, ankleRVis: f.ankleRVis } });
   if(AI.deep.frames1.length > 900) AI.deep.frames1.shift();
   // Live callout every ~5s while moving: praise + one fix.
   if((activity === 'sprint' || activity === 'block-start' || activity === 'squat' || activity === 'hinge' || activity === 'drill' || activity === 'bench' || activity === 'arm-swing' || activity === 'sit-up' || activity === 'wicket-run' || activity === 'askip') && now - AI.lastCallout > 5000){
@@ -5800,7 +5848,31 @@ window.TrackRunway = { render: renderRunway, draw: runwayDraw, start: runwayStar
   setFix: function(f){ runway.fix = f || null; applyRunwayView(); },
   getView: function(){ return { view: runway.view, picked: runwayPickedView(), reason: runwayPickReason() }; },
   get3D: function(){ return { active: runway3d.active, failed: runway3d.failed }; } };
-window.TrackAI = { setBlockStarts: setBlockStarts, getBlockStarts: function(){ return AI.blockStarts; },
+
+/* v3.91: Film/count button on lift cards -> explicit lift rig mode */
+(function(){
+ function modeFor(title){title=title.toLowerCase(); if(/side bend|overhead squat|squat jump|inverted row|lunge hold|high pull|circuit|jump|throw|twist|chop/.test(title))return null;
+  if(/romanian|rdl/.test(title))return 'rdl';
+  if(/deadlift/.test(title))return 'deadlift';
+  if(/bench/.test(title))return 'bench';
+  if(/overhead|military|push press|shoulder press/.test(title))return 'press';
+  if(/\brow\b/.test(title))return 'row';
+  if(/lunge|split squat/.test(title))return 'lunge';
+  if(/squat/.test(title))return 'squat'; return null;}
+ function add(){
+  document.querySelectorAll('.lift-card').forEach(function(card){
+   if(card.querySelector('.lift-film-btn'))return;
+   var h=card.querySelector('h3'); if(!h)return; var mode=modeFor(h.textContent||''); if(!mode)return;
+   var b=document.createElement('button'); b.type='button'; b.className='tm-btn lift-film-btn';
+   b.textContent='🎥 Film + count this lift';
+   b.addEventListener('click',function(){ setLiftMode(mode); if(window.TrackNav)window.TrackNav.activateView('ai'); });
+   card.appendChild(b);
+  });
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add); else add();
+ window.TrackLiftButtons={add:add,modeFor:modeFor};
+})();
+window.TrackAI = { setLiftMode: setLiftMode, getLift: function(){return AI.lift||null;}, liftCues: LIFT_CUES, setBlockStarts: setBlockStarts, getBlockStarts: function(){ return AI.blockStarts; },
   /* v3.50.0 */ setDrillMode: setDrillMode, getDrillMode: getDrillMode, setDrillInputs: setDrillInputs, getDrill: getDrill,
   analyzePhoto: analyzePhoto,
   getLastClassic: function(){ return AI.lastClassic; }, announce: announce,
@@ -5853,6 +5925,7 @@ window.TrackAI = { setBlockStarts: setBlockStarts, getBlockStarts: function(){ r
     /* v3.19.0 */ sustainedRange: sustainedRange,
     /* v3.31.0 */ firstMovementMs: firstMovementMs,
   /* v3.31.0 */ firstMovementMs: firstMovementMs, MOVE_DISP: MOVE_DISP, runDeepAnalysis: runDeepAnalysis,
+    /* v3.91 */ liftRepTick: liftRepTick, liftSignal: liftSignal, onFrame: onFrame,
     /* v3.75.0 */ blockStartChecks: blockStartChecks, BLOCK_FILM_GUIDE: BLOCK_FILM_GUIDE,
     /* v3.33.0 */ snapshotVideo: snapshotVideo, maybeCaptureSet: maybeCaptureSet, freezeSetFrame: freezeSetFrame,
     attachSetFrames: attachSetFrames,
