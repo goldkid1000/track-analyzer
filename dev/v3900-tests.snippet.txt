@@ -1,0 +1,82 @@
+  // --- v3.90.0 coach wicket setup (green table) + camera guide ---
+  (function(){
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    var measureSrc = fs.readFileSync(ROOT + 'js/measure.js', 'utf8');
+    var M = W.TrackMeasure;
+    var SPACING = [1.51, 1.51, 1.51, 1.58, 1.58, 1.58, 1.65, 1.65, 1.65];
+    var TAPE = [1.51, 3.02, 4.53, 6.11, 7.69, 9.27, 10.92, 12.57, 14.22];
+    var FROM = [6.50, 8.01, 9.52, 11.10, 12.68, 14.26, 15.91, 17.56, 19.21];
+    t('v3.90.0 wickets: green spacing and tape-zero exactly as coach sheet, sums check out',
+      !!M && JSON.stringify(M.WICKET_SPACING_M) === JSON.stringify(SPACING) &&
+      JSON.stringify(M.WICKET_TAPE_ZERO_M) === JSON.stringify(TAPE) &&
+      M.WICKET_START_TO_FIRST_M === 6.5 &&
+      SPACING.every(function(g, i){
+        var sum = Math.round(SPACING.slice(0, i + 1).reduce(function(a, b){ return a + b; }, 0) * 100) / 100;
+        return sum === TAPE[i]; }));
+    t('v3.90.0 wickets: from-start = 6.50 then each gap added, exact list, 6-9 clamp',
+      !!M && JSON.stringify(M.coachWickets(9).map(function(r){ return r.fromStart; })) === JSON.stringify(FROM) &&
+      FROM.every(function(v, i){ return i === 0 ? v === 6.5 :
+        Math.round((FROM[i - 1] + SPACING[i]) * 100) / 100 === v; }) &&
+      M.coachWickets(6).length === 6 && M.coachWickets(6)[5].fromStart === 14.26 &&
+      M.coachWickets(7)[6].fromStart === 15.91 && M.coachWickets(8)[7].fromStart === 17.56 &&
+      M.coachWickets(3).length === 6 && M.coachWickets(99).length === 9 &&
+      M.coachWickets(9).every(function(r, i){
+        return r.wicket === i + 1 && r.spacing === SPACING[i] && r.tapeZero === TAPE[i]; }));
+    t('v3.90.0 wickets: black table numbers nowhere in wicket data or panel',
+      (function(){
+        var a = idxHtml.indexOf('Coach wicket setup');
+        var panel = idxHtml.slice(a, idxHtml.indexOf('Save marks for this track'));
+        return a !== -1 && panel.indexOf('1.45') === -1 && panel.indexOf('13.68') === -1 &&
+          measureSrc.indexOf('1.45') === -1 && panel.indexOf('black table is not used') !== -1;
+      })());
+    t('v3.90.0 wicket panel: coach words, 6-9 picker, both zeroes labelled, towels/cones, run-up',
+      (function(){
+        var a = idxHtml.indexOf('id="measureTool"');
+        var panel = idxHtml.slice(a, idxHtml.indexOf('id="myWholePlan"'));
+        return panel.indexOf('Coach wicket setup — green table') !== -1 &&
+          panel.indexOf('6.50m to wicket 1') !== -1 &&
+          panel.indexOf('2-point start, 4-step run-up over wicket 1') !== -1 &&
+          panel.indexOf('rolled-up towels, t-shirts, or disc cones') !== -1 &&
+          panel.indexOf('data-wicket-count="6"') !== -1 &&
+          panel.indexOf('data-wicket-count="9"') !== -1 &&
+          panel.indexOf('id="wicketList"') !== -1 &&
+          panel.indexOf('Wicket 9</strong> — 19.21m from start · gap 1.65m · coach sheet tape-zero 14.22m') !== -1 &&
+          panel.indexOf('ask coach — do not mix them') !== -1 &&
+          panel.indexOf('coach spacing (tape-zero to W1) 1.51m') !== -1 &&
+          panel.indexOf('Gaps between wickets: 1.51, 1.51, 1.58') !== -1 &&
+          idxHtml.indexOf('then gaps of 1.51, 1.51, 1.51') === -1 &&
+          panel.indexOf('type="range"') === -1;
+      })());
+    t('v3.90.0 wicket camera: guide/check wiring, 6.5m calibration, approximate never AR exact, camera wired on load',
+      idxHtml.indexOf('id="wicketCamGuide"') !== -1 &&
+      idxHtml.indexOf('Camera dots are approximate — not exact, not AR') !== -1 &&
+      idxHtml.indexOf('trust the tape') !== -1 &&
+      measureSrc.indexOf('WICKET_START_TO_FIRST_M, cam.wicketTaps[0], pt') !== -1 &&
+      measureSrc.indexOf('Nearest coach mark is wicket') !== -1 &&
+      measureSrc.indexOf('initCamera();\n  initWickets();') !== -1 &&
+      measureSrc.indexOf('cameraWired') !== -1);
+    t('v3.90.0 wicket check: nearest coach mark and signed diff, bad estimate refused',
+      !!M && (function(){
+        var a = M.wicketCheck(11.30, 9), b = M.wicketCheck(6.50, 6), c = M.wicketCheck(0, 9);
+        return a.ok && a.wicket === 4 && a.expected === 11.10 && a.diff === 0.2 &&
+          b.ok && b.wicket === 1 && b.diff === 0 && c.ok === false;
+      })());
+    t('v3.90.0 counts and version: 672 cards, 77 verified, version/changelog/update/23 stamps 3.90.0, single inlines wickets, no stopwatch',
+      (idxHtml.match(/<article id="card-/g) || []).length === 672 &&
+      (idxHtml.match(/class="verified-mark"/g) || []).length === 77 &&
+      (function(){ var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        return v.version === '3.90.0' && v.updated === '2026-12-15' &&
+          cl[0].version === '3.90.0' && cl[1].version === '3.89.0' &&
+          upd.indexOf("var VERSION = '3.90.0'") >= 0 &&
+          upd.indexOf('version: "3.90.0"') < upd.indexOf('version: "3.89.0"') &&
+          (idxHtml.match(/\?v=3\.90\.0/g) || []).length === 23 &&
+          idxHtml.indexOf('?v=3.89.0') === -1 &&
+          single.indexOf('coachWickets') >= 0 &&
+          single.indexOf('Coach wicket setup') >= 0 &&
+          single.indexOf('src="js/') === -1 &&
+          idxHtml.indexOf('id="stopwatch"') === -1; })());
+  })();
+

@@ -1875,6 +1875,10 @@ ul.easy-defs{list-style:disc}
 .cam-tap-name{font-size:13px;font-weight:800;color:var(--ink);background:var(--surface);border-radius:6px;padding:2px 6px;white-space:nowrap}
 .cam-download{display:inline-flex;align-items:center;min-height:56px;padding:10px 16px;border-radius:var(--radius-md);border:1px solid var(--accent);color:var(--accent-soft);font-size:17px;font-weight:700;overflow-wrap:break-word}
 .measure-history-date{color:var(--muted)}
+.wicket-counts{grid-template-columns:repeat(4,minmax(0,1fr))}
+.wicket-list li{color:var(--ink)}
+.cam-tap-check .cam-tap-dot{background:var(--warn)}
+@media (max-width:420px){.wicket-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){.cam-tap{transition:none}}
 
 /* v3.87.0 outdoor glare mode: high contrast, bigger targets */

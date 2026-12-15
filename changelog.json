@@ -1,5 +1,15 @@
 [
  {
+  "version": "3.90.0",
+  "date": "2026-12-15",
+  "notify": true,
+  "notes": [
+   "Coach wicket setup is in Break, under Measure your marks. Green table only: start line to wicket 1 is 6.50m. Coach spacing row is 1.51, 1.51, 1.51, 1.58, 1.58, 1.58, 1.65, 1.65, 1.65m; the eight gaps between wickets are 1.51, 1.51, 1.58, 1.58, 1.58, 1.65, 1.65, 1.65m. Pick 6 to 9 wickets and put a rolled towel, t-shirt or disc cone at each number. 2-point start, 4-step run-up over wicket 1.",
+   "Two zeroes, labelled so numbers never mix: From start runs 6.50, 8.01, 9.52, 11.10, 12.68, 14.26, 15.91, 17.56, 19.21m. Coach sheet tape-zero runs 1.51 to 14.22m, exactly as the green table reads. If coach meant tape zero to be the start line, ask coach. Verified marks are unchanged: 77 in all, and no mark means not checked yet, not bad.",
+   "Wicket camera guide: tape wicket 1 at 6.50m first, tap start line, wicket 1 and horizon, and green dots show about where each wicket goes. Tap a placed wicket to check it against the nearest coach mark. Camera dots are approximate, not exact and not AR \u2014 tape or painted lines are exact. Still no stopwatch \u2014 use your own."
+  ]
+ },
+{
   "version": "3.89.0",
   "date": "2026-12-15",
   "notify": true,
