@@ -1,10 +1,10 @@
 {
- "version": "3.90.0",
+ "version": "3.91.0",
  "updated": "2026-12-15",
  "notify": true,
  "notes": [
-  "Coach wicket setup is in Break, under Measure your marks. Green table only: start line to wicket 1 is 6.50m. Coach spacing row is 1.51, 1.51, 1.51, 1.58, 1.58, 1.58, 1.65, 1.65, 1.65m; the eight gaps between wickets are 1.51, 1.51, 1.58, 1.58, 1.58, 1.65, 1.65, 1.65m. Pick 6 to 9 wickets and put a rolled towel, t-shirt or disc cone at each number. 2-point start, 4-step run-up over wicket 1.",
-  "Two zeroes, labelled so numbers never mix: From start runs 6.50, 8.01, 9.52, 11.10, 12.68, 14.26, 15.91, 17.56, 19.21m. Coach sheet tape-zero runs 1.51 to 14.22m, exactly as the green table reads. If coach meant tape zero to be the start line, ask coach. Verified marks are unchanged: 77 in all, and no mark means not checked yet, not bad.",
-  "Wicket camera guide: tape wicket 1 at 6.50m first, tap start line, wicket 1 and horizon, and green dots show about where each wicket goes. Tap a placed wicket to check it against the nearest coach mark. Camera dots are approximate, not exact and not AR — tape or painted lines are exact. Still no stopwatch — use your own."
+  "Lift camera rig: lift cards for squat, deadlift, RDL, bench, press, row and lunge now have a Film + count button. It opens the AI Analyzer in that lift mode with live skeleton, rep counting where the camera can honestly see the cycle, plain form cues and camera spot. Hidden joint = not measured. Stop if anything hurts; heavy bench needs spotter or safeties.",
+  "Analyzer honesty: block-start checks now keep the fields they need, hidden shoulders no longer drive knee tracking, and scores know how many checks were really measured. Angles are wide bands, not exact degrees.",
+  "Verified marks 77 to 82: split/special-endurance reps (Saraslanidis 2009, session study, not PB proof) and coach-verified easy tempo 65-75% (Charlie Francis, recovery work, not top-speed proof). No mark still means not checked yet, not bad. Still no stopwatch — use your own effort and target time."
  ]
 }
