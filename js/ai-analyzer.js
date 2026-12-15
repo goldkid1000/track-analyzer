@@ -928,10 +928,19 @@ function extractAI(lm){
     fwdThigh: ((lm[kneeI].x - hip.x) * facing) / torso,
     shinReach: ((lm[ankI].x - lm[kneeI].x) * facing) / torso,
     armSplit: bothWrists ? Math.abs(lm[15].y - lm[16].y) / torso : NaN,
-    armHeight: Math.abs(((lm[15].y + lm[16].y) / 2) - sh.y) / torso,
+    armHeight: bothWrists ? Math.abs(((lm[15].y + lm[16].y) / 2) - sh.y) / torso : null, /* v3.89.0: gated like wristLY/RY */
     crossing: (bothWrists && visOf(lm[11]) > 0.58 && visOf(lm[12]) > 0.58)
       ? ((lm[15].x - lm[11].x) + (lm[12].x - lm[16].x)) / torso : NaN,
-    wristLY: lm[15].y, wristRY: lm[16].y,
+    /* v3.89.0: wrist heights are visibility-gated like elbow/barY.
+     * MediaPipe returns a guessed position for a hidden wrist; the
+     * ungated heights let that guess drive the arm-swing Hand
+     * height score, the 'hands staying low' fault and the arm-
+     * excursion classifier. A wrist the camera cannot genuinely
+     * see (visibility <= 0.58, the same bar as the rest of
+     * extractAI) now reads null — never guessed. classify already
+     * skips non-numbers; scoreFrame excludes the metric. */
+    wristLY: visOf(lm[15]) > 0.58 ? lm[15].y : null,
+    wristRY: visOf(lm[16]) > 0.58 ? lm[16].y : null,
     barY: barY,
     kneeX: lm[kneeI].x, ankleX: lm[ankI].x,
     /* v3.44.0: the near ankle's height — the hold branch reads hip
@@ -1388,8 +1397,14 @@ function scoreFrame(activity, f){
      * in torso units above the shoulder (chin ≈ +0.25, hip ≈ −1).
      * At every point of a good arm action one hand is up — a frame
      * where BOTH hands are low is a real fault, not a mid-swing pass. */
-    var maxHand = f.hipLift + Math.max(f.hipY - f.wristLY, f.hipY - f.wristRY) / f.torso;
-    metrics = [band(f.elbow, 60, 110, 40), ceilS(f.crossing, 0.2, 0.4), floorS(maxHand, 0.15, 0.6)];
+    var handYs = [f.wristLY, f.wristRY].filter(function(v){ return typeof v === 'number' && isFinite(v); });
+    var maxHand = handYs.length ? f.hipLift + Math.max.apply(null, handYs.map(function(y){ return f.hipY - y; })) / f.torso : null;
+    /* v3.89.0: one visible LOW hand with the other hidden proves
+     * nothing — the hidden hand may be up. The metric counts only
+     * when both wrists are seen, or the one seen hand is up. */
+    if(handYs.length === 1 && maxHand < 0.15) maxHand = null;
+    metrics = [band(f.elbow, 60, 110, 40), ceilS(f.crossing, 0.2, 0.4),
+      maxHand === null ? null : floorS(maxHand, 0.15, 0.6)];
     labels = ['Elbow angle', 'Hands on own side', 'Hand height'];
   } else {
     return { score: 0, metrics: [], labels: [], tripped: null };
@@ -1412,8 +1427,9 @@ function scoreFrame(activity, f){
    * Arm-swing already had its own priority branch above (v2.2.0). */
   var running = activity === 'sprint' || activity === 'drill' || activity === 'moving' || activity === 'block-start' || activity === 'wicket-run' || activity === 'askip';
   if(activity === 'arm-swing'){
-    var maxHandTrip = f.hipLift + Math.max(f.hipY - f.wristLY, f.hipY - f.wristRY) / f.torso;
-    if(maxHandTrip < -0.35) tripped = 'armHeight';
+    var tripYs = [f.wristLY, f.wristRY].filter(function(v){ return typeof v === 'number' && isFinite(v); });
+    var maxHandTrip = tripYs.length ? f.hipLift + Math.max.apply(null, tripYs.map(function(y){ return f.hipY - y; })) / f.torso : null;
+    if(tripYs.length === 2 && maxHandTrip < -0.35) tripped = 'armHeight'; /* v3.89.0: both hands seen low */
     else if(f.elbow < 50 || f.elbow > 130) tripped = 'elbowShape';
     else if(f.crossing > 0.3) tripped = 'armCross';
   }

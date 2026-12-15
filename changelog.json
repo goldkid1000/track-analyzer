@@ -1,5 +1,15 @@
 [
  {
+  "version": "3.89.0",
+  "date": "2026-12-15",
+  "notify": true,
+  "notes": [
+   "More Verified marks. 9 more cards now show the green check — 77 in all. New: jump rope, loaded Bulgarian split squat, and bench press cards. Each mark names its published study right on the card, and says plainly what that study did not prove.",
+   "Honest scope stays: no mark means not checked yet, not that the workout is bad. Coach Willy’s own sessions and the coach lift cards still do not get this mark. No workout, set, rep, rest, guide time, shoe line or video changed.",
+   "The AI Analyzer is more honest about hands it cannot see. If a wrist is hidden in a clip, the hand-height score and the “hands staying low” fault now wait for a wrist the camera can really see, instead of guessing. Still no stopwatch — use your own."
+  ]
+ },
+ {
   "version": "3.88.0",
   "date": "2026-12-14",
   "notify": true,
