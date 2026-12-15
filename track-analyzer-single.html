@@ -1892,6 +1892,10 @@ ul.easy-defs{list-style:disc}
 .cam-tap-name{font-size:13px;font-weight:800;color:var(--ink);background:var(--surface);border-radius:6px;padding:2px 6px;white-space:nowrap}
 .cam-download{display:inline-flex;align-items:center;min-height:56px;padding:10px 16px;border-radius:var(--radius-md);border:1px solid var(--accent);color:var(--accent-soft);font-size:17px;font-weight:700;overflow-wrap:break-word}
 .measure-history-date{color:var(--muted)}
+.wicket-counts{grid-template-columns:repeat(4,minmax(0,1fr))}
+.wicket-list li{color:var(--ink)}
+.cam-tap-check .cam-tap-dot{background:var(--warn)}
+@media (max-width:420px){.wicket-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){.cam-tap{transition:none}}
 
 /* v3.87.0 outdoor glare mode: high contrast, bigger targets */
@@ -12585,6 +12589,47 @@ ul.easy-defs{list-style:disc}
           </div>
           <p><a id="camMeasureDownload" class="cam-download" download="track-marks.jpg" hidden>Download photo with marks</a></p>
           <p class="measure-honest"><strong>Camera estimate is approximate.</strong> The ± range is real: if it is wide, the photo cannot pin the distance down — measure in 20m pieces, stand higher or farther back, and calibrate pointing the same way. A tape measure or painted track marks are exact. <span id="camMeasureXR">Use the tap-photo way above. It is an estimate, not exact.</span></p>
+          <h3 class="measure-subhead">Coach wicket setup — green table</h3>
+          <p class="measure-honest"><strong>Coach said:</strong> from the start line, measure <strong>6.50m to wicket 1</strong>, then set up the green table. 2-point start, 4-step run-up over wicket 1. Use rolled-up towels, t-shirts, or disc cones. Use 6 to 9 wickets.</p>
+          <ol class="easy-steps">
+            <li>Start line to wicket 1: <strong>6.50m</strong>. Tape this one if you can.</li>
+            <li>Pick how many wickets: 6, 7, 8, or 9.</li>
+            <li>Put a towel, t-shirt, or disc cone at each number below.</li>
+            <li><strong>From start</strong> = 6.50m to wicket 1, then each gap added.</li>
+            <li><strong>Coach sheet tape-zero</strong> = the green table exactly as coach sent it, from tape at zero.</li>
+            <li>These two zeroes are not the same number. If coach meant tape zero to be the start line, ask coach — do not mix them.</li>
+          </ol>
+          <div class="measure-presets wicket-counts" role="group" aria-label="How many wickets">
+            <button type="button" class="measure-preset" data-wicket-count="6" aria-pressed="false">6 wickets</button>
+            <button type="button" class="measure-preset" data-wicket-count="7" aria-pressed="false">7 wickets</button>
+            <button type="button" class="measure-preset" data-wicket-count="8" aria-pressed="false">8 wickets</button>
+            <button type="button" class="measure-preset" data-wicket-count="9" aria-pressed="true">9 wickets</button>
+          </div>
+          <ul class="measure-table wicket-list" id="wicketList">
+            <li><strong>Wicket 1</strong> — 6.50m from start · coach spacing (tape-zero to W1) 1.51m · coach sheet tape-zero 1.51m</li>
+            <li><strong>Wicket 2</strong> — 8.01m from start · gap 1.51m · coach sheet tape-zero 3.02m</li>
+            <li><strong>Wicket 3</strong> — 9.52m from start · gap 1.51m · coach sheet tape-zero 4.53m</li>
+            <li><strong>Wicket 4</strong> — 11.10m from start · gap 1.58m · coach sheet tape-zero 6.11m</li>
+            <li><strong>Wicket 5</strong> — 12.68m from start · gap 1.58m · coach sheet tape-zero 7.69m</li>
+            <li><strong>Wicket 6</strong> — 14.26m from start · gap 1.58m · coach sheet tape-zero 9.27m</li>
+            <li><strong>Wicket 7</strong> — 15.91m from start · gap 1.65m · coach sheet tape-zero 10.92m</li>
+            <li><strong>Wicket 8</strong> — 17.56m from start · gap 1.65m · coach sheet tape-zero 12.57m</li>
+            <li><strong>Wicket 9</strong> — 19.21m from start · gap 1.65m · coach sheet tape-zero 14.22m</li>
+          </ul>
+          <p class="measure-honest">Coach spacing row, exactly: 1.51, 1.51, 1.51, 1.58, 1.58, 1.58, 1.65, 1.65, 1.65m. Gaps between wickets: 1.51, 1.51, 1.58, 1.58, 1.58, 1.65, 1.65, 1.65m. The black table is not used.</p>
+          <h3 class="measure-subhead">Wicket camera guide — place and check</h3>
+          <ol class="easy-steps">
+            <li>Tape wicket 1 at 6.50m from the start line first. That known distance sets the camera scale.</li>
+            <li>Tap <strong>Wicket camera guide</strong>, then <strong>Open camera</strong> above. Point the camera down the lane.</li>
+            <li>Tap the start line. Tap wicket 1. Tap the horizon, where the lane lines meet far away.</li>
+            <li>Green dots show about where each wicket goes. Put a towel, t-shirt, or disc cone at each dot.</li>
+            <li>Tap a placed wicket to check it. The app estimates its distance from start and names the nearest coach mark.</li>
+          </ol>
+          <div class="measure-controls">
+            <button type="button" class="primary measure-big-btn" id="wicketCamGuide" aria-pressed="false">Wicket camera guide: off</button>
+          </div>
+          <p class="measure-status" id="wicketStatus" role="status" aria-live="polite">Wicket guide off. Tape wicket 1 at 6.50m from start, then turn the guide on.</p>
+          <p class="measure-honest"><strong>Camera dots are approximate — not exact, not AR.</strong> They depend on your taps and camera angle. A tape measure or painted track marks are exact. If a dot and the tape disagree, trust the tape.</p>
           <h3 class="measure-subhead">Save marks for this track</h3>
           <label class="measure-custom-label" for="measureTrackName">Track name
             <span class="measure-custom-row">
@@ -18434,9 +18479,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '3.89.0';
+var VERSION = '3.90.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "3.90.0", date: "2026-12-15", notes: ["Coach wicket setup is in Break, under Measure your marks. Green table only: start line to wicket 1 is 6.50m. Coach spacing row is 1.51, 1.51, 1.51, 1.58, 1.58, 1.58, 1.65, 1.65, 1.65m; the eight gaps between wickets are 1.51, 1.51, 1.58, 1.58, 1.58, 1.65, 1.65, 1.65m. Pick 6 to 9 wickets and put a rolled towel, t-shirt or disc cone at each number. 2-point start, 4-step run-up over wicket 1.", "Two zeroes, labelled so numbers never mix: From start runs 6.50, 8.01, 9.52, 11.10, 12.68, 14.26, 15.91, 17.56, 19.21m. Coach sheet tape-zero runs 1.51 to 14.22m, exactly as the green table reads. If coach meant tape zero to be the start line, ask coach. Verified marks are unchanged: 77 in all, and no mark means not checked yet, not bad.", "Wicket camera guide: tape wicket 1 at 6.50m first, tap start line, wicket 1 and horizon, and green dots show about where each wicket goes. Tap a placed wicket to check it against the nearest coach mark. Camera dots are approximate, not exact and not AR — tape or painted lines are exact. Still no stopwatch — use your own."] },
   { version: "3.89.0", date: "2026-12-15", notes: ["More Verified marks. 9 more cards now show the green check — 77 in all. New: jump rope, loaded Bulgarian split squat, and bench press cards. Each mark names its published study right on the card, and says plainly what that study did not prove.", "Honest scope stays: no mark means not checked yet, not that the workout is bad. Coach Willy’s own sessions and the coach lift cards still do not get this mark. No workout, set, rep, rest, guide time, shoe line or video changed.", "The AI Analyzer is more honest about hands it cannot see. If a wrist is hidden in a clip, the hand-height score and the “hands staying low” fault now wait for a wrist the camera can really see, instead of guessing. Still no stopwatch — use your own."] },
   { version: "3.88.0", date: "2026-12-14", notes: ["Measuring correctness fix. Camera measuring now asks for a 5th tap \u2014 the horizon, where the lane lines meet far away \u2014 and uses it to work out real ground distances. Before this, measuring down the track from a lane-width calibration could read far too short. The \u00b1 range now shows how much the answer moves if your taps are a little off: a wide range means measure in 20m pieces instead.", "Best camera accuracy: calibrate with a known distance pointing the same way as what you measure (football yard lines along the track), measure about 20m at a time, and stand higher or farther back. Lane-line guessing now follows slanted lines.", "GPS buzz is less late: near a mark the tool counts in finer steps, and smoothing holds you back less. Stand still at the start until accuracy shows \u00b110m or better for the best cones. Tape measure and painted marks are still exact; no workout changed and still no stopwatch."] },
   { version: "3.87.0", date: "2026-12-14", notes: ["Camera measuring is here, in Break, under Measure your marks. Tap Open camera, pick a known distance (one lane is 1.22m, football lines are 5 yards apart, or type your own), tap its 2 ends on the picture, then tap the start and end you want to measure. Green dots show about where 20m, 40m and 60m fall, and you can freeze the photo and save it with the marks on it.", "Honest accuracy: the camera number is an estimate. It depends on your calibration taps and the camera angle, and the tool says so on screen. A tape measure or painted track marks are exact. If GPS and camera disagree by a lot, the tool warns you to check that mark.", "You can now save measurements for a track (Amsterdam High School is filled in) and see them later. They stay on this phone only. No workout, guide time, shoe line or video changed, and still no stopwatch — use your own."] },
@@ -35539,7 +35585,7 @@ window.TrackWarmup = { refresh:refresh, classifyWarmup:classifyWarmup,
 
 </script>
   <script>
-/* Track Analyzer — Measure tool (v3.88.0: GPS + camera, correctness audit)
+/* Track Analyzer — Measure tool (v3.90.0: GPS + camera + coach wickets)
  *
  * Walk and mark workout distances (20/40/60m for FEF/EFE, fast-start
  * marks, 60m, 100m, or your own marks) with the phone's GPS. The
@@ -35580,6 +35626,50 @@ var PRESETS = {
 /* Exact conversions shown in the table. Feet/inches and yards are
  * worked out from the metres, never typed in by hand twice. */
 var TABLE_MARKS = [20, 25, 30, 40, 60, 100];
+
+/* Coach wicket setup (v3.90.0) — GREEN table only, exactly as
+ * the coach sheet reads. Coach text: from the start line measure
+ * 6.5m to wicket 1, then set up the table; 2-point start,
+ * 4-step run-up over wicket 1; rolled towels, t-shirts or disc
+ * cones; 6 to 9 wickets.
+ * Two different zeroes, labelled, never mixed:
+ *  - tapeZero: coach sheet "Actual Distance" from tape at zero.
+ *  - fromStart: coach 6.50m to wicket 1, then each later gap
+ *    added. Wicket 2 = 6.50 + 1.51, and so on.
+ * If the coach meant tape zero to be the start line, the two
+ * columns differ — ask coach. The app shows both, plainly. */
+var WICKET_START_TO_FIRST_M = 6.5;
+var WICKET_SPACING_M = [1.51, 1.51, 1.51, 1.58, 1.58, 1.58, 1.65, 1.65, 1.65];
+var WICKET_TAPE_ZERO_M = [1.51, 3.02, 4.53, 6.11, 7.69, 9.27, 10.92, 12.57, 14.22];
+function round2(n){ return Math.round(n * 100) / 100; }
+function coachWickets(count){
+  var n = Math.round(Number(count));
+  if(!isFinite(n)) n = 9;
+  n = Math.max(6, Math.min(9, n));
+  var rows = [], fromStart = WICKET_START_TO_FIRST_M;
+  for(var i = 0; i < n; i++){
+    if(i > 0) fromStart = round2(fromStart + WICKET_SPACING_M[i]);
+    rows.push({
+      wicket: i + 1,
+      spacing: WICKET_SPACING_M[i],
+      tapeZero: WICKET_TAPE_ZERO_M[i],
+      fromStart: round2(fromStart)
+    });
+  }
+  return rows;
+}
+/* Camera check of a placed wicket: nearest coach mark and how
+ * far off the estimate is. Estimate only — never exact. */
+function wicketCheck(estimatedM, count){
+  if(!(estimatedM > 0)) return { ok: false };
+  var rows = coachWickets(count), best = null;
+  rows.forEach(function(r){
+    var d = estimatedM - r.fromStart;
+    if(!best || Math.abs(d) < Math.abs(best.diff)) best = { row: r, diff: round2(d) };
+  });
+  return { ok: true, wicket: best.row.wicket, expected: best.row.fromStart,
+    estimated: round2(estimatedM), diff: best.diff };
+}
 
 function haversineM(a, b){
   var dLat = (b.lat - a.lat) * Math.PI / 180;
@@ -35816,7 +35906,6 @@ function render(snap){
 }
 function flash(){
   if(!els.panel) return;
-  initCamera();
   var cls = reducedMotion() ? 'measure-hit-static' : 'measure-flash';
   els.panel.classList.add(cls);
   if(flashTimer) clearTimeout(flashTimer);
@@ -36157,7 +36246,8 @@ function clearHistory(){
   return [];
 }
 
-var cam = { stream: null, taps: [], frozen: false, lastEstimate: null };
+var cam = { stream: null, taps: [], frozen: false, lastEstimate: null,
+  mode: 'measure', wicketCount: 9, wicketTaps: [] };
 function camStatus(text){
   var el = $('camMeasureStatus'); if(el) el.textContent = text;
   var wiz = $('camWizardStep');
@@ -36175,9 +36265,40 @@ function camTapLabel(i){
     'Tap 4 of 5: the end of the distance you want to measure.',
     'Tap 5 of 5: the horizon — where the lane lines meet far away. This makes down-the-track measuring work.'][i] || '';
 }
+function wicketGuidePoints(){
+  if(cam.wicketTaps.length < 3) return [];
+  var rows = coachWickets(cam.wicketCount);
+  var pts = cameraMarkPoints(cam.wicketTaps[0], cam.wicketTaps[1],
+    WICKET_START_TO_FIRST_M, cam.wicketTaps[0], cam.wicketTaps[1],
+    rows.map(function(r){ return r.fromStart; }),
+    { aspect: camOpts().aspect, horizonY: cam.wicketTaps[2].y });
+  return pts.map(function(p, i){
+    return { wicket: rows[i].wicket, fromStart: rows[i].fromStart,
+      x: p.x, y: p.y, inPicture: p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 };
+  });
+}
 function drawCamTaps(){
   var layer = $('camMeasureTaps');
   if(!layer) return;
+  if(cam.mode === 'wicket'){
+    var namesW = ['Start', 'W1 placed', 'Horizon'];
+    var htmlW = cam.wicketTaps.slice(0, 3).map(function(pt, i){
+      return '<span class="cam-tap" style="left:' + (pt.x * 100) + '%;top:' + (pt.y * 100) +
+        '%"><span class="cam-tap-dot"></span><span class="cam-tap-name">' + namesW[i] + '</span></span>';
+    }).join('');
+    wicketGuidePoints().forEach(function(p){
+      if(!p.inPicture) return;
+      htmlW += '<span class="cam-tap cam-tap-mark" style="left:' + (p.x * 100) + '%;top:' + (p.y * 100) +
+        '%"><span class="cam-tap-dot"></span><span class="cam-tap-name">W' + p.wicket + ' ' +
+        p.fromStart.toFixed(2) + 'm</span></span>';
+    });
+    cam.wicketTaps.slice(3).forEach(function(pt){
+      htmlW += '<span class="cam-tap cam-tap-check" style="left:' + (pt.x * 100) + '%;top:' + (pt.y * 100) +
+        '%"><span class="cam-tap-dot"></span><span class="cam-tap-name">Check</span></span>';
+    });
+    layer.innerHTML = htmlW;
+    return;
+  }
   var names = ['Ref A', 'Ref B', 'Start', 'End', 'Horizon'];
   var html = cam.taps.map(function(pt, i){
     return '<span class="cam-tap" style="left:' + (pt.x * 100) + '%;top:' + (pt.y * 100) +
@@ -36243,6 +36364,11 @@ function onCamTap(ev){
   var cx = ev.clientX != null ? ev.clientX : (ev.touches && ev.touches[0] && ev.touches[0].clientX);
   var cy = ev.clientY != null ? ev.clientY : (ev.touches && ev.touches[0] && ev.touches[0].clientY);
   if(cx == null || cy == null || !rect.width || !rect.height) return;
+  var tapPt = {
+    x: Math.max(0, Math.min(1, (cx - rect.left) / rect.width)),
+    y: Math.max(0, Math.min(1, (cy - rect.top) / rect.height))
+  };
+  if(cam.mode === 'wicket'){ onWicketTap(tapPt); return; }
   if(cam.taps.length >= 5) cam.taps = [];
   cam.taps.push({
     x: Math.max(0, Math.min(1, (cx - rect.left) / rect.width)),
@@ -36431,9 +36557,90 @@ function detectLaneLines(){
   }
 }
 
+function wicketStatus(text){
+  var el = $('wicketStatus'); if(el) el.textContent = text;
+  camStatus(text);
+}
+function onWicketTap(pt){
+  cam.wicketTaps.push(pt);
+  if(cam.wicketTaps.length === 1)
+    wicketStatus('Wicket guide: start line tapped. Now tap wicket 1 where you placed it — coach says 6.50m from start. That known 6.50m sets the camera scale.');
+  else if(cam.wicketTaps.length === 2)
+    wicketStatus('Wicket guide: wicket 1 tapped. Now tap the horizon — where the lane lines meet far away.');
+  else if(cam.wicketTaps.length === 3){
+    var pts = wicketGuidePoints();
+    var outside = pts.filter(function(p){ return !p.inPicture; })
+      .map(function(p){ return 'W' + p.wicket; });
+    wicketStatus('Wicket guide dots are on the picture: place a rolled towel, t-shirt or disc cone at each dot.' +
+      (outside.length ? ' ' + outside.join(', ') + ' fall outside this picture — stand farther back or higher and tap again.' : '') +
+      ' Camera dots are approximate, not exact. Tape is exact. Tap a placed wicket to check it.');
+  } else {
+    var est = cameraEstimate(cam.wicketTaps[0], cam.wicketTaps[1],
+      WICKET_START_TO_FIRST_M, cam.wicketTaps[0], pt,
+      { aspect: camOpts().aspect, horizonY: cam.wicketTaps[2].y });
+    if(!est.ok) wicketStatus('Check tap did not work: ' + est.warnings.join(' '));
+    else {
+      var chk = wicketCheck(est.metres, cam.wicketCount);
+      wicketStatus('Check: camera estimates about ' + est.metres.toFixed(2) + 'm from start (±' +
+        est.plusMinus.toFixed(2) + 'm). Nearest coach mark is wicket ' + chk.wicket + ' at ' +
+        chk.expected.toFixed(2) + 'm from start — estimate is ' +
+        (Math.abs(chk.diff) < 0.005 ? 'right on it' :
+          Math.abs(chk.diff).toFixed(2) + 'm ' + (chk.diff > 0 ? 'past it' : 'short of it')) +
+        '. Approximate only; tape or painted lines are exact.');
+    }
+  }
+  drawCamTaps();
+}
+function renderWickets(){
+  var list = $('wicketList');
+  if(!list) return;
+  list.innerHTML = coachWickets(cam.wicketCount).map(function(r){
+    return '<li><strong>Wicket ' + r.wicket + '</strong> — ' + r.fromStart.toFixed(2) +
+      'm from start · ' + (r.wicket === 1
+        ? 'coach spacing (tape-zero to W1) ' + r.spacing.toFixed(2) + 'm'
+        : 'gap ' + r.spacing.toFixed(2) + 'm') +
+      ' · coach sheet tape-zero ' + r.tapeZero.toFixed(2) + 'm</li>';
+  }).join('');
+  var btns = document.querySelectorAll ? document.querySelectorAll('[data-wicket-count]') : [];
+  Array.prototype.forEach.call(btns, function(b){
+    b.setAttribute('aria-pressed',
+      Number(b.getAttribute('data-wicket-count')) === cam.wicketCount ? 'true' : 'false');
+  });
+}
+function initWickets(){
+  renderWickets();
+  var btns = document.querySelectorAll ? document.querySelectorAll('[data-wicket-count]') : [];
+  Array.prototype.forEach.call(btns, function(btn){
+    btn.addEventListener('click', function(){
+      cam.wicketCount = Math.max(6, Math.min(9,
+        Math.round(Number(btn.getAttribute('data-wicket-count'))) || 9));
+      renderWickets();
+      if(cam.mode === 'wicket') drawCamTaps();
+      wicketStatus(cam.wicketCount + ' wickets. Start line to wicket 1 is 6.50m. ' +
+        'Last wicket is ' + coachWickets(cam.wicketCount)[cam.wicketCount - 1].fromStart.toFixed(2) +
+        'm from start.');
+    });
+  });
+  var guide = $('wicketCamGuide');
+  if(guide) guide.addEventListener('click', function(){
+    cam.mode = cam.mode === 'wicket' ? 'measure' : 'wicket';
+    guide.setAttribute('aria-pressed', cam.mode === 'wicket' ? 'true' : 'false');
+    guide.textContent = 'Wicket camera guide: ' + (cam.mode === 'wicket' ? 'on' : 'off');
+    if(cam.mode === 'wicket'){
+      cam.wicketTaps = [];
+      wicketStatus('Wicket camera guide on. Open the camera above, point it down the lane, then tap the start line. ' +
+        'First place wicket 1 with a tape at 6.50m from start — that known distance sets the scale. Camera dots after that are approximate, not exact.');
+    } else {
+      wicketStatus('Wicket camera guide off. Normal camera measure taps are back.');
+    }
+    drawCamTaps();
+  });
+}
+var cameraWired = false;
 function initCamera(){
   var stage = $('camMeasureStage');
-  if(!stage) return;
+  if(!stage || cameraWired) return;
+  cameraWired = true;
   stage.addEventListener('click', onCamTap);
   var open = $('camMeasureOpen'), freeze = $('camMeasureFreeze'),
       save = $('camMeasureSavePhoto'), undo = $('camMeasureUndo'),
@@ -36451,6 +36658,13 @@ function initCamera(){
   var detect = $('camMeasureDetect');
   if(detect) detect.addEventListener('click', detectLaneLines);
   if(undo) undo.addEventListener('click', function(){
+    if(cam.mode === 'wicket'){
+      cam.wicketTaps.pop(); drawCamTaps();
+      wicketStatus('Last wicket tap removed. ' + (cam.wicketTaps.length < 3
+        ? ['Tap the start line.', 'Tap wicket 1 (6.50m from start).', 'Tap the horizon.'][cam.wicketTaps.length]
+        : 'Tap a placed wicket to check it.'));
+      return;
+    }
     cam.taps.pop(); cam.lastEstimate = null;
     camStatus(camTapLabel(cam.taps.length)); updateCamResult(); drawCamTaps();
   });
@@ -36486,6 +36700,8 @@ function init(){
     sound: $('measureSound')
   };
   if(!els.panel) return;
+  initCamera();
+  initWickets();
   render(tracker.snapshot());
   setButtons(false);
   if(els.start) els.start.addEventListener('click', startMeasuring);
@@ -36559,6 +36775,12 @@ window.TrackMeasure = {
   clearHistory: clearHistory,
   detectLaneColumns: detectLaneColumns,
   straightGuidance: straightGuidance,
+  WICKET_START_TO_FIRST_M: WICKET_START_TO_FIRST_M,
+  WICKET_SPACING_M: WICKET_SPACING_M,
+  WICKET_TAPE_ZERO_M: WICKET_TAPE_ZERO_M,
+  coachWickets: coachWickets,
+  wicketCheck: wicketCheck,
+  wicketGuidePoints: wicketGuidePoints,
   openCamera: openCamera,
   freezePhoto: freezePhoto,
   _test: { MAX_ACCURACY_M: MAX_ACCURACY_M, MIN_STEP_M: MIN_STEP_M }
