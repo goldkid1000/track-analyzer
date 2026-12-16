@@ -71,7 +71,7 @@ function median(values){ var a = values.slice().sort(function(x, y){ return x - 
  * single value stands (nothing else exists to confirm it); with none,
  * 0. Shared by the block-start rear extension and the sprint
  * asymmetry peaks so both report the same honest rule. */
-function sustainedPeak(values){ var a = values.slice().sort(function(x, y){ return y - x; }); return a.length > 1 ? a[1] : (a.length ? a[0] : 0); }
+function sustainedPeak(values){ var a = values.filter(function(v){ return typeof v === 'number' && isFinite(v); }).sort(function(x, y){ return y - x; }); return a.length > 1 ? a[1] : (a.length ? a[0] : 0); }
 /* v3.17.0: a SUSTAINED minimum — the second-lowest reading, i.e. a
  * minimum confirmed by at least two frames. The mirror of
  * sustainedPeak (v3.9.0): the sprint thigh metric takes the smallest
@@ -81,7 +81,7 @@ function sustainedPeak(values){ var a = values.slice().sort(function(x, y){ retu
  * position'). A real thigh drive lasts several frames at phone frame
  * rates, so the second-lowest reading is the minimum. With only one
  * reading the single value stands; with none, 0. */
-function sustainedMin(values){ var a = values.slice().sort(function(x, y){ return x - y; }); return a.length > 1 ? a[1] : (a.length ? a[0] : 0); }
+function sustainedMin(values){ var a = values.filter(function(v){ return typeof v === 'number' && isFinite(v); }).sort(function(x, y){ return x - y; }); return a.length > 1 ? a[1] : (a.length ? a[0] : 0); }
 /* v3.19.0: a SUSTAINED range — the second-largest minus the
  * second-smallest reading, i.e. a range confirmed by at least two
  * frames on each side. The mirror of sustainedPeak/sustainedMin for
@@ -93,7 +93,7 @@ function sustainedMin(values){ var a = values.slice().sort(function(x, y){ retur
  * rates, so the second extremes are the swing. With fewer than
  * three readings the plain range stands (nothing else exists to
  * confirm it); with none, 0. */
-function sustainedRange(values){ var a = values.slice().sort(function(x, y){ return x - y; }); if(a.length < 3) return a.length ? a[a.length - 1] - a[0] : 0; return a[a.length - 2] - a[1]; }
+function sustainedRange(values){ var a = values.filter(function(v){ return typeof v === 'number' && isFinite(v); }).sort(function(x, y){ return x - y; }); if(a.length < 3) return a.length ? a[a.length - 1] - a[0] : 0; return a[a.length - 2] - a[1]; }
 
 
 var content={
@@ -162,7 +162,11 @@ var coachFix={
       };
 
 function extractFeatures(lm){
-        var ids=[11,12,13,14,15,16,23,24,25,26,27,28];
+        /* v3.92.0: wrists (15,16) are not required and are visibility-
+         * gated below at the same >0.58 bar as ai-analyzer.js v3.89.0.
+         * A hidden wrist reads null — MediaPipe's guessed position for
+         * it must not drive arm travel, hand separation or elbow. */
+        var ids=[11,12,13,14,23,24,25,26,27,28];
         if(!visible(lm,ids))return null;
         var shoulder=avg(lm[11],lm[12]),hip=avg(lm[23],lm[24]);
         var torso=Math.hypot(shoulder.x-hip.x,shoulder.y-hip.y);if(torso<.04)return null;
@@ -173,18 +177,24 @@ function extractFeatures(lm){
         }
         var thighL=forwardThigh(lm[23],lm[25]),thighR=forwardThigh(lm[24],lm[26]);
         var shoulderMid=(lm[11].x+lm[12].x)/2;
+        var wristLVis=lm[15]?(lm[15].visibility===undefined?1:lm[15].visibility):0;
+        var wristRVis=lm[16]?(lm[16].visibility===undefined?1:lm[16].visibility):0;
+        var wristLSeen=wristLVis>MARK_VIS_MIN,wristRSeen=wristRVis>MARK_VIS_MIN;
+        var elbowL=wristLSeen?angle(lm[11],lm[13],lm[15]):null;
+        var elbowR=wristRSeen?angle(lm[12],lm[14],lm[16]):null;
+        var elbowVals=[elbowL,elbowR].filter(function(v){return v!==null;});
         var crossing=0;
-        if((lm[15].x-shoulderMid)*(lm[11].x-shoulderMid)<0)crossing++;
-        if((lm[16].x-shoulderMid)*(lm[12].x-shoulderMid)<0)crossing++;
+        if(wristLSeen&&(lm[15].x-shoulderMid)*(lm[11].x-shoulderMid)<0)crossing++;
+        if(wristRSeen&&(lm[16].x-shoulderMid)*(lm[12].x-shoulderMid)<0)crossing++;
         return {
           torso:torso,centerX:hip.x,kneeY:(lm[25].y+lm[26].y)/2,facing:facing,noseVis:(lm[0]&&lm[0].visibility)||0,ankleLx:lm[27].x,ankleRx:lm[28].x,
           shoulderY:shoulder.y,hipY:hip.y,headY:lm[0]?lm[0].y:shoulder.y,
           lean:Math.atan2(Math.abs(shoulder.x-hip.x),Math.abs(shoulder.y-hip.y))*180/Math.PI,
-          elbow:(angle(lm[11],lm[13],lm[15])+angle(lm[12],lm[14],lm[16]))/2,
-          elbowL:angle(lm[11],lm[13],lm[15]),elbowR:angle(lm[12],lm[14],lm[16]),
+          elbow:elbowVals.length?elbowVals.reduce(function(a,b){return a+b;},0)/elbowVals.length:null,
+          elbowL:elbowL,elbowR:elbowR,
           kneeL:angle(lm[23],lm[25],lm[27]),kneeR:angle(lm[24],lm[26],lm[28]),
-          thigh:Math.min(thighL,thighR),thighL:thighL,thighR:thighR,thighSeparation:angle(lm[25],hip,lm[26]),wristLY:lm[15].y,wristRY:lm[16].y,
-          armSplit:Math.abs(lm[15].y-lm[16].y)/torso,crossing:crossing/2,
+          thigh:Math.min(thighL,thighR),thighL:thighL,thighR:thighR,thighSeparation:angle(lm[25],hip,lm[26]),wristLY:wristLSeen?lm[15].y:null,wristRY:wristRSeen?lm[16].y:null,
+          armSplit:(wristLSeen&&wristRSeen)?Math.abs(lm[15].y-lm[16].y)/torso:null,crossing:crossing/2,
           shinReach:Math.max((lm[27].x-lm[25].x)*facing,(lm[28].x-lm[26].x)*facing)/torso,
           hipLift:(shoulder.y-hip.y)/torso,
           sideRatio:Math.hypot(lm[11].x-lm[12].x,lm[11].y-lm[12].y)/torso
@@ -219,10 +229,12 @@ function analyze(lm){
          * whole-window range — one glitched wrist frame used to
          * inflate it past the arm-travel floor and score 100 on arm
          * rhythm, hiding arms that never swung. */
-        var armExcursion=Math.max(sustainedRange(featureWindow.map(function(x){return x.wristLY})),sustainedRange(featureWindow.map(function(x){return x.wristRY})))/torso;
-        if(Math.max(motion,armExcursion)<.18){analysisStub.textContent='Ready \u2014 move through one full rep';setProgress(72,'Locked on \u2014 do the rep','The camera can see you. Do the move so it has enough change to score.','working');return null;}
+        var wristVals=featureWindow.filter(function(x){return x.wristLY!==null||x.wristRY!==null;});
+        var armExcursion=wristVals.length?Math.max(sustainedRange(featureWindow.map(function(x){return x.wristLY})),sustainedRange(featureWindow.map(function(x){return x.wristRY})))/torso:null;
+        if(Math.max(motion,armExcursion||0)<.18){analysisStub.textContent='Ready \u2014 move through one full rep';setProgress(72,'Locked on \u2014 do the rep','The camera can see you. Do the move so it has enough change to score.','working');return null;}
         var lean=median(featureWindow.map(function(x){return x.lean}));
-        var elbow=median(featureWindow.map(function(x){return x.elbow}));
+        var elbowVals=featureWindow.map(function(x){return x.elbow}).filter(function(v){return v!==null;});
+        var elbow=elbowVals.length?median(elbowVals):null;
         /* v3.17.0: thigh is a SUSTAINED minimum, not a one-frame min —
          * the last score-feeding one-frame extreme in the classic
          * engine (v3.16.0 fixed the block numbers the same way, and
@@ -235,7 +247,8 @@ function analyze(lm){
          * extension, the asymmetry peaks and the two-camera block
          * numbers. A single frame with a misread wrist used to report
          * near-full hand separation and hide weak arms. */
-        var armSplit=sustainedPeak(featureWindow.map(function(x){return x.armSplit}));
+        var armSplitVals=featureWindow.map(function(x){return x.armSplit}).filter(function(v){return v!==null;});
+        var armSplit=armSplitVals.length?sustainedPeak(armSplitVals):null;
         var shinReach=median(featureWindow.map(function(x){return x.shinReach}));
         var hipLift=median(featureWindow.map(function(x){return x.hipLift}));
         var crossRate=featureWindow.reduce(function(sum,x){return sum+x.crossing},0)/featureWindow.length;
@@ -327,7 +340,7 @@ function analyze(lm){
           var rearExtension=sustainedPeak(rearVals);
           var hasClearancePhase=startRange<.09&&Math.abs(finishCenter-startCenter)/torso>.22&&initialRearKnee<145;
           if(!hasClearancePhase){analysisStub.textContent='Include the set position and first two steps';setProgress(82,'Need the full block start','Begin with a still set position, then include the first two steps in the same clip or camera view.','working');return null;}
-          metrics=[bandScore(peakLean,28,55,25),floorScore(armSplit,.65,.5),floorScore(rearExtension,150,35)];
+          metrics=[bandScore(peakLean,28,55,25),armSplit===null?null:floorScore(armSplit,.65,.5),floorScore(rearExtension,150,35)];
           /* v3.3.0: keep the measured set angles, not just their scores —
            * the numbers themselves are what tunes a block setup (front near
            * 90°, rear 120–135°). rearExtension is the longest rear knee
@@ -339,18 +352,18 @@ function analyze(lm){
           if(initialFrontKnee<75||initialFrontKnee>108){issue='frontKnee';headline='Set the front knee near 90°';copy='Move the front block until the knee is close to a right angle with the full foot loaded.';}
           else if(initialRearKnee<112||initialRearKnee>143){issue='rearKnee';headline='Set the rear knee at 120–135°';copy='Adjust the rear pedal until that knee sits inside the power range.';}
           else if(setHipLift<.06){issue='hipHeight';headline='Raise the hips into the set position';copy='Put the hips a few inches above the shoulders without letting the shoulders drift past the hands.';}
-          else if(metrics[0]<=metrics[1]&&(metrics[2]===null||metrics[0]<=metrics[2])){
+          else if((metrics[1]===null||metrics[0]<=metrics[1])&&(metrics[2]===null||metrics[0]<=metrics[2])){
             issue=peakLean<28?'earlyRise':'foldedHips';
             headline=peakLean<28?'Earn your height':'Connect the clearance line';
             copy=peakLean<28?'The torso rises before the push is finished. Stay low and let the body come up gradually.':'Keep one straight line from head through the extended rear leg instead of folding at the hips.';
           }
           else if(shinReach>.18){issue='shinAngle';headline='Keep the first shin angles negative';copy='The lower leg is reaching ahead at contact. Put the foot down under the hips and push back.';}
-          else if(metrics[2]===null||metrics[1]<=metrics[2]){issue='armSplit';headline='Build more hand separation';copy='The wrists show a small vertical separation. One hand should attack forward while the opposite elbow drives back.';}
+          else if(metrics[1]!==null&&(metrics[2]===null||metrics[1]<=metrics[2])){issue='armSplit';headline='Build more hand separation';copy='The wrists show a small vertical separation. One hand should attack forward while the opposite elbow drives back.';}
           else{issue='rearPush';headline='Finish the rear-block push';copy='The rear leg leaves before it reaches a long extension through block clearance.';}
         }else{
-          metrics=[ceilingScore(lean,16,22),frontView?null:ceilingScore(thigh,26,34),floorScore(armExcursion,.5,.55)];
-          if(metrics[0]<=(metrics[1]===null?100:metrics[1])&&metrics[0]<=metrics[2]){issue='sprintPosture';headline='Keep posture connected';copy='The torso drifts outside a tall sprint range in this sample. Hold a long line through head, ribs, and hips.'}
-          else if(metrics[1]!==null&&metrics[1]<=metrics[2]){issue='frontSide';headline='Review thigh position';copy='The forward thigh does not reach the review range in this side-view sample. Check that the foot strikes back beneath the hips.'}
+          metrics=[ceilingScore(lean,16,22),frontView?null:ceilingScore(thigh,26,34),armExcursion===null?null:floorScore(armExcursion,.5,.55)];
+          if(metrics[0]<=(metrics[1]===null?100:metrics[1])&&metrics[0]<=(metrics[2]===null?100:metrics[2])){issue='sprintPosture';headline='Keep posture connected';copy='The torso drifts outside a tall sprint range in this sample. Hold a long line through head, ribs, and hips.'}
+          else if(metrics[1]!==null&&(metrics[2]===null||metrics[1]<=metrics[2])){issue='frontSide';headline='Review thigh position';copy='The forward thigh does not reach the review range in this side-view sample. Check that the foot strikes back beneath the hips.'}
           else{issue='armRhythm';headline='Let the arms set rhythm';copy='The hands show limited travel during the window. Drive the elbows back with relaxed hands as fatigue builds.'}
         }
         // NEW: left/right asymmetry across the window (peak extension + median elbow).
@@ -370,9 +383,9 @@ function analyze(lm){
         var kneeGap=kneeExtL-kneeExtR;
         if(Math.abs(kneeGap)>=18)asym={type:'knee',diff:Math.round(Math.abs(kneeGap)),strong:kneeGap>0?'left':'right',lagging:kneeGap>0?'right':'left'};
         else{
-          var elbowMedL=median(featureWindow.map(function(x){return x.elbowL}));
-          var elbowMedR=median(featureWindow.map(function(x){return x.elbowR}));
-          var elbowGap=elbowMedL-elbowMedR;
+          var elbowLVals=featureWindow.map(function(x){return x.elbowL}).filter(function(v){return v!==null;});
+          var elbowRVals=featureWindow.map(function(x){return x.elbowR}).filter(function(v){return v!==null;});
+          var elbowGap=(elbowLVals.length&&elbowRVals.length)?median(elbowLVals)-median(elbowRVals):0;
           if(Math.abs(elbowGap)>=20)asym={type:'elbow',diff:Math.round(Math.abs(elbowGap)),open:elbowGap>0?'left':'right',closed:elbowGap>0?'right':'left'};
         }
         }

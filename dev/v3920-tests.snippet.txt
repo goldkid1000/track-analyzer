@@ -1,0 +1,151 @@
+  // --- v3.92.0 verified marks round 3 + hidden-wrist gate (app/dual) + update screen ---
+  (function(){
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    var css = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
+    var cards = idxHtml.match(/<article id="card-[\s\S]*?<\/article>/g) || [];
+    var marked = cards.filter(function(c){ return c.indexOf('class="verified-mark"') !== -1; });
+    function card(id){ return cards.filter(function(x){ return x.indexOf('<article id="' + id + '"') !== -1; })[0]; }
+    var NEW = { tempo: ['card-sprints-d2-4', 'card-sprints-d3-1', 'card-hurdles-hs-12', 'card-hurdles-d2-10'],
+      'med-ball': ['card-throws-hs-8', 'card-throws-hs-11', 'card-throws-d1-9',
+        'card-throws-d1-10', 'card-throws-d2-4', 'card-throws-d2-10'],
+      threshold: ['card-distance-hs-2', 'card-distance-hs-3', 'card-distance-d1-2',
+        'card-distance-d2-4', 'card-distance-d3-1'] };
+    t('v3.92.0 verified: 15 new marks on exactly the named cards, 97 of 672 in all, no coach/Break mark',
+      cards.length === 672 && marked.length === 97 &&
+      Object.keys(NEW).every(function(fam){
+        return NEW[fam].every(function(id){
+          var c = card(id);
+          return !!c && c.indexOf('data-verified="' + fam + '"') !== -1; }); }) &&
+      (idxHtml.match(/data-verified="tempo"/g) || []).length === 7 &&
+      (idxHtml.match(/data-verified="med-ball"/g) || []).length === 6 &&
+      (idxHtml.match(/data-verified="threshold"/g) || []).length === 5 &&
+      marked.every(function(c){
+        var id = (c.match(/<article id="([^"]+)"/) || [])[1] || '';
+        return id.indexOf('-coach-') === -1 && id.indexOf('card-break-') !== 0; }));
+    t('v3.92.0 verified: new claims say what was studied and what was not proven, sources named',
+      idxHtml.indexOf('Fast medicine-ball throws like this helped medicine-ball throwing and sport throwing in youth and young adults. The proof is low certainty, and longer shot put or discus throws were not proven.') !== -1 &&
+      idxHtml.indexOf('Source: Garcia-Carrillo et al. 2023, Sports Medicine - Open') !== -1 &&
+      idxHtml.indexOf('Steady endurance running like this raised VO2max (how much oxygen the body can use) in adults aged 18 to 45. Hard intervals gained a little more, and exact threshold pace and race times were not the test.') !== -1 &&
+      idxHtml.indexOf('Source: Milanović et al. 2015, Sports Medicine') !== -1 &&
+      NEW.tempo.every(function(id){ return card(id).indexOf('Coach-verified') !== -1 &&
+        card(id).indexOf('65-75%') !== -1 && card(id).indexOf('not proven to raise top speed') !== -1; }));
+    t('v3.92.0 verified: mixed/coach/Break cards stay unmarked — med-ball EMOM, mile repeats, coach chest pass, Break tempo',
+      ['card-throws-d1-11', 'card-distance-hs-5', 'card-sprints-d1-coach-59',
+       'card-break-w1-1', 'card-throws-d3-3'].every(function(id){
+        var c = card(id);
+        return !!c && c.indexOf('class="verified-mark"') === -1; }));
+    function lm392(wristVisL, wristVisR){
+      var pt = function(x, y, v){ return { x: x, y: y, visibility: v === undefined ? 0.95 : v }; };
+      var lm = []; for(var i = 0; i < 33; i++) lm[i] = pt(0.5, 0.5);
+      lm[0] = pt(0.56, 0.14);
+      lm[11] = pt(0.47, 0.25); lm[12] = pt(0.53, 0.25);
+      lm[13] = pt(0.44, 0.4); lm[14] = pt(0.56, 0.4);
+      lm[15] = pt(0.44, 0.52, wristVisL); lm[16] = pt(0.56, 0.62, wristVisR);
+      lm[23] = pt(0.47, 0.55); lm[24] = pt(0.53, 0.55);
+      lm[25] = pt(0.4, 0.72); lm[26] = pt(0.56, 0.72);
+      lm[27] = pt(0.3, 0.88); lm[28] = pt(0.55, 0.88);
+      return lm;
+    }
+    t('v3.92.0 analyzer app.js: hidden wrists read null (frame kept), visible read real, one hidden kills armSplit only',
+      (function(){
+        var seen = W.TrackClassic.extractFeatures(lm392(0.95, 0.95));
+        var hidden = W.TrackClassic.extractFeatures(lm392(0.3, 0.3));
+        var one = W.TrackClassic.extractFeatures(lm392(0.95, 0.3));
+        return !!seen && seen.wristLY === 0.52 && seen.wristRY === 0.62 && seen.armSplit > 0 &&
+          !!hidden && hidden.wristLY === null && hidden.wristRY === null &&
+          hidden.armSplit === null && hidden.elbow === null &&
+          !!one && one.wristLY === 0.52 && one.wristRY === null && one.armSplit === null &&
+          typeof one.elbow === 'number';
+      })());
+    t('v3.92.0 analyzer dualcam: hidden wrists null, no arm metric or arm fault from hidden hands, visible still scores',
+      (function(){
+        var seen = W.TrackDual._test.extractDualFeatures(lm392(0.95, 0.95));
+        var hidden = W.TrackDual._test.extractDualFeatures(lm392(0.3, 0.3));
+        function feat(wl, wr, split){
+          return { lean: 12, elbow: wl === null ? null : 90, thigh: 45, shinReach: 0,
+            armSplit: split, crossing: 0, hipLift: 0, shoulderY: 0.25,
+            wristLY: wl, wristRY: wr, torso: 0.3, thighSep: 20, kneeL: 160, kneeR: 160 };
+        }
+        var hiddenFeats = [], seenFeats = [];
+        for(var i = 0; i < 6; i++){
+          hiddenFeats.push(feat(null, null, null));
+          seenFeats.push(feat(i % 2 ? 0.2 : 0.55, i % 2 ? 0.55 : 0.2, 0.8));
+        }
+        var hs = W.TrackDual._test.summarizeDual('sprint', hiddenFeats);
+        var hb = W.TrackDual._test.summarizeDual('block', hiddenFeats);
+        var ss = W.TrackDual._test.summarizeDual('sprint', seenFeats);
+        var sb = W.TrackDual._test.summarizeDual('block', seenFeats);
+        return !!seen && seen.wristLY === 0.52 && seen.armSplit > 0 &&
+          !!hidden && hidden.wristLY === null && hidden.wristRY === null && hidden.armSplit === null &&
+          hs.metrics[2] === null && hs.issue !== 'armRhythm' && typeof hs.score === 'number' &&
+          hb.metrics[1] === null && hb.issue !== 'armSplit' &&
+          typeof ss.metrics[2] === 'number' && typeof sb.metrics[1] === 'number' &&
+          W.TrackClassic._test.sustainedRange([null, null]) === 0 &&
+          W.TrackClassic._test.sustainedRange([0.2, null, 0.55, 0.25, 0.5]) > 0.2 &&
+          W.TrackDual._test.dSustainedPeak([null, 0.8, 0.7]) === 0.7;
+      })());
+    t('v3.92.0 update screen: overlay markup, progressbar, Reload now, emerald/black CSS, reduced motion, no overflow',
+      idxHtml.indexOf('id="updateOverlay"') !== -1 &&
+      idxHtml.indexOf('id="updateOverlayTitle"') !== -1 &&
+      idxHtml.indexOf('id="updateOverlayNotes"') !== -1 &&
+      idxHtml.indexOf('role="progressbar"') !== -1 &&
+      idxHtml.indexOf('id="updateProgressFill"') !== -1 &&
+      idxHtml.indexOf('id="updateOverlayStatus"') !== -1 &&
+      idxHtml.indexOf('id="updateReloadNowBtn"') !== -1 &&
+      idxHtml.indexOf('Reload now') !== -1 &&
+      css.indexOf('.update-overlay{position:fixed;inset:0') !== -1 &&
+      css.indexOf('overflow-x:hidden') !== -1 &&
+      css.indexOf('background:var(--accent)') !== -1 &&
+      css.indexOf('@media (prefers-reduced-motion:reduce){.update-progress-fill{transition:none}}') !== -1 &&
+      css.slice(css.indexOf('/* v3.92.0')).indexOf('animation:') === -1 &&
+      W.TrackUpdate.updateMinMs >= 2500 && W.TrackUpdate.updateMinMs <= 3000);
+    t('v3.92.0 counts and version: 672 cards, 528 embeds, 14 tabs, version/changelog/update/23 stamps 3.92.0, single inlines overlay, no stopwatch',
+      (idxHtml.match(/<article id="card-/g) || []).length === 672 &&
+      (idxHtml.match(/youtube\.com\/embed\//g) || []).length === 528 &&
+      (idxHtml.match(/class="nav-item"/g) || []).length === 14 &&
+      (function(){ var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        return v.version === '3.92.0' && v.updated === '2026-12-16' && v.notify === true &&
+          cl[0].version === '3.92.0' && cl[0].date === '2026-12-16' && cl[1].version === '3.91.0' &&
+          upd.indexOf("var VERSION = '3.92.0'") >= 0 &&
+          upd.indexOf('version: "3.92.0"') < upd.indexOf('version: "3.91.0"') &&
+          (idxHtml.match(/\?v=3\.92\.0/g) || []).length === 23 &&
+          idxHtml.indexOf('?v=3.91.0') === -1 &&
+          (single.match(/class="verified-mark"/g) || []).length === 97 &&
+          single.indexOf('updateOverlay') !== -1 &&
+          single.indexOf('src="js/') === -1 &&
+          idxHtml.indexOf('id="stopwatch"') === -1; })());
+  })();
+  await (async function(){
+    var calls = [], reloaded = 0;
+    var okFetch = function(url, opts){
+      calls.push([url, opts && opts.cache]);
+      return Promise.resolve({ ok: true,
+        json: function(){ return Promise.resolve({ version: '3.92.0' }); },
+        text: function(){ return Promise.resolve('<html></html>'); } });
+    };
+    var state = await W.TrackUpdate.startUpdateFlow({ version: '3.92.0',
+      notes: ['First new thing.', 'Second new thing.'], fetchFn: okFetch,
+      reloadFn: function(){ reloaded++; }, minMs: 10 });
+    var title = W.document.getElementById('updateOverlayTitle').textContent;
+    var notesHtml = W.document.getElementById('updateOverlayNotes').innerHTML;
+    t('v3.92.0 update flow: shows Updating to v3.92.0 + notes, fetches version.json then index.html no-store, bar to 100, then reloads',
+      title === 'Updating to v3.92.0' &&
+      notesHtml.indexOf('First new thing.') !== -1 && notesHtml.indexOf('Second new thing.') !== -1 &&
+      calls.length === 2 && calls[0][0].indexOf('version.json?t=') === 0 && calls[0][1] === 'no-store' &&
+      calls[1][0].indexOf('index.html?t=') === 0 && calls[1][1] === 'no-store' &&
+      state.step === 100 && state.failed === false && reloaded === 1 &&
+      W.document.getElementById('updateProgressFill').style.width === '100%');
+    var reloaded2 = 0;
+    var failState = await W.TrackUpdate.startUpdateFlow({ version: '3.92.0',
+      notes: ['First new thing.'],
+      fetchFn: function(){ return Promise.reject(new Error('offline')); },
+      reloadFn: function(){ reloaded2++; }, minMs: 10 });
+    t('v3.92.0 update flow offline: says so plainly, offers Reload now, does not reload or trap',
+      failState.failed === true && reloaded2 === 0 &&
+      W.document.getElementById('updateOverlayStatus').textContent.indexOf('you may be offline') !== -1 &&
+      W.document.getElementById('updateReloadNowBtn').hidden === false);
+  })();
+

@@ -47,9 +47,10 @@
  */
 (function(){
 'use strict';
-var VERSION = '3.91.0';
+var VERSION = '3.92.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "3.92.0", date: "2026-12-16", notes: ["Update screen: tapping Update now now shows a full screen that says Updating to the new version, lists what is in the update, and fills a bar as real checks finish. It takes a few seconds on purpose so you can read what changed, instead of reloading right away and looking unchanged. If the update files cannot be reached, it says so plainly and Reload now is still there.", "Verified marks 82 to 97: more easy tempo cards at 65-75% (Charlie Francis, recovery work, not top-speed proof), fast medicine-ball throws (Garcia-Carrillo et al. 2023, low certainty, longer shot or discus not proven), and steady threshold running (Milanovic et al. 2015, VO2max in adults, exact threshold pace not tested). No mark still means not checked yet, not bad.", "Analyzer honesty: the classic and two-camera checks now treat hidden wrists the same way as the AI Analyzer. A hand the camera cannot really see reads not measured, so guessed hand places no longer drive arm travel, hand separation or arm faults. Still no stopwatch — use your own effort and target time."] },
   { version: "3.91.0", date: "2026-12-15", notes: ["Lift camera rig: lift cards for squat, deadlift, RDL, bench, press, row and lunge now have a Film + count button. It opens the AI Analyzer in that lift mode with live skeleton, rep counting where the camera can honestly see the cycle, plain form cues and camera spot. Hidden joint = not measured. Stop if anything hurts; heavy bench needs spotter or safeties.", "Analyzer honesty: block-start checks now keep the fields they need, hidden shoulders no longer drive knee tracking, and scores know how many checks were really measured. Angles are wide bands, not exact degrees.", "Verified marks 77 to 82: split/special-endurance reps (Saraslanidis 2009, session study, not PB proof) and coach-verified easy tempo 65-75% (Charlie Francis, recovery work, not top-speed proof). No mark still means not checked yet, not bad. Still no stopwatch — use your own effort and target time."] },
   { version: "3.90.0", date: "2026-12-15", notes: ["Coach wicket setup is in Break, under Measure your marks. Green table only: start line to wicket 1 is 6.50m. Coach spacing row is 1.51, 1.51, 1.51, 1.58, 1.58, 1.58, 1.65, 1.65, 1.65m; the eight gaps between wickets are 1.51, 1.51, 1.58, 1.58, 1.58, 1.65, 1.65, 1.65m. Pick 6 to 9 wickets and put a rolled towel, t-shirt or disc cone at each number. 2-point start, 4-step run-up over wicket 1.", "Two zeroes, labelled so numbers never mix: From start runs 6.50, 8.01, 9.52, 11.10, 12.68, 14.26, 15.91, 17.56, 19.21m. Coach sheet tape-zero runs 1.51 to 14.22m, exactly as the green table reads. If coach meant tape zero to be the start line, ask coach. Verified marks are unchanged: 77 in all, and no mark means not checked yet, not bad.", "Wicket camera guide: tape wicket 1 at 6.50m first, tap start line, wicket 1 and horizon, and green dots show about where each wicket goes. Tap a placed wicket to check it against the nearest coach mark. Camera dots are approximate, not exact and not AR — tape or painted lines are exact. Still no stopwatch — use your own."] },
   { version: "3.89.0", date: "2026-12-15", notes: ["More Verified marks. 9 more cards now show the green check — 77 in all. New: jump rope, loaded Bulgarian split squat, and bench press cards. Each mark names its published study right on the card, and says plainly what that study did not prove.", "Honest scope stays: no mark means not checked yet, not that the workout is bad. Coach Willy’s own sessions and the coach lift cards still do not get this mark. No workout, set, rep, rest, guide time, shoe line or video changed.", "The AI Analyzer is more honest about hands it cannot see. If a wrist is hidden in a clip, the hand-height score and the “hands staying low” fault now wait for a wrist the camera can really see, instead of guessing. Still no stopwatch — use your own."] },
@@ -332,6 +333,7 @@ function notesFor(history, version){
   return null;
 }
 var pendingUpdateVersion = null;
+var pendingUpdateNotes = null;
 function renderWhatsNew(history, current){
   var list = $('whatsNewList');
   var cur = $('whatsNewCurrent');
@@ -359,6 +361,7 @@ function showBanner(remote, history){
     notesEl.innerHTML = notes ? notes.map(function(n){ return '<li>' + esc(n) + '</li>'; }).join('') : '';
   }
   pendingUpdateVersion = remote.version;
+  pendingUpdateNotes = notes;
   showEl(banner, true);
   return true;
 }
@@ -397,6 +400,102 @@ function checkForUpdates(manual, opts){
     if(manual) note('Couldn\u2019t reach the update server — check your connection, or the host may not have version.json yet.');
   });
 }
+
+/* ---- v3.92.0 update loading screen ----
+ * Tapping Update now used to hard-reload instantly, so a big update
+ * looked unchanged. Now a full screen names the new version, lists
+ * what is in it, and a step bar advances only as real checks finish:
+ * fetch the fresh version.json, then the fresh index.html (both
+ * cache-bust + no-store, which also warms them). A short minimum
+ * display (about 2.8s) lets the user read what changed — the status
+ * line says that plainly instead of faking a download percentage.
+ * If a fetch fails (offline), the screen says so and Reload now is
+ * offered; the user is never trapped. Seen/pending logic unchanged:
+ * the notice is still only consumed once the new build boots. */
+var UPDATE_MIN_MS = 2800;
+var updateFlowState = { running: false, step: 0, failed: false, version: null };
+function setUpdateProgress(pct, status){
+  var fill = $('updateProgressFill');
+  var wrap = $('updateProgressBarWrap');
+  var statusEl = $('updateOverlayStatus');
+  if(fill) fill.style.width = pct + '%';
+  if(wrap) wrap.setAttribute('aria-valuenow', String(pct));
+  if(statusEl && status) statusEl.textContent = status;
+  updateFlowState.step = pct;
+}
+function showUpdateOverlay(version, notes){
+  var overlay = $('updateOverlay');
+  var title = $('updateOverlayTitle');
+  var notesEl = $('updateOverlayNotes');
+  var reloadBtn = $('updateReloadNowBtn');
+  if(title) title.textContent = 'Updating to v' + version;
+  if(notesEl){
+    notesEl.innerHTML = (notes && notes.length)
+      ? notes.map(function(n){ return '<li>' + esc(n) + '</li>'; }).join('')
+      : '<li>Small fixes and improvements.</li>';
+  }
+  if(reloadBtn) reloadBtn.hidden = true;
+  showEl(overlay, true);
+  setUpdateProgress(10, 'Getting the new version ready…');
+  return !!overlay;
+}
+function reloadForUpdate(){
+  // v2.3.1 rule kept: do NOT mark seen yet — only consume the notice
+  // once the new build actually boots.
+  try{ sessionStorage.setItem('trackAnalyzer.update.pending', pendingUpdateVersion || ''); }catch(e){}
+  try{
+    var u = new URL(location.href);
+    u.searchParams.set('v', Date.now().toString());
+    location.href = u.toString();
+  }catch(e){ location.reload(); }
+}
+function startUpdateFlow(opts){
+  opts = opts || {};
+  if(updateFlowState.running) return Promise.resolve(updateFlowState);
+  var version = opts.version || pendingUpdateVersion || VERSION;
+  var notes = opts.notes || pendingUpdateNotes || notesFor(FALLBACK_HISTORY, version) || [];
+  var fetchFn = opts.fetchFn || (typeof fetch !== 'undefined' ? fetch : null);
+  var reloadFn = opts.reloadFn || reloadForUpdate;
+  var minMs = (typeof opts.minMs === 'number') ? opts.minMs : UPDATE_MIN_MS;
+  var started = Date.now();
+  updateFlowState = { running: true, step: 0, failed: false, version: version };
+  showUpdateOverlay(version, notes);
+  var reloadBtn = $('updateReloadNowBtn');
+  if(reloadBtn) reloadBtn.onclick = function(){ reloadFn(); };
+  function wait(ms){ return new Promise(function(res){ setTimeout(res, Math.max(0, ms)); }); }
+  function bust(path){ return path + '?t=' + Date.now(); }
+  var chain = Promise.resolve();
+  if(fetchFn){
+    chain = chain.then(function(){
+      setUpdateProgress(25, 'Checking the new version file…');
+      return fetchFn(bust('version.json'), { cache: 'no-store' }).then(function(r){
+        if(!r || !r.ok) throw new Error('version.json not reached');
+        return r.json ? r.json() : null;
+      });
+    }).then(function(){
+      setUpdateProgress(55, 'Version file checked. Getting the new app page…');
+      return fetchFn(bust('index.html'), { cache: 'no-store' }).then(function(r){
+        if(!r || !r.ok) throw new Error('index.html not reached');
+        return r.text ? r.text() : null;
+      });
+    });
+  }
+  return chain.then(function(){
+    setUpdateProgress(80, 'New files checked. Giving you a moment to read what changed…');
+    return wait(minMs - (Date.now() - started));
+  }).then(function(){
+    setUpdateProgress(100, 'Ready. Reloading into v' + version + '…');
+    updateFlowState.running = false;
+    return wait(300).then(function(){ reloadFn(); return updateFlowState; });
+  }).catch(function(){
+    updateFlowState.running = false;
+    updateFlowState.failed = true;
+    setUpdateProgress(updateFlowState.step || 10,
+      'Could not reach the update files — you may be offline. Nothing is lost. Tap Reload now to try loading the new version anyway.');
+    if(reloadBtn) reloadBtn.hidden = false;
+    return updateFlowState;
+  });
+}
 function initUpdates(){
   var verEl = $('appVersion');
   if(verEl) verEl.textContent = 'v' + VERSION;
@@ -422,17 +521,9 @@ function initUpdates(){
   if(dialog) dialog.addEventListener('click', function(e){ if(e.target === dialog){ if(dialog.close) dialog.close(); else dialog.removeAttribute('open'); } });
   var updateBtn = $('updateNowBtn');
   if(updateBtn) updateBtn.addEventListener('click', function(){
-    // v2.3.1: do NOT mark seen yet — only consume the notice once the new
-    // build actually boots (stale caches used to eat the notice and strand
-    // the user on the old version with no way back to the banner).
-    try{ sessionStorage.setItem('trackAnalyzer.update.pending', pendingUpdateVersion || ''); }catch(e){}
-    // Hard reload past the cache: bump the ?v= query so the new build loads.
-    // Asset URLs in index.html also carry ?v= so the JS/CSS come fresh too.
-    try{
-      var u = new URL(location.href);
-      u.searchParams.set('v', Date.now().toString());
-      location.href = u.toString();
-    }catch(e){ location.reload(); }
+    /* v3.92.0: show the loading screen (what's new + real step bar)
+     * first; reloadForUpdate keeps the v2.3.1 pending-seen rule. */
+    startUpdateFlow();
   });
   var laterBtn = $('updateLaterBtn');
   if(laterBtn) laterBtn.addEventListener('click', function(){
@@ -451,7 +542,11 @@ function initUpdates(){
 window.TrackUpdate = { isSeen: isSeen, markSeen: markSeen, seenKey: seenKey,
   cmpVersion: cmpVersion, showBanner: showBanner, hideBanner: hideBanner,
   getPendingVersion: function(){ return pendingUpdateVersion; },
-  notesFor: notesFor, getVersion: function(){ return VERSION; } };
+  notesFor: notesFor, getVersion: function(){ return VERSION; },
+  /* v3.92.0 test hooks */ showUpdateOverlay: showUpdateOverlay,
+  startUpdateFlow: startUpdateFlow, setUpdateProgress: setUpdateProgress,
+  getUpdateState: function(){ return updateFlowState; },
+  updateMinMs: UPDATE_MIN_MS };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initUpdates);
 else initUpdates();
 })();

@@ -957,14 +957,14 @@ function dRange(vals){ return Math.max.apply(null, vals) - Math.min.apply(null, 
 /* v3.10.0: SUSTAINED peak — the second-highest reading, mirroring the
  * classic engine's sustainedPeak (v3.8.0/v3.9.0). A peak confirmed by at
  * least two frames; a single reading stands, empty reads 0. */
-function dSustainedPeak(vals){ var a = vals.slice().sort(function(x, y){ return y - x; }); return a.length > 1 ? a[1] : (a.length ? a[0] : 0); }
+function dSustainedPeak(vals){ var a = vals.filter(function(v){ return typeof v === 'number' && isFinite(v); }).sort(function(x, y){ return y - x; }); return a.length > 1 ? a[1] : (a.length ? a[0] : 0); }
 /* v3.17.0: a SUSTAINED minimum — the second-lowest reading, mirroring
  * dSustainedPeak and the classic engine's sustainedMin. The sprint
  * thigh metric takes the smallest thigh angle in the clip, so one
  * glitched frame reading a knee too far forward used to score 100 on
  * thigh position and hide a real fault. With only one reading the
  * single value stands; empty reads 0. */
-function dSustainedMin(vals){ var a = vals.slice().sort(function(x, y){ return x - y; }); return a.length > 1 ? a[1] : (a.length ? a[0] : 0); }
+function dSustainedMin(vals){ var a = vals.filter(function(v){ return typeof v === 'number' && isFinite(v); }).sort(function(x, y){ return x - y; }); return a.length > 1 ? a[1] : (a.length ? a[0] : 0); }
 /* v3.19.0: a SUSTAINED range — the second-largest minus the
  * second-smallest reading, mirroring dSustainedPeak/dSustainedMin
  * and the classic engine's sustainedRange. Arm excursion is a
@@ -974,12 +974,15 @@ function dSustainedMin(vals){ var a = vals.slice().sort(function(x, y){ return x
  * check, misreading a still clip as an arm swing. A real arm swing
  * repeats every stride, so the second extremes are the swing. With
  * fewer than three readings the plain range stands; with none, 0. */
-function dSustainedRange(vals){ var a = vals.slice().sort(function(x, y){ return x - y; }); if(a.length < 3) return a.length ? a[a.length - 1] - a[0] : 0; return a[a.length - 2] - a[1]; }
+function dSustainedRange(vals){ var a = vals.filter(function(v){ return typeof v === 'number' && isFinite(v); }).sort(function(x, y){ return x - y; }); if(a.length < 3) return a.length ? a[a.length - 1] - a[0] : 0; return a[a.length - 2] - a[1]; }
 /* v3.11.0: per-clip facing memory — reset by runLocalAnalysis before
  * each clip, so one clip's direction never leaks into the next. */
 function resetDualFacing(){ D.faceMem = 0; D.faceFirstX = null; D.faceLastX = null; }
 function extractDualFeatures(lm){
-  var ids = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
+  /* v3.92.0: wrists (15,16) not required; visibility-gated below at
+   * >0.58 like ai-analyzer.js v3.89.0. Hidden wrist = null, never
+   * MediaPipe's guessed position driving arm metrics. */
+  var ids = [11, 12, 13, 14, 23, 24, 25, 26, 27, 28];
   for(var i = 0; i < ids.length; i++){ var p = lm[ids[i]]; if(!p || (p.visibility !== undefined && p.visibility <= 0.58)) return null; }
   var shoulder = dAvg(lm[11], lm[12]), hip = dAvg(lm[23], lm[24]);
   var torso = Math.hypot(shoulder.x - hip.x, shoulder.y - hip.y);
@@ -1008,22 +1011,28 @@ function extractDualFeatures(lm){
     var a = Math.abs(Math.atan2(kneeP.y - hipP.y, kneeP.x - hipP.x) * 180 / Math.PI);
     return Math.min(a, 180 - a);
   }
+  var wristLVis = lm[15] ? (lm[15].visibility === undefined ? 1 : lm[15].visibility) : 0;
+  var wristRVis = lm[16] ? (lm[16].visibility === undefined ? 1 : lm[16].visibility) : 0;
+  var wristLSeen = wristLVis > 0.58, wristRSeen = wristRVis > 0.58;
+  var elbowL = wristLSeen ? dAngle(lm[11], lm[13], lm[15]) : null;
+  var elbowR = wristRSeen ? dAngle(lm[12], lm[14], lm[16]) : null;
+  var elbowVals = [elbowL, elbowR].filter(function(v){ return v !== null; });
   var mid = (lm[11].x + lm[12].x) / 2, cross = 0;
-  if((lm[15].x - mid) * (lm[11].x - mid) < 0) cross++;
-  if((lm[16].x - mid) * (lm[12].x - mid) < 0) cross++;
+  if(wristLSeen && (lm[15].x - mid) * (lm[11].x - mid) < 0) cross++;
+  if(wristRSeen && (lm[16].x - mid) * (lm[12].x - mid) < 0) cross++;
   return {
     torso: torso,
     lean: Math.atan2(Math.abs(shoulder.x - hip.x), Math.abs(shoulder.y - hip.y)) * 180 / Math.PI,
-    elbow: (dAngle(lm[11], lm[13], lm[15]) + dAngle(lm[12], lm[14], lm[16])) / 2,
+    elbow: elbowVals.length ? elbowVals.reduce(function(a, b){ return a + b; }, 0) / elbowVals.length : null,
     kneeL: dAngle(lm[23], lm[25], lm[27]), kneeR: dAngle(lm[24], lm[26], lm[28]),
     thigh: Math.min(fwdThigh(lm[23], lm[25]), fwdThigh(lm[24], lm[26])),
     thighSep: dAngle(lm[25], hip, lm[26]),
     shinReach: Math.max((lm[27].x - lm[25].x) * facing, (lm[28].x - lm[26].x) * facing) / torso,
-    armSplit: Math.abs(lm[15].y - lm[16].y) / torso,
+    armSplit: (wristLSeen && wristRSeen) ? Math.abs(lm[15].y - lm[16].y) / torso : null,
     crossing: cross / 2,
     hipLift: (shoulder.y - hip.y) / torso,
     shoulderY: shoulder.y,
-    wristLY: lm[15].y, wristRY: lm[16].y
+    wristLY: wristLSeen ? lm[15].y : null, wristRY: wristRSeen ? lm[16].y : null
   };
 }
 function summarizeDual(mode, feats){
@@ -1032,7 +1041,8 @@ function summarizeDual(mode, feats){
    * the no-shape fix (step back, full body in frame). */
   if(!feats.length) return { label: D.localLabel, score: null, metrics: [0, 0, 0], issue: 'noShape', headline: 'No clear full-body shape in this clip', fix: DUAL_FIX.noShape, frames: 0, activity: 'none' };
   var lean = dMedian(feats.map(function(f){ return f.lean; }));
-  var elbow = dMedian(feats.map(function(f){ return f.elbow; }));
+  var elbowVals = feats.map(function(f){ return f.elbow; }).filter(function(v){ return v !== null && v !== undefined; });
+  var elbow = elbowVals.length ? dMedian(elbowVals) : null;
   /* v3.17.0: thigh is a SUSTAINED minimum, not a one-frame min — the
    * same fix as the classic engine this version. One glitched frame
    * reading a knee too far forward used to score 100 on thigh
@@ -1043,7 +1053,8 @@ function summarizeDual(mode, feats){
    * the classic engine fixed this in v3.16.0 but this two-camera port
    * still took Math.max, so one glitched frame misreading a wrist
    * reported full hand separation and hid a real fault. */
-  var armSplit = dSustainedPeak(feats.map(function(f){ return f.armSplit; }));
+  var armSplitVals = feats.map(function(f){ return f.armSplit; }).filter(function(v){ return v !== null && v !== undefined; });
+  var armSplit = armSplitVals.length ? dSustainedPeak(armSplitVals) : null;
   /* v3.10.0: rear extension is a SUSTAINED peak, not a one-frame max —
    * the classic engine fixed this in v3.8.0 but this two-camera port
    * still took Math.max, so one glitched straight-leg frame inflated
@@ -1053,7 +1064,8 @@ function summarizeDual(mode, feats){
    * range — one glitched wrist frame used to inflate it past the
    * arm-travel floor (sprint arm rhythm 100, hiding a real fault)
    * and past the 0.3 arm check (a still clip read as an arm swing). */
-  var armExc = Math.max(dSustainedRange(feats.map(function(f){ return f.wristLY; })), dSustainedRange(feats.map(function(f){ return f.wristRY; }))) / dMedian(feats.map(function(f){ return f.torso; }));
+  var wristSeen = feats.some(function(f){ return f.wristLY !== null && f.wristLY !== undefined || f.wristRY !== null && f.wristRY !== undefined; });
+  var armExc = wristSeen ? Math.max(dSustainedRange(feats.map(function(f){ return f.wristLY; })), dSustainedRange(feats.map(function(f){ return f.wristRY; }))) / dMedian(feats.map(function(f){ return f.torso; })) : null;
   var cross = feats.reduce(function(s, f){ return s + f.crossing; }, 0) / feats.length;
   var hipLift = dMedian(feats.map(function(f){ return f.hipLift; }));
   /* v3.20.0: the leg test is a SUSTAINED range, not a whole-clip
@@ -1064,32 +1076,38 @@ function summarizeDual(mode, feats){
    * sprint swings the thighs wide on every stride, so the second
    * extremes stay wide and it still reads as a sprint. */
   var thighRange = dSustainedRange(feats.map(function(f){ return f.thighSep; }));
-  var isArmSwing = armExc > 0.3 && thighRange < 30;
+  var isArmSwing = armExc !== null && armExc > 0.3 && thighRange < 30;
   var metrics, issues;
   if(isArmSwing){
     /* v3.18.0: maxHand = how high the higher hand gets, in torso units
      * above the shoulder (chin ≈ +0.25, hip ≈ −1). A SUSTAINED peak,
      * not a one-frame max — one glitched wrist frame used to report a
      * full back drive and hide hands cutting the stroke short. */
-    var maxHand = dSustainedPeak(feats.map(function(f){
-      return Math.max((f.shoulderY - f.wristLY) / f.torso, (f.shoulderY - f.wristRY) / f.torso);
-    }));
-    metrics = [dBand(elbow, 60, 110, 40), dCeil(cross, 0.2, 0.4), dFloor(maxHand, 0.15, 0.6)];
+    var handVals = feats.map(function(f){
+      var hs = [];
+      if(f.wristLY !== null && f.wristLY !== undefined) hs.push((f.shoulderY - f.wristLY) / f.torso);
+      if(f.wristRY !== null && f.wristRY !== undefined) hs.push((f.shoulderY - f.wristRY) / f.torso);
+      return hs.length ? Math.max.apply(null, hs) : null;
+    }).filter(function(v){ return v !== null; });
+    var maxHand = handVals.length ? dSustainedPeak(handVals) : null;
+    metrics = [elbow === null ? null : dBand(elbow, 60, 110, 40), dCeil(cross, 0.2, 0.4), maxHand === null ? null : dFloor(maxHand, 0.15, 0.6)];
     issues = ['elbowShape', 'straightTrack', 'backDrive'];
   } else if(mode === 'block'){
     /* v3.10.0: peak lean is a SUSTAINED peak too — one wobbly frame
      * reading 70° used to tank the projection metric (100 -> 40) and
      * crown projection the headline fix on an otherwise clean start. */
-    metrics = [dBand(dSustainedPeak(feats.map(function(f){ return f.lean; })), 28, 55, 25), dFloor(armSplit, 0.65, 0.5), dFloor(rearExt, 150, 35)];
+    metrics = [dBand(dSustainedPeak(feats.map(function(f){ return f.lean; })), 28, 55, 25), armSplit === null ? null : dFloor(armSplit, 0.65, 0.5), dFloor(rearExt, 150, 35)];
     issues = ['projection', 'armSplit', 'rearPush'];
   } else {
-    metrics = [dCeil(lean, 16, 22), dCeil(thigh, 26, 34), dFloor(armExc, 0.5, 0.55)];
+    metrics = [dCeil(lean, 16, 22), dCeil(thigh, 26, 34), armExc === null ? null : dFloor(armExc, 0.5, 0.55)];
     issues = ['sprintPosture', 'frontSide', 'armRhythm'];
   }
-  var worst = 0;
-  for(var i = 1; i < 3; i++) if(metrics[i] < metrics[worst]) worst = i;
+  var worst = -1;
+  for(var i = 0; i < 3; i++){ if(metrics[i] === null || metrics[i] === undefined) continue; if(worst === -1 || metrics[i] < metrics[worst]) worst = i; }
+  if(worst === -1) worst = 0;
   var issue = issues[worst];
-  var score = Math.round(metrics.reduce(function(s, v){ return s + v; }, 0) / 3);
+  var scoredMetrics = metrics.filter(function(v){ return v !== null && v !== undefined; });
+  var score = scoredMetrics.length ? Math.round(scoredMetrics.reduce(function(s, v){ return s + v; }, 0) / scoredMetrics.length) : null;
   return { label: D.localLabel, score: score, metrics: metrics, issue: issue, headline: DUAL_FIX[issue].fix, fix: DUAL_FIX[issue], frames: feats.length, activity: isArmSwing ? 'arm-swing' : mode };
 }
 /* v2.2.0: per-sample score for replay markers (worst/best moments).
