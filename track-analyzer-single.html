@@ -1904,6 +1904,22 @@ ul.easy-defs{list-style:disc}
 .measure-tool.measure-glare .measure-big-btn,.measure-tool.measure-glare .measure-preset{min-height:76px;font-size:20px;border-width:3px}
 .measure-tool.measure-glare .measure-readout{font-size:64px}
 
+/* v3.92.0 update loading screen: full-screen emerald on black, step bar.
+   No animation property (standing verified-mark CSS test); width
+   transition only, removed under reduced motion. */
+.update-overlay{position:fixed;inset:0;z-index:1200;background:var(--bg);color:var(--ink);overflow-y:auto;overflow-x:hidden;box-sizing:border-box;padding:24px 16px}
+.update-overlay[hidden]{display:none}
+.update-overlay-card{max-width:560px;margin:0 auto;box-sizing:border-box;background:var(--surface);border:1px solid var(--accent-deep);border-radius:20px;padding:20px;overflow-wrap:break-word}
+.update-overlay-card h2{margin:0 0 8px;color:var(--accent-bright);font-size:24px}
+.update-overlay-sub{margin:0 0 10px;color:var(--muted)}
+.update-overlay-notes{margin:0 0 18px;padding-left:20px;line-height:1.5}
+.update-overlay-notes li{margin:0 0 10px}
+.update-progress{height:14px;border-radius:999px;background:var(--surface-raised);border:1px solid var(--hairline);overflow:hidden;box-sizing:border-box}
+.update-progress-fill{height:100%;width:0;background:var(--accent);border-radius:999px;transition:width .45s ease}
+.update-overlay-status{margin:12px 0 0;color:var(--ink);line-height:1.45}
+.update-overlay-card .primary{margin-top:16px;min-height:48px;width:100%;box-sizing:border-box}
+@media (prefers-reduced-motion:reduce){.update-progress-fill{transition:none}}
+
 </style>
 </head>
 <body data-active-view="ai">
@@ -4063,6 +4079,7 @@ ul.easy-defs{list-style:disc}
           </article>
           <article id="card-sprints-d2-4" class="panel workout-card">
             <div class="workout-head"><h3>Extensive Tempo 10x200m — Recovery Running</h3><span class="level-badge">D2 · College</span></div>
+            <p class="verified-mark" data-verified="tempo"><span class="verified-check" aria-hidden="true">✓</span> <strong>Coach-verified</strong> — Easy tempo at about 65-75% is coach-used recovery and aerobic work between hard days. It is not proven to raise top speed by itself; faster than 75% stops being easy tempo.<br><span class="verified-source">Source: Charlie Francis coaching system — extensive tempo 65-75%, 100-200m reps</span></p>
             <p class="workout-why"><strong>What it trains:</strong> Recovery and base fitness. Ten 200m runs at 70–75% effort, with short rest, flush your legs out and build your engine. Your engine is the fitness that lets you run for a long time without tiring. And there is no pounding of a long run. College sprinters use easy tempo days between hard speed days so they can go fast again tomorrow. A tempo day is steady, relaxed running.</p>
             <p class="workout-sets"><strong>Sets / distance:</strong> 10 x 200m at 70–75% effort</p>
             <p class="workout-rest"><strong>Rest:</strong> 60–90 seconds easy jog or walk between reps</p>
@@ -5165,6 +5182,7 @@ ul.easy-defs{list-style:disc}
           </div>
           <article id="card-sprints-d3-1" class="panel workout-card">
             <div class="workout-head"><h3>5x100m Tempo + Core Circuit — Easy Speed Day</h3><span class="level-badge">D3 · College</span></div>
+            <p class="verified-mark" data-verified="tempo"><span class="verified-check" aria-hidden="true">✓</span> <strong>Coach-verified</strong> — Easy tempo at about 65-75% is coach-used recovery and aerobic work between hard days. It is not proven to raise top speed by itself; faster than 75% stops being easy tempo.<br><span class="verified-source">Source: Charlie Francis coaching system — extensive tempo 65-75%, 100-200m reps</span></p>
             <p class="workout-why"><strong>What it trains:</strong> Easy speed and core strength in one session. Five relaxed 100m runs keep your sprinting sharp without tiring you out. The core circuit builds the stomach-and-back strength that holds your form together at top speed. A typical Division III lighter training day.</p>
             <p class="workout-sets"><strong>Sets / distance:</strong> 5 x 100m at 70–75% effort, then a core circuit (plank 30 seconds, side plank 20 seconds each side, dead bug 10 each side) x 3 rounds</p>
             <p class="workout-rest"><strong>Rest:</strong> Walk back between the 100s (about 60 seconds); 60 seconds between core rounds</p>
@@ -6341,6 +6359,7 @@ ul.easy-defs{list-style:disc}
           </article>
           <article id="card-distance-hs-2" class="panel workout-card">
             <div class="workout-head"><h3>Tempo Run — 20 Minutes, Comfortably Hard</h3><span class="level-badge">HS · Development</span></div>
+            <p class="verified-mark" data-verified="threshold"><span class="verified-check" aria-hidden="true">✓</span> <strong>Verified</strong> — Steady endurance running like this raised VO2max (how much oxygen the body can use) in adults aged 18 to 45. Hard intervals gained a little more, and exact threshold pace and race times were not the test.<br><span class="verified-source">Source: Milanović et al. 2015, Sports Medicine — meta-analysis of interval and continuous endurance training</span></p>
             <p class="workout-why"><strong>What it trains:</strong> Your lactate threshold. That is the fastest pace you can hold without your legs burning too much. Tempo runs teach you to hold a strong pace for a long time. That is what 800m to 10K racing needs.</p>
             <p class="workout-sets"><strong>Sets / distance:</strong> 1 x 20 minutes at tempo pace (about 20 seconds per mile slower than your 5K race pace; you can speak in short phrases, but not full sentences)</p>
             <p class="workout-rest"><strong>Rest:</strong> No rest inside the run. Warm up 10–15 minutes easy before, cool down 10 minutes easy after.</p>
@@ -6356,6 +6375,7 @@ ul.easy-defs{list-style:disc}
           </article>
           <article id="card-distance-hs-3" class="panel workout-card">
             <div class="workout-head"><h3>Cruise Intervals — 1000m Repeats at Threshold Pace</h3><span class="level-badge">HS · Development</span></div>
+            <p class="verified-mark" data-verified="threshold"><span class="verified-check" aria-hidden="true">✓</span> <strong>Verified</strong> — Steady endurance running like this raised VO2max (how much oxygen the body can use) in adults aged 18 to 45. Hard intervals gained a little more, and exact threshold pace and race times were not the test.<br><span class="verified-source">Source: Milanović et al. 2015, Sports Medicine — meta-analysis of interval and continuous endurance training</span></p>
             <p class="workout-why"><strong>What it trains:</strong> The same fitness as a tempo run, but in shorter pieces with short rests. A tempo run is a comfortably hard pace you can hold a long time. Shorter pieces are easier to hold than one long tempo run. So this is a good way to build up.</p>
             <p class="workout-sets"><strong>Sets / distance:</strong> 6 x 1000m at threshold pace (comfortably hard — you can talk in short phrases, not full sentences)</p>
             <p class="workout-rest"><strong>Rest:</strong> 30–60 seconds easy jog between reps</p>
@@ -6554,6 +6574,7 @@ ul.easy-defs{list-style:disc}
           </article>
           <article id="card-distance-d1-2" class="panel workout-card">
             <div class="workout-head"><h3>5x2000m Threshold — Lactate Threshold</h3><span class="level-badge">D1 · College</span></div>
+            <p class="verified-mark" data-verified="threshold"><span class="verified-check" aria-hidden="true">✓</span> <strong>Verified</strong> — Steady endurance running like this raised VO2max (how much oxygen the body can use) in adults aged 18 to 45. Hard intervals gained a little more, and exact threshold pace and race times were not the test.<br><span class="verified-source">Source: Milanović et al. 2015, Sports Medicine — meta-analysis of interval and continuous endurance training</span></p>
             <p class="workout-why"><strong>What it trains:</strong> Your threshold. That is the fastest pace you can hold without your legs getting heavy and burning. Five 2km reps at threshold pace push that limit higher. That makes every race pace feel easier. This is the key college threshold session.</p>
             <p class="workout-sets"><strong>Sets / distance:</strong> 5 x 2000m at threshold pace (about your 10-mile to half-marathon race pace)</p>
             <p class="workout-rest"><strong>Rest:</strong> 60–90 seconds easy jog between reps</p>
@@ -6799,6 +6820,7 @@ ul.easy-defs{list-style:disc}
           </article>
           <article id="card-distance-d2-4" class="panel workout-card">
             <div class="workout-head"><h3>Broken Tempo 2x15 Minutes — Threshold in Two Halves</h3><span class="level-badge">D2 · College</span></div>
+            <p class="verified-mark" data-verified="threshold"><span class="verified-check" aria-hidden="true">✓</span> <strong>Verified</strong> — Steady endurance running like this raised VO2max (how much oxygen the body can use) in adults aged 18 to 45. Hard intervals gained a little more, and exact threshold pace and race times were not the test.<br><span class="verified-source">Source: Milanović et al. 2015, Sports Medicine — meta-analysis of interval and continuous endurance training</span></p>
             <p class="workout-why"><strong>What it trains:</strong> Threshold running, broken into two manageable halves. Threshold running is a comfortably hard pace you can hold a long time. Two 15-minute blocks at that pace, with a short jog between them, give you 30 minutes of quality work. That is more than most runners can hold in one unbroken tempo run.</p>
             <p class="workout-sets"><strong>Sets / distance:</strong> 2 x 15 minutes at threshold pace</p>
             <p class="workout-rest"><strong>Rest:</strong> 2–3 minutes easy jog between the two blocks</p>
@@ -6951,6 +6973,7 @@ ul.easy-defs{list-style:disc}
           </div>
           <article id="card-distance-d3-1" class="panel workout-card">
             <div class="workout-head"><h3>4x1200m Threshold — Aerobic Intervals</h3><span class="level-badge">D3 · College</span></div>
+            <p class="verified-mark" data-verified="threshold"><span class="verified-check" aria-hidden="true">✓</span> <strong>Verified</strong> — Steady endurance running like this raised VO2max (how much oxygen the body can use) in adults aged 18 to 45. Hard intervals gained a little more, and exact threshold pace and race times were not the test.<br><span class="verified-source">Source: Milanović et al. 2015, Sports Medicine — meta-analysis of interval and continuous endurance training</span></p>
             <p class="workout-why"><strong>What it trains:</strong> Threshold work in shorter, friendlier reps than the D1 5x2000m. Threshold work is a comfortably hard pace you can hold a long time. Four 1200m reps at that pace build the same engine with less time at the hard pace. It is a good Division III version of the college threshold session.</p>
             <p class="workout-sets"><strong>Sets / distance:</strong> 4 x 1200m at threshold pace</p>
             <p class="workout-rest"><strong>Rest:</strong> 60–90 seconds easy jog between reps</p>
@@ -7268,6 +7291,7 @@ ul.easy-defs{list-style:disc}
           </article>
           <article id="card-throws-hs-8" class="panel workout-card">
             <div class="workout-head"><h3>Medicine Ball Rotational Shot Put — Rotational Power</h3><span class="level-badge">HS · Development</span></div>
+            <p class="verified-mark" data-verified="med-ball"><span class="verified-check" aria-hidden="true">✓</span> <strong>Verified</strong> — Fast medicine-ball throws like this helped medicine-ball throwing and sport throwing in youth and young adults. The proof is low certainty, and longer shot put or discus throws were not proven.<br><span class="verified-source">Source: Garcia-Carrillo et al. 2023, Sports Medicine - Open — meta-analysis of upper-body plyometric training, medicine-ball throws included</span></p>
             <p class="workout-why"><strong>What it trains:</strong> Twisting power without a heavy implement. Throwing a medicine ball against a wall teaches your hips and shoulders to work in the right order. Your hips move first, then your upper body.</p>
             <p class="workout-sets"><strong>Sets / reps:</strong> 3 sets x 6 throws each side (use a light ball, 2–4 kg, so you can throw it fast)</p>
             <p class="workout-rest"><strong>Rest:</strong> 1–2 minutes between sets</p>
@@ -7332,6 +7356,7 @@ ul.easy-defs{list-style:disc}
           </article>
           <article id="card-throws-hs-11" class="panel workout-card lift-card">
             <div class="workout-head"><h3>Medicine Ball Rotational Throw (against a wall)</h3><span class="level-badge">HS · Development</span></div>
+            <p class="verified-mark" data-verified="med-ball"><span class="verified-check" aria-hidden="true">✓</span> <strong>Verified</strong> — Fast medicine-ball throws like this helped medicine-ball throwing and sport throwing in youth and young adults. The proof is low certainty, and longer shot put or discus throws were not proven.<br><span class="verified-source">Source: Garcia-Carrillo et al. 2023, Sports Medicine - Open — meta-analysis of upper-body plyometric training, medicine-ball throws included</span></p>
             <p class="workout-why"><strong>What it trains:</strong> Rotational power. That is the twist that makes a throw fly. Your hips turn first, then your chest, then your arms. This throw practices that exact order at full speed. Shot put and discus need that.</p>
             <p class="workout-sets"><strong>Sets / reps:</strong> 3 sets of 5 reps per side · a medicine ball of 8–12 lb (about 4–5 kg)</p>
             <p class="workout-rest"><strong>Rest:</strong> 90 seconds to 2 minutes between sets.</p>
@@ -7453,6 +7478,7 @@ ul.easy-defs{list-style:disc}
           </article>
           <article id="card-throws-d1-9" class="panel workout-card">
             <div class="workout-head"><h3>Medicine Ball Rotational Throws — 3 x 5 Each Side</h3><span class="level-badge">D1 · College</span></div>
+            <p class="verified-mark" data-verified="med-ball"><span class="verified-check" aria-hidden="true">✓</span> <strong>Verified</strong> — Fast medicine-ball throws like this helped medicine-ball throwing and sport throwing in youth and young adults. The proof is low certainty, and longer shot put or discus throws were not proven.<br><span class="verified-source">Source: Garcia-Carrillo et al. 2023, Sports Medicine - Open — meta-analysis of upper-body plyometric training, medicine-ball throws included</span></p>
             <p class="workout-why"><strong>What it trains:</strong> Rotational power for throwing. The throw starts in your hips, not your arms — you turn your hips and chest toward the wall together and let your arms finish the throw. That is the same order as a real throw.</p>
             <p class="workout-sets"><strong>Sets / reps:</strong> 3 sets x 5 rotational throws each side, against a wall, with a light ball (2–4 kg). Throw it fast — power, not tired arms.</p>
             <p class="workout-rest"><strong>Rest:</strong> 60–90 seconds between sets.</p>
@@ -7468,6 +7494,7 @@ ul.easy-defs{list-style:disc}
           </article>
           <article id="card-throws-d1-10" class="panel workout-card">
             <div class="workout-head"><h3>Medicine Ball at Home — Wall Throws Circuit</h3><span class="level-badge">D1 · College</span></div>
+            <p class="verified-mark" data-verified="med-ball"><span class="verified-check" aria-hidden="true">✓</span> <strong>Verified</strong> — Fast medicine-ball throws like this helped medicine-ball throwing and sport throwing in youth and young adults. The proof is low certainty, and longer shot put or discus throws were not proven.<br><span class="verified-source">Source: Garcia-Carrillo et al. 2023, Sports Medicine - Open — meta-analysis of upper-body plyometric training, medicine-ball throws included</span></p>
             <p class="workout-why"><strong>What it trains:</strong> Throwing a medicine ball trains your whole body to work together — legs, hips and arms in one fast move. This circuit uses a ball and a solid wall, at home.</p>
             <p class="workout-sets"><strong>Sets / reps:</strong> 3 rounds of: chest pass 8, squat-to-press 8, overhead slam 6, rotational throw 5 each side, Russian twist 8 each side.</p>
             <p class="workout-rest"><strong>Rest:</strong> Rest 20–30 seconds between moves, and 90 seconds between rounds.</p>
@@ -7654,6 +7681,7 @@ ul.easy-defs{list-style:disc}
           </article>
           <article id="card-throws-d2-4" class="panel workout-card">
             <div class="workout-head"><h3>Medicine Ball Overhead Back Throw — Hip Power</h3><span class="level-badge">D2 · College</span></div>
+            <p class="verified-mark" data-verified="med-ball"><span class="verified-check" aria-hidden="true">✓</span> <strong>Verified</strong> — Fast medicine-ball throws like this helped medicine-ball throwing and sport throwing in youth and young adults. The proof is low certainty, and longer shot put or discus throws were not proven.<br><span class="verified-source">Source: Garcia-Carrillo et al. 2023, Sports Medicine - Open — meta-analysis of upper-body plyometric training, medicine-ball throws included</span></p>
             <p class="workout-why"><strong>What it trains:</strong> Total-body power from the ground up. You squat down with a medicine ball, then explode up and throw it backwards over your head. It trains the same hip drive that powers a shot put or a hammer throw. Your ankles, knees and hips straighten together. And it puts almost no stress on your joints.</p>
             <p class="workout-sets"><strong>Sets / reps:</strong> 4 x 6 throws with a 4–8kg medicine ball</p>
             <p class="workout-rest"><strong>Rest:</strong> 60–90 seconds between sets</p>
@@ -7684,6 +7712,7 @@ ul.easy-defs{list-style:disc}
           </article>
           <article id="card-throws-d2-10" class="panel workout-card">
             <div class="workout-head"><h3>Medicine Ball Chest Pass — 4 x 5</h3><span class="level-badge">D2 · College</span></div>
+            <p class="verified-mark" data-verified="med-ball"><span class="verified-check" aria-hidden="true">✓</span> <strong>Verified</strong> — Fast medicine-ball throws like this helped medicine-ball throwing and sport throwing in youth and young adults. The proof is low certainty, and longer shot put or discus throws were not proven.<br><span class="verified-source">Source: Garcia-Carrillo et al. 2023, Sports Medicine - Open — meta-analysis of upper-body plyometric training, medicine-ball throws included</span></p>
             <p class="workout-why"><strong>What it trains:</strong> Fast, powerful pushing for throwers. The chest pass trains your chest, shoulders and arms to fire quickly — the same fast push you need at the end of a throw.</p>
             <p class="workout-sets"><strong>Sets / reps:</strong> 4 sets x 5 chest passes against a wall, with a light ball (2–4 kg). Push the ball as fast as you can, step forward as you throw.</p>
             <p class="workout-rest"><strong>Rest:</strong> 90 seconds between sets.</p>
@@ -11729,6 +11758,7 @@ ul.easy-defs{list-style:disc}
           </article>
           <article id="card-hurdles-hs-12" class="panel workout-card">
             <div class="workout-head"><h3>Saturday Recovery Tempo — 6 x 100m at 70% effort</h3><span class="level-badge">HS · Development</span></div>
+            <p class="verified-mark" data-verified="tempo"><span class="verified-check" aria-hidden="true">✓</span> <strong>Coach-verified</strong> — Easy tempo at about 65-75% is coach-used recovery and aerobic work between hard days. It is not proven to raise top speed by itself; faster than 75% stops being easy tempo.<br><span class="verified-source">Source: Charlie Francis coaching system — extensive tempo 65-75%, 100-200m reps</span></p>
             <p class="workout-why"><strong>What it trains:</strong> Saturday comes after a hard Friday and before a rest day, so this is easy running only. Hurdlers run less tempo volume than sprinters, so this is a short session on purpose — it helps your legs recover without tiring you out.</p>
             <p class="workout-sets"><strong>Sets / distance:</strong> 6 x 100m at 70% effort, at a relaxed pace, on grass or the track.</p>
             <p class="workout-rest"><strong>Rest:</strong> Rest 25 seconds between reps.</p>
@@ -12013,6 +12043,7 @@ ul.easy-defs{list-style:disc}
           </article>
           <article id="card-hurdles-d2-10" class="panel workout-card">
             <div class="workout-head"><h3>Tempo Runs for Hurdlers — 6 x 150m at 70% effort</h3><span class="level-badge">D2 · College</span></div>
+            <p class="verified-mark" data-verified="tempo"><span class="verified-check" aria-hidden="true">✓</span> <strong>Coach-verified</strong> — Easy tempo at about 65-75% is coach-used recovery and aerobic work between hard days. It is not proven to raise top speed by itself; faster than 75% stops being easy tempo.<br><span class="verified-source">Source: Charlie Francis coaching system — extensive tempo 65-75%, 100-200m reps</span></p>
             <p class="workout-why"><strong>What it trains:</strong> Tempo runs are easy running that helps you recover. Hurdlers run less tempo volume than sprinters, so this is a short session on purpose — it builds fitness without tiring you out for hurdle days.</p>
             <p class="workout-sets"><strong>Sets / distance:</strong> 6 x 150m at 70% effort, at a smooth, relaxed pace, on grass or the track.</p>
             <p class="workout-rest"><strong>Rest:</strong> Walk back between reps.</p>
@@ -14005,6 +14036,17 @@ ul.easy-defs{list-style:disc}
     <button class="ghost-control small" id="updateBannerClose" type="button" aria-label="Dismiss update notice">✕</button>
   </div>
 
+  <div class="update-overlay" id="updateOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="updateOverlayTitle">
+    <div class="update-overlay-card">
+      <h2 id="updateOverlayTitle">Updating</h2>
+      <p class="update-overlay-sub">Here is what is in this update:</p>
+      <ul class="update-overlay-notes" id="updateOverlayNotes"></ul>
+      <div class="update-progress" role="progressbar" aria-label="Update progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="updateProgressBarWrap"><div class="update-progress-fill" id="updateProgressFill"></div></div>
+      <p class="update-overlay-status" id="updateOverlayStatus" role="status">Getting the new version ready…</p>
+      <button class="primary" id="updateReloadNowBtn" type="button" hidden>Reload now</button>
+    </div>
+  </div>
+
   <dialog class="review-dialog whats-new-dialog" id="whatsNewDialog" aria-labelledby="whatsNewTitle">
     <div class="sheet-grabber" aria-hidden="true"></div>
     <div class="review-dialog-inner">
@@ -15768,7 +15810,7 @@ function median(values){ var a = values.slice().sort(function(x, y){ return x - 
  * single value stands (nothing else exists to confirm it); with none,
  * 0. Shared by the block-start rear extension and the sprint
  * asymmetry peaks so both report the same honest rule. */
-function sustainedPeak(values){ var a = values.slice().sort(function(x, y){ return y - x; }); return a.length > 1 ? a[1] : (a.length ? a[0] : 0); }
+function sustainedPeak(values){ var a = values.filter(function(v){ return typeof v === 'number' && isFinite(v); }).sort(function(x, y){ return y - x; }); return a.length > 1 ? a[1] : (a.length ? a[0] : 0); }
 /* v3.17.0: a SUSTAINED minimum — the second-lowest reading, i.e. a
  * minimum confirmed by at least two frames. The mirror of
  * sustainedPeak (v3.9.0): the sprint thigh metric takes the smallest
@@ -15778,7 +15820,7 @@ function sustainedPeak(values){ var a = values.slice().sort(function(x, y){ retu
  * position'). A real thigh drive lasts several frames at phone frame
  * rates, so the second-lowest reading is the minimum. With only one
  * reading the single value stands; with none, 0. */
-function sustainedMin(values){ var a = values.slice().sort(function(x, y){ return x - y; }); return a.length > 1 ? a[1] : (a.length ? a[0] : 0); }
+function sustainedMin(values){ var a = values.filter(function(v){ return typeof v === 'number' && isFinite(v); }).sort(function(x, y){ return x - y; }); return a.length > 1 ? a[1] : (a.length ? a[0] : 0); }
 /* v3.19.0: a SUSTAINED range — the second-largest minus the
  * second-smallest reading, i.e. a range confirmed by at least two
  * frames on each side. The mirror of sustainedPeak/sustainedMin for
@@ -15790,7 +15832,7 @@ function sustainedMin(values){ var a = values.slice().sort(function(x, y){ retur
  * rates, so the second extremes are the swing. With fewer than
  * three readings the plain range stands (nothing else exists to
  * confirm it); with none, 0. */
-function sustainedRange(values){ var a = values.slice().sort(function(x, y){ return x - y; }); if(a.length < 3) return a.length ? a[a.length - 1] - a[0] : 0; return a[a.length - 2] - a[1]; }
+function sustainedRange(values){ var a = values.filter(function(v){ return typeof v === 'number' && isFinite(v); }).sort(function(x, y){ return x - y; }); if(a.length < 3) return a.length ? a[a.length - 1] - a[0] : 0; return a[a.length - 2] - a[1]; }
 
 
 var content={
@@ -15859,7 +15901,11 @@ var coachFix={
       };
 
 function extractFeatures(lm){
-        var ids=[11,12,13,14,15,16,23,24,25,26,27,28];
+        /* v3.92.0: wrists (15,16) are not required and are visibility-
+         * gated below at the same >0.58 bar as ai-analyzer.js v3.89.0.
+         * A hidden wrist reads null — MediaPipe's guessed position for
+         * it must not drive arm travel, hand separation or elbow. */
+        var ids=[11,12,13,14,23,24,25,26,27,28];
         if(!visible(lm,ids))return null;
         var shoulder=avg(lm[11],lm[12]),hip=avg(lm[23],lm[24]);
         var torso=Math.hypot(shoulder.x-hip.x,shoulder.y-hip.y);if(torso<.04)return null;
@@ -15870,18 +15916,24 @@ function extractFeatures(lm){
         }
         var thighL=forwardThigh(lm[23],lm[25]),thighR=forwardThigh(lm[24],lm[26]);
         var shoulderMid=(lm[11].x+lm[12].x)/2;
+        var wristLVis=lm[15]?(lm[15].visibility===undefined?1:lm[15].visibility):0;
+        var wristRVis=lm[16]?(lm[16].visibility===undefined?1:lm[16].visibility):0;
+        var wristLSeen=wristLVis>MARK_VIS_MIN,wristRSeen=wristRVis>MARK_VIS_MIN;
+        var elbowL=wristLSeen?angle(lm[11],lm[13],lm[15]):null;
+        var elbowR=wristRSeen?angle(lm[12],lm[14],lm[16]):null;
+        var elbowVals=[elbowL,elbowR].filter(function(v){return v!==null;});
         var crossing=0;
-        if((lm[15].x-shoulderMid)*(lm[11].x-shoulderMid)<0)crossing++;
-        if((lm[16].x-shoulderMid)*(lm[12].x-shoulderMid)<0)crossing++;
+        if(wristLSeen&&(lm[15].x-shoulderMid)*(lm[11].x-shoulderMid)<0)crossing++;
+        if(wristRSeen&&(lm[16].x-shoulderMid)*(lm[12].x-shoulderMid)<0)crossing++;
         return {
           torso:torso,centerX:hip.x,kneeY:(lm[25].y+lm[26].y)/2,facing:facing,noseVis:(lm[0]&&lm[0].visibility)||0,ankleLx:lm[27].x,ankleRx:lm[28].x,
           shoulderY:shoulder.y,hipY:hip.y,headY:lm[0]?lm[0].y:shoulder.y,
           lean:Math.atan2(Math.abs(shoulder.x-hip.x),Math.abs(shoulder.y-hip.y))*180/Math.PI,
-          elbow:(angle(lm[11],lm[13],lm[15])+angle(lm[12],lm[14],lm[16]))/2,
-          elbowL:angle(lm[11],lm[13],lm[15]),elbowR:angle(lm[12],lm[14],lm[16]),
+          elbow:elbowVals.length?elbowVals.reduce(function(a,b){return a+b;},0)/elbowVals.length:null,
+          elbowL:elbowL,elbowR:elbowR,
           kneeL:angle(lm[23],lm[25],lm[27]),kneeR:angle(lm[24],lm[26],lm[28]),
-          thigh:Math.min(thighL,thighR),thighL:thighL,thighR:thighR,thighSeparation:angle(lm[25],hip,lm[26]),wristLY:lm[15].y,wristRY:lm[16].y,
-          armSplit:Math.abs(lm[15].y-lm[16].y)/torso,crossing:crossing/2,
+          thigh:Math.min(thighL,thighR),thighL:thighL,thighR:thighR,thighSeparation:angle(lm[25],hip,lm[26]),wristLY:wristLSeen?lm[15].y:null,wristRY:wristRSeen?lm[16].y:null,
+          armSplit:(wristLSeen&&wristRSeen)?Math.abs(lm[15].y-lm[16].y)/torso:null,crossing:crossing/2,
           shinReach:Math.max((lm[27].x-lm[25].x)*facing,(lm[28].x-lm[26].x)*facing)/torso,
           hipLift:(shoulder.y-hip.y)/torso,
           sideRatio:Math.hypot(lm[11].x-lm[12].x,lm[11].y-lm[12].y)/torso
@@ -15916,10 +15968,12 @@ function analyze(lm){
          * whole-window range — one glitched wrist frame used to
          * inflate it past the arm-travel floor and score 100 on arm
          * rhythm, hiding arms that never swung. */
-        var armExcursion=Math.max(sustainedRange(featureWindow.map(function(x){return x.wristLY})),sustainedRange(featureWindow.map(function(x){return x.wristRY})))/torso;
-        if(Math.max(motion,armExcursion)<.18){analysisStub.textContent='Ready \u2014 move through one full rep';setProgress(72,'Locked on \u2014 do the rep','The camera can see you. Do the move so it has enough change to score.','working');return null;}
+        var wristVals=featureWindow.filter(function(x){return x.wristLY!==null||x.wristRY!==null;});
+        var armExcursion=wristVals.length?Math.max(sustainedRange(featureWindow.map(function(x){return x.wristLY})),sustainedRange(featureWindow.map(function(x){return x.wristRY})))/torso:null;
+        if(Math.max(motion,armExcursion||0)<.18){analysisStub.textContent='Ready \u2014 move through one full rep';setProgress(72,'Locked on \u2014 do the rep','The camera can see you. Do the move so it has enough change to score.','working');return null;}
         var lean=median(featureWindow.map(function(x){return x.lean}));
-        var elbow=median(featureWindow.map(function(x){return x.elbow}));
+        var elbowVals=featureWindow.map(function(x){return x.elbow}).filter(function(v){return v!==null;});
+        var elbow=elbowVals.length?median(elbowVals):null;
         /* v3.17.0: thigh is a SUSTAINED minimum, not a one-frame min —
          * the last score-feeding one-frame extreme in the classic
          * engine (v3.16.0 fixed the block numbers the same way, and
@@ -15932,7 +15986,8 @@ function analyze(lm){
          * extension, the asymmetry peaks and the two-camera block
          * numbers. A single frame with a misread wrist used to report
          * near-full hand separation and hide weak arms. */
-        var armSplit=sustainedPeak(featureWindow.map(function(x){return x.armSplit}));
+        var armSplitVals=featureWindow.map(function(x){return x.armSplit}).filter(function(v){return v!==null;});
+        var armSplit=armSplitVals.length?sustainedPeak(armSplitVals):null;
         var shinReach=median(featureWindow.map(function(x){return x.shinReach}));
         var hipLift=median(featureWindow.map(function(x){return x.hipLift}));
         var crossRate=featureWindow.reduce(function(sum,x){return sum+x.crossing},0)/featureWindow.length;
@@ -16024,7 +16079,7 @@ function analyze(lm){
           var rearExtension=sustainedPeak(rearVals);
           var hasClearancePhase=startRange<.09&&Math.abs(finishCenter-startCenter)/torso>.22&&initialRearKnee<145;
           if(!hasClearancePhase){analysisStub.textContent='Include the set position and first two steps';setProgress(82,'Need the full block start','Begin with a still set position, then include the first two steps in the same clip or camera view.','working');return null;}
-          metrics=[bandScore(peakLean,28,55,25),floorScore(armSplit,.65,.5),floorScore(rearExtension,150,35)];
+          metrics=[bandScore(peakLean,28,55,25),armSplit===null?null:floorScore(armSplit,.65,.5),floorScore(rearExtension,150,35)];
           /* v3.3.0: keep the measured set angles, not just their scores —
            * the numbers themselves are what tunes a block setup (front near
            * 90°, rear 120–135°). rearExtension is the longest rear knee
@@ -16036,18 +16091,18 @@ function analyze(lm){
           if(initialFrontKnee<75||initialFrontKnee>108){issue='frontKnee';headline='Set the front knee near 90°';copy='Move the front block until the knee is close to a right angle with the full foot loaded.';}
           else if(initialRearKnee<112||initialRearKnee>143){issue='rearKnee';headline='Set the rear knee at 120–135°';copy='Adjust the rear pedal until that knee sits inside the power range.';}
           else if(setHipLift<.06){issue='hipHeight';headline='Raise the hips into the set position';copy='Put the hips a few inches above the shoulders without letting the shoulders drift past the hands.';}
-          else if(metrics[0]<=metrics[1]&&(metrics[2]===null||metrics[0]<=metrics[2])){
+          else if((metrics[1]===null||metrics[0]<=metrics[1])&&(metrics[2]===null||metrics[0]<=metrics[2])){
             issue=peakLean<28?'earlyRise':'foldedHips';
             headline=peakLean<28?'Earn your height':'Connect the clearance line';
             copy=peakLean<28?'The torso rises before the push is finished. Stay low and let the body come up gradually.':'Keep one straight line from head through the extended rear leg instead of folding at the hips.';
           }
           else if(shinReach>.18){issue='shinAngle';headline='Keep the first shin angles negative';copy='The lower leg is reaching ahead at contact. Put the foot down under the hips and push back.';}
-          else if(metrics[2]===null||metrics[1]<=metrics[2]){issue='armSplit';headline='Build more hand separation';copy='The wrists show a small vertical separation. One hand should attack forward while the opposite elbow drives back.';}
+          else if(metrics[1]!==null&&(metrics[2]===null||metrics[1]<=metrics[2])){issue='armSplit';headline='Build more hand separation';copy='The wrists show a small vertical separation. One hand should attack forward while the opposite elbow drives back.';}
           else{issue='rearPush';headline='Finish the rear-block push';copy='The rear leg leaves before it reaches a long extension through block clearance.';}
         }else{
-          metrics=[ceilingScore(lean,16,22),frontView?null:ceilingScore(thigh,26,34),floorScore(armExcursion,.5,.55)];
-          if(metrics[0]<=(metrics[1]===null?100:metrics[1])&&metrics[0]<=metrics[2]){issue='sprintPosture';headline='Keep posture connected';copy='The torso drifts outside a tall sprint range in this sample. Hold a long line through head, ribs, and hips.'}
-          else if(metrics[1]!==null&&metrics[1]<=metrics[2]){issue='frontSide';headline='Review thigh position';copy='The forward thigh does not reach the review range in this side-view sample. Check that the foot strikes back beneath the hips.'}
+          metrics=[ceilingScore(lean,16,22),frontView?null:ceilingScore(thigh,26,34),armExcursion===null?null:floorScore(armExcursion,.5,.55)];
+          if(metrics[0]<=(metrics[1]===null?100:metrics[1])&&metrics[0]<=(metrics[2]===null?100:metrics[2])){issue='sprintPosture';headline='Keep posture connected';copy='The torso drifts outside a tall sprint range in this sample. Hold a long line through head, ribs, and hips.'}
+          else if(metrics[1]!==null&&(metrics[2]===null||metrics[1]<=metrics[2])){issue='frontSide';headline='Review thigh position';copy='The forward thigh does not reach the review range in this side-view sample. Check that the foot strikes back beneath the hips.'}
           else{issue='armRhythm';headline='Let the arms set rhythm';copy='The hands show limited travel during the window. Drive the elbows back with relaxed hands as fatigue builds.'}
         }
         // NEW: left/right asymmetry across the window (peak extension + median elbow).
@@ -16067,9 +16122,9 @@ function analyze(lm){
         var kneeGap=kneeExtL-kneeExtR;
         if(Math.abs(kneeGap)>=18)asym={type:'knee',diff:Math.round(Math.abs(kneeGap)),strong:kneeGap>0?'left':'right',lagging:kneeGap>0?'right':'left'};
         else{
-          var elbowMedL=median(featureWindow.map(function(x){return x.elbowL}));
-          var elbowMedR=median(featureWindow.map(function(x){return x.elbowR}));
-          var elbowGap=elbowMedL-elbowMedR;
+          var elbowLVals=featureWindow.map(function(x){return x.elbowL}).filter(function(v){return v!==null;});
+          var elbowRVals=featureWindow.map(function(x){return x.elbowR}).filter(function(v){return v!==null;});
+          var elbowGap=(elbowLVals.length&&elbowRVals.length)?median(elbowLVals)-median(elbowRVals):0;
           if(Math.abs(elbowGap)>=20)asym={type:'elbow',diff:Math.round(Math.abs(elbowGap)),open:elbowGap>0?'left':'right',closed:elbowGap>0?'right':'left'};
         }
         }
@@ -17829,14 +17884,14 @@ function dRange(vals){ return Math.max.apply(null, vals) - Math.min.apply(null, 
 /* v3.10.0: SUSTAINED peak — the second-highest reading, mirroring the
  * classic engine's sustainedPeak (v3.8.0/v3.9.0). A peak confirmed by at
  * least two frames; a single reading stands, empty reads 0. */
-function dSustainedPeak(vals){ var a = vals.slice().sort(function(x, y){ return y - x; }); return a.length > 1 ? a[1] : (a.length ? a[0] : 0); }
+function dSustainedPeak(vals){ var a = vals.filter(function(v){ return typeof v === 'number' && isFinite(v); }).sort(function(x, y){ return y - x; }); return a.length > 1 ? a[1] : (a.length ? a[0] : 0); }
 /* v3.17.0: a SUSTAINED minimum — the second-lowest reading, mirroring
  * dSustainedPeak and the classic engine's sustainedMin. The sprint
  * thigh metric takes the smallest thigh angle in the clip, so one
  * glitched frame reading a knee too far forward used to score 100 on
  * thigh position and hide a real fault. With only one reading the
  * single value stands; empty reads 0. */
-function dSustainedMin(vals){ var a = vals.slice().sort(function(x, y){ return x - y; }); return a.length > 1 ? a[1] : (a.length ? a[0] : 0); }
+function dSustainedMin(vals){ var a = vals.filter(function(v){ return typeof v === 'number' && isFinite(v); }).sort(function(x, y){ return x - y; }); return a.length > 1 ? a[1] : (a.length ? a[0] : 0); }
 /* v3.19.0: a SUSTAINED range — the second-largest minus the
  * second-smallest reading, mirroring dSustainedPeak/dSustainedMin
  * and the classic engine's sustainedRange. Arm excursion is a
@@ -17846,12 +17901,15 @@ function dSustainedMin(vals){ var a = vals.slice().sort(function(x, y){ return x
  * check, misreading a still clip as an arm swing. A real arm swing
  * repeats every stride, so the second extremes are the swing. With
  * fewer than three readings the plain range stands; with none, 0. */
-function dSustainedRange(vals){ var a = vals.slice().sort(function(x, y){ return x - y; }); if(a.length < 3) return a.length ? a[a.length - 1] - a[0] : 0; return a[a.length - 2] - a[1]; }
+function dSustainedRange(vals){ var a = vals.filter(function(v){ return typeof v === 'number' && isFinite(v); }).sort(function(x, y){ return x - y; }); if(a.length < 3) return a.length ? a[a.length - 1] - a[0] : 0; return a[a.length - 2] - a[1]; }
 /* v3.11.0: per-clip facing memory — reset by runLocalAnalysis before
  * each clip, so one clip's direction never leaks into the next. */
 function resetDualFacing(){ D.faceMem = 0; D.faceFirstX = null; D.faceLastX = null; }
 function extractDualFeatures(lm){
-  var ids = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
+  /* v3.92.0: wrists (15,16) not required; visibility-gated below at
+   * >0.58 like ai-analyzer.js v3.89.0. Hidden wrist = null, never
+   * MediaPipe's guessed position driving arm metrics. */
+  var ids = [11, 12, 13, 14, 23, 24, 25, 26, 27, 28];
   for(var i = 0; i < ids.length; i++){ var p = lm[ids[i]]; if(!p || (p.visibility !== undefined && p.visibility <= 0.58)) return null; }
   var shoulder = dAvg(lm[11], lm[12]), hip = dAvg(lm[23], lm[24]);
   var torso = Math.hypot(shoulder.x - hip.x, shoulder.y - hip.y);
@@ -17880,22 +17938,28 @@ function extractDualFeatures(lm){
     var a = Math.abs(Math.atan2(kneeP.y - hipP.y, kneeP.x - hipP.x) * 180 / Math.PI);
     return Math.min(a, 180 - a);
   }
+  var wristLVis = lm[15] ? (lm[15].visibility === undefined ? 1 : lm[15].visibility) : 0;
+  var wristRVis = lm[16] ? (lm[16].visibility === undefined ? 1 : lm[16].visibility) : 0;
+  var wristLSeen = wristLVis > 0.58, wristRSeen = wristRVis > 0.58;
+  var elbowL = wristLSeen ? dAngle(lm[11], lm[13], lm[15]) : null;
+  var elbowR = wristRSeen ? dAngle(lm[12], lm[14], lm[16]) : null;
+  var elbowVals = [elbowL, elbowR].filter(function(v){ return v !== null; });
   var mid = (lm[11].x + lm[12].x) / 2, cross = 0;
-  if((lm[15].x - mid) * (lm[11].x - mid) < 0) cross++;
-  if((lm[16].x - mid) * (lm[12].x - mid) < 0) cross++;
+  if(wristLSeen && (lm[15].x - mid) * (lm[11].x - mid) < 0) cross++;
+  if(wristRSeen && (lm[16].x - mid) * (lm[12].x - mid) < 0) cross++;
   return {
     torso: torso,
     lean: Math.atan2(Math.abs(shoulder.x - hip.x), Math.abs(shoulder.y - hip.y)) * 180 / Math.PI,
-    elbow: (dAngle(lm[11], lm[13], lm[15]) + dAngle(lm[12], lm[14], lm[16])) / 2,
+    elbow: elbowVals.length ? elbowVals.reduce(function(a, b){ return a + b; }, 0) / elbowVals.length : null,
     kneeL: dAngle(lm[23], lm[25], lm[27]), kneeR: dAngle(lm[24], lm[26], lm[28]),
     thigh: Math.min(fwdThigh(lm[23], lm[25]), fwdThigh(lm[24], lm[26])),
     thighSep: dAngle(lm[25], hip, lm[26]),
     shinReach: Math.max((lm[27].x - lm[25].x) * facing, (lm[28].x - lm[26].x) * facing) / torso,
-    armSplit: Math.abs(lm[15].y - lm[16].y) / torso,
+    armSplit: (wristLSeen && wristRSeen) ? Math.abs(lm[15].y - lm[16].y) / torso : null,
     crossing: cross / 2,
     hipLift: (shoulder.y - hip.y) / torso,
     shoulderY: shoulder.y,
-    wristLY: lm[15].y, wristRY: lm[16].y
+    wristLY: wristLSeen ? lm[15].y : null, wristRY: wristRSeen ? lm[16].y : null
   };
 }
 function summarizeDual(mode, feats){
@@ -17904,7 +17968,8 @@ function summarizeDual(mode, feats){
    * the no-shape fix (step back, full body in frame). */
   if(!feats.length) return { label: D.localLabel, score: null, metrics: [0, 0, 0], issue: 'noShape', headline: 'No clear full-body shape in this clip', fix: DUAL_FIX.noShape, frames: 0, activity: 'none' };
   var lean = dMedian(feats.map(function(f){ return f.lean; }));
-  var elbow = dMedian(feats.map(function(f){ return f.elbow; }));
+  var elbowVals = feats.map(function(f){ return f.elbow; }).filter(function(v){ return v !== null && v !== undefined; });
+  var elbow = elbowVals.length ? dMedian(elbowVals) : null;
   /* v3.17.0: thigh is a SUSTAINED minimum, not a one-frame min — the
    * same fix as the classic engine this version. One glitched frame
    * reading a knee too far forward used to score 100 on thigh
@@ -17915,7 +17980,8 @@ function summarizeDual(mode, feats){
    * the classic engine fixed this in v3.16.0 but this two-camera port
    * still took Math.max, so one glitched frame misreading a wrist
    * reported full hand separation and hid a real fault. */
-  var armSplit = dSustainedPeak(feats.map(function(f){ return f.armSplit; }));
+  var armSplitVals = feats.map(function(f){ return f.armSplit; }).filter(function(v){ return v !== null && v !== undefined; });
+  var armSplit = armSplitVals.length ? dSustainedPeak(armSplitVals) : null;
   /* v3.10.0: rear extension is a SUSTAINED peak, not a one-frame max —
    * the classic engine fixed this in v3.8.0 but this two-camera port
    * still took Math.max, so one glitched straight-leg frame inflated
@@ -17925,7 +17991,8 @@ function summarizeDual(mode, feats){
    * range — one glitched wrist frame used to inflate it past the
    * arm-travel floor (sprint arm rhythm 100, hiding a real fault)
    * and past the 0.3 arm check (a still clip read as an arm swing). */
-  var armExc = Math.max(dSustainedRange(feats.map(function(f){ return f.wristLY; })), dSustainedRange(feats.map(function(f){ return f.wristRY; }))) / dMedian(feats.map(function(f){ return f.torso; }));
+  var wristSeen = feats.some(function(f){ return f.wristLY !== null && f.wristLY !== undefined || f.wristRY !== null && f.wristRY !== undefined; });
+  var armExc = wristSeen ? Math.max(dSustainedRange(feats.map(function(f){ return f.wristLY; })), dSustainedRange(feats.map(function(f){ return f.wristRY; }))) / dMedian(feats.map(function(f){ return f.torso; })) : null;
   var cross = feats.reduce(function(s, f){ return s + f.crossing; }, 0) / feats.length;
   var hipLift = dMedian(feats.map(function(f){ return f.hipLift; }));
   /* v3.20.0: the leg test is a SUSTAINED range, not a whole-clip
@@ -17936,32 +18003,38 @@ function summarizeDual(mode, feats){
    * sprint swings the thighs wide on every stride, so the second
    * extremes stay wide and it still reads as a sprint. */
   var thighRange = dSustainedRange(feats.map(function(f){ return f.thighSep; }));
-  var isArmSwing = armExc > 0.3 && thighRange < 30;
+  var isArmSwing = armExc !== null && armExc > 0.3 && thighRange < 30;
   var metrics, issues;
   if(isArmSwing){
     /* v3.18.0: maxHand = how high the higher hand gets, in torso units
      * above the shoulder (chin ≈ +0.25, hip ≈ −1). A SUSTAINED peak,
      * not a one-frame max — one glitched wrist frame used to report a
      * full back drive and hide hands cutting the stroke short. */
-    var maxHand = dSustainedPeak(feats.map(function(f){
-      return Math.max((f.shoulderY - f.wristLY) / f.torso, (f.shoulderY - f.wristRY) / f.torso);
-    }));
-    metrics = [dBand(elbow, 60, 110, 40), dCeil(cross, 0.2, 0.4), dFloor(maxHand, 0.15, 0.6)];
+    var handVals = feats.map(function(f){
+      var hs = [];
+      if(f.wristLY !== null && f.wristLY !== undefined) hs.push((f.shoulderY - f.wristLY) / f.torso);
+      if(f.wristRY !== null && f.wristRY !== undefined) hs.push((f.shoulderY - f.wristRY) / f.torso);
+      return hs.length ? Math.max.apply(null, hs) : null;
+    }).filter(function(v){ return v !== null; });
+    var maxHand = handVals.length ? dSustainedPeak(handVals) : null;
+    metrics = [elbow === null ? null : dBand(elbow, 60, 110, 40), dCeil(cross, 0.2, 0.4), maxHand === null ? null : dFloor(maxHand, 0.15, 0.6)];
     issues = ['elbowShape', 'straightTrack', 'backDrive'];
   } else if(mode === 'block'){
     /* v3.10.0: peak lean is a SUSTAINED peak too — one wobbly frame
      * reading 70° used to tank the projection metric (100 -> 40) and
      * crown projection the headline fix on an otherwise clean start. */
-    metrics = [dBand(dSustainedPeak(feats.map(function(f){ return f.lean; })), 28, 55, 25), dFloor(armSplit, 0.65, 0.5), dFloor(rearExt, 150, 35)];
+    metrics = [dBand(dSustainedPeak(feats.map(function(f){ return f.lean; })), 28, 55, 25), armSplit === null ? null : dFloor(armSplit, 0.65, 0.5), dFloor(rearExt, 150, 35)];
     issues = ['projection', 'armSplit', 'rearPush'];
   } else {
-    metrics = [dCeil(lean, 16, 22), dCeil(thigh, 26, 34), dFloor(armExc, 0.5, 0.55)];
+    metrics = [dCeil(lean, 16, 22), dCeil(thigh, 26, 34), armExc === null ? null : dFloor(armExc, 0.5, 0.55)];
     issues = ['sprintPosture', 'frontSide', 'armRhythm'];
   }
-  var worst = 0;
-  for(var i = 1; i < 3; i++) if(metrics[i] < metrics[worst]) worst = i;
+  var worst = -1;
+  for(var i = 0; i < 3; i++){ if(metrics[i] === null || metrics[i] === undefined) continue; if(worst === -1 || metrics[i] < metrics[worst]) worst = i; }
+  if(worst === -1) worst = 0;
   var issue = issues[worst];
-  var score = Math.round(metrics.reduce(function(s, v){ return s + v; }, 0) / 3);
+  var scoredMetrics = metrics.filter(function(v){ return v !== null && v !== undefined; });
+  var score = scoredMetrics.length ? Math.round(scoredMetrics.reduce(function(s, v){ return s + v; }, 0) / scoredMetrics.length) : null;
   return { label: D.localLabel, score: score, metrics: metrics, issue: issue, headline: DUAL_FIX[issue].fix, fix: DUAL_FIX[issue], frames: feats.length, activity: isArmSwing ? 'arm-swing' : mode };
 }
 /* v2.2.0: per-sample score for replay markers (worst/best moments).
@@ -18485,9 +18558,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '3.91.0';
+var VERSION = '3.92.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "3.92.0", date: "2026-12-16", notes: ["Update screen: tapping Update now now shows a full screen that says Updating to the new version, lists what is in the update, and fills a bar as real checks finish. It takes a few seconds on purpose so you can read what changed, instead of reloading right away and looking unchanged. If the update files cannot be reached, it says so plainly and Reload now is still there.", "Verified marks 82 to 97: more easy tempo cards at 65-75% (Charlie Francis, recovery work, not top-speed proof), fast medicine-ball throws (Garcia-Carrillo et al. 2023, low certainty, longer shot or discus not proven), and steady threshold running (Milanovic et al. 2015, VO2max in adults, exact threshold pace not tested). No mark still means not checked yet, not bad.", "Analyzer honesty: the classic and two-camera checks now treat hidden wrists the same way as the AI Analyzer. A hand the camera cannot really see reads not measured, so guessed hand places no longer drive arm travel, hand separation or arm faults. Still no stopwatch — use your own effort and target time."] },
   { version: "3.91.0", date: "2026-12-15", notes: ["Lift camera rig: lift cards for squat, deadlift, RDL, bench, press, row and lunge now have a Film + count button. It opens the AI Analyzer in that lift mode with live skeleton, rep counting where the camera can honestly see the cycle, plain form cues and camera spot. Hidden joint = not measured. Stop if anything hurts; heavy bench needs spotter or safeties.", "Analyzer honesty: block-start checks now keep the fields they need, hidden shoulders no longer drive knee tracking, and scores know how many checks were really measured. Angles are wide bands, not exact degrees.", "Verified marks 77 to 82: split/special-endurance reps (Saraslanidis 2009, session study, not PB proof) and coach-verified easy tempo 65-75% (Charlie Francis, recovery work, not top-speed proof). No mark still means not checked yet, not bad. Still no stopwatch — use your own effort and target time."] },
   { version: "3.90.0", date: "2026-12-15", notes: ["Coach wicket setup is in Break, under Measure your marks. Green table only: start line to wicket 1 is 6.50m. Coach spacing row is 1.51, 1.51, 1.51, 1.58, 1.58, 1.58, 1.65, 1.65, 1.65m; the eight gaps between wickets are 1.51, 1.51, 1.58, 1.58, 1.58, 1.65, 1.65, 1.65m. Pick 6 to 9 wickets and put a rolled towel, t-shirt or disc cone at each number. 2-point start, 4-step run-up over wicket 1.", "Two zeroes, labelled so numbers never mix: From start runs 6.50, 8.01, 9.52, 11.10, 12.68, 14.26, 15.91, 17.56, 19.21m. Coach sheet tape-zero runs 1.51 to 14.22m, exactly as the green table reads. If coach meant tape zero to be the start line, ask coach. Verified marks are unchanged: 77 in all, and no mark means not checked yet, not bad.", "Wicket camera guide: tape wicket 1 at 6.50m first, tap start line, wicket 1 and horizon, and green dots show about where each wicket goes. Tap a placed wicket to check it against the nearest coach mark. Camera dots are approximate, not exact and not AR — tape or painted lines are exact. Still no stopwatch — use your own."] },
   { version: "3.89.0", date: "2026-12-15", notes: ["More Verified marks. 9 more cards now show the green check — 77 in all. New: jump rope, loaded Bulgarian split squat, and bench press cards. Each mark names its published study right on the card, and says plainly what that study did not prove.", "Honest scope stays: no mark means not checked yet, not that the workout is bad. Coach Willy’s own sessions and the coach lift cards still do not get this mark. No workout, set, rep, rest, guide time, shoe line or video changed.", "The AI Analyzer is more honest about hands it cannot see. If a wrist is hidden in a clip, the hand-height score and the “hands staying low” fault now wait for a wrist the camera can really see, instead of guessing. Still no stopwatch — use your own."] },
@@ -18770,6 +18844,7 @@ function notesFor(history, version){
   return null;
 }
 var pendingUpdateVersion = null;
+var pendingUpdateNotes = null;
 function renderWhatsNew(history, current){
   var list = $('whatsNewList');
   var cur = $('whatsNewCurrent');
@@ -18797,6 +18872,7 @@ function showBanner(remote, history){
     notesEl.innerHTML = notes ? notes.map(function(n){ return '<li>' + esc(n) + '</li>'; }).join('') : '';
   }
   pendingUpdateVersion = remote.version;
+  pendingUpdateNotes = notes;
   showEl(banner, true);
   return true;
 }
@@ -18835,6 +18911,102 @@ function checkForUpdates(manual, opts){
     if(manual) note('Couldn\u2019t reach the update server — check your connection, or the host may not have version.json yet.');
   });
 }
+
+/* ---- v3.92.0 update loading screen ----
+ * Tapping Update now used to hard-reload instantly, so a big update
+ * looked unchanged. Now a full screen names the new version, lists
+ * what is in it, and a step bar advances only as real checks finish:
+ * fetch the fresh version.json, then the fresh index.html (both
+ * cache-bust + no-store, which also warms them). A short minimum
+ * display (about 2.8s) lets the user read what changed — the status
+ * line says that plainly instead of faking a download percentage.
+ * If a fetch fails (offline), the screen says so and Reload now is
+ * offered; the user is never trapped. Seen/pending logic unchanged:
+ * the notice is still only consumed once the new build boots. */
+var UPDATE_MIN_MS = 2800;
+var updateFlowState = { running: false, step: 0, failed: false, version: null };
+function setUpdateProgress(pct, status){
+  var fill = $('updateProgressFill');
+  var wrap = $('updateProgressBarWrap');
+  var statusEl = $('updateOverlayStatus');
+  if(fill) fill.style.width = pct + '%';
+  if(wrap) wrap.setAttribute('aria-valuenow', String(pct));
+  if(statusEl && status) statusEl.textContent = status;
+  updateFlowState.step = pct;
+}
+function showUpdateOverlay(version, notes){
+  var overlay = $('updateOverlay');
+  var title = $('updateOverlayTitle');
+  var notesEl = $('updateOverlayNotes');
+  var reloadBtn = $('updateReloadNowBtn');
+  if(title) title.textContent = 'Updating to v' + version;
+  if(notesEl){
+    notesEl.innerHTML = (notes && notes.length)
+      ? notes.map(function(n){ return '<li>' + esc(n) + '</li>'; }).join('')
+      : '<li>Small fixes and improvements.</li>';
+  }
+  if(reloadBtn) reloadBtn.hidden = true;
+  showEl(overlay, true);
+  setUpdateProgress(10, 'Getting the new version ready…');
+  return !!overlay;
+}
+function reloadForUpdate(){
+  // v2.3.1 rule kept: do NOT mark seen yet — only consume the notice
+  // once the new build actually boots.
+  try{ sessionStorage.setItem('trackAnalyzer.update.pending', pendingUpdateVersion || ''); }catch(e){}
+  try{
+    var u = new URL(location.href);
+    u.searchParams.set('v', Date.now().toString());
+    location.href = u.toString();
+  }catch(e){ location.reload(); }
+}
+function startUpdateFlow(opts){
+  opts = opts || {};
+  if(updateFlowState.running) return Promise.resolve(updateFlowState);
+  var version = opts.version || pendingUpdateVersion || VERSION;
+  var notes = opts.notes || pendingUpdateNotes || notesFor(FALLBACK_HISTORY, version) || [];
+  var fetchFn = opts.fetchFn || (typeof fetch !== 'undefined' ? fetch : null);
+  var reloadFn = opts.reloadFn || reloadForUpdate;
+  var minMs = (typeof opts.minMs === 'number') ? opts.minMs : UPDATE_MIN_MS;
+  var started = Date.now();
+  updateFlowState = { running: true, step: 0, failed: false, version: version };
+  showUpdateOverlay(version, notes);
+  var reloadBtn = $('updateReloadNowBtn');
+  if(reloadBtn) reloadBtn.onclick = function(){ reloadFn(); };
+  function wait(ms){ return new Promise(function(res){ setTimeout(res, Math.max(0, ms)); }); }
+  function bust(path){ return path + '?t=' + Date.now(); }
+  var chain = Promise.resolve();
+  if(fetchFn){
+    chain = chain.then(function(){
+      setUpdateProgress(25, 'Checking the new version file…');
+      return fetchFn(bust('version.json'), { cache: 'no-store' }).then(function(r){
+        if(!r || !r.ok) throw new Error('version.json not reached');
+        return r.json ? r.json() : null;
+      });
+    }).then(function(){
+      setUpdateProgress(55, 'Version file checked. Getting the new app page…');
+      return fetchFn(bust('index.html'), { cache: 'no-store' }).then(function(r){
+        if(!r || !r.ok) throw new Error('index.html not reached');
+        return r.text ? r.text() : null;
+      });
+    });
+  }
+  return chain.then(function(){
+    setUpdateProgress(80, 'New files checked. Giving you a moment to read what changed…');
+    return wait(minMs - (Date.now() - started));
+  }).then(function(){
+    setUpdateProgress(100, 'Ready. Reloading into v' + version + '…');
+    updateFlowState.running = false;
+    return wait(300).then(function(){ reloadFn(); return updateFlowState; });
+  }).catch(function(){
+    updateFlowState.running = false;
+    updateFlowState.failed = true;
+    setUpdateProgress(updateFlowState.step || 10,
+      'Could not reach the update files — you may be offline. Nothing is lost. Tap Reload now to try loading the new version anyway.');
+    if(reloadBtn) reloadBtn.hidden = false;
+    return updateFlowState;
+  });
+}
 function initUpdates(){
   var verEl = $('appVersion');
   if(verEl) verEl.textContent = 'v' + VERSION;
@@ -18860,17 +19032,9 @@ function initUpdates(){
   if(dialog) dialog.addEventListener('click', function(e){ if(e.target === dialog){ if(dialog.close) dialog.close(); else dialog.removeAttribute('open'); } });
   var updateBtn = $('updateNowBtn');
   if(updateBtn) updateBtn.addEventListener('click', function(){
-    // v2.3.1: do NOT mark seen yet — only consume the notice once the new
-    // build actually boots (stale caches used to eat the notice and strand
-    // the user on the old version with no way back to the banner).
-    try{ sessionStorage.setItem('trackAnalyzer.update.pending', pendingUpdateVersion || ''); }catch(e){}
-    // Hard reload past the cache: bump the ?v= query so the new build loads.
-    // Asset URLs in index.html also carry ?v= so the JS/CSS come fresh too.
-    try{
-      var u = new URL(location.href);
-      u.searchParams.set('v', Date.now().toString());
-      location.href = u.toString();
-    }catch(e){ location.reload(); }
+    /* v3.92.0: show the loading screen (what's new + real step bar)
+     * first; reloadForUpdate keeps the v2.3.1 pending-seen rule. */
+    startUpdateFlow();
   });
   var laterBtn = $('updateLaterBtn');
   if(laterBtn) laterBtn.addEventListener('click', function(){
@@ -18889,7 +19053,11 @@ function initUpdates(){
 window.TrackUpdate = { isSeen: isSeen, markSeen: markSeen, seenKey: seenKey,
   cmpVersion: cmpVersion, showBanner: showBanner, hideBanner: hideBanner,
   getPendingVersion: function(){ return pendingUpdateVersion; },
-  notesFor: notesFor, getVersion: function(){ return VERSION; } };
+  notesFor: notesFor, getVersion: function(){ return VERSION; },
+  /* v3.92.0 test hooks */ showUpdateOverlay: showUpdateOverlay,
+  startUpdateFlow: startUpdateFlow, setUpdateProgress: setUpdateProgress,
+  getUpdateState: function(){ return updateFlowState; },
+  updateMinMs: UPDATE_MIN_MS };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initUpdates);
 else initUpdates();
 })();
