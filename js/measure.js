@@ -1,4 +1,4 @@
-/* Track Analyzer — Measure tool (v3.90.0: GPS + camera + coach wickets)
+/* Track Analyzer — Measure tool (v3.94.0: realtime GPS + camera + coach wickets)
  *
  * Walk and mark workout distances (20/40/60m for FEF/EFE, fast-start
  * marks, 60m, 100m, or your own marks) with the phone's GPS. The
@@ -33,12 +33,13 @@ var PRESETS = {
   fef:    { label: 'FEF / EFE — 20 · 40 · 60m', marks: [20, 40, 60] },
   starts: { label: 'Fast starts — 20 · 25 · 30 · 40m', marks: [20, 25, 30, 40] },
   sixty:  { label: '60m', marks: [60] },
-  hundred:{ label: '100m', marks: [100] }
+  hundred:{ label: '100m', marks: [100] },
+  realtime:{ label: 'Realtime GPS — 30 · 40 · 100 · 150 · 200m', marks: [30, 40, 100, 150, 200] }
 };
 
 /* Exact conversions shown in the table. Feet/inches and yards are
  * worked out from the metres, never typed in by hand twice. */
-var TABLE_MARKS = [20, 25, 30, 40, 60, 100];
+var TABLE_MARKS = [20, 25, 30, 40, 60, 100, 150, 200];
 
 /* Coach wicket setup (v3.90.0) — GREEN table only, exactly as
  * the coach sheet reads. Coach text: from the start line measure
@@ -139,9 +140,55 @@ function cleanMarks(marks){
   return out.sort(function(a, b){ return a - b; });
 }
 
+function accuracyQuality(acc){
+  if(acc == null || !isFinite(acc)) return { label: 'waiting', text: 'GPS accuracy: waiting for GPS…' };
+  var a = Math.round(acc);
+  if(acc > MAX_ACCURACY_M) return { label: 'poor', text: 'GPS accuracy: about ±' + a + ' m — poor, fix ignored. Go outside and wait.' };
+  if(acc <= 10) return { label: 'good', text: 'GPS accuracy: about ±' + a + ' m — good for cone marks, still approximate. Tape is exact.' };
+  if(acc <= 20) return { label: 'fair', text: 'GPS accuracy: about ±' + a + ' m — fair. Marks can be off by several metres.' };
+  return { label: 'weak', text: 'GPS accuracy: about ±' + a + ' m — weak. Wait for ±10m or better if you can.' };
+}
+function formatSpeed(mps){
+  if(mps == null || !isFinite(mps) || mps < 0) return 'Speed: waiting for GPS…';
+  return 'Speed: ' + mps.toFixed(1) + ' m/s · ' + (mps * 3.6).toFixed(1) + ' km/h · ' + (mps * 2.23694).toFixed(1) + ' mph (GPS estimate)';
+}
+
+/* Calibration, like a measuring wheel: roll/walk a KNOWN distance
+ * (painted 100m start-to-finish, tape line) and compare. Correction
+ * = known / GPS reading. It fixes steady scale error only; it does
+ * not make GPS exact and does not fix drift/jumps. */
+function calibrationFactor(knownM, gpsM){
+  knownM = Number(knownM); gpsM = Number(gpsM);
+  if(!(knownM >= 10 && knownM <= 1000) || !(gpsM >= 5)) return null;
+  var f = knownM / gpsM;
+  if(f < 0.7 || f > 1.4) return null; /* too far off: re-walk it */
+  return Math.round(f * 1000) / 1000;
+}
+function calibratedDistance(rawM, factor){
+  if(!isFinite(rawM)) return 0;
+  return factor && isFinite(factor) ? rawM * factor : rawM;
+}
+function confidenceText(accuracy, factor){
+  var q = accuracyQuality(accuracy);
+  if(q.label === 'waiting') return 'Confidence: waiting for GPS.';
+  if(q.label === 'poor') return 'Confidence: low — GPS poor, fix ignored. Painted lines or tape win.';
+  var base = q.label === 'good' ? 'Confidence: fair for cone marks' :
+    q.label === 'fair' ? 'Confidence: rough' : 'Confidence: low';
+  return base + (factor ? ', calibrated on a known distance. Still approximate.' :
+    ', not calibrated. Walk a known painted distance to calibrate. Still approximate.');
+}
+/* Tape / wheel manual entry: user-measured real distance. */
+function manualEntry(kind, metres){
+  metres = Number(metres);
+  if(!(metres > 0 && metres <= 1000)) return null;
+  return { kind: kind === 'wheel' ? 'wheel' : 'tape', metres: Math.round(metres * 100) / 100,
+    text: (kind === 'wheel' ? 'Measuring wheel' : 'Tape') + ': ' + metres.toFixed(2) +
+      ' m — ' + (kind === 'wheel' ? 'wheel is about 1% on smooth track if calibrated; check on a known line.' : 'tape from the line edge is the real mark.') };
+}
+
 /* Walk tracker. Feed it GPS fixes; it filters jitter and reports
  * total distance, marks reached, and the next mark. */
-function createTracker(marks){
+function createTracker(marks, factor){
   var state = {
     marks: cleanMarks(marks),
     total: 0,
@@ -152,7 +199,10 @@ function createTracker(marks){
     started: false,
     smooth: null,      /* smoothed position (accuracy-weighted) */
     startPoint: null,  /* where the walk began, for straight guidance */
-    dirPoint: null     /* a point ~10m in, sets the walk direction */
+    dirPoint: null,    /* a point ~10m in, sets the walk direction */
+    speedMps: null,    /* phone GPS speed, or derived from counted steps */
+    manualMarks: [],   /* Mark-this-spot taps */
+    factor: factor && isFinite(factor) ? factor : null
   };
   function nextMark(){
     for(var i = 0; i < state.marks.length; i++){
@@ -165,13 +215,17 @@ function createTracker(marks){
     return {
       accepted: accepted,
       reason: reason || '',
-      total: state.total,
+      total: calibratedDistance(state.total, state.factor),
+      rawTotal: state.total,
+      factor: state.factor,
       accuracy: state.accuracy,
       reached: state.reached.slice(),
       newlyReached: newlyReached || [],
       next: next,
-      left: next == null ? 0 : Math.max(0, next - state.total),
+      left: next == null ? 0 : Math.max(0, next - calibratedDistance(state.total, state.factor)),
       done: next == null && state.marks.length > 0,
+      speedMps: state.speedMps,
+      manualMarks: state.manualMarks.slice(),
       guidance: straightGuidance(state)
     };
   }
@@ -180,12 +234,14 @@ function createTracker(marks){
       return snapshot(false, 'bad-fix');
     var acc = isFinite(fix.accuracy) && fix.accuracy > 0 ? fix.accuracy : null;
     if(acc != null) state.accuracy = acc;
+    if(isFinite(fix.speed) && fix.speed >= 0 && fix.speed <= MAX_SPEED_MPS) state.speedMps = fix.speed;
     if(acc != null && acc > MAX_ACCURACY_M)
       return snapshot(false, 'poor-accuracy');
     var point = { lat: fix.lat, lon: fix.lon };
     var when = isFinite(fix.timestamp) ? fix.timestamp : null;
     if(!state.anchor){
       state.anchor = point;
+      state.anchorWhen = when;
       state.smooth = point;
       state.startPoint = point;
       state.lastFix = { point: point, when: when };
@@ -219,14 +275,23 @@ function createTracker(marks){
     /* Near the next mark, count in finer steps so the buzz is not
      * a whole threshold (up to 8m at poor accuracy) late. */
     var upcoming = nextMark();
-    if(upcoming != null && upcoming - state.total < threshold)
-      threshold = Math.max(0.8, upcoming - state.total);
-    if(step < threshold) return snapshot(true, 'still');
+    var calTotal = calibratedDistance(state.total, state.factor);
+    if(upcoming != null && upcoming - calTotal < threshold)
+      threshold = Math.max(0.8, upcoming - calTotal);
+    if(step < threshold){
+      if(!(isFinite(fix.speed) && fix.speed >= 0)) state.speedMps = 0;
+      return snapshot(true, 'still');
+    }
+    if(!(isFinite(fix.speed) && fix.speed >= 0 && fix.speed <= MAX_SPEED_MPS)){
+      var anchorDt = state.anchorWhen != null && when != null ? (when - state.anchorWhen) / 1000 : null;
+      if(anchorDt > 0) state.speedMps = Math.min(MAX_SPEED_MPS, step / anchorDt);
+    }
     state.total += step;
     state.anchor = point;
+    state.anchorWhen = when;
     var newly = [];
     state.marks.forEach(function(mark){
-      if(state.total >= mark && state.reached.indexOf(mark) === -1){
+      if(calibratedDistance(state.total, state.factor) >= mark && state.reached.indexOf(mark) === -1){
         state.reached.push(mark);
         newly.push(mark);
       }
@@ -236,7 +301,13 @@ function createTracker(marks){
   return {
     addFix: addFix,
     snapshot: function(){ return snapshot(true, ''); },
-    getMarks: function(){ return state.marks.slice(); }
+    getMarks: function(){ return state.marks.slice(); },
+    markNow: function(){
+      var entry = { total: Math.round(calibratedDistance(state.total, state.factor) * 10) / 10,
+        accuracy: state.accuracy, speedMps: state.speedMps };
+      state.manualMarks.push(entry);
+      return entry;
+    }
   };
 }
 
@@ -306,14 +377,17 @@ function render(snap){
         ? 'Pick marks above, then tap Start measuring.'
         : 'Next mark: ' + snap.next + 'm — ' + snap.left.toFixed(1) + ' m to go';
   }
-  if(els.accuracy){
-    els.accuracy.textContent = snap.accuracy == null
-      ? 'GPS accuracy: waiting for GPS…'
-      : 'GPS accuracy: about ±' + Math.round(snap.accuracy) +
-        ' m — approximate, not exact' +
-        (snap.accuracy > 10
-          ? '. Weak: marks can be off by several metres. Wait for ±10m or better if you can.'
-          : '. Good enough for cone marks; tape is exact.');
+  if(els.accuracy) els.accuracy.textContent = accuracyQuality(snap.accuracy).text;
+  if(els.speed) els.speed.textContent = formatSpeed(snap.speedMps);
+  if(els.confidence) els.confidence.textContent = confidenceText(snap.accuracy, snap.factor) +
+    (snap.factor ? ' Correction x' + snap.factor.toFixed(3) + ' (raw GPS ' + snap.rawTotal.toFixed(1) + ' m).' : '');
+  if(els.manualList){
+    els.manualList.innerHTML = (snap.manualMarks || []).map(function(mm, i){
+      return '<li class="measure-mark is-done"><span class="measure-mark-box" aria-hidden="true">✓</span><span>Marked spot ' +
+        (i + 1) + ': ' + mm.total.toFixed(1) + ' m' +
+        (mm.accuracy != null ? ' · GPS ±' + Math.round(mm.accuracy) + ' m' : '') +
+        ' — approximate</span></li>';
+    }).join('');
   }
   renderMarks(snap);
 }
@@ -353,6 +427,8 @@ function buzz(){
   }catch(e){}
 }
 var voiceOn = true;
+var calibFactor = null;
+try{ var _cf = typeof localStorage !== 'undefined' && localStorage.getItem('trackMeasureCalibV1'); if(_cf){ var _n = Number(_cf); calibFactor = (_n >= 0.7 && _n <= 1.4) ? _n : null; } }catch(e){}
 function speakMark(mark){
   if(!voiceOn) return;
   try{
@@ -376,7 +452,7 @@ function onFix(pos){
   var c = (pos && pos.coords) || {};
   var snap = tracker.addFix({
     lat: c.latitude, lon: c.longitude,
-    accuracy: c.accuracy, timestamp: pos && pos.timestamp
+    accuracy: c.accuracy, speed: c.speed, timestamp: pos && pos.timestamp
   });
   render(snap);
   if(snap.reason === 'start')
@@ -406,6 +482,46 @@ function stopWatch(){
 function setButtons(running){
   if(els.start) els.start.disabled = !!running;
   if(els.stop) els.stop.disabled = !running;
+  if(els.markNow) els.markNow.disabled = !running;
+}
+function markThisSpot(){
+  var entry = tracker.markNow();
+  render(tracker.snapshot());
+  buzz(); beep(); flash();
+  setStatus('Marked this spot at ' + entry.total.toFixed(1) + ' m. GPS approximate' +
+    (entry.accuracy != null ? ' (±' + Math.round(entry.accuracy) + ' m)' : '') +
+    '. Drop a cone here. Painted lines or tape are exact.');
+}
+function applyCalibration(){
+  var knownEl = $('measureCalibKnown'), gpsEl = $('measureCalibGps');
+  var known = knownEl ? Number(knownEl.value) : NaN;
+  var gps = gpsEl && gpsEl.value ? Number(gpsEl.value) : tracker.snapshot().rawTotal;
+  var f = calibrationFactor(known, gps);
+  var out = $('measureCalibStatus');
+  if(f == null){
+    if(out) out.textContent = 'Calibration not saved. Walk a known painted distance first (10m or more, like the painted 100m), keep GPS running, then tap Calibrate at the far line. If GPS was way off, walk it again.';
+    return;
+  }
+  calibFactor = f;
+  try{ localStorage.setItem('trackMeasureCalibV1', String(f)); }catch(e){}
+  tracker = createTracker(tracker.getMarks(), calibFactor);
+  render(tracker.snapshot());
+  if(out) out.textContent = 'Calibrated: known ' + known.toFixed(1) + ' m, GPS read ' + gps.toFixed(1) +
+    ' m, correction x' + f.toFixed(3) + '. Live distance now uses it. Still approximate — drift can still move marks. Painted lines or tape win.';
+}
+function clearCalibration(){
+  calibFactor = null;
+  try{ localStorage.removeItem('trackMeasureCalibV1'); }catch(e){}
+  tracker = createTracker(tracker.getMarks(), null);
+  render(tracker.snapshot());
+  var out = $('measureCalibStatus');
+  if(out) out.textContent = 'Calibration cleared. Live distance is raw GPS again, approximate.';
+}
+function showManualEntry(){
+  var kindEl = $('measureManualKind'), mEl = $('measureManualMetres'), out = $('measureManualStatus');
+  var e = manualEntry(kindEl ? kindEl.value : 'tape', mEl ? mEl.value : NaN);
+  if(out) out.textContent = e ? e.text + ' Mark from the start-line edge nearest you: race distance is from the far edge of the start line to the near edge of the finish line.' :
+    'Type the tape or wheel distance in metres first.';
 }
 function startMeasuring(){
   if(typeof navigator === 'undefined' || !navigator.geolocation ||
@@ -419,7 +535,7 @@ function startMeasuring(){
     return;
   }
   stopWatch();
-  tracker = createTracker(tracker.getMarks());
+  tracker = createTracker(tracker.getMarks(), calibFactor);
   render(tracker.snapshot());
   setButtons(true);
   setStatus('Finding GPS… stand at your start line. Allow location if your phone asks.');
@@ -439,7 +555,7 @@ function stopMeasuring(message){
 }
 function resetMeasuring(){
   stopWatch();
-  tracker = createTracker(tracker.getMarks());
+  tracker = createTracker(tracker.getMarks(), calibFactor);
   setButtons(false);
   render(tracker.snapshot());
   setStatus('Reset. Stand at your start line, then tap Start measuring.');
@@ -451,7 +567,7 @@ function setMarks(marks, label){
     return;
   }
   stopWatch();
-  tracker = createTracker(clean);
+  tracker = createTracker(clean, calibFactor);
   setButtons(false);
   render(tracker.snapshot());
   setStatus('Marks set: ' + clean.join('m, ') + 'm' +
@@ -1107,6 +1223,9 @@ function init(){
     panel: $('measureTool'), status: $('measureStatus'),
     readout: $('measureReadout'), readoutSub: $('measureReadoutSub'),
     next: $('measureNext'), accuracy: $('measureAccuracy'),
+    speed: $('measureSpeed'), manualList: $('measureManualList'),
+    confidence: $('measureConfidence'),
+    markNow: $('measureMarkNow'),
     markList: $('measureMarkList'), start: $('measureStart'),
     stop: $('measureStop'), reset: $('measureReset'),
     custom: $('measureCustom'), customBtn: $('measureCustomBtn'),
@@ -1122,6 +1241,10 @@ function init(){
     stopMeasuring('Stopped. Your marks stay checked above. Tap Reset to measure again.');
   });
   if(els.reset) els.reset.addEventListener('click', resetMeasuring);
+  if(els.markNow) els.markNow.addEventListener('click', markThisSpot);
+  var calBtn = $('measureCalibrate'); if(calBtn) calBtn.addEventListener('click', applyCalibration);
+  var calClear = $('measureCalibClear'); if(calClear) calClear.addEventListener('click', clearCalibration);
+  var manBtn = $('measureManualBtn'); if(manBtn) manBtn.addEventListener('click', showManualEntry);
   if(els.custom) els.custom.addEventListener('keydown', function(ev){
     if(ev && ev.key === 'Enter' && els.customBtn) els.customBtn.click();
   });
@@ -1178,6 +1301,14 @@ window.TrackMeasure = {
   stopMeasuring: stopMeasuring,
   resetMeasuring: resetMeasuring,
   setMarks: setMarks,
+  accuracyQuality: accuracyQuality,
+  formatSpeed: formatSpeed,
+  markThisSpot: markThisSpot,
+  calibrationFactor: calibrationFactor,
+  calibratedDistance: calibratedDistance,
+  confidenceText: confidenceText,
+  manualEntry: manualEntry,
+  applyCalibration: applyCalibration,
   CAM_REFS: CAM_REFS,
   cameraEstimate: cameraEstimate,
   cameraMarkPoints: cameraMarkPoints,

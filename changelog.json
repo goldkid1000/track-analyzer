@@ -1,5 +1,15 @@
 [
  {
+  "version": "3.94.0",
+  "date": "2026-12-17",
+  "notify": true,
+  "notes": [
+   "Realtime GPS measuring: live distance and speed while you walk or run, GPS accuracy and confidence on screen, Start / Mark this spot / Stop / Reset, and a Realtime GPS preset for 30, 40, 100, 150 and 200m marks with buzz, beep, voice and flash at each mark.",
+   "Calibrate like a measuring wheel: walk a known painted distance (painted 100m is best), tap Calibrate at the far line, and live distance uses the correction. Tape or wheel distance can be typed in. Mark from the start-line edge; outer lanes are longer on the curve, so use the painted stagger. Sources: World Athletics marking plan and measuring-wheel calibration guides.",
+   "Honest accuracy: realtime does not mean exact. Phone GPS can drift by a few metres (about 5m under open sky), the ± number is the phone's own accuracy, weak fixes are ignored, and painted lines or a steel tape are exact. Location denied or poor GPS says so plainly — no distance is invented. Still no stopwatch."
+  ]
+ },
+ {
   "version": "3.93.0",
   "date": "2026-12-17",
   "notify": true,

@@ -1,0 +1,27 @@
+
+    t('v3.94.0 calibration: known/GPS correction, bounds reject wild walks, calibrated total drives marks',
+      (function(){
+        var M = W.TrackMeasure;
+        var f = M.calibrationFactor(100, 95);
+        var tr = M.createTracker([100], f);
+        tr.addFix({lat:42.93,lon:-74.18,accuracy:5,timestamp:0});
+        var snap = tr.addFix({lat:42.93+96/111073,lon:-74.18,accuracy:5,timestamp:60000});
+        return Math.abs(f - 1.053) < 0.001 && M.calibrationFactor(100, 50) === null &&
+          M.calibrationFactor(5, 5) === null && snap.total > 99 && snap.rawTotal < 98 &&
+          snap.reached.indexOf(100) !== -1 && snap.factor === f;
+      })());
+    t('v3.94.0 tape/wheel + confidence + start-edge/stagger guidance on screen',
+      (function(){
+        var M = W.TrackMeasure;
+        var tape = M.manualEntry('tape', 30), wheel = M.manualEntry('wheel', 30);
+        return tape.text.indexOf('Tape: 30.00 m') !== -1 &&
+          wheel.text.indexOf('about 1%') !== -1 && M.manualEntry('tape', 0) === null &&
+          M.confidenceText(5, 1.05).indexOf('calibrated') !== -1 &&
+          M.confidenceText(60, null).indexOf('low') !== -1 &&
+          idxHtml.indexOf('Calibrate on a known painted distance') !== -1 &&
+          idxHtml.indexOf('far edge of the start line') !== -1 &&
+          idxHtml.indexOf('painted stagger') !== -1 &&
+          idxHtml.indexOf('steel tape') !== -1 &&
+          idxHtml.indexOf('id="measureCalibrate"') !== -1 &&
+          idxHtml.indexOf('id="measureManualBtn"') !== -1;
+      })());
