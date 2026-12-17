@@ -165,8 +165,13 @@ function extractFeatures(lm){
         /* v3.92.0: wrists (15,16) are not required and are visibility-
          * gated below at the same >0.58 bar as ai-analyzer.js v3.89.0.
          * A hidden wrist reads null — MediaPipe's guessed position for
-         * it must not drive arm travel, hand separation or elbow. */
-        var ids=[11,12,13,14,23,24,25,26,27,28];
+         * it must not drive arm travel, hand separation or elbow.
+         * v3.93.0: elbows (13,14) get the same treatment. Before, a
+         * hidden elbow rejected the whole frame here and in dualcam,
+         * even though ai-analyzer.js already chain-gates the elbow
+         * angle. Now a hidden elbow reads null on that side and the
+         * frame still scores on the joints that were really seen. */
+        var ids=[11,12,23,24,25,26,27,28];
         if(!visible(lm,ids))return null;
         var shoulder=avg(lm[11],lm[12]),hip=avg(lm[23],lm[24]);
         var torso=Math.hypot(shoulder.x-hip.x,shoulder.y-hip.y);if(torso<.04)return null;
@@ -180,8 +185,10 @@ function extractFeatures(lm){
         var wristLVis=lm[15]?(lm[15].visibility===undefined?1:lm[15].visibility):0;
         var wristRVis=lm[16]?(lm[16].visibility===undefined?1:lm[16].visibility):0;
         var wristLSeen=wristLVis>MARK_VIS_MIN,wristRSeen=wristRVis>MARK_VIS_MIN;
-        var elbowL=wristLSeen?angle(lm[11],lm[13],lm[15]):null;
-        var elbowR=wristRSeen?angle(lm[12],lm[14],lm[16]):null;
+        var elbowLSeen=!!lm[13]&&(lm[13].visibility===undefined||lm[13].visibility>MARK_VIS_MIN);
+        var elbowRSeen=!!lm[14]&&(lm[14].visibility===undefined||lm[14].visibility>MARK_VIS_MIN);
+        var elbowL=(wristLSeen&&elbowLSeen)?angle(lm[11],lm[13],lm[15]):null;
+        var elbowR=(wristRSeen&&elbowRSeen)?angle(lm[12],lm[14],lm[16]):null;
         var elbowVals=[elbowL,elbowR].filter(function(v){return v!==null;});
         var crossing=0;
         if(wristLSeen&&(lm[15].x-shoulderMid)*(lm[11].x-shoulderMid)<0)crossing++;

@@ -981,8 +981,11 @@ function resetDualFacing(){ D.faceMem = 0; D.faceFirstX = null; D.faceLastX = nu
 function extractDualFeatures(lm){
   /* v3.92.0: wrists (15,16) not required; visibility-gated below at
    * >0.58 like ai-analyzer.js v3.89.0. Hidden wrist = null, never
-   * MediaPipe's guessed position driving arm metrics. */
-  var ids = [11, 12, 13, 14, 23, 24, 25, 26, 27, 28];
+   * MediaPipe's guessed position driving arm metrics.
+   * v3.93.0: elbows (13,14) same — a hidden elbow used to reject
+   * the whole frame; now that side's elbow angle reads null and
+   * the frame scores on the joints really seen, like ai-analyzer. */
+  var ids = [11, 12, 23, 24, 25, 26, 27, 28];
   for(var i = 0; i < ids.length; i++){ var p = lm[ids[i]]; if(!p || (p.visibility !== undefined && p.visibility <= 0.58)) return null; }
   var shoulder = dAvg(lm[11], lm[12]), hip = dAvg(lm[23], lm[24]);
   var torso = Math.hypot(shoulder.x - hip.x, shoulder.y - hip.y);
@@ -1014,8 +1017,10 @@ function extractDualFeatures(lm){
   var wristLVis = lm[15] ? (lm[15].visibility === undefined ? 1 : lm[15].visibility) : 0;
   var wristRVis = lm[16] ? (lm[16].visibility === undefined ? 1 : lm[16].visibility) : 0;
   var wristLSeen = wristLVis > 0.58, wristRSeen = wristRVis > 0.58;
-  var elbowL = wristLSeen ? dAngle(lm[11], lm[13], lm[15]) : null;
-  var elbowR = wristRSeen ? dAngle(lm[12], lm[14], lm[16]) : null;
+  var elbowLSeen = !!lm[13] && (lm[13].visibility === undefined || lm[13].visibility > 0.58);
+  var elbowRSeen = !!lm[14] && (lm[14].visibility === undefined || lm[14].visibility > 0.58);
+  var elbowL = (wristLSeen && elbowLSeen) ? dAngle(lm[11], lm[13], lm[15]) : null;
+  var elbowR = (wristRSeen && elbowRSeen) ? dAngle(lm[12], lm[14], lm[16]) : null;
   var elbowVals = [elbowL, elbowR].filter(function(v){ return v !== null; });
   var mid = (lm[11].x + lm[12].x) / 2, cross = 0;
   if(wristLSeen && (lm[15].x - mid) * (lm[11].x - mid) < 0) cross++;

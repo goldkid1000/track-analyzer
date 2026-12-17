@@ -1,0 +1,89 @@
+  // --- v3.93.0 verified marks round 4 (core + hip-flexor) + hidden-elbow gate (app/dual) ---
+  (function(){
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    var cards = idxHtml.match(/<article id="card-[\s\S]*?<\/article>/g) || [];
+    var marked = cards.filter(function(c){ return c.indexOf('class="verified-mark"') !== -1; });
+    function card(id){ return cards.filter(function(x){ return x.indexOf('<article id="' + id + '"') !== -1; })[0]; }
+    var NEW = { core: ['card-sprints-d1-10', 'card-distance-d1-11', 'card-distance-d1-8',
+        'card-distance-d2-8', 'card-distance-d3-8', 'card-throws-d1-8',
+        'card-throws-d2-8', 'card-throws-d3-8'],
+      'hip-flexor': ['card-hurdles-hs-11', 'card-hurdles-d1-8',
+        'card-hurdles-d2-8', 'card-hurdles-d3-8'] };
+    t('v3.93.0 verified: 12 new marks on exactly the named cards, 109 of 672 in all, no coach/Break mark',
+      cards.length === 672 && marked.length === 109 &&
+      Object.keys(NEW).every(function(fam){
+        return NEW[fam].every(function(id){
+          var c = card(id);
+          return !!c && c.indexOf('data-verified="' + fam + '"') !== -1; }) &&
+        (idxHtml.match(new RegExp('data-verified="' + fam + '"', 'g')) || []).length === NEW[fam].length; }) &&
+      marked.every(function(c){
+        var id = (c.match(/<article id="([^"]+)"/) || [])[1] || '';
+        return id.indexOf('-coach-') === -1 && id.indexOf('card-break-') !== 0; }));
+    t('v3.93.0 verified: new claims say what was studied and what was not proven, sources named',
+      idxHtml.indexOf('Trunk (core) training like this helped sprint speed and lower-body power in young and adult athletes. Gains were small to moderate and study quality was middling, so it supports sprint and strength work — it does not replace it.') !== -1 &&
+      idxHtml.indexOf('Source: Saeterbakken et al. 2022, Sports Medicine — review of 31 studies, 693 athletes aged 11 to 37') !== -1 &&
+      idxHtml.indexOf('Hip-flexor strength training like this cut 40-yard dash time in one small 8-week study of active but untrained adults. It is not proven yet in trained sprinters or hurdlers.') !== -1 &&
+      idxHtml.indexOf('Source: Deane et al. 2005, Journal of Strength and Conditioning Research — 24 adults trained, 24 controls') !== -1);
+    t('v3.93.0 verified: thin/mixed/coach/Break cards stay unmarked — fartlek x3, side plank hip abduction, farmers carry, med-ball EMOM',
+      ['card-distance-hs-6', 'card-distance-d2-10', 'card-distance-d3-2',
+       'card-distance-hs-11', 'card-throws-hs-14', 'card-throws-d1-11',
+       'card-distance-hs-5'].every(function(id){
+        var c = card(id);
+        return !!c && c.indexOf('class="verified-mark"') === -1; }));
+    function lm393(elbowVisL, elbowVisR){
+      var pt = function(x, y, v){ return { x: x, y: y, visibility: v === undefined ? 0.95 : v }; };
+      var lm = []; for(var i = 0; i < 33; i++) lm[i] = pt(0.5, 0.5);
+      lm[0] = pt(0.56, 0.14);
+      lm[11] = pt(0.47, 0.25); lm[12] = pt(0.53, 0.25);
+      lm[13] = pt(0.44, 0.4, elbowVisL); lm[14] = pt(0.56, 0.4, elbowVisR);
+      lm[15] = pt(0.44, 0.52); lm[16] = pt(0.56, 0.62);
+      lm[23] = pt(0.47, 0.55); lm[24] = pt(0.53, 0.55);
+      lm[25] = pt(0.4, 0.72); lm[26] = pt(0.56, 0.72);
+      lm[27] = pt(0.3, 0.88); lm[28] = pt(0.55, 0.88);
+      return lm;
+    }
+    t('v3.93.0 analyzer app.js: hidden elbows read null (frame kept), visible read real, one hidden keeps other side',
+      (function(){
+        var seen = W.TrackClassic.extractFeatures(lm393(0.95, 0.95));
+        var hidden = W.TrackClassic.extractFeatures(lm393(0.3, 0.3));
+        var one = W.TrackClassic.extractFeatures(lm393(0.95, 0.3));
+        return !!seen && typeof seen.elbow === 'number' && typeof seen.elbowL === 'number' &&
+          !!hidden && hidden.elbow === null && hidden.elbowL === null && hidden.elbowR === null &&
+          hidden.wristLY === 0.52 && hidden.armSplit > 0 &&
+          !!one && typeof one.elbowL === 'number' && one.elbowR === null &&
+          one.elbow === one.elbowL;
+      })());
+    t('v3.93.0 analyzer dualcam: hidden elbows null (frame kept), visible elbow still measured',
+      (function(){
+        var seen = W.TrackDual._test.extractDualFeatures(lm393(0.95, 0.95));
+        var hidden = W.TrackDual._test.extractDualFeatures(lm393(0.3, 0.3));
+        var one = W.TrackDual._test.extractDualFeatures(lm393(0.3, 0.95));
+        return !!seen && typeof seen.elbow === 'number' &&
+          !!hidden && hidden.elbow === null && hidden.wristLY === 0.52 && hidden.armSplit > 0 &&
+          !!one && typeof one.elbow === 'number';
+      })());
+    t('v3.93.0 counts and version: 672 cards, 528 embeds, 14 tabs, version/changelog/update/23 stamps 3.93.0, single inlines 109 marks, no stopwatch',
+      (idxHtml.match(/<article id="card-/g) || []).length === 672 &&
+      (idxHtml.match(/youtube\.com\/embed\//g) || []).length === 528 &&
+      (idxHtml.match(/class="nav-item"/g) || []).length === 14 &&
+      (function(){ var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        return v.version === '3.93.0' && v.updated === '2026-12-17' && v.notify === true &&
+          v.notes.length === 3 &&
+          v.notes[0].indexOf('Verified marks 97 to 109') !== -1 &&
+          v.notes[1].indexOf('hidden elbow') !== -1 &&
+          v.notes[2].indexOf('fartlek') !== -1 &&
+          cl[0].version === '3.93.0' && cl[0].date === '2026-12-17' && cl[1].version === '3.92.0' &&
+          JSON.stringify(cl[0].notes) === JSON.stringify(v.notes) &&
+          upd.indexOf("var VERSION = '3.93.0'") >= 0 &&
+          upd.indexOf('version: "3.93.0"') < upd.indexOf('version: "3.92.0"') &&
+          (idxHtml.match(/\?v=3\.93\.0/g) || []).length === 23 &&
+          idxHtml.indexOf('?v=3.92.0') === -1 &&
+          (single.match(/class="verified-mark"/g) || []).length === 109 &&
+          single.indexOf('Saeterbakken et al. 2022') !== -1 &&
+          single.indexOf('src="js/') === -1 &&
+          idxHtml.indexOf('id="stopwatch"') === -1; })());
+  })();
+

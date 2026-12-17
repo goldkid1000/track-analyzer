@@ -1,5 +1,15 @@
 [
  {
+  "version": "3.93.0",
+  "date": "2026-12-17",
+  "notify": true,
+  "notes": [
+   "Verified marks 97 to 109: trunk (core) training (Saeterbakken et al. 2022, 31 studies, small-to-moderate gains, study quality middling) and hip-flexor strength work (Deane et al. 2005, one small study in untrained adults, not proven in trained sprinters or hurdlers). No mark still means not checked yet, not bad.",
+   "Analyzer honesty: the classic and two-camera checks no longer throw away a whole frame when an elbow is hidden. A hidden elbow reads not measured, so a guessed elbow place no longer drives the elbow angle, and visible elbows score the same as before. Still no stopwatch — use your own effort and target time.",
+   "Checked and left unmarked: fartlek cards. The direct proof for fartlek itself is still thin, so those cards keep no mark rather than borrowing the hard-interval proof. No workout, set, rep, rest, guide time or video changed — only marks were added."
+  ]
+ },
+ {
   "version": "3.92.0",
   "date": "2026-12-16",
   "notify": true,
