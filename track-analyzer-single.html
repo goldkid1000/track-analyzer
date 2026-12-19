@@ -6348,6 +6348,7 @@ ul.easy-defs{list-style:disc}
           <p class="ev-level-head"><span class="level-badge">HS · Development</span><span class="ev-level-count">9 workouts + 4 lifts — high-school level</span></p>
           <article id="card-distance-hs-1" class="panel workout-card">
             <div class="workout-head"><h3>Easy Base Run</h3><span class="level-badge">HS · Development</span></div>
+            <p class="verified-mark" data-verified="easy-aerobic"><span class="verified-check" aria-hidden="true">✓</span> <strong>Verified</strong> — Easy running like this is the base of distance training. Programs with at least 70% easy running improved endurance more than threshold-heavy programs. One easy run alone was not tested, and the exact length is not proven.<br><span class="verified-source">Source: Campos et al. 2022, International Journal of Sports Medicine — review of 20 studies in middle- and long-distance runners</span></p>
             <p class="workout-why"><strong>What it trains:</strong> Your aerobic base. That is the engine for every distance race. Most of your running should be easy. Easy miles make your heart, lungs and legs stronger without wearing you out.</p>
             <p class="workout-sets"><strong>Sets / distance:</strong> 30–45 minutes at a pace where you can talk in full sentences (about 70–80% of your weekly running should be this easy)</p>
             <p class="workout-rest"><strong>Rest:</strong> This is the easy day itself. No rest inside the run. Take the next day easy too if you are tired.</p>
@@ -6441,6 +6442,7 @@ ul.easy-defs{list-style:disc}
           </article>
           <article id="card-distance-hs-7" class="panel workout-card">
             <div class="workout-head"><h3>Long Run — Long Slow Distance (LSD)</h3><span class="level-badge">HS · Development</span></div>
+            <p class="verified-mark" data-verified="easy-aerobic"><span class="verified-check" aria-hidden="true">✓</span> <strong>Verified</strong> — Easy running like this is the base of distance training. Programs with at least 70% easy running improved endurance more than threshold-heavy programs. One easy run alone was not tested, and the exact length is not proven.<br><span class="verified-source">Source: Campos et al. 2022, International Journal of Sports Medicine — review of 20 studies in middle- and long-distance runners</span></p>
             <p class="workout-why"><strong>What it trains:</strong> Endurance for cross country and the longer track races. A weekly long run builds your engine. Your engine is the fitness that lets you run for a long time without tiring. It also teaches your body to use fuel well.</p>
             <p class="workout-sets"><strong>Sets / distance:</strong> 60–75 minutes easy for a high-school distance runner (build up slowly, about 10 minutes longer each week; do not jump up by a lot in one week). For a 10K goal, a long run of 60–90 minutes is a normal target.</p>
             <p class="workout-rest"><strong>Rest:</strong> No rest inside the run. Take the day after the long run easy.</p>
@@ -6563,6 +6565,7 @@ ul.easy-defs{list-style:disc}
           </div>
           <article id="card-distance-d1-1" class="panel workout-card">
             <div class="workout-head"><h3>Long Run 90–120 Minutes — Aerobic Base</h3><span class="level-badge">D1 · College</span></div>
+            <p class="verified-mark" data-verified="easy-aerobic"><span class="verified-check" aria-hidden="true">✓</span> <strong>Verified</strong> — Easy running like this is the base of distance training. Programs with at least 70% easy running improved endurance more than threshold-heavy programs. One easy run alone was not tested, and the exact length is not proven.<br><span class="verified-source">Source: Campos et al. 2022, International Journal of Sports Medicine — review of 20 studies in middle- and long-distance runners</span></p>
             <p class="workout-why"><strong>What it trains:</strong> Your engine. A long, steady run of 90–120 minutes makes your heart, lungs and legs better at using oxygen. Every other workout depends on that. In college this is the Sunday long run. It is 10–18 miles for the top programmes.</p>
             <p class="workout-sets"><strong>Sets / distance:</strong> One continuous run, 90–120 minutes, at easy conversational pace</p>
             <p class="workout-rest"><strong>Rest:</strong> This is one long run — take the next day easy</p>
@@ -6625,6 +6628,7 @@ ul.easy-defs{list-style:disc}
           </article>
           <article id="card-distance-d1-9" class="panel workout-card">
             <div class="workout-head"><h3>Recovery Run — 20 Minutes, Very Easy</h3><span class="level-badge">D1 · College</span></div>
+            <p class="verified-mark" data-verified="easy-aerobic"><span class="verified-check" aria-hidden="true">✓</span> <strong>Verified</strong> — Easy running like this is the base of distance training. Programs with at least 70% easy running improved endurance more than threshold-heavy programs. One easy run alone was not tested, and the exact length is not proven.<br><span class="verified-source">Source: Campos et al. 2022, International Journal of Sports Medicine — review of 20 studies in middle- and long-distance runners</span></p>
             <p class="workout-why"><strong>What it trains:</strong> Getting your legs moving again after a hard day. A slow, short run moves blood through tired legs and helps you feel fresh for the next hard day — without adding tiredness of its own.</p>
             <p class="workout-sets"><strong>Sets / distance:</strong> 20 minutes very easy — slow enough to talk in full sentences the whole way. If you feel good, stay slow anyway. This run is for recovery, not fitness.</p>
             <p class="workout-rest"><strong>Rest:</strong> No timed rest — this is one easy run. Walk for a few minutes at the end if your legs feel stiff.</p>
@@ -15977,9 +15981,13 @@ function extractFeatures(lm){
         var elbowL=(wristLSeen&&elbowLSeen)?angle(lm[11],lm[13],lm[15]):null;
         var elbowR=(wristRSeen&&elbowRSeen)?angle(lm[12],lm[14],lm[16]):null;
         var elbowVals=[elbowL,elbowR].filter(function(v){return v!==null;});
-        var crossing=0;
-        if(wristLSeen&&(lm[15].x-shoulderMid)*(lm[11].x-shoulderMid)<0)crossing++;
-        if(wristRSeen&&(lm[16].x-shoulderMid)*(lm[12].x-shoulderMid)<0)crossing++;
+        /* v3.95.0: crossing counts only hands really seen. A hidden
+         * wrist used to count as not crossing (crossed / 2), so hidden
+         * hands diluted the crossing rate and both hidden read a
+         * perfect 0. Now: crossed / seen, or null if neither seen. */
+        var crossing=0,crossSeen=0;
+        if(wristLSeen){crossSeen++;if((lm[15].x-shoulderMid)*(lm[11].x-shoulderMid)<0)crossing++;}
+        if(wristRSeen){crossSeen++;if((lm[16].x-shoulderMid)*(lm[12].x-shoulderMid)<0)crossing++;}
         return {
           torso:torso,centerX:hip.x,kneeY:(lm[25].y+lm[26].y)/2,facing:facing,noseVis:(lm[0]&&lm[0].visibility)||0,ankleLx:lm[27].x,ankleRx:lm[28].x,
           shoulderY:shoulder.y,hipY:hip.y,headY:lm[0]?lm[0].y:shoulder.y,
@@ -15988,7 +15996,7 @@ function extractFeatures(lm){
           elbowL:elbowL,elbowR:elbowR,
           kneeL:angle(lm[23],lm[25],lm[27]),kneeR:angle(lm[24],lm[26],lm[28]),
           thigh:Math.min(thighL,thighR),thighL:thighL,thighR:thighR,thighSeparation:angle(lm[25],hip,lm[26]),wristLY:wristLSeen?lm[15].y:null,wristRY:wristRSeen?lm[16].y:null,
-          armSplit:(wristLSeen&&wristRSeen)?Math.abs(lm[15].y-lm[16].y)/torso:null,crossing:crossing/2,
+          armSplit:(wristLSeen&&wristRSeen)?Math.abs(lm[15].y-lm[16].y)/torso:null,crossing:crossSeen?crossing/crossSeen:null,
           shinReach:Math.max((lm[27].x-lm[25].x)*facing,(lm[28].x-lm[26].x)*facing)/torso,
           hipLift:(shoulder.y-hip.y)/torso,
           sideRatio:Math.hypot(lm[11].x-lm[12].x,lm[11].y-lm[12].y)/torso
@@ -16045,7 +16053,8 @@ function analyze(lm){
         var armSplit=armSplitVals.length?sustainedPeak(armSplitVals):null;
         var shinReach=median(featureWindow.map(function(x){return x.shinReach}));
         var hipLift=median(featureWindow.map(function(x){return x.hipLift}));
-        var crossRate=featureWindow.reduce(function(sum,x){return sum+x.crossing},0)/featureWindow.length;
+        var crossVals=featureWindow.map(function(x){return x.crossing}).filter(function(v){return v!==null;});
+        var crossRate=crossVals.length?crossVals.reduce(function(sum,v){return sum+v},0)/crossVals.length:null;
         var frontView=median(featureWindow.map(function(x){return x.sideRatio}))>.58;
         var metrics,headline,copy,issue,setAngles=null;
         if(blockStartsOn){
@@ -18004,9 +18013,13 @@ function extractDualFeatures(lm){
   var elbowL = (wristLSeen && elbowLSeen) ? dAngle(lm[11], lm[13], lm[15]) : null;
   var elbowR = (wristRSeen && elbowRSeen) ? dAngle(lm[12], lm[14], lm[16]) : null;
   var elbowVals = [elbowL, elbowR].filter(function(v){ return v !== null; });
-  var mid = (lm[11].x + lm[12].x) / 2, cross = 0;
-  if(wristLSeen && (lm[15].x - mid) * (lm[11].x - mid) < 0) cross++;
-  if(wristRSeen && (lm[16].x - mid) * (lm[12].x - mid) < 0) cross++;
+  /* v3.95.0: crossing counts only hands really seen, like app.js.
+   * A hidden wrist used to count as not crossing (crossed / 2), so
+   * hidden hands inflated the straight-track score. Now crossed /
+   * seen, or null if neither hand was seen. */
+  var mid = (lm[11].x + lm[12].x) / 2, cross = 0, crossSeen = 0;
+  if(wristLSeen){ crossSeen++; if((lm[15].x - mid) * (lm[11].x - mid) < 0) cross++; }
+  if(wristRSeen){ crossSeen++; if((lm[16].x - mid) * (lm[12].x - mid) < 0) cross++; }
   return {
     torso: torso,
     lean: Math.atan2(Math.abs(shoulder.x - hip.x), Math.abs(shoulder.y - hip.y)) * 180 / Math.PI,
@@ -18016,7 +18029,7 @@ function extractDualFeatures(lm){
     thighSep: dAngle(lm[25], hip, lm[26]),
     shinReach: Math.max((lm[27].x - lm[25].x) * facing, (lm[28].x - lm[26].x) * facing) / torso,
     armSplit: (wristLSeen && wristRSeen) ? Math.abs(lm[15].y - lm[16].y) / torso : null,
-    crossing: cross / 2,
+    crossing: crossSeen ? cross / crossSeen : null,
     hipLift: (shoulder.y - hip.y) / torso,
     shoulderY: shoulder.y,
     wristLY: wristLSeen ? lm[15].y : null, wristRY: wristRSeen ? lm[16].y : null
@@ -18053,7 +18066,8 @@ function summarizeDual(mode, feats){
    * and past the 0.3 arm check (a still clip read as an arm swing). */
   var wristSeen = feats.some(function(f){ return f.wristLY !== null && f.wristLY !== undefined || f.wristRY !== null && f.wristRY !== undefined; });
   var armExc = wristSeen ? Math.max(dSustainedRange(feats.map(function(f){ return f.wristLY; })), dSustainedRange(feats.map(function(f){ return f.wristRY; }))) / dMedian(feats.map(function(f){ return f.torso; })) : null;
-  var cross = feats.reduce(function(s, f){ return s + f.crossing; }, 0) / feats.length;
+  var crossVals = feats.map(function(f){ return f.crossing; }).filter(function(v){ return v !== null && v !== undefined; });
+  var cross = crossVals.length ? crossVals.reduce(function(s, v){ return s + v; }, 0) / crossVals.length : null;
   var hipLift = dMedian(feats.map(function(f){ return f.hipLift; }));
   /* v3.20.0: the leg test is a SUSTAINED range, not a whole-clip
    * range — one glitched frame misreading a knee wide used to
@@ -18077,7 +18091,7 @@ function summarizeDual(mode, feats){
       return hs.length ? Math.max.apply(null, hs) : null;
     }).filter(function(v){ return v !== null; });
     var maxHand = handVals.length ? dSustainedPeak(handVals) : null;
-    metrics = [elbow === null ? null : dBand(elbow, 60, 110, 40), dCeil(cross, 0.2, 0.4), maxHand === null ? null : dFloor(maxHand, 0.15, 0.6)];
+    metrics = [elbow === null ? null : dBand(elbow, 60, 110, 40), cross === null ? null : dCeil(cross, 0.2, 0.4), maxHand === null ? null : dFloor(maxHand, 0.15, 0.6)];
     issues = ['elbowShape', 'straightTrack', 'backDrive'];
   } else if(mode === 'block'){
     /* v3.10.0: peak lean is a SUSTAINED peak too — one wobbly frame
@@ -18618,9 +18632,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '3.94.0';
+var VERSION = '3.95.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "3.95.0", date: "2026-12-18", notes: ["Verified marks 109 to 113: easy aerobic running (Campos et al. 2022, review of 20 studies in middle- and long-distance runners). Programs with at least 70% easy running improved endurance more than threshold-heavy programs. One easy run alone and the exact length were not proven. No mark still means not checked yet, not bad.", "Analyzer honesty: a hidden hand no longer counts as not crossing the middle of the body. Crossing now counts only hands the camera really sees. If no hand is seen, crossing reads not measured and that score is left out. Visible hands score the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: push press and strides cards. The direct proof for those exact workouts is still thin or mixed, so they keep no mark rather than borrowing proof from other lifts or sprint work. No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
   { version: "3.94.0", date: "2026-12-17", notes: ["Realtime GPS measuring: live distance and speed while you walk or run, GPS accuracy and confidence on screen, Start / Mark this spot / Stop / Reset, and a Realtime GPS preset for 30, 40, 100, 150 and 200m marks with buzz, beep, voice and flash at each mark.", "Calibrate like a measuring wheel: walk a known painted distance (painted 100m is best), tap Calibrate at the far line, and live distance uses the correction. Tape or wheel distance can be typed in. Mark from the start-line edge; outer lanes are longer on the curve, so use the painted stagger. Sources: World Athletics marking plan and measuring-wheel calibration guides.", "Honest accuracy: realtime does not mean exact. Phone GPS can drift by a few metres (about 5m under open sky), the ± number is the phone's own accuracy, weak fixes are ignored, and painted lines or a steel tape are exact. Location denied or poor GPS says so plainly — no distance is invented. Still no stopwatch."] },
   { version: "3.93.0", date: "2026-12-17", notes: ["Verified marks 97 to 109: trunk (core) training (Saeterbakken et al. 2022, 31 studies, small-to-moderate gains, study quality middling) and hip-flexor strength work (Deane et al. 2005, one small study in untrained adults, not proven in trained sprinters or hurdlers). No mark still means not checked yet, not bad.", "Analyzer honesty: the classic and two-camera checks no longer throw away a whole frame when an elbow is hidden. A hidden elbow reads not measured, so a guessed elbow place no longer drives the elbow angle, and visible elbows score the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: fartlek cards. The direct proof for fartlek itself is still thin, so those cards keep no mark rather than borrowing the hard-interval proof. No workout, set, rep, rest, guide time or video changed — only marks were added."] },
   { version: "3.92.0", date: "2026-12-16", notes: ["Update screen: tapping Update now now shows a full screen that says Updating to the new version, lists what is in the update, and fills a bar as real checks finish. It takes a few seconds on purpose so you can read what changed, instead of reloading right away and looking unchanged. If the update files cannot be reached, it says so plainly and Reload now is still there.", "Verified marks 82 to 97: more easy tempo cards at 65-75% (Charlie Francis, recovery work, not top-speed proof), fast medicine-ball throws (Garcia-Carrillo et al. 2023, low certainty, longer shot or discus not proven), and steady threshold running (Milanovic et al. 2015, VO2max in adults, exact threshold pace not tested). No mark still means not checked yet, not bad.", "Analyzer honesty: the classic and two-camera checks now treat hidden wrists the same way as the AI Analyzer. A hand the camera cannot really see reads not measured, so guessed hand places no longer drive arm travel, hand separation or arm faults. Still no stopwatch — use your own effort and target time."] },
