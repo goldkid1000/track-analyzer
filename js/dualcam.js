@@ -1022,9 +1022,13 @@ function extractDualFeatures(lm){
   var elbowL = (wristLSeen && elbowLSeen) ? dAngle(lm[11], lm[13], lm[15]) : null;
   var elbowR = (wristRSeen && elbowRSeen) ? dAngle(lm[12], lm[14], lm[16]) : null;
   var elbowVals = [elbowL, elbowR].filter(function(v){ return v !== null; });
-  var mid = (lm[11].x + lm[12].x) / 2, cross = 0;
-  if(wristLSeen && (lm[15].x - mid) * (lm[11].x - mid) < 0) cross++;
-  if(wristRSeen && (lm[16].x - mid) * (lm[12].x - mid) < 0) cross++;
+  /* v3.95.0: crossing counts only hands really seen, like app.js.
+   * A hidden wrist used to count as not crossing (crossed / 2), so
+   * hidden hands inflated the straight-track score. Now crossed /
+   * seen, or null if neither hand was seen. */
+  var mid = (lm[11].x + lm[12].x) / 2, cross = 0, crossSeen = 0;
+  if(wristLSeen){ crossSeen++; if((lm[15].x - mid) * (lm[11].x - mid) < 0) cross++; }
+  if(wristRSeen){ crossSeen++; if((lm[16].x - mid) * (lm[12].x - mid) < 0) cross++; }
   return {
     torso: torso,
     lean: Math.atan2(Math.abs(shoulder.x - hip.x), Math.abs(shoulder.y - hip.y)) * 180 / Math.PI,
@@ -1034,7 +1038,7 @@ function extractDualFeatures(lm){
     thighSep: dAngle(lm[25], hip, lm[26]),
     shinReach: Math.max((lm[27].x - lm[25].x) * facing, (lm[28].x - lm[26].x) * facing) / torso,
     armSplit: (wristLSeen && wristRSeen) ? Math.abs(lm[15].y - lm[16].y) / torso : null,
-    crossing: cross / 2,
+    crossing: crossSeen ? cross / crossSeen : null,
     hipLift: (shoulder.y - hip.y) / torso,
     shoulderY: shoulder.y,
     wristLY: wristLSeen ? lm[15].y : null, wristRY: wristRSeen ? lm[16].y : null
@@ -1071,7 +1075,8 @@ function summarizeDual(mode, feats){
    * and past the 0.3 arm check (a still clip read as an arm swing). */
   var wristSeen = feats.some(function(f){ return f.wristLY !== null && f.wristLY !== undefined || f.wristRY !== null && f.wristRY !== undefined; });
   var armExc = wristSeen ? Math.max(dSustainedRange(feats.map(function(f){ return f.wristLY; })), dSustainedRange(feats.map(function(f){ return f.wristRY; }))) / dMedian(feats.map(function(f){ return f.torso; })) : null;
-  var cross = feats.reduce(function(s, f){ return s + f.crossing; }, 0) / feats.length;
+  var crossVals = feats.map(function(f){ return f.crossing; }).filter(function(v){ return v !== null && v !== undefined; });
+  var cross = crossVals.length ? crossVals.reduce(function(s, v){ return s + v; }, 0) / crossVals.length : null;
   var hipLift = dMedian(feats.map(function(f){ return f.hipLift; }));
   /* v3.20.0: the leg test is a SUSTAINED range, not a whole-clip
    * range — one glitched frame misreading a knee wide used to
@@ -1095,7 +1100,7 @@ function summarizeDual(mode, feats){
       return hs.length ? Math.max.apply(null, hs) : null;
     }).filter(function(v){ return v !== null; });
     var maxHand = handVals.length ? dSustainedPeak(handVals) : null;
-    metrics = [elbow === null ? null : dBand(elbow, 60, 110, 40), dCeil(cross, 0.2, 0.4), maxHand === null ? null : dFloor(maxHand, 0.15, 0.6)];
+    metrics = [elbow === null ? null : dBand(elbow, 60, 110, 40), cross === null ? null : dCeil(cross, 0.2, 0.4), maxHand === null ? null : dFloor(maxHand, 0.15, 0.6)];
     issues = ['elbowShape', 'straightTrack', 'backDrive'];
   } else if(mode === 'block'){
     /* v3.10.0: peak lean is a SUSTAINED peak too — one wobbly frame

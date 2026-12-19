@@ -190,9 +190,13 @@ function extractFeatures(lm){
         var elbowL=(wristLSeen&&elbowLSeen)?angle(lm[11],lm[13],lm[15]):null;
         var elbowR=(wristRSeen&&elbowRSeen)?angle(lm[12],lm[14],lm[16]):null;
         var elbowVals=[elbowL,elbowR].filter(function(v){return v!==null;});
-        var crossing=0;
-        if(wristLSeen&&(lm[15].x-shoulderMid)*(lm[11].x-shoulderMid)<0)crossing++;
-        if(wristRSeen&&(lm[16].x-shoulderMid)*(lm[12].x-shoulderMid)<0)crossing++;
+        /* v3.95.0: crossing counts only hands really seen. A hidden
+         * wrist used to count as not crossing (crossed / 2), so hidden
+         * hands diluted the crossing rate and both hidden read a
+         * perfect 0. Now: crossed / seen, or null if neither seen. */
+        var crossing=0,crossSeen=0;
+        if(wristLSeen){crossSeen++;if((lm[15].x-shoulderMid)*(lm[11].x-shoulderMid)<0)crossing++;}
+        if(wristRSeen){crossSeen++;if((lm[16].x-shoulderMid)*(lm[12].x-shoulderMid)<0)crossing++;}
         return {
           torso:torso,centerX:hip.x,kneeY:(lm[25].y+lm[26].y)/2,facing:facing,noseVis:(lm[0]&&lm[0].visibility)||0,ankleLx:lm[27].x,ankleRx:lm[28].x,
           shoulderY:shoulder.y,hipY:hip.y,headY:lm[0]?lm[0].y:shoulder.y,
@@ -201,7 +205,7 @@ function extractFeatures(lm){
           elbowL:elbowL,elbowR:elbowR,
           kneeL:angle(lm[23],lm[25],lm[27]),kneeR:angle(lm[24],lm[26],lm[28]),
           thigh:Math.min(thighL,thighR),thighL:thighL,thighR:thighR,thighSeparation:angle(lm[25],hip,lm[26]),wristLY:wristLSeen?lm[15].y:null,wristRY:wristRSeen?lm[16].y:null,
-          armSplit:(wristLSeen&&wristRSeen)?Math.abs(lm[15].y-lm[16].y)/torso:null,crossing:crossing/2,
+          armSplit:(wristLSeen&&wristRSeen)?Math.abs(lm[15].y-lm[16].y)/torso:null,crossing:crossSeen?crossing/crossSeen:null,
           shinReach:Math.max((lm[27].x-lm[25].x)*facing,(lm[28].x-lm[26].x)*facing)/torso,
           hipLift:(shoulder.y-hip.y)/torso,
           sideRatio:Math.hypot(lm[11].x-lm[12].x,lm[11].y-lm[12].y)/torso
@@ -258,7 +262,8 @@ function analyze(lm){
         var armSplit=armSplitVals.length?sustainedPeak(armSplitVals):null;
         var shinReach=median(featureWindow.map(function(x){return x.shinReach}));
         var hipLift=median(featureWindow.map(function(x){return x.hipLift}));
-        var crossRate=featureWindow.reduce(function(sum,x){return sum+x.crossing},0)/featureWindow.length;
+        var crossVals=featureWindow.map(function(x){return x.crossing}).filter(function(v){return v!==null;});
+        var crossRate=crossVals.length?crossVals.reduce(function(sum,v){return sum+v},0)/crossVals.length:null;
         var frontView=median(featureWindow.map(function(x){return x.sideRatio}))>.58;
         var metrics,headline,copy,issue,setAngles=null;
         if(blockStartsOn){

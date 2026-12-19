@@ -1,0 +1,98 @@
+  // --- v3.95.0 verified marks round 5 (easy aerobic) + hidden-hand crossing gate (app/dual) ---
+  (function(){
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    var cards = idxHtml.match(/<article id="card-[\s\S]*?<\/article>/g) || [];
+    var marked = cards.filter(function(c){ return c.indexOf('class="verified-mark"') !== -1; });
+    function card(id){ return cards.filter(function(x){ return x.indexOf('<article id="' + id + '"') !== -1; })[0]; }
+    var NEW = ['card-distance-hs-1', 'card-distance-hs-7',
+      'card-distance-d1-1', 'card-distance-d1-9'];
+    t('v3.95.0 verified: 4 new easy-aerobic marks on exactly the named cards, 113 of 672 in all, no coach/Break mark',
+      cards.length === 672 && marked.length === 113 &&
+      NEW.every(function(id){
+        var c = card(id);
+        return !!c && c.indexOf('data-verified="easy-aerobic"') !== -1; }) &&
+      (idxHtml.match(/data-verified="easy-aerobic"/g) || []).length === 4 &&
+      marked.every(function(c){
+        var id = (c.match(/<article id="([^"]+)"/) || [])[1] || '';
+        return id.indexOf('-coach-') === -1 && id.indexOf('card-break-') !== 0; }));
+    t('v3.95.0 verified: new claim says what was studied and what was not proven, source named',
+      idxHtml.indexOf('Easy running like this is the base of distance training. Programs with at least 70% easy running improved endurance more than threshold-heavy programs. One easy run alone was not tested, and the exact length is not proven.') !== -1 &&
+      idxHtml.indexOf('Source: Campos et al. 2022, International Journal of Sports Medicine — review of 20 studies in middle- and long-distance runners') !== -1);
+    t('v3.95.0 verified: thin/mixed/coach/Break cards stay unmarked — push press, strides, progression/fast-finish long, easy+strides, fartlek',
+      ['card-throws-d1-6', 'card-throws-d2-6', 'card-throws-d3-6',
+       'card-sprints-hs-12', 'card-distance-d3-10', 'card-distance-d2-1',
+       'card-distance-d3-3', 'card-distance-d2-9', 'card-distance-hs-8',
+       'card-distance-hs-6', 'card-distance-d1-13'].every(function(id){
+        var c = card(id);
+        return !!c && c.indexOf('class="verified-mark"') === -1; }));
+    function lm395(wristVisL, wristVisR, wristLX, wristRX){
+      var pt = function(x, y, v){ return { x: x, y: y, visibility: v === undefined ? 0.95 : v }; };
+      var lm = []; for(var i = 0; i < 33; i++) lm[i] = pt(0.5, 0.5);
+      lm[0] = pt(0.56, 0.14);
+      lm[11] = pt(0.47, 0.25); lm[12] = pt(0.53, 0.25);
+      lm[13] = pt(0.44, 0.4); lm[14] = pt(0.56, 0.4);
+      lm[15] = pt(wristLX, 0.52, wristVisL); lm[16] = pt(wristRX, 0.62, wristVisR);
+      lm[23] = pt(0.47, 0.55); lm[24] = pt(0.53, 0.55);
+      lm[25] = pt(0.4, 0.72); lm[26] = pt(0.56, 0.72);
+      lm[27] = pt(0.3, 0.88); lm[28] = pt(0.55, 0.88);
+      return lm;
+    }
+    t('v3.95.0 analyzer app.js: crossing counts seen hands only, hidden reads null, visible unchanged',
+      (function(){
+        var bothCross = W.TrackClassic.extractFeatures(lm395(0.95, 0.95, 0.56, 0.44));
+        var noneCross = W.TrackClassic.extractFeatures(lm395(0.95, 0.95, 0.44, 0.56));
+        var oneCrossOneHidden = W.TrackClassic.extractFeatures(lm395(0.95, 0.3, 0.56, 0.44));
+        var oneCleanOneHidden = W.TrackClassic.extractFeatures(lm395(0.95, 0.3, 0.44, 0.44));
+        var bothHidden = W.TrackClassic.extractFeatures(lm395(0.3, 0.3, 0.56, 0.44));
+        return bothCross.crossing === 1 && noneCross.crossing === 0 &&
+          oneCrossOneHidden.crossing === 1 && oneCleanOneHidden.crossing === 0 &&
+          bothHidden.crossing === null;
+      })());
+    t('v3.95.0 analyzer dualcam: crossing counts seen hands only, hidden frames do not dilute straight-track score',
+      (function(){
+        var bothCross = W.TrackDual._test.extractDualFeatures(lm395(0.95, 0.95, 0.56, 0.44));
+        var noneCross = W.TrackDual._test.extractDualFeatures(lm395(0.95, 0.95, 0.44, 0.56));
+        var oneCrossOneHidden = W.TrackDual._test.extractDualFeatures(lm395(0.95, 0.3, 0.56, 0.44));
+        var bothHidden = W.TrackDual._test.extractDualFeatures(lm395(0.3, 0.3, 0.56, 0.44));
+        function feat(wl, wr, crossing){
+          return { lean: 12, elbow: 90, thigh: 45, shinReach: 0,
+            armSplit: 0.8, crossing: crossing, hipLift: 0, shoulderY: 0.25,
+            wristLY: wl, wristRY: wr, torso: 0.3, thighSep: 20, kneeL: 160, kneeR: 160 };
+        }
+        var mixed = [], clean = [];
+        for(var i = 0; i < 6; i++){
+          mixed.push(feat(i % 2 ? 0.2 : 0.55, i % 2 ? 0.55 : 0.2, i < 2 ? 1 : null));
+          clean.push(feat(i % 2 ? 0.2 : 0.55, i % 2 ? 0.55 : 0.2, 0));
+        }
+        var ms = W.TrackDual._test.summarizeDual('sprint', mixed);
+        var cs = W.TrackDual._test.summarizeDual('sprint', clean);
+        return bothCross.crossing === 1 && noneCross.crossing === 0 &&
+          oneCrossOneHidden.crossing === 1 && bothHidden.crossing === null &&
+          ms.activity === 'arm-swing' && ms.metrics[1] < cs.metrics[1] &&
+          cs.metrics[1] === 100;
+      })());
+    t('v3.95.0 counts and version: 672 cards, 528 embeds, 14 tabs, version/changelog/update/23 stamps 3.95.0, single inlines 113 marks, no stopwatch',
+      (idxHtml.match(/<article id="card-/g) || []).length === 672 &&
+      (idxHtml.match(/youtube\.com\/embed\//g) || []).length === 528 &&
+      (idxHtml.match(/class="nav-item"/g) || []).length === 14 &&
+      (function(){ var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        return v.version === '3.95.0' && v.updated === '2026-12-18' && v.notify === true &&
+          v.notes.length === 3 &&
+          v.notes[0].indexOf('Verified marks 109 to 113') !== -1 &&
+          v.notes[1].indexOf('hidden hand') !== -1 &&
+          v.notes[2].indexOf('push press and strides') !== -1 &&
+          cl[0].version === '3.95.0' && cl[0].date === '2026-12-18' && cl[1].version === '3.94.0' &&
+          JSON.stringify(cl[0].notes) === JSON.stringify(v.notes) &&
+          upd.indexOf("var VERSION = '3.95.0'") >= 0 &&
+          upd.indexOf('version: "3.95.0"') < upd.indexOf('version: "3.94.0"') &&
+          (idxHtml.match(/\?v=3\.95\.0/g) || []).length === 23 &&
+          idxHtml.indexOf('?v=3.94.0') === -1 &&
+          (single.match(/class="verified-mark"/g) || []).length === 113 &&
+          single.indexOf('Campos et al. 2022') !== -1 &&
+          single.indexOf('src="js/') === -1 &&
+          idxHtml.indexOf('id="stopwatch"') === -1; })());
+  })();
+
