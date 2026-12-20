@@ -1,10 +1,10 @@
 {
- "version": "3.95.0",
- "updated": "2026-12-18",
+ "version": "3.96.0",
+ "updated": "2026-12-20",
  "notify": true,
  "notes": [
-  "Verified marks 109 to 113: easy aerobic running (Campos et al. 2022, review of 20 studies in middle- and long-distance runners). Programs with at least 70% easy running improved endurance more than threshold-heavy programs. One easy run alone and the exact length were not proven. No mark still means not checked yet, not bad.",
-  "Analyzer honesty: a hidden hand no longer counts as not crossing the middle of the body. Crossing now counts only hands the camera really sees. If no hand is seen, crossing reads not measured and that score is left out. Visible hands score the same as before. Still no stopwatch — use your own effort and target time.",
-  "Checked and left unmarked: push press and strides cards. The direct proof for those exact workouts is still thin or mixed, so they keep no mark rather than borrowing proof from other lifts or sprint work. No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."
+  "Verified marks 113 to 115: speed endurance running (Bangsbo et al. 2025, review of speed endurance training in trained athletes). Fast reps above the pace where the body uses the most oxygen improved performance in events lasting 20 seconds to 60 minutes. This exact session and high-school runners were not tested. No mark still means not checked yet, not bad.",
+  "Analyzer honesty: a hidden leg no longer throws away the whole frame in the classic and two-camera checks. The leg the camera really sees carries the thigh, knee and shin checks; a hidden knee or ankle reads not measured, and block-start angles still need both legs seen. Visible legs score the same as before. Still no stopwatch — use your own effort and target time.",
+  "Checked and left unmarked: foam rolling and heavy/light shot cards. Foam rolling proof for recovery is minor or mixed, and heavy/light shot proof is technique only, so those cards keep no mark rather than borrowing proof. No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."
  ]
 }
