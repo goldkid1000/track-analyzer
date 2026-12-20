@@ -1,5 +1,15 @@
 [
  {
+  "version": "3.96.0",
+  "date": "2026-12-20",
+  "notify": true,
+  "notes": [
+   "Verified marks 113 to 115: speed endurance running (Bangsbo et al. 2025, review of speed endurance training in trained athletes). Fast reps above the pace where the body uses the most oxygen improved performance in events lasting 20 seconds to 60 minutes. This exact session and high-school runners were not tested. No mark still means not checked yet, not bad.",
+   "Analyzer honesty: a hidden leg no longer throws away the whole frame in the classic and two-camera checks. The leg the camera really sees carries the thigh, knee and shin checks; a hidden knee or ankle reads not measured, and block-start angles still need both legs seen. Visible legs score the same as before. Still no stopwatch — use your own effort and target time.",
+   "Checked and left unmarked: foam rolling and heavy/light shot cards. Foam rolling proof for recovery is minor or mixed, and heavy/light shot proof is technique only, so those cards keep no mark rather than borrowing proof. No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."
+  ]
+ },
+ {
   "version": "3.95.0",
   "date": "2026-12-18",
   "notify": true,

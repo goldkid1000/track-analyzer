@@ -171,8 +171,18 @@ function extractFeatures(lm){
          * even though ai-analyzer.js already chain-gates the elbow
          * angle. Now a hidden elbow reads null on that side and the
          * frame still scores on the joints that were really seen. */
-        var ids=[11,12,23,24,25,26,27,28];
+        var ids=[11,12,23,24];
         if(!visible(lm,ids))return null;
+        /* v3.96.0: knees/ankles (25-28) are not required, same rule as
+         * wrists v3.92.0 and elbows v3.93.0, mirroring ai-analyzer.js
+         * v3.1.0 side-aware legs. A hidden far knee/ankle used to
+         * reject the whole frame on a normal side view. Now the leg
+         * really seen carries thigh/knee/shin; a hidden leg reads
+         * null, never a guessed position. Neither leg seen: no frame. */
+        function jointSeen(i){ return !!lm[i]&&(lm[i].visibility===undefined||lm[i].visibility>MARK_VIS_MIN); }
+        var kneeLSeen=jointSeen(25),kneeRSeen=jointSeen(26);
+        var legLSeen=kneeLSeen&&jointSeen(27),legRSeen=kneeRSeen&&jointSeen(28);
+        if(!legLSeen&&!legRSeen)return null;
         var shoulder=avg(lm[11],lm[12]),hip=avg(lm[23],lm[24]);
         var torso=Math.hypot(shoulder.x-hip.x,shoulder.y-hip.y);if(torso<.04)return null;
         var facing=((lm[0]&&lm[0].visibility>.45)?Math.sign(lm[0].x-shoulder.x):0)||1;
@@ -180,7 +190,10 @@ function extractFeatures(lm){
           if((kneePoint.x-hipPoint.x)*facing<=0)return 90;
           var a=Math.abs(Math.atan2(kneePoint.y-hipPoint.y,kneePoint.x-hipPoint.x)*180/Math.PI);return Math.min(a,180-a);
         }
-        var thighL=forwardThigh(lm[23],lm[25]),thighR=forwardThigh(lm[24],lm[26]);
+        var thighL=legLSeen?forwardThigh(lm[23],lm[25]):null,thighR=legRSeen?forwardThigh(lm[24],lm[26]):null;
+        var thighVals=[thighL,thighR].filter(function(v){return v!==null;});
+        var shinVals=[];if(legLSeen)shinVals.push((lm[27].x-lm[25].x)*facing);if(legRSeen)shinVals.push((lm[28].x-lm[26].x)*facing);
+        var kneeYVals=[];if(kneeLSeen)kneeYVals.push(lm[25].y);if(kneeRSeen)kneeYVals.push(lm[26].y);
         var shoulderMid=(lm[11].x+lm[12].x)/2;
         var wristLVis=lm[15]?(lm[15].visibility===undefined?1:lm[15].visibility):0;
         var wristRVis=lm[16]?(lm[16].visibility===undefined?1:lm[16].visibility):0;
@@ -198,15 +211,15 @@ function extractFeatures(lm){
         if(wristLSeen){crossSeen++;if((lm[15].x-shoulderMid)*(lm[11].x-shoulderMid)<0)crossing++;}
         if(wristRSeen){crossSeen++;if((lm[16].x-shoulderMid)*(lm[12].x-shoulderMid)<0)crossing++;}
         return {
-          torso:torso,centerX:hip.x,kneeY:(lm[25].y+lm[26].y)/2,facing:facing,noseVis:(lm[0]&&lm[0].visibility)||0,ankleLx:lm[27].x,ankleRx:lm[28].x,
+          torso:torso,centerX:hip.x,kneeY:kneeYVals.reduce(function(a,b){return a+b;},0)/kneeYVals.length,facing:facing,noseVis:(lm[0]&&lm[0].visibility)||0,ankleLx:legLSeen?lm[27].x:null,ankleRx:legRSeen?lm[28].x:null,
           shoulderY:shoulder.y,hipY:hip.y,headY:lm[0]?lm[0].y:shoulder.y,
           lean:Math.atan2(Math.abs(shoulder.x-hip.x),Math.abs(shoulder.y-hip.y))*180/Math.PI,
           elbow:elbowVals.length?elbowVals.reduce(function(a,b){return a+b;},0)/elbowVals.length:null,
           elbowL:elbowL,elbowR:elbowR,
-          kneeL:angle(lm[23],lm[25],lm[27]),kneeR:angle(lm[24],lm[26],lm[28]),
-          thigh:Math.min(thighL,thighR),thighL:thighL,thighR:thighR,thighSeparation:angle(lm[25],hip,lm[26]),wristLY:wristLSeen?lm[15].y:null,wristRY:wristRSeen?lm[16].y:null,
+          kneeL:legLSeen?angle(lm[23],lm[25],lm[27]):null,kneeR:legRSeen?angle(lm[24],lm[26],lm[28]):null,
+          thigh:Math.min.apply(null,thighVals),thighL:thighL,thighR:thighR,thighSeparation:(kneeLSeen&&kneeRSeen)?angle(lm[25],hip,lm[26]):null,wristLY:wristLSeen?lm[15].y:null,wristRY:wristRSeen?lm[16].y:null,
           armSplit:(wristLSeen&&wristRSeen)?Math.abs(lm[15].y-lm[16].y)/torso:null,crossing:crossSeen?crossing/crossSeen:null,
-          shinReach:Math.max((lm[27].x-lm[25].x)*facing,(lm[28].x-lm[26].x)*facing)/torso,
+          shinReach:Math.max.apply(null,shinVals)/torso,
           hipLift:(shoulder.y-hip.y)/torso,
           sideRatio:Math.hypot(lm[11].x-lm[12].x,lm[11].y-lm[12].y)/torso
         };
@@ -214,8 +227,8 @@ function extractFeatures(lm){
 
 function analyze(lm){
         var f=extractFeatures(lm);if(!f){
-          featureWindow=[];lostFrames++;analysisStub.textContent='Step back \u2014 shoulders, hips, knees and ankles must stay visible';
-          setProgress(16,'Full body not visible','Step back until shoulders, hips, knees, and ankles are all inside the frame.','working');
+          featureWindow=[];lostFrames++;analysisStub.textContent='Step back \u2014 shoulders, hips and at least one full leg must stay visible';
+          setProgress(16,'Full body not visible','Step back until shoulders, hips, and at least one full leg are inside the frame.','working');
           if(objectUrl&&video.playbackRate===1&&lostFrames>=10){video.playbackRate=.35;statusStub.textContent='Auto slow review';}
           return null;
         }
@@ -312,11 +325,12 @@ function analyze(lm){
           var noseVotes=0;
           for(var ni=0;ni<firstSix.length;ni++){ if(firstSix[ni].noseVis>.45) noseVotes+=firstSix[ni].facing; }
           var setFacing=noseVotes!==0?Math.sign(noseVotes):(finishCenter>=startCenter?1:-1);
-          var medAnkleL=median(firstSix.map(function(x){return x.ankleLx}));
-          var medAnkleR=median(firstSix.map(function(x){return x.ankleRx}));
-          var rearIsLeft=(medAnkleL*setFacing)<(medAnkleR*setFacing);
-          var initialRearKnee=median(firstSix.map(function(x){return rearIsLeft?x.kneeL:x.kneeR}));
-          var initialFrontKnee=median(firstSix.map(function(x){return rearIsLeft?x.kneeR:x.kneeL}));
+          function medSeen(vals){ var a=vals.filter(function(v){return typeof v==='number'&&isFinite(v);}); return a.length?median(a):null; }
+          var medAnkleL=medSeen(firstSix.map(function(x){return x.ankleLx}));
+          var medAnkleR=medSeen(firstSix.map(function(x){return x.ankleRx}));
+          var rearIsLeft=(medAnkleL!==null&&medAnkleR!==null)?(medAnkleL*setFacing)<(medAnkleR*setFacing):null;
+          var initialRearKnee=rearIsLeft===null?null:medSeen(firstSix.map(function(x){return rearIsLeft?x.kneeL:x.kneeR}));
+          var initialFrontKnee=rearIsLeft===null?null:medSeen(firstSix.map(function(x){return rearIsLeft?x.kneeR:x.kneeL}));
           var setHipLift=median(firstSix.map(function(x){return x.hipLift}));
           /* v3.4.0: the rear leg's longest extension is measured from
            * the moment the hips first leave the set position through
@@ -348,8 +362,16 @@ function analyze(lm){
            * is the second-highest clearance reading: a peak confirmed
            * by at least two frames. With only one clearance frame the
            * single reading stands (nothing else exists to confirm it). */
-          var rearVals=featureWindow.slice(clearanceStart).map(function(x){return rearIsLeft?x.kneeL:x.kneeR});
+          var rearVals=rearIsLeft===null?[]:featureWindow.slice(clearanceStart).map(function(x){return rearIsLeft?x.kneeL:x.kneeR});
           var rearExtension=sustainedPeak(rearVals);
+          /* v3.96.0: block angles need BOTH legs really seen in the
+           * set. A hidden leg reads not measured — never a guessed
+           * front/rear angle or extension. */
+          if(initialFrontKnee===null||initialRearKnee===null||!rearVals.some(function(v){return typeof v==='number'&&isFinite(v);})){
+            analysisStub.textContent='Both legs must stay visible for block angles';
+            setProgress(82,'Both legs needed','Keep both knees and ankles in frame so front and rear block angles can be measured.','working');
+            return null;
+          }
           var hasClearancePhase=startRange<.09&&Math.abs(finishCenter-startCenter)/torso>.22&&initialRearKnee<145;
           if(!hasClearancePhase){analysisStub.textContent='Include the set position and first two steps';setProgress(82,'Need the full block start','Begin with a still set position, then include the first two steps in the same clip or camera view.','working');return null;}
           metrics=[bandScore(peakLean,28,55,25),armSplit===null?null:floorScore(armSplit,.65,.5),floorScore(rearExtension,150,35)];
@@ -393,7 +415,8 @@ function analyze(lm){
         var kneeExtL=sustainedPeak(featureWindow.map(function(x){return x.kneeL}));
         var kneeExtR=sustainedPeak(featureWindow.map(function(x){return x.kneeR}));
         var kneeGap=kneeExtL-kneeExtR;
-        if(Math.abs(kneeGap)>=18)asym={type:'knee',diff:Math.round(Math.abs(kneeGap)),strong:kneeGap>0?'left':'right',lagging:kneeGap>0?'right':'left'};
+        var kneeSeenBoth=featureWindow.some(function(x){return typeof x.kneeL==='number';})&&featureWindow.some(function(x){return typeof x.kneeR==='number';});
+        if(kneeSeenBoth&&Math.abs(kneeGap)>=18)asym={type:'knee',diff:Math.round(Math.abs(kneeGap)),strong:kneeGap>0?'left':'right',lagging:kneeGap>0?'right':'left'};
         else{
           var elbowLVals=featureWindow.map(function(x){return x.elbowL}).filter(function(v){return v!==null;});
           var elbowRVals=featureWindow.map(function(x){return x.elbowR}).filter(function(v){return v!==null;});

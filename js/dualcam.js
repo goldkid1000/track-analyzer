@@ -985,8 +985,15 @@ function extractDualFeatures(lm){
    * v3.93.0: elbows (13,14) same — a hidden elbow used to reject
    * the whole frame; now that side's elbow angle reads null and
    * the frame scores on the joints really seen, like ai-analyzer. */
-  var ids = [11, 12, 23, 24, 25, 26, 27, 28];
+  var ids = [11, 12, 23, 24];
   for(var i = 0; i < ids.length; i++){ var p = lm[ids[i]]; if(!p || (p.visibility !== undefined && p.visibility <= 0.58)) return null; }
+  /* v3.96.0: knees/ankles (25-28) not required, like app.js and
+   * ai-analyzer.js side-aware legs. The leg really seen carries
+   * thigh/knee/shin; a hidden leg reads null. Neither leg: no frame. */
+  function jointSeen(i2){ var pt = lm[i2]; return !!pt && (pt.visibility === undefined || pt.visibility > 0.58); }
+  var kneeLSeen = jointSeen(25), kneeRSeen = jointSeen(26);
+  var legLSeen = kneeLSeen && jointSeen(27), legRSeen = kneeRSeen && jointSeen(28);
+  if(!legLSeen && !legRSeen) return null;
   var shoulder = dAvg(lm[11], lm[12]), hip = dAvg(lm[23], lm[24]);
   var torso = Math.hypot(shoulder.x - hip.x, shoulder.y - hip.y);
   if(torso < 0.04) return null;
@@ -1033,10 +1040,10 @@ function extractDualFeatures(lm){
     torso: torso,
     lean: Math.atan2(Math.abs(shoulder.x - hip.x), Math.abs(shoulder.y - hip.y)) * 180 / Math.PI,
     elbow: elbowVals.length ? elbowVals.reduce(function(a, b){ return a + b; }, 0) / elbowVals.length : null,
-    kneeL: dAngle(lm[23], lm[25], lm[27]), kneeR: dAngle(lm[24], lm[26], lm[28]),
-    thigh: Math.min(fwdThigh(lm[23], lm[25]), fwdThigh(lm[24], lm[26])),
-    thighSep: dAngle(lm[25], hip, lm[26]),
-    shinReach: Math.max((lm[27].x - lm[25].x) * facing, (lm[28].x - lm[26].x) * facing) / torso,
+    kneeL: legLSeen ? dAngle(lm[23], lm[25], lm[27]) : null, kneeR: legRSeen ? dAngle(lm[24], lm[26], lm[28]) : null,
+    thigh: Math.min.apply(null, [legLSeen ? fwdThigh(lm[23], lm[25]) : null, legRSeen ? fwdThigh(lm[24], lm[26]) : null].filter(function(v){ return v !== null; })),
+    thighSep: (kneeLSeen && kneeRSeen) ? dAngle(lm[25], hip, lm[26]) : null,
+    shinReach: Math.max.apply(null, [legLSeen ? (lm[27].x - lm[25].x) * facing : null, legRSeen ? (lm[28].x - lm[26].x) * facing : null].filter(function(v){ return v !== null; })) / torso,
     armSplit: (wristLSeen && wristRSeen) ? Math.abs(lm[15].y - lm[16].y) / torso : null,
     crossing: crossSeen ? cross / crossSeen : null,
     hipLift: (shoulder.y - hip.y) / torso,
@@ -1068,7 +1075,7 @@ function summarizeDual(mode, feats){
    * the classic engine fixed this in v3.8.0 but this two-camera port
    * still took Math.max, so one glitched straight-leg frame inflated
    * the reported extension (and could flip the headline fix). */
-  var rearExt = dSustainedPeak(feats.map(function(f){ return Math.max(f.kneeL, f.kneeR); }));
+  var rearExt = dSustainedPeak(feats.map(function(f){ var ks = [f.kneeL, f.kneeR].filter(function(v){ return typeof v === 'number' && isFinite(v); }); return ks.length ? Math.max.apply(null, ks) : null; }));
   /* v3.19.0: arm excursion is a SUSTAINED range, not a whole-clip
    * range — one glitched wrist frame used to inflate it past the
    * arm-travel floor (sprint arm rhythm 100, hiding a real fault)
@@ -1085,8 +1092,9 @@ function summarizeDual(mode, feats){
    * reported as a sprint with a 100 arm-travel score. A real
    * sprint swings the thighs wide on every stride, so the second
    * extremes stay wide and it still reads as a sprint. */
-  var thighRange = dSustainedRange(feats.map(function(f){ return f.thighSep; }));
-  var isArmSwing = armExc !== null && armExc > 0.3 && thighRange < 30;
+  var thighSepVals = feats.map(function(f){ return f.thighSep; }).filter(function(v){ return typeof v === 'number' && isFinite(v); });
+  var thighRange = thighSepVals.length ? dSustainedRange(thighSepVals) : null;
+  var isArmSwing = armExc !== null && armExc > 0.3 && thighRange !== null && thighRange < 30;
   var metrics, issues;
   if(isArmSwing){
     /* v3.18.0: maxHand = how high the higher hand gets, in torso units
