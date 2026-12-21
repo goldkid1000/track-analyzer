@@ -6615,6 +6615,7 @@ ul.easy-defs{list-style:disc}
           </article>
           <article id="card-distance-d1-4" class="panel workout-card">
             <div class="workout-head"><h3>Double Day — Morning + Evening Runs</h3><span class="level-badge">D1 · College</span></div>
+            <p class="verified-mark" data-verified="easy-aerobic"><span class="verified-check" aria-hidden="true">✓</span> <strong>Verified</strong> — Both runs on this card are easy. Easy running is the base of distance training. Programs with at least 70% easy running improved endurance more than threshold-heavy programs. Running twice in one day itself was not tested, and the exact lengths are not proven.<br><span class="verified-source">Source: Campos et al. 2022, International Journal of Sports Medicine — review of 20 studies in middle- and long-distance runners</span></p>
             <p class="workout-why"><strong>What it trains:</strong> More miles without breaking down. Two shorter runs in one day let a college athlete run 100+ miles a week. No single run is too long. The morning run builds the total. The evening run is short and easy. It keeps your legs loose.</p>
             <p class="workout-sets"><strong>Sets / distance:</strong> Morning: 45–60 minutes easy. Evening: 25–35 minutes very easy. Total day: 70–95 minutes.</p>
             <p class="workout-rest"><strong>Rest:</strong> At least 6 hours between the two runs. Take the next day easy.</p>
@@ -15964,8 +15965,16 @@ function extractFeatures(lm){
          * even though ai-analyzer.js already chain-gates the elbow
          * angle. Now a hidden elbow reads null on that side and the
          * frame still scores on the joints that were really seen. */
-        var ids=[11,12,23,24];
-        if(!visible(lm,ids))return null;
+        /* v3.97.0: shoulders/hips (11,12,23,24) are not both required,
+         * mirroring ai-analyzer.js midVis. On a side view the far
+         * shoulder/hip is partly hidden, so requiring both threw away
+         * good frames. Now at least one shoulder and one hip must be
+         * really seen; the seen side carries the midpoint, and checks
+         * that need a named side (elbow, crossing, side ratio, leg
+         * chain) read null for a hidden side, never a guessed joint. */
+        function jointSeen0(i){ return !!lm[i]&&(lm[i].visibility===undefined||lm[i].visibility>MARK_VIS_MIN); }
+        var shLSeen=jointSeen0(11),shRSeen=jointSeen0(12),hipLSeen=jointSeen0(23),hipRSeen=jointSeen0(24);
+        if((!shLSeen&&!shRSeen)||(!hipLSeen&&!hipRSeen))return null;
         /* v3.96.0: knees/ankles (25-28) are not required, same rule as
          * wrists v3.92.0 and elbows v3.93.0, mirroring ai-analyzer.js
          * v3.1.0 side-aware legs. A hidden far knee/ankle used to
@@ -15974,9 +15983,10 @@ function extractFeatures(lm){
          * null, never a guessed position. Neither leg seen: no frame. */
         function jointSeen(i){ return !!lm[i]&&(lm[i].visibility===undefined||lm[i].visibility>MARK_VIS_MIN); }
         var kneeLSeen=jointSeen(25),kneeRSeen=jointSeen(26);
-        var legLSeen=kneeLSeen&&jointSeen(27),legRSeen=kneeRSeen&&jointSeen(28);
+        var legLSeen=hipLSeen&&kneeLSeen&&jointSeen(27),legRSeen=hipRSeen&&kneeRSeen&&jointSeen(28);
         if(!legLSeen&&!legRSeen)return null;
-        var shoulder=avg(lm[11],lm[12]),hip=avg(lm[23],lm[24]);
+        function midSeen(a,b,aSeen,bSeen){ return (aSeen&&bSeen)?avg(lm[a],lm[b]):(aSeen?lm[a]:lm[b]); }
+        var shoulder=midSeen(11,12,shLSeen,shRSeen),hip=midSeen(23,24,hipLSeen,hipRSeen);
         var torso=Math.hypot(shoulder.x-hip.x,shoulder.y-hip.y);if(torso<.04)return null;
         var facing=((lm[0]&&lm[0].visibility>.45)?Math.sign(lm[0].x-shoulder.x):0)||1;
         function forwardThigh(hipPoint,kneePoint){
@@ -15987,22 +15997,22 @@ function extractFeatures(lm){
         var thighVals=[thighL,thighR].filter(function(v){return v!==null;});
         var shinVals=[];if(legLSeen)shinVals.push((lm[27].x-lm[25].x)*facing);if(legRSeen)shinVals.push((lm[28].x-lm[26].x)*facing);
         var kneeYVals=[];if(kneeLSeen)kneeYVals.push(lm[25].y);if(kneeRSeen)kneeYVals.push(lm[26].y);
-        var shoulderMid=(lm[11].x+lm[12].x)/2;
+        var shoulderMid=shoulder.x;
         var wristLVis=lm[15]?(lm[15].visibility===undefined?1:lm[15].visibility):0;
         var wristRVis=lm[16]?(lm[16].visibility===undefined?1:lm[16].visibility):0;
         var wristLSeen=wristLVis>MARK_VIS_MIN,wristRSeen=wristRVis>MARK_VIS_MIN;
         var elbowLSeen=!!lm[13]&&(lm[13].visibility===undefined||lm[13].visibility>MARK_VIS_MIN);
         var elbowRSeen=!!lm[14]&&(lm[14].visibility===undefined||lm[14].visibility>MARK_VIS_MIN);
-        var elbowL=(wristLSeen&&elbowLSeen)?angle(lm[11],lm[13],lm[15]):null;
-        var elbowR=(wristRSeen&&elbowRSeen)?angle(lm[12],lm[14],lm[16]):null;
+        var elbowL=(shLSeen&&wristLSeen&&elbowLSeen)?angle(lm[11],lm[13],lm[15]):null;
+        var elbowR=(shRSeen&&wristRSeen&&elbowRSeen)?angle(lm[12],lm[14],lm[16]):null;
         var elbowVals=[elbowL,elbowR].filter(function(v){return v!==null;});
         /* v3.95.0: crossing counts only hands really seen. A hidden
          * wrist used to count as not crossing (crossed / 2), so hidden
          * hands diluted the crossing rate and both hidden read a
          * perfect 0. Now: crossed / seen, or null if neither seen. */
         var crossing=0,crossSeen=0;
-        if(wristLSeen){crossSeen++;if((lm[15].x-shoulderMid)*(lm[11].x-shoulderMid)<0)crossing++;}
-        if(wristRSeen){crossSeen++;if((lm[16].x-shoulderMid)*(lm[12].x-shoulderMid)<0)crossing++;}
+        if(wristLSeen&&shLSeen&&shRSeen){crossSeen++;if((lm[15].x-shoulderMid)*(lm[11].x-shoulderMid)<0)crossing++;}
+        if(wristRSeen&&shLSeen&&shRSeen){crossSeen++;if((lm[16].x-shoulderMid)*(lm[12].x-shoulderMid)<0)crossing++;}
         return {
           torso:torso,centerX:hip.x,kneeY:kneeYVals.reduce(function(a,b){return a+b;},0)/kneeYVals.length,facing:facing,noseVis:(lm[0]&&lm[0].visibility)||0,ankleLx:legLSeen?lm[27].x:null,ankleRx:legRSeen?lm[28].x:null,
           shoulderY:shoulder.y,hipY:hip.y,headY:lm[0]?lm[0].y:shoulder.y,
@@ -16014,14 +16024,14 @@ function extractFeatures(lm){
           armSplit:(wristLSeen&&wristRSeen)?Math.abs(lm[15].y-lm[16].y)/torso:null,crossing:crossSeen?crossing/crossSeen:null,
           shinReach:Math.max.apply(null,shinVals)/torso,
           hipLift:(shoulder.y-hip.y)/torso,
-          sideRatio:Math.hypot(lm[11].x-lm[12].x,lm[11].y-lm[12].y)/torso
+          sideRatio:(shLSeen&&shRSeen)?Math.hypot(lm[11].x-lm[12].x,lm[11].y-lm[12].y)/torso:null
         };
       }
 
 function analyze(lm){
         var f=extractFeatures(lm);if(!f){
-          featureWindow=[];lostFrames++;analysisStub.textContent='Step back \u2014 shoulders, hips and at least one full leg must stay visible';
-          setProgress(16,'Full body not visible','Step back until shoulders, hips, and at least one full leg are inside the frame.','working');
+          featureWindow=[];lostFrames++;analysisStub.textContent='Step back \u2014 one shoulder, one hip and at least one full leg must stay visible';
+          setProgress(16,'Full body not visible','Step back until one shoulder, one hip, and at least one full leg are inside the frame.','working');
           if(objectUrl&&video.playbackRate===1&&lostFrames>=10){video.playbackRate=.35;statusStub.textContent='Auto slow review';}
           return null;
         }
@@ -16070,7 +16080,8 @@ function analyze(lm){
         var hipLift=median(featureWindow.map(function(x){return x.hipLift}));
         var crossVals=featureWindow.map(function(x){return x.crossing}).filter(function(v){return v!==null;});
         var crossRate=crossVals.length?crossVals.reduce(function(sum,v){return sum+v},0)/crossVals.length:null;
-        var frontView=median(featureWindow.map(function(x){return x.sideRatio}))>.58;
+        var sideRatioVals=featureWindow.map(function(x){return x.sideRatio}).filter(function(v){return typeof v==='number'&&isFinite(v);});
+        var frontView=sideRatioVals.length?median(sideRatioVals)>.58:false;
         var metrics,headline,copy,issue,setAngles=null;
         if(blockStartsOn){
           if(frontView){analysisStub.textContent='Turn side-on so block angles can be measured';setProgress(76,'Side view needed','Turn the phone or your body side-on so the angles can be measured.','working');return null;}
@@ -18001,16 +18012,22 @@ function extractDualFeatures(lm){
    * v3.93.0: elbows (13,14) same — a hidden elbow used to reject
    * the whole frame; now that side's elbow angle reads null and
    * the frame scores on the joints really seen, like ai-analyzer. */
-  var ids = [11, 12, 23, 24];
-  for(var i = 0; i < ids.length; i++){ var p = lm[ids[i]]; if(!p || (p.visibility !== undefined && p.visibility <= 0.58)) return null; }
+  /* v3.97.0: shoulders/hips not both required, like app.js and
+   * ai-analyzer.js midVis. At least one shoulder and one hip really
+   * seen; the seen side carries the midpoint. Named-side checks
+   * (elbow, crossing, leg chain) read null for a hidden side. */
+  function jointSeen0(i0){ var pt0 = lm[i0]; return !!pt0 && (pt0.visibility === undefined || pt0.visibility > 0.58); }
+  var shLSeen = jointSeen0(11), shRSeen = jointSeen0(12), hipLSeen = jointSeen0(23), hipRSeen = jointSeen0(24);
+  if((!shLSeen && !shRSeen) || (!hipLSeen && !hipRSeen)) return null;
   /* v3.96.0: knees/ankles (25-28) not required, like app.js and
    * ai-analyzer.js side-aware legs. The leg really seen carries
    * thigh/knee/shin; a hidden leg reads null. Neither leg: no frame. */
   function jointSeen(i2){ var pt = lm[i2]; return !!pt && (pt.visibility === undefined || pt.visibility > 0.58); }
   var kneeLSeen = jointSeen(25), kneeRSeen = jointSeen(26);
-  var legLSeen = kneeLSeen && jointSeen(27), legRSeen = kneeRSeen && jointSeen(28);
+  var legLSeen = hipLSeen && kneeLSeen && jointSeen(27), legRSeen = hipRSeen && kneeRSeen && jointSeen(28);
   if(!legLSeen && !legRSeen) return null;
-  var shoulder = dAvg(lm[11], lm[12]), hip = dAvg(lm[23], lm[24]);
+  function midSeen(a, b, aSeen, bSeen){ return (aSeen && bSeen) ? dAvg(lm[a], lm[b]) : (aSeen ? lm[a] : lm[b]); }
+  var shoulder = midSeen(11, 12, shLSeen, shRSeen), hip = midSeen(23, 24, hipLSeen, hipRSeen);
   var torso = Math.hypot(shoulder.x - hip.x, shoulder.y - hip.y);
   if(torso < 0.04) return null;
   if(D.calib && D.calib.torso) torso = (torso + D.calib.torso) / 2; // lined-up scale reference (smoothing only)
@@ -18042,16 +18059,16 @@ function extractDualFeatures(lm){
   var wristLSeen = wristLVis > 0.58, wristRSeen = wristRVis > 0.58;
   var elbowLSeen = !!lm[13] && (lm[13].visibility === undefined || lm[13].visibility > 0.58);
   var elbowRSeen = !!lm[14] && (lm[14].visibility === undefined || lm[14].visibility > 0.58);
-  var elbowL = (wristLSeen && elbowLSeen) ? dAngle(lm[11], lm[13], lm[15]) : null;
-  var elbowR = (wristRSeen && elbowRSeen) ? dAngle(lm[12], lm[14], lm[16]) : null;
+  var elbowL = (shLSeen && wristLSeen && elbowLSeen) ? dAngle(lm[11], lm[13], lm[15]) : null;
+  var elbowR = (shRSeen && wristRSeen && elbowRSeen) ? dAngle(lm[12], lm[14], lm[16]) : null;
   var elbowVals = [elbowL, elbowR].filter(function(v){ return v !== null; });
   /* v3.95.0: crossing counts only hands really seen, like app.js.
    * A hidden wrist used to count as not crossing (crossed / 2), so
    * hidden hands inflated the straight-track score. Now crossed /
    * seen, or null if neither hand was seen. */
-  var mid = (lm[11].x + lm[12].x) / 2, cross = 0, crossSeen = 0;
-  if(wristLSeen){ crossSeen++; if((lm[15].x - mid) * (lm[11].x - mid) < 0) cross++; }
-  if(wristRSeen){ crossSeen++; if((lm[16].x - mid) * (lm[12].x - mid) < 0) cross++; }
+  var mid = shoulder.x, cross = 0, crossSeen = 0;
+  if(wristLSeen && shLSeen && shRSeen){ crossSeen++; if((lm[15].x - mid) * (lm[11].x - mid) < 0) cross++; }
+  if(wristRSeen && shLSeen && shRSeen){ crossSeen++; if((lm[16].x - mid) * (lm[12].x - mid) < 0) cross++; }
   return {
     torso: torso,
     lean: Math.atan2(Math.abs(shoulder.x - hip.x), Math.abs(shoulder.y - hip.y)) * 180 / Math.PI,
@@ -18665,9 +18682,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '3.96.0';
+var VERSION = '3.97.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "3.97.0", date: "2026-12-21", notes: ["Verified marks 115 to 116: the Double Day card, where both runs are easy (Campos et al. 2022, review of 20 studies in middle- and long-distance runners). Programs with at least 70% easy running improved endurance more than threshold-heavy programs. Running twice in one day itself and the exact lengths were not tested. No mark still means not checked yet, not bad.", "Analyzer honesty: a hidden far shoulder or hip no longer throws away the whole frame in the classic and two-camera checks. The shoulder and hip the camera really sees carry the checks; a hidden side's elbow reads not measured, and hand crossing and side view read not measured when a shoulder is hidden, and block-start angles still need both legs seen. Frames where everything is seen score the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: side plank with hip lift, farmers carry, hip mobility stretching and bodyweight circuit cards. Their proof is treatment-only, muscle-activity only, no clear sprint gain, or light loads with no running-economy gain, so they keep no mark rather than borrowing proof. No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
   { version: "3.96.0", date: "2026-12-20", notes: ["Verified marks 113 to 115: speed endurance running (Bangsbo et al. 2025, review of speed endurance training in trained athletes). Fast reps above the pace where the body uses the most oxygen improved performance in events lasting 20 seconds to 60 minutes. This exact session and high-school runners were not tested. No mark still means not checked yet, not bad.", "Analyzer honesty: a hidden leg no longer throws away the whole frame in the classic and two-camera checks. The leg the camera really sees carries the thigh, knee and shin checks; a hidden knee or ankle reads not measured, and block-start angles still need both legs seen. Visible legs score the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: foam rolling and heavy/light shot cards. Foam rolling proof for recovery is minor or mixed, and heavy/light shot proof is technique only, so those cards keep no mark rather than borrowing proof. No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
   { version: "3.95.0", date: "2026-12-18", notes: ["Verified marks 109 to 113: easy aerobic running (Campos et al. 2022, review of 20 studies in middle- and long-distance runners). Programs with at least 70% easy running improved endurance more than threshold-heavy programs. One easy run alone and the exact length were not proven. No mark still means not checked yet, not bad.", "Analyzer honesty: a hidden hand no longer counts as not crossing the middle of the body. Crossing now counts only hands the camera really sees. If no hand is seen, crossing reads not measured and that score is left out. Visible hands score the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: push press and strides cards. The direct proof for those exact workouts is still thin or mixed, so they keep no mark rather than borrowing proof from other lifts or sprint work. No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
   { version: "3.94.0", date: "2026-12-17", notes: ["Realtime GPS measuring: live distance and speed while you walk or run, GPS accuracy and confidence on screen, Start / Mark this spot / Stop / Reset, and a Realtime GPS preset for 30, 40, 100, 150 and 200m marks with buzz, beep, voice and flash at each mark.", "Calibrate like a measuring wheel: walk a known painted distance (painted 100m is best), tap Calibrate at the far line, and live distance uses the correction. Tape or wheel distance can be typed in. Mark from the start-line edge; outer lanes are longer on the curve, so use the painted stagger. Sources: World Athletics marking plan and measuring-wheel calibration guides.", "Honest accuracy: realtime does not mean exact. Phone GPS can drift by a few metres (about 5m under open sky), the ± number is the phone's own accuracy, weak fixes are ignored, and painted lines or a steel tape are exact. Location denied or poor GPS says so plainly — no distance is invented. Still no stopwatch."] },
