@@ -985,16 +985,22 @@ function extractDualFeatures(lm){
    * v3.93.0: elbows (13,14) same — a hidden elbow used to reject
    * the whole frame; now that side's elbow angle reads null and
    * the frame scores on the joints really seen, like ai-analyzer. */
-  var ids = [11, 12, 23, 24];
-  for(var i = 0; i < ids.length; i++){ var p = lm[ids[i]]; if(!p || (p.visibility !== undefined && p.visibility <= 0.58)) return null; }
+  /* v3.97.0: shoulders/hips not both required, like app.js and
+   * ai-analyzer.js midVis. At least one shoulder and one hip really
+   * seen; the seen side carries the midpoint. Named-side checks
+   * (elbow, crossing, leg chain) read null for a hidden side. */
+  function jointSeen0(i0){ var pt0 = lm[i0]; return !!pt0 && (pt0.visibility === undefined || pt0.visibility > 0.58); }
+  var shLSeen = jointSeen0(11), shRSeen = jointSeen0(12), hipLSeen = jointSeen0(23), hipRSeen = jointSeen0(24);
+  if((!shLSeen && !shRSeen) || (!hipLSeen && !hipRSeen)) return null;
   /* v3.96.0: knees/ankles (25-28) not required, like app.js and
    * ai-analyzer.js side-aware legs. The leg really seen carries
    * thigh/knee/shin; a hidden leg reads null. Neither leg: no frame. */
   function jointSeen(i2){ var pt = lm[i2]; return !!pt && (pt.visibility === undefined || pt.visibility > 0.58); }
   var kneeLSeen = jointSeen(25), kneeRSeen = jointSeen(26);
-  var legLSeen = kneeLSeen && jointSeen(27), legRSeen = kneeRSeen && jointSeen(28);
+  var legLSeen = hipLSeen && kneeLSeen && jointSeen(27), legRSeen = hipRSeen && kneeRSeen && jointSeen(28);
   if(!legLSeen && !legRSeen) return null;
-  var shoulder = dAvg(lm[11], lm[12]), hip = dAvg(lm[23], lm[24]);
+  function midSeen(a, b, aSeen, bSeen){ return (aSeen && bSeen) ? dAvg(lm[a], lm[b]) : (aSeen ? lm[a] : lm[b]); }
+  var shoulder = midSeen(11, 12, shLSeen, shRSeen), hip = midSeen(23, 24, hipLSeen, hipRSeen);
   var torso = Math.hypot(shoulder.x - hip.x, shoulder.y - hip.y);
   if(torso < 0.04) return null;
   if(D.calib && D.calib.torso) torso = (torso + D.calib.torso) / 2; // lined-up scale reference (smoothing only)
@@ -1026,16 +1032,16 @@ function extractDualFeatures(lm){
   var wristLSeen = wristLVis > 0.58, wristRSeen = wristRVis > 0.58;
   var elbowLSeen = !!lm[13] && (lm[13].visibility === undefined || lm[13].visibility > 0.58);
   var elbowRSeen = !!lm[14] && (lm[14].visibility === undefined || lm[14].visibility > 0.58);
-  var elbowL = (wristLSeen && elbowLSeen) ? dAngle(lm[11], lm[13], lm[15]) : null;
-  var elbowR = (wristRSeen && elbowRSeen) ? dAngle(lm[12], lm[14], lm[16]) : null;
+  var elbowL = (shLSeen && wristLSeen && elbowLSeen) ? dAngle(lm[11], lm[13], lm[15]) : null;
+  var elbowR = (shRSeen && wristRSeen && elbowRSeen) ? dAngle(lm[12], lm[14], lm[16]) : null;
   var elbowVals = [elbowL, elbowR].filter(function(v){ return v !== null; });
   /* v3.95.0: crossing counts only hands really seen, like app.js.
    * A hidden wrist used to count as not crossing (crossed / 2), so
    * hidden hands inflated the straight-track score. Now crossed /
    * seen, or null if neither hand was seen. */
-  var mid = (lm[11].x + lm[12].x) / 2, cross = 0, crossSeen = 0;
-  if(wristLSeen){ crossSeen++; if((lm[15].x - mid) * (lm[11].x - mid) < 0) cross++; }
-  if(wristRSeen){ crossSeen++; if((lm[16].x - mid) * (lm[12].x - mid) < 0) cross++; }
+  var mid = shoulder.x, cross = 0, crossSeen = 0;
+  if(wristLSeen && shLSeen && shRSeen){ crossSeen++; if((lm[15].x - mid) * (lm[11].x - mid) < 0) cross++; }
+  if(wristRSeen && shLSeen && shRSeen){ crossSeen++; if((lm[16].x - mid) * (lm[12].x - mid) < 0) cross++; }
   return {
     torso: torso,
     lean: Math.atan2(Math.abs(shoulder.x - hip.x), Math.abs(shoulder.y - hip.y)) * 180 / Math.PI,

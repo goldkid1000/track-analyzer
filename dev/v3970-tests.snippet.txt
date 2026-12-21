@@ -1,0 +1,90 @@
+  // --- v3.97.0 verified marks round 7 (easy double day) + hidden shoulder/hip gate (app/dual) ---
+  (function(){
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    var cards = idxHtml.match(/<article id="card-[\s\S]*?<\/article>/g) || [];
+    var marked = cards.filter(function(c){ return c.indexOf('class="verified-mark"') !== -1; });
+    function card(id){ return cards.filter(function(x){ return x.indexOf('<article id="' + id + '"') !== -1; })[0]; }
+    t('v3.97.0 verified: 1 new easy-aerobic mark on exactly the Double Day card, 116 of 672 in all, no coach/Break mark',
+      cards.length === 672 && marked.length === 116 &&
+      !!card('card-distance-d1-4') &&
+      card('card-distance-d1-4').indexOf('data-verified="easy-aerobic"') !== -1 &&
+      (idxHtml.match(/data-verified="easy-aerobic"/g) || []).length === 5 &&
+      marked.every(function(c){
+        var id = (c.match(/<article id="([^"]+)"/) || [])[1] || '';
+        return id.indexOf('-coach-') === -1 && id.indexOf('card-break-') !== 0; }));
+    t('v3.97.0 verified: new claim says what was studied and what was not proven, source named',
+      idxHtml.indexOf('Both runs on this card are easy. Easy running is the base of distance training. Programs with at least 70% easy running improved endurance more than threshold-heavy programs. Running twice in one day itself was not tested, and the exact lengths are not proven.') !== -1 &&
+      idxHtml.indexOf('Source: Campos et al. 2022, International Journal of Sports Medicine — review of 20 studies in middle- and long-distance runners') !== -1);
+    t('v3.97.0 verified: thin/mixed/coach/Break cards stay unmarked — side plank, farmers carry, hip mobility, bodyweight circuits, progression, drills',
+      ['card-distance-hs-11', 'card-throws-hs-14', 'card-sprints-d3-9',
+       'card-distance-hs-13', 'card-distance-d2-11', 'card-distance-d2-1',
+       'card-distance-d3-3', 'card-sprints-d3-10', 'card-hurdles-d1-9',
+       'card-distance-d1-13', 'card-throws-d1-2'].every(function(id){
+        var c = card(id);
+        return !!c && c.indexOf('class="verified-mark"') === -1; }));
+    function lm397(shVisR, hipVisR, shVisL, hipVisL){
+      var pt = function(x, y, v){ return { x: x, y: y, visibility: v === undefined ? 0.95 : v }; };
+      var lm = []; for(var i = 0; i < 33; i++) lm[i] = pt(0.5, 0.5);
+      lm[0] = pt(0.56, 0.14);
+      lm[11] = pt(0.47, 0.25, shVisL); lm[12] = pt(0.53, 0.25, shVisR);
+      lm[13] = pt(0.44, 0.4); lm[14] = pt(0.56, 0.4);
+      lm[15] = pt(0.44, 0.52); lm[16] = pt(0.56, 0.62);
+      lm[23] = pt(0.47, 0.55, hipVisL); lm[24] = pt(0.53, 0.55, hipVisR);
+      lm[25] = pt(0.4, 0.72); lm[26] = pt(0.56, 0.72);
+      lm[27] = pt(0.3, 0.88); lm[28] = pt(0.55, 0.88);
+      return lm;
+    }
+    t('v3.97.0 analyzer app.js: hidden far shoulder/hip keeps frame, hidden side reads null, visible unchanged, both hidden no frame',
+      (function(){
+        var vis = W.TrackClassic.extractFeatures(lm397(0.95, 0.95));
+        var shHidden = W.TrackClassic.extractFeatures(lm397(0.3, 0.95));
+        var hipHidden = W.TrackClassic.extractFeatures(lm397(0.95, 0.3));
+        var bothShHidden = W.TrackClassic.extractFeatures(lm397(0.3, 0.95, 0.3));
+        var bothHipHidden = W.TrackClassic.extractFeatures(lm397(0.95, 0.3, undefined, 0.3));
+        return !!vis && typeof vis.sideRatio === 'number' && typeof vis.elbowR === 'number' &&
+          vis.crossing !== null &&
+          !!shHidden && shHidden.sideRatio === null && shHidden.elbowR === null &&
+          shHidden.elbowL === vis.elbowL && shHidden.crossing === null &&
+          typeof shHidden.kneeR === 'number' &&
+          !!hipHidden && hipHidden.kneeR === null && hipHidden.thighR === null &&
+          hipHidden.kneeL === vis.kneeL && typeof hipHidden.sideRatio === 'number' &&
+          bothShHidden === null && bothHipHidden === null;
+      })());
+    t('v3.97.0 analyzer dualcam: hidden far shoulder/hip keeps frame, hidden side reads null, visible unchanged, both hidden no frame',
+      (function(){
+        var vis = W.TrackDual._test.extractDualFeatures(lm397(0.95, 0.95));
+        var shHidden = W.TrackDual._test.extractDualFeatures(lm397(0.3, 0.95));
+        var hipHidden = W.TrackDual._test.extractDualFeatures(lm397(0.95, 0.3));
+        var bothShHidden = W.TrackDual._test.extractDualFeatures(lm397(0.3, 0.95, 0.3));
+        var bothHipHidden = W.TrackDual._test.extractDualFeatures(lm397(0.95, 0.3, undefined, 0.3));
+        return !!vis && typeof vis.elbow === 'number' && vis.crossing !== null &&
+          !!shHidden && shHidden.crossing === null && typeof shHidden.elbow === 'number' &&
+          typeof shHidden.kneeR === 'number' &&
+          !!hipHidden && hipHidden.kneeR === null && hipHidden.kneeL === vis.kneeL &&
+          bothShHidden === null && bothHipHidden === null;
+      })());
+    t('v3.97.0 counts and version: 672 cards, 528 embeds, 14 tabs, version/changelog/update/23 stamps 3.97.0, single inlines 116 marks, no stopwatch',
+      (idxHtml.match(/<article id="card-/g) || []).length === 672 &&
+      (idxHtml.match(/youtube\.com\/embed\//g) || []).length === 528 &&
+      (idxHtml.match(/class="nav-item"/g) || []).length === 14 &&
+      (function(){ var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        return v.version === '3.97.0' && v.updated === '2026-12-21' && v.notify === true &&
+          v.notes.length === 3 &&
+          v.notes[0].indexOf('Verified marks 115 to 116') !== -1 &&
+          v.notes[1].indexOf('hidden far shoulder or hip') !== -1 &&
+          v.notes[2].indexOf('side plank with hip lift, farmers carry, hip mobility stretching and bodyweight circuit') !== -1 &&
+          cl[0].version === '3.97.0' && cl[0].date === '2026-12-21' && cl[1].version === '3.96.0' &&
+          JSON.stringify(cl[0].notes) === JSON.stringify(v.notes) &&
+          upd.indexOf("var VERSION = '3.97.0'") >= 0 &&
+          upd.indexOf('version: "3.97.0"') < upd.indexOf('version: "3.96.0"') &&
+          (idxHtml.match(/\?v=3\.97\.0/g) || []).length === 23 &&
+          idxHtml.indexOf('?v=3.96.0') === -1 &&
+          (single.match(/class="verified-mark"/g) || []).length === 116 &&
+          single.indexOf('Running twice in one day itself was not tested') !== -1 &&
+          single.indexOf('src="js/') === -1 &&
+          idxHtml.indexOf('id="stopwatch"') === -1; })());
+  })();
+

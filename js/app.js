@@ -171,8 +171,16 @@ function extractFeatures(lm){
          * even though ai-analyzer.js already chain-gates the elbow
          * angle. Now a hidden elbow reads null on that side and the
          * frame still scores on the joints that were really seen. */
-        var ids=[11,12,23,24];
-        if(!visible(lm,ids))return null;
+        /* v3.97.0: shoulders/hips (11,12,23,24) are not both required,
+         * mirroring ai-analyzer.js midVis. On a side view the far
+         * shoulder/hip is partly hidden, so requiring both threw away
+         * good frames. Now at least one shoulder and one hip must be
+         * really seen; the seen side carries the midpoint, and checks
+         * that need a named side (elbow, crossing, side ratio, leg
+         * chain) read null for a hidden side, never a guessed joint. */
+        function jointSeen0(i){ return !!lm[i]&&(lm[i].visibility===undefined||lm[i].visibility>MARK_VIS_MIN); }
+        var shLSeen=jointSeen0(11),shRSeen=jointSeen0(12),hipLSeen=jointSeen0(23),hipRSeen=jointSeen0(24);
+        if((!shLSeen&&!shRSeen)||(!hipLSeen&&!hipRSeen))return null;
         /* v3.96.0: knees/ankles (25-28) are not required, same rule as
          * wrists v3.92.0 and elbows v3.93.0, mirroring ai-analyzer.js
          * v3.1.0 side-aware legs. A hidden far knee/ankle used to
@@ -181,9 +189,10 @@ function extractFeatures(lm){
          * null, never a guessed position. Neither leg seen: no frame. */
         function jointSeen(i){ return !!lm[i]&&(lm[i].visibility===undefined||lm[i].visibility>MARK_VIS_MIN); }
         var kneeLSeen=jointSeen(25),kneeRSeen=jointSeen(26);
-        var legLSeen=kneeLSeen&&jointSeen(27),legRSeen=kneeRSeen&&jointSeen(28);
+        var legLSeen=hipLSeen&&kneeLSeen&&jointSeen(27),legRSeen=hipRSeen&&kneeRSeen&&jointSeen(28);
         if(!legLSeen&&!legRSeen)return null;
-        var shoulder=avg(lm[11],lm[12]),hip=avg(lm[23],lm[24]);
+        function midSeen(a,b,aSeen,bSeen){ return (aSeen&&bSeen)?avg(lm[a],lm[b]):(aSeen?lm[a]:lm[b]); }
+        var shoulder=midSeen(11,12,shLSeen,shRSeen),hip=midSeen(23,24,hipLSeen,hipRSeen);
         var torso=Math.hypot(shoulder.x-hip.x,shoulder.y-hip.y);if(torso<.04)return null;
         var facing=((lm[0]&&lm[0].visibility>.45)?Math.sign(lm[0].x-shoulder.x):0)||1;
         function forwardThigh(hipPoint,kneePoint){
@@ -194,22 +203,22 @@ function extractFeatures(lm){
         var thighVals=[thighL,thighR].filter(function(v){return v!==null;});
         var shinVals=[];if(legLSeen)shinVals.push((lm[27].x-lm[25].x)*facing);if(legRSeen)shinVals.push((lm[28].x-lm[26].x)*facing);
         var kneeYVals=[];if(kneeLSeen)kneeYVals.push(lm[25].y);if(kneeRSeen)kneeYVals.push(lm[26].y);
-        var shoulderMid=(lm[11].x+lm[12].x)/2;
+        var shoulderMid=shoulder.x;
         var wristLVis=lm[15]?(lm[15].visibility===undefined?1:lm[15].visibility):0;
         var wristRVis=lm[16]?(lm[16].visibility===undefined?1:lm[16].visibility):0;
         var wristLSeen=wristLVis>MARK_VIS_MIN,wristRSeen=wristRVis>MARK_VIS_MIN;
         var elbowLSeen=!!lm[13]&&(lm[13].visibility===undefined||lm[13].visibility>MARK_VIS_MIN);
         var elbowRSeen=!!lm[14]&&(lm[14].visibility===undefined||lm[14].visibility>MARK_VIS_MIN);
-        var elbowL=(wristLSeen&&elbowLSeen)?angle(lm[11],lm[13],lm[15]):null;
-        var elbowR=(wristRSeen&&elbowRSeen)?angle(lm[12],lm[14],lm[16]):null;
+        var elbowL=(shLSeen&&wristLSeen&&elbowLSeen)?angle(lm[11],lm[13],lm[15]):null;
+        var elbowR=(shRSeen&&wristRSeen&&elbowRSeen)?angle(lm[12],lm[14],lm[16]):null;
         var elbowVals=[elbowL,elbowR].filter(function(v){return v!==null;});
         /* v3.95.0: crossing counts only hands really seen. A hidden
          * wrist used to count as not crossing (crossed / 2), so hidden
          * hands diluted the crossing rate and both hidden read a
          * perfect 0. Now: crossed / seen, or null if neither seen. */
         var crossing=0,crossSeen=0;
-        if(wristLSeen){crossSeen++;if((lm[15].x-shoulderMid)*(lm[11].x-shoulderMid)<0)crossing++;}
-        if(wristRSeen){crossSeen++;if((lm[16].x-shoulderMid)*(lm[12].x-shoulderMid)<0)crossing++;}
+        if(wristLSeen&&shLSeen&&shRSeen){crossSeen++;if((lm[15].x-shoulderMid)*(lm[11].x-shoulderMid)<0)crossing++;}
+        if(wristRSeen&&shLSeen&&shRSeen){crossSeen++;if((lm[16].x-shoulderMid)*(lm[12].x-shoulderMid)<0)crossing++;}
         return {
           torso:torso,centerX:hip.x,kneeY:kneeYVals.reduce(function(a,b){return a+b;},0)/kneeYVals.length,facing:facing,noseVis:(lm[0]&&lm[0].visibility)||0,ankleLx:legLSeen?lm[27].x:null,ankleRx:legRSeen?lm[28].x:null,
           shoulderY:shoulder.y,hipY:hip.y,headY:lm[0]?lm[0].y:shoulder.y,
@@ -221,14 +230,14 @@ function extractFeatures(lm){
           armSplit:(wristLSeen&&wristRSeen)?Math.abs(lm[15].y-lm[16].y)/torso:null,crossing:crossSeen?crossing/crossSeen:null,
           shinReach:Math.max.apply(null,shinVals)/torso,
           hipLift:(shoulder.y-hip.y)/torso,
-          sideRatio:Math.hypot(lm[11].x-lm[12].x,lm[11].y-lm[12].y)/torso
+          sideRatio:(shLSeen&&shRSeen)?Math.hypot(lm[11].x-lm[12].x,lm[11].y-lm[12].y)/torso:null
         };
       }
 
 function analyze(lm){
         var f=extractFeatures(lm);if(!f){
-          featureWindow=[];lostFrames++;analysisStub.textContent='Step back \u2014 shoulders, hips and at least one full leg must stay visible';
-          setProgress(16,'Full body not visible','Step back until shoulders, hips, and at least one full leg are inside the frame.','working');
+          featureWindow=[];lostFrames++;analysisStub.textContent='Step back \u2014 one shoulder, one hip and at least one full leg must stay visible';
+          setProgress(16,'Full body not visible','Step back until one shoulder, one hip, and at least one full leg are inside the frame.','working');
           if(objectUrl&&video.playbackRate===1&&lostFrames>=10){video.playbackRate=.35;statusStub.textContent='Auto slow review';}
           return null;
         }
@@ -277,7 +286,8 @@ function analyze(lm){
         var hipLift=median(featureWindow.map(function(x){return x.hipLift}));
         var crossVals=featureWindow.map(function(x){return x.crossing}).filter(function(v){return v!==null;});
         var crossRate=crossVals.length?crossVals.reduce(function(sum,v){return sum+v},0)/crossVals.length:null;
-        var frontView=median(featureWindow.map(function(x){return x.sideRatio}))>.58;
+        var sideRatioVals=featureWindow.map(function(x){return x.sideRatio}).filter(function(v){return typeof v==='number'&&isFinite(v);});
+        var frontView=sideRatioVals.length?median(sideRatioVals)>.58:false;
         var metrics,headline,copy,issue,setAngles=null;
         if(blockStartsOn){
           if(frontView){analysisStub.textContent='Turn side-on so block angles can be measured';setProgress(76,'Side view needed','Turn the phone or your body side-on so the angles can be measured.','working');return null;}
