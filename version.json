@@ -1,10 +1,10 @@
 {
- "version": "3.97.0",
- "updated": "2026-12-21",
+ "version": "3.98.0",
+ "updated": "2026-12-22",
  "notify": true,
  "notes": [
-  "Verified marks 115 to 116: the Double Day card, where both runs are easy (Campos et al. 2022, review of 20 studies in middle- and long-distance runners). Programs with at least 70% easy running improved endurance more than threshold-heavy programs. Running twice in one day itself and the exact lengths were not tested. No mark still means not checked yet, not bad.",
-  "Analyzer honesty: a hidden far shoulder or hip no longer throws away the whole frame in the classic and two-camera checks. The shoulder and hip the camera really sees carry the checks; a hidden side's elbow reads not measured, and hand crossing and side view read not measured when a shoulder is hidden, and block-start angles still need both legs seen. Frames where everything is seen score the same as before. Still no stopwatch — use your own effort and target time.",
-  "Checked and left unmarked: side plank with hip lift, farmers carry, hip mobility stretching and bodyweight circuit cards. Their proof is treatment-only, muscle-activity only, no clear sprint gain, or light loads with no running-economy gain, so they keep no mark rather than borrowing proof. No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."
+  "Verified marks stay at 116 this round. Trap-bar deadlift, long-hurdle race-pace reps, full-approach jumps, full throws and A/B skip drills were checked against published studies, and none cleared the bar, so no new mark was added rather than borrowing proof. No mark still means not checked yet, not bad.",
+  "Analyzer honesty: the classic check now remembers which way you are running. Before, when the camera lost sight of your nose for a frame — common in a head-down start — it guessed you were running right, so a leftward clip could score with flipped shin and thigh readings. Now a seen nose sets the direction and it is kept while the nose is hidden, and shoulder travel sets it if the nose never shows. Frames where everything is seen score the same as before. Still no stopwatch — use your own effort and target time.",
+  "Checked and left unmarked: trap-bar deadlift (proof is mixed programs, other groups, or muscle activity only), long-hurdle race-pace reps (fast, but the studied speed-endurance work was mostly all-out reps without hurdles), full-approach jumps and full throws (standard practice, but the exact dose was not tested in trained athletes), and A/B skips (good drill form links to speed, but doing the drills was not shown to make runners faster). No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."
  ]
 }
