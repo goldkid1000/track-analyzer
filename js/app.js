@@ -23,6 +23,9 @@
 'use strict';
 var blockStartsOn = false;
 var featureWindow = [];
+/* v3.98.0: classic facing memory, mirroring dualcam v3.11.0. */
+var classicFaceMem = 0, classicFaceFirstX = null, classicFaceLastX = null;
+function resetClassicFacing(){ classicFaceMem = 0; classicFaceFirstX = null; classicFaceLastX = null; }
 var repReviewCount = 0, lastCoachSentence = '';
 var latestClassic = null;
 var pendingPhoto = null, photoBusy = false, photoPose = null, photoUrls = [null, null];
@@ -194,7 +197,26 @@ function extractFeatures(lm){
         function midSeen(a,b,aSeen,bSeen){ return (aSeen&&bSeen)?avg(lm[a],lm[b]):(aSeen?lm[a]:lm[b]); }
         var shoulder=midSeen(11,12,shLSeen,shRSeen),hip=midSeen(23,24,hipLSeen,hipRSeen);
         var torso=Math.hypot(shoulder.x-hip.x,shoulder.y-hip.y);if(torso<.04)return null;
-        var facing=((lm[0]&&lm[0].visibility>.45)?Math.sign(lm[0].x-shoulder.x):0)||1;
+        /* v3.98.0: facing is REMEMBERED across the clip, not
+         * re-decided per frame — the dualcam engine got this in
+         * v3.11.0 but the classic engine still defaulted to +1
+         * whenever MediaPipe lost the nose. A head-down start loses
+         * the nose a lot, so a leftward clip read with flipped shin
+         * reach and 90-degree fallback thighs: a guessed direction
+         * driving the score. Now a visible nose sets the facing and
+         * it is kept while the nose is lost; with no nose seen yet,
+         * the direction the shoulders have actually travelled is
+         * the facing (the athlete runs the way they face); +1 is
+         * only the last resort for a still clip whose nose never
+         * appeared. Nose seen every frame: identical to before. */
+        if(classicFaceFirstX===null)classicFaceFirstX=shoulder.x;
+        classicFaceLastX=shoulder.x;
+        var noseSign=(lm[0]&&lm[0].visibility>.45)?Math.sign(lm[0].x-shoulder.x):0;
+        var facing;
+        if(noseSign!==0){facing=noseSign;classicFaceMem=noseSign;}
+        else if(classicFaceMem)facing=classicFaceMem;
+        else if(Math.abs(classicFaceLastX-classicFaceFirstX)>=0.03)facing=Math.sign(classicFaceLastX-classicFaceFirstX);
+        else facing=1;
         function forwardThigh(hipPoint,kneePoint){
           if((kneePoint.x-hipPoint.x)*facing<=0)return 90;
           var a=Math.abs(Math.atan2(kneePoint.y-hipPoint.y,kneePoint.x-hipPoint.x)*180/Math.PI);return Math.min(a,180-a);
@@ -236,7 +258,8 @@ function extractFeatures(lm){
 
 function analyze(lm){
         var f=extractFeatures(lm);if(!f){
-          featureWindow=[];lostFrames++;analysisStub.textContent='Step back \u2014 one shoulder, one hip and at least one full leg must stay visible';
+          /* v3.98.0: a lost frame ends the clip, so facing memory resets with the window. */
+          featureWindow=[];resetClassicFacing();lostFrames++;analysisStub.textContent='Step back \u2014 one shoulder, one hip and at least one full leg must stay visible';
           setProgress(16,'Full body not visible','Step back until one shoulder, one hip, and at least one full leg are inside the frame.','working');
           if(objectUrl&&video.playbackRate===1&&lostFrames>=10){video.playbackRate=.35;statusStub.textContent='Auto slow review';}
           return null;
@@ -839,7 +862,7 @@ function renderGuide(){
 /* One Block Starts toggle drives both engines. Called by the AI Analyzer's
  * toggle. Takes effect for the next rep — no restart needed. */
 function setBlockStarts(on){
-  blockStartsOn = !!on; featureWindow = []; latestClassic = null;
+  blockStartsOn = !!on; featureWindow = []; latestClassic = null; resetClassicFacing(); // v3.98.0: facing memory never carries across a mode switch
   try{ window.__trackLastClassic = null; }catch(e){}
   renderGuide();
 }
@@ -1217,7 +1240,7 @@ window.TrackClassic = {
   analyze: analyze,
   extractFeatures: extractFeatures,
   /* v3.9.0 test hooks (smoke tests only). */
-  _test: { sustainedPeak: sustainedPeak, sustainedMin: sustainedMin, sustainedRange: sustainedRange },
+  _test: { sustainedPeak: sustainedPeak, sustainedMin: sustainedMin, sustainedRange: sustainedRange, resetClassicFacing: resetClassicFacing },
   content: content,
   fixVideos: fixVideos,
   coachFix: coachFix,

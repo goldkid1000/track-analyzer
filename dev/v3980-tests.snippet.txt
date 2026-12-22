@@ -1,0 +1,98 @@
+  // --- v3.98.0 verified marks round 8 (none cleared the bar, marks stay 116) + classic facing memory ---
+  (function(){
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    var cards = idxHtml.match(/<article id="card-[\s\S]*?<\/article>/g) || [];
+    var marked = cards.filter(function(c){ return c.indexOf('class="verified-mark"') !== -1; });
+    function card(id){ return cards.filter(function(x){ return x.indexOf('<article id="' + id + '"') !== -1; })[0]; }
+    t('v3.98.0 verified: no new mark this round, 116 of 672 in all, no coach/Break mark',
+      cards.length === 672 && marked.length === 116 &&
+      marked.every(function(c){
+        var id = (c.match(/<article id="([^"]+)"/) || [])[1] || '';
+        return id.indexOf('-coach-') === -1 && id.indexOf('card-break-') !== 0; }));
+    t('v3.98.0 verified: checked families stay unmarked — trap-bar, long-hurdle race pace, full jumps/throws, A/B skips',
+      ['card-sprints-d1-7', 'card-sprints-d2-7', 'card-sprints-d3-7',
+       'card-hurdles-d2-3', 'card-hurdles-d3-3', 'card-hurdles-d1-3',
+       'card-jumps-d1-2', 'card-throws-d1-3', 'card-sprints-hs-6'].every(function(id){
+        var c = card(id);
+        return !!c && c.indexOf('class="verified-mark"') === -1; }));
+    function lm398(noseX, noseVis, shiftX){
+      var pt = function(x, y, v){ return { x: x + (shiftX || 0), y: y, visibility: v === undefined ? 0.95 : v }; };
+      var lm = []; for(var i = 0; i < 33; i++) lm[i] = pt(0.5, 0.5);
+      lm[0] = pt(noseX, 0.14, noseVis);
+      lm[11] = pt(0.47, 0.25); lm[12] = pt(0.53, 0.25);
+      lm[13] = pt(0.44, 0.4); lm[14] = pt(0.56, 0.4);
+      lm[15] = pt(0.44, 0.52); lm[16] = pt(0.56, 0.62);
+      lm[23] = pt(0.47, 0.55); lm[24] = pt(0.53, 0.55);
+      lm[25] = pt(0.4, 0.72); lm[26] = pt(0.56, 0.72);
+      lm[27] = pt(0.3, 0.88); lm[28] = pt(0.55, 0.88);
+      return lm;
+    }
+    t('v3.98.0 analyzer app.js: hidden nose keeps the seen facing, never guesses right on a leftward clip',
+      (function(){
+        W.TrackClassic._test.resetClassicFacing();
+        var seen = W.TrackClassic.extractFeatures(lm398(0.44, 0.95));
+        var hidden = W.TrackClassic.extractFeatures(lm398(0.44, 0.2));
+        W.TrackClassic._test.resetClassicFacing();
+        return !!seen && seen.facing === -1 &&
+          !!hidden && hidden.facing === -1 &&
+          hidden.thigh === seen.thigh && hidden.shinReach === seen.shinReach;
+      })());
+    t('v3.98.0 analyzer app.js: nose never seen uses shoulder travel, still clip keeps last-resort facing, visible unchanged',
+      (function(){
+        W.TrackClassic._test.resetClassicFacing();
+        var still = W.TrackClassic.extractFeatures(lm398(0.44, 0.2));
+        var travelled = W.TrackClassic.extractFeatures(lm398(0.44, 0.2, -0.05));
+        W.TrackClassic._test.resetClassicFacing();
+        var right1 = W.TrackClassic.extractFeatures(lm398(0.56, 0.95));
+        var right2 = W.TrackClassic.extractFeatures(lm398(0.56, 0.95));
+        W.TrackClassic._test.resetClassicFacing();
+        return !!still && still.facing === 1 &&
+          !!travelled && travelled.facing === -1 &&
+          !!right1 && right1.facing === 1 &&
+          right1.thigh === right2.thigh && right1.shinReach === right2.shinReach &&
+          right1.lean === right2.lean;
+      })());
+    t('v3.98.0 analyzer app.js: facing memory resets on mode switch and lost frame, step-back text still live code',
+      (function(){
+        W.TrackClassic._test.resetClassicFacing();
+        var seen = W.TrackClassic.extractFeatures(lm398(0.44, 0.95));
+        W.TrackClassic.setBlockStarts(false);
+        var afterSwitch = W.TrackClassic.extractFeatures(lm398(0.44, 0.2));
+        var appSrc = fs.readFileSync(ROOT + 'js/app.js', 'utf8');
+        W.TrackClassic._test.resetClassicFacing();
+        return !!seen && seen.facing === -1 &&
+          !!afterSwitch && afterSwitch.facing === 1 &&
+          appSrc.indexOf('windowanalysisStub') === -1 &&
+          appSrc.indexOf("featureWindow=[];resetClassicFacing();lostFrames++;analysisStub.textContent=") !== -1;
+      })());
+    t('v3.98.0 notes: marks stay 116 and checked families named, facing memory in plain words',
+      (function(){ var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        return v.notes.length === 3 &&
+          v.notes[0].indexOf('Verified marks stay at 116') !== -1 &&
+          v.notes[0].indexOf('none cleared the bar') !== -1 &&
+          v.notes[1].indexOf('remembers which way you are running') !== -1 &&
+          v.notes[2].indexOf('trap-bar deadlift') !== -1 &&
+          v.notes[2].indexOf('long-hurdle race-pace reps') !== -1 &&
+          v.notes[2].indexOf('A/B skips') !== -1; })());
+    t('v3.98.0 counts and version: 672 cards, 528 embeds, 14 tabs, version/changelog/update/23 stamps 3.98.0, single inlines 116 marks, no stopwatch',
+      (idxHtml.match(/<article id="card-/g) || []).length === 672 &&
+      (idxHtml.match(/youtube\.com\/embed\//g) || []).length === 528 &&
+      (idxHtml.match(/class="nav-item"/g) || []).length === 14 &&
+      (function(){ var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        return v.version === '3.98.0' && v.updated === '2026-12-22' && v.notify === true &&
+          cl[0].version === '3.98.0' && cl[0].date === '2026-12-22' && cl[1].version === '3.97.0' &&
+          JSON.stringify(cl[0].notes) === JSON.stringify(v.notes) &&
+          upd.indexOf("var VERSION = '3.98.0'") >= 0 &&
+          upd.indexOf('version: "3.98.0"') < upd.indexOf('version: "3.97.0"') &&
+          (idxHtml.match(/\?v=3\.98\.0/g) || []).length === 23 &&
+          idxHtml.indexOf('?v=3.97.0') === -1 &&
+          (single.match(/class="verified-mark"/g) || []).length === 116 &&
+          single.indexOf('remembers which way you are running') !== -1 &&
+          single.indexOf('resetClassicFacing') !== -1 &&
+          single.indexOf('src="js/') === -1 &&
+          idxHtml.indexOf('id="stopwatch"') === -1; })());
+  })();
+
