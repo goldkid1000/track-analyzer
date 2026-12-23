@@ -16296,8 +16296,15 @@ function photoFeatures(lm){
   var elbowL = sideAngle(11, 13, 15), elbowR = sideAngle(12, 14, 16);
   function shinOf(kneeI, ankleI){ var k = P(kneeI), a = P(ankleI); return (k && a) ? Math.atan2(Math.abs(a.x - k.x), Math.abs(a.y - k.y)) * 180 / Math.PI : null; }
   var shinL = shinOf(25, 27), shinR = shinOf(26, 28);
-  var facing = ((lm[0] && lm[0].visibility > 0.45) ? Math.sign(lm[0].x - shoulder.x) : 0) || 1;
-  function reachOf(kneeI, ankleI){ var k = P(kneeI), a = P(ankleI); return (k && a) ? (a.x - k.x) * facing / torso : null; }
+  /* v3.99.0: a single photo has no facing memory and no travel, so a
+   * hidden nose means facing is UNKNOWN (0), never a guessed +1
+   * (running right). Before, a leftward photo with the nose hidden
+   * got a sign-flipped shin reach, so a real overstride could pass
+   * the under-hip check (or a clean foot could fail it). Now reach
+   * reads null and that check is skipped, not guessed. A seen nose
+   * (visibility > 0.45, off the shoulder line) is unchanged. */
+  var facing = (lm[0] && lm[0].visibility > 0.45) ? Math.sign(lm[0].x - shoulder.x) : 0;
+  function reachOf(kneeI, ankleI){ var k = P(kneeI), a = P(ankleI); return (facing && k && a) ? (a.x - k.x) * facing / torso : null; }
   var reachL = reachOf(25, 27), reachR = reachOf(26, 28);
   var legs = [];
   if(kneeL !== null) legs.push({ angle: kneeL, kneeIdx: 25 });
@@ -16339,6 +16346,11 @@ function assessPhoto(lm){
   var missing = photoMissingJoints(lm);
   var f = photoFeatures(lm);
   if(!f) return { feats: null, phase: 'unknown', checks: {}, fixAnchors: {}, goodAnchors: [], missing: missing };
+  /* v3.99.0: name the hidden nose so the readout's "checks needing
+   * them were skipped, not guessed" line explains the skipped
+   * foot-strike check. Not in photoMissingJoints: its 0.58 bar would
+   * name a usable 0.5-visibility nose as missing. */
+  if(!f.facing) missing.push('nose (which way you are facing)');
   var isSet = f.trunk >= 55 && (f.frontKnee === null || f.frontKnee < 115);
   var checks = {}, fixAnchors = {}, goodAnchors = [];
   function put(key, ok, anchorIdx, goodLabel){
@@ -18705,9 +18717,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '3.98.0';
+var VERSION = '3.99.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "3.99.0", date: "2026-12-23", notes: ["Verified marks stay at 116 this round. Hurdle spacing drills, hurdle mobility and wall drills, jump technique drills and throws technique drills were checked against published studies, and none cleared the bar, so no new mark was added rather than borrowing proof. No mark still means not checked yet, not bad.", "Analyzer honesty: the photo check no longer guesses which way you are running. Before, if a single photo hid your nose — common in a head-down start — it guessed you were running right, so a leftward photo could pass a real overstride or fail a clean foot strike. Now that check is skipped and named as not measured, and the rest of the photo still scores. A photo where your nose is seen scores the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: hurdle spacing drills (the closest studies were mixed learning programs in young athletes, not these exact drills in trained hurdlers), hurdle mobility and wall drills (mixed exercises in PE students), jump technique drills (children, novices, or one athlete), and throws technique drills (student learning with undisclosed exercises). A heavy-hammer study was close, but its dose does not match the card. No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
   { version: "3.98.0", date: "2026-12-22", notes: ["Verified marks stay at 116 this round. Trap-bar deadlift, long-hurdle race-pace reps, full-approach jumps, full throws and A/B skip drills were checked against published studies, and none cleared the bar, so no new mark was added rather than borrowing proof. No mark still means not checked yet, not bad.", "Analyzer honesty: the classic check now remembers which way you are running. Before, when the camera lost sight of your nose for a frame — common in a head-down start — it guessed you were running right, so a leftward clip could score with flipped shin and thigh readings. Now a seen nose sets the direction and it is kept while the nose is hidden, and shoulder travel sets it if the nose never shows. Frames where everything is seen score the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: trap-bar deadlift (proof is mixed programs, other groups, or muscle activity only), long-hurdle race-pace reps (fast, but the studied speed-endurance work was mostly all-out reps without hurdles), full-approach jumps and full throws (standard practice, but the exact dose was not tested in trained athletes), and A/B skips (good drill form links to speed, but doing the drills was not shown to make runners faster). No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
   { version: "3.97.0", date: "2026-12-21", notes: ["Verified marks 115 to 116: the Double Day card, where both runs are easy (Campos et al. 2022, review of 20 studies in middle- and long-distance runners). Programs with at least 70% easy running improved endurance more than threshold-heavy programs. Running twice in one day itself and the exact lengths were not tested. No mark still means not checked yet, not bad.", "Analyzer honesty: a hidden far shoulder or hip no longer throws away the whole frame in the classic and two-camera checks. The shoulder and hip the camera really sees carry the checks; a hidden side's elbow reads not measured, and hand crossing and side view read not measured when a shoulder is hidden, and block-start angles still need both legs seen. Frames where everything is seen score the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: side plank with hip lift, farmers carry, hip mobility stretching and bodyweight circuit cards. Their proof is treatment-only, muscle-activity only, no clear sprint gain, or light loads with no running-economy gain, so they keep no mark rather than borrowing proof. No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
   { version: "3.96.0", date: "2026-12-20", notes: ["Verified marks 113 to 115: speed endurance running (Bangsbo et al. 2025, review of speed endurance training in trained athletes). Fast reps above the pace where the body uses the most oxygen improved performance in events lasting 20 seconds to 60 minutes. This exact session and high-school runners were not tested. No mark still means not checked yet, not bad.", "Analyzer honesty: a hidden leg no longer throws away the whole frame in the classic and two-camera checks. The leg the camera really sees carries the thigh, knee and shin checks; a hidden knee or ankle reads not measured, and block-start angles still need both legs seen. Visible legs score the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: foam rolling and heavy/light shot cards. Foam rolling proof for recovery is minor or mixed, and heavy/light shot proof is technique only, so those cards keep no mark rather than borrowing proof. No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
@@ -29141,6 +29154,17 @@ function analyzePhoto(lm, phase){
   resetAIFacing();
   var f = extractAI(lm);
   if(!f || (f.missing && f.missing.length)) return { measured: false, missing: (f && f.missing) ? f.missing : ['landmarks'], features: null, activity: null, score: null, metrics: [], labels: [], tripped: null, feedback: null };
+  /* v3.99.0: one photo has no facing memory (just reset above) and
+   * no travel, so extractAI's last-resort +1 would be a guessed
+   * direction driving foot-strike / torso-angle scoring — a
+   * leftward photo with a hidden nose could score a real overstride
+   * as clean. Unknown facing reads not measured instead: the
+   * facing-dependent readings go null and scoreFrame averages the
+   * metrics really measured. Video clips keep the v3.12.0 memory /
+   * travel / last-resort rule untouched. A seen nose is unchanged. */
+  var noseKnown = !!(lm && lm[0] && lm[0].visibility > 0.45 &&
+    Math.sign(lm[0].x - f.shoulderX) !== 0);
+  if(!noseKnown){ f.facing = 0; f.shinReach = null; f.fwdThigh = null; f.torsoRiseAngle = null; }
   var activity = phase === 'set' ? 'set' : 'sprint';
   var scored = scoreFrame(activity, f);
   return { measured: true, missing: [], features: f, activity: activity,
