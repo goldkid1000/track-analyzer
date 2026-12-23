@@ -502,8 +502,15 @@ function photoFeatures(lm){
   var elbowL = sideAngle(11, 13, 15), elbowR = sideAngle(12, 14, 16);
   function shinOf(kneeI, ankleI){ var k = P(kneeI), a = P(ankleI); return (k && a) ? Math.atan2(Math.abs(a.x - k.x), Math.abs(a.y - k.y)) * 180 / Math.PI : null; }
   var shinL = shinOf(25, 27), shinR = shinOf(26, 28);
-  var facing = ((lm[0] && lm[0].visibility > 0.45) ? Math.sign(lm[0].x - shoulder.x) : 0) || 1;
-  function reachOf(kneeI, ankleI){ var k = P(kneeI), a = P(ankleI); return (k && a) ? (a.x - k.x) * facing / torso : null; }
+  /* v3.99.0: a single photo has no facing memory and no travel, so a
+   * hidden nose means facing is UNKNOWN (0), never a guessed +1
+   * (running right). Before, a leftward photo with the nose hidden
+   * got a sign-flipped shin reach, so a real overstride could pass
+   * the under-hip check (or a clean foot could fail it). Now reach
+   * reads null and that check is skipped, not guessed. A seen nose
+   * (visibility > 0.45, off the shoulder line) is unchanged. */
+  var facing = (lm[0] && lm[0].visibility > 0.45) ? Math.sign(lm[0].x - shoulder.x) : 0;
+  function reachOf(kneeI, ankleI){ var k = P(kneeI), a = P(ankleI); return (facing && k && a) ? (a.x - k.x) * facing / torso : null; }
   var reachL = reachOf(25, 27), reachR = reachOf(26, 28);
   var legs = [];
   if(kneeL !== null) legs.push({ angle: kneeL, kneeIdx: 25 });
@@ -545,6 +552,11 @@ function assessPhoto(lm){
   var missing = photoMissingJoints(lm);
   var f = photoFeatures(lm);
   if(!f) return { feats: null, phase: 'unknown', checks: {}, fixAnchors: {}, goodAnchors: [], missing: missing };
+  /* v3.99.0: name the hidden nose so the readout's "checks needing
+   * them were skipped, not guessed" line explains the skipped
+   * foot-strike check. Not in photoMissingJoints: its 0.58 bar would
+   * name a usable 0.5-visibility nose as missing. */
+  if(!f.facing) missing.push('nose (which way you are facing)');
   var isSet = f.trunk >= 55 && (f.frontKnee === null || f.frontKnee < 115);
   var checks = {}, fixAnchors = {}, goodAnchors = [];
   function put(key, ok, anchorIdx, goodLabel){

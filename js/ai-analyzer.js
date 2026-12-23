@@ -3337,6 +3337,17 @@ function analyzePhoto(lm, phase){
   resetAIFacing();
   var f = extractAI(lm);
   if(!f || (f.missing && f.missing.length)) return { measured: false, missing: (f && f.missing) ? f.missing : ['landmarks'], features: null, activity: null, score: null, metrics: [], labels: [], tripped: null, feedback: null };
+  /* v3.99.0: one photo has no facing memory (just reset above) and
+   * no travel, so extractAI's last-resort +1 would be a guessed
+   * direction driving foot-strike / torso-angle scoring — a
+   * leftward photo with a hidden nose could score a real overstride
+   * as clean. Unknown facing reads not measured instead: the
+   * facing-dependent readings go null and scoreFrame averages the
+   * metrics really measured. Video clips keep the v3.12.0 memory /
+   * travel / last-resort rule untouched. A seen nose is unchanged. */
+  var noseKnown = !!(lm && lm[0] && lm[0].visibility > 0.45 &&
+    Math.sign(lm[0].x - f.shoulderX) !== 0);
+  if(!noseKnown){ f.facing = 0; f.shinReach = null; f.fwdThigh = null; f.torsoRiseAngle = null; }
   var activity = phase === 'set' ? 'set' : 'sprint';
   var scored = scoreFrame(activity, f);
   return { measured: true, missing: [], features: f, activity: activity,
