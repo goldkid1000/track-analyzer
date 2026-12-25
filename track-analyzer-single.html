@@ -18717,9 +18717,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '3.99.0';
+var VERSION = '3.100.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "3.100.0", date: "2026-12-24", notes: ["Verified marks stay at 116 this round. Sprint-float-sprint over hurdles, hurdle strength and mobility, hurdle lead-leg and trail-leg drill cards, short-approach jump phase cards and recovery mobility were checked against published studies, and none cleared the bar, so no new mark was added rather than borrowing proof. No mark still means not checked yet, not bad.", "Analyzer honesty: the foot-recovery check no longer guesses the hidden leg. Foot recovery means how fast your heel pulls up under the back of your leg. Before, on a side view where the far leg was hidden, the check copied the seen leg, so a straight pushing leg could fail you even when the hidden leg was folded up right. Now that fault only counts when both knees are really seen. When both knees are seen, it scores the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: sprint-float-sprint over hurdles (coaching practice, but no trial tested this exact workout in trained hurdlers), hurdle strength and mobility (the closest hurdler study used jump squats, not this split-squat and walkover mix), hurdle lead-leg and trail-leg drill cards (mixed programs, not these exact drills alone), short-approach jump phase cards (coaching progression, not a tested dose), and recovery mobility (stretching reviews show no clear recovery gain). No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
   { version: "3.99.0", date: "2026-12-23", notes: ["Verified marks stay at 116 this round. Hurdle spacing drills, hurdle mobility and wall drills, jump technique drills and throws technique drills were checked against published studies, and none cleared the bar, so no new mark was added rather than borrowing proof. No mark still means not checked yet, not bad.", "Analyzer honesty: the photo check no longer guesses which way you are running. Before, if a single photo hid your nose — common in a head-down start — it guessed you were running right, so a leftward photo could pass a real overstride or fail a clean foot strike. Now that check is skipped and named as not measured, and the rest of the photo still scores. A photo where your nose is seen scores the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: hurdle spacing drills (the closest studies were mixed learning programs in young athletes, not these exact drills in trained hurdlers), hurdle mobility and wall drills (mixed exercises in PE students), jump technique drills (children, novices, or one athlete), and throws technique drills (student learning with undisclosed exercises). A heavy-hammer study was close, but its dose does not match the card. No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
   { version: "3.98.0", date: "2026-12-22", notes: ["Verified marks stay at 116 this round. Trap-bar deadlift, long-hurdle race-pace reps, full-approach jumps, full throws and A/B skip drills were checked against published studies, and none cleared the bar, so no new mark was added rather than borrowing proof. No mark still means not checked yet, not bad.", "Analyzer honesty: the classic check now remembers which way you are running. Before, when the camera lost sight of your nose for a frame — common in a head-down start — it guessed you were running right, so a leftward clip could score with flipped shin and thigh readings. Now a seen nose sets the direction and it is kept while the nose is hidden, and shoulder travel sets it if the nose never shows. Frames where everything is seen score the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: trap-bar deadlift (proof is mixed programs, other groups, or muscle activity only), long-hurdle race-pace reps (fast, but the studied speed-endurance work was mostly all-out reps without hurdles), full-approach jumps and full throws (standard practice, but the exact dose was not tested in trained athletes), and A/B skips (good drill form links to speed, but doing the drills was not shown to make runners faster). No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
   { version: "3.97.0", date: "2026-12-21", notes: ["Verified marks 115 to 116: the Double Day card, where both runs are easy (Campos et al. 2022, review of 20 studies in middle- and long-distance runners). Programs with at least 70% easy running improved endurance more than threshold-heavy programs. Running twice in one day itself and the exact lengths were not tested. No mark still means not checked yet, not bad.", "Analyzer honesty: a hidden far shoulder or hip no longer throws away the whole frame in the classic and two-camera checks. The shoulder and hip the camera really sees carry the checks; a hidden side's elbow reads not measured, and hand crossing and side view read not measured when a shoulder is hidden, and block-start angles still need both legs seen. Frames where everything is seen score the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: side plank with hip lift, farmers carry, hip mobility stretching and bodyweight circuit cards. Their proof is treatment-only, muscle-activity only, no clear sprint gain, or light loads with no running-economy gain, so they keep no mark rather than borrowing proof. No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
@@ -27124,6 +27125,31 @@ function classify(f, hist, nowMs){
   if(armExc > 0.3) return 'arm-swing';
   return 'moving';
 }
+/* v3.100.0: the smaller of the two knee angles, only when BOTH
+ * knees were really measured. extractAI copies the seen near knee
+ * into kneeR when the far leg is hidden (kneeL/kneeR are the
+ * near/far pair), so Math.min(kneeL, kneeR) on a side view is just
+ * the seen leg counted twice. The foot-recovery fault below reads
+ * that minimum as "neither leg folded" — but on a side view the
+ * hidden leg may be folded up exactly right while the seen leg
+ * pushes straight, so a clean stride could fail on a guessed leg.
+ * kneeAngleL/R are the true per-side angles (null when that leg
+ * chain was not seen, v3.75.0; stored on samples since v3.91.0),
+ * so when either field is present both must be numbers. Samples
+ * built before those fields existed keep the old kneeL/kneeR
+ * reading — there is no way to tell a copied knee from a seen one
+ * in them, and their scores stay as they were. */
+function bothKneeMin(f){
+  if(!f) return null;
+  if(f.kneeAngleL !== undefined || f.kneeAngleR !== undefined){
+    return (typeof f.kneeAngleL === 'number' && isFinite(f.kneeAngleL) &&
+      typeof f.kneeAngleR === 'number' && isFinite(f.kneeAngleR))
+      ? Math.min(f.kneeAngleL, f.kneeAngleR) : null;
+  }
+  return (typeof f.kneeL === 'number' && isFinite(f.kneeL) &&
+    typeof f.kneeR === 'number' && isFinite(f.kneeR))
+    ? Math.min(f.kneeL, f.kneeR) : null;
+}
 function scoreFrame(activity, f){
   var metrics, labels;
   if(activity === 'sprint' || activity === 'drill' || activity === 'moving'){
@@ -27273,7 +27299,9 @@ function scoreFrame(activity, f){
   else if(activity === 'wicket-run' && f.lean > 15) tripped = 'tallPosture';
   else if(activity === 'askip' && f.lean > 20) tripped = 'tallPosture';
   else if(activity === 'sprint' && f.lean > 30) tripped = 'tallPosture';
-  else if(running && Math.min(f.kneeL, f.kneeR) > 105) tripped = 'footRecovery';
+  /* v3.100.0: foot recovery needs both knees seen (bothKneeMin).
+   * One seen straight leg proves nothing about the hidden leg. */
+  else if(running && bothKneeMin(f) !== null && bothKneeMin(f) > 105) tripped = 'footRecovery';
   else if(running && f.thighSep < 60) tripped = 'thighSep';
   else if(activity === 'squat' && AI.squat.dip < 0.08) tripped = 'squatDepth';
   else if(activity === 'hinge' && f.lean > 55) tripped = 'hingeBack';
@@ -29217,8 +29245,9 @@ var FAULT_DEVIATION = {
 function metricOf(f, key){
   if(!f) return null;
   if(key === 'kneeMin'){
-    var ks = [f.kneeL, f.kneeR].filter(function(v){ return typeof v === 'number'; });
-    return ks.length ? Math.min.apply(null, ks) : null;
+    /* v3.100.0: same both-knees rule as the trip — a copied near
+     * knee must not inflate the fault's measured deviation. */
+    return bothKneeMin(f);
   }
   return typeof f[key] === 'number' ? f[key] : null;
 }
