@@ -1307,6 +1307,31 @@ function classify(f, hist, nowMs){
   if(armExc > 0.3) return 'arm-swing';
   return 'moving';
 }
+/* v3.100.0: the smaller of the two knee angles, only when BOTH
+ * knees were really measured. extractAI copies the seen near knee
+ * into kneeR when the far leg is hidden (kneeL/kneeR are the
+ * near/far pair), so Math.min(kneeL, kneeR) on a side view is just
+ * the seen leg counted twice. The foot-recovery fault below reads
+ * that minimum as "neither leg folded" — but on a side view the
+ * hidden leg may be folded up exactly right while the seen leg
+ * pushes straight, so a clean stride could fail on a guessed leg.
+ * kneeAngleL/R are the true per-side angles (null when that leg
+ * chain was not seen, v3.75.0; stored on samples since v3.91.0),
+ * so when either field is present both must be numbers. Samples
+ * built before those fields existed keep the old kneeL/kneeR
+ * reading — there is no way to tell a copied knee from a seen one
+ * in them, and their scores stay as they were. */
+function bothKneeMin(f){
+  if(!f) return null;
+  if(f.kneeAngleL !== undefined || f.kneeAngleR !== undefined){
+    return (typeof f.kneeAngleL === 'number' && isFinite(f.kneeAngleL) &&
+      typeof f.kneeAngleR === 'number' && isFinite(f.kneeAngleR))
+      ? Math.min(f.kneeAngleL, f.kneeAngleR) : null;
+  }
+  return (typeof f.kneeL === 'number' && isFinite(f.kneeL) &&
+    typeof f.kneeR === 'number' && isFinite(f.kneeR))
+    ? Math.min(f.kneeL, f.kneeR) : null;
+}
 function scoreFrame(activity, f){
   var metrics, labels;
   if(activity === 'sprint' || activity === 'drill' || activity === 'moving'){
@@ -1456,7 +1481,9 @@ function scoreFrame(activity, f){
   else if(activity === 'wicket-run' && f.lean > 15) tripped = 'tallPosture';
   else if(activity === 'askip' && f.lean > 20) tripped = 'tallPosture';
   else if(activity === 'sprint' && f.lean > 30) tripped = 'tallPosture';
-  else if(running && Math.min(f.kneeL, f.kneeR) > 105) tripped = 'footRecovery';
+  /* v3.100.0: foot recovery needs both knees seen (bothKneeMin).
+   * One seen straight leg proves nothing about the hidden leg. */
+  else if(running && bothKneeMin(f) !== null && bothKneeMin(f) > 105) tripped = 'footRecovery';
   else if(running && f.thighSep < 60) tripped = 'thighSep';
   else if(activity === 'squat' && AI.squat.dip < 0.08) tripped = 'squatDepth';
   else if(activity === 'hinge' && f.lean > 55) tripped = 'hingeBack';
@@ -3400,8 +3427,9 @@ var FAULT_DEVIATION = {
 function metricOf(f, key){
   if(!f) return null;
   if(key === 'kneeMin'){
-    var ks = [f.kneeL, f.kneeR].filter(function(v){ return typeof v === 'number'; });
-    return ks.length ? Math.min.apply(null, ks) : null;
+    /* v3.100.0: same both-knees rule as the trip — a copied near
+     * knee must not inflate the fault's measured deviation. */
+    return bothKneeMin(f);
   }
   return typeof f[key] === 'number' ? f[key] : null;
 }

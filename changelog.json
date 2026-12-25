@@ -1,5 +1,15 @@
 [
  {
+  "version": "3.100.0",
+  "date": "2026-12-24",
+  "notify": true,
+  "notes": [
+   "Verified marks stay at 116 this round. Sprint-float-sprint over hurdles, hurdle strength and mobility, hurdle lead-leg and trail-leg drill cards, short-approach jump phase cards and recovery mobility were checked against published studies, and none cleared the bar, so no new mark was added rather than borrowing proof. No mark still means not checked yet, not bad.",
+   "Analyzer honesty: the foot-recovery check no longer guesses the hidden leg. Foot recovery means how fast your heel pulls up under the back of your leg. Before, on a side view where the far leg was hidden, the check copied the seen leg, so a straight pushing leg could fail you even when the hidden leg was folded up right. Now that fault only counts when both knees are really seen. When both knees are seen, it scores the same as before. Still no stopwatch — use your own effort and target time.",
+   "Checked and left unmarked: sprint-float-sprint over hurdles (coaching practice, but no trial tested this exact workout in trained hurdlers), hurdle strength and mobility (the closest hurdler study used jump squats, not this split-squat and walkover mix), hurdle lead-leg and trail-leg drill cards (mixed programs, not these exact drills alone), short-approach jump phase cards (coaching progression, not a tested dose), and recovery mobility (stretching reviews show no clear recovery gain). No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."
+  ]
+ },
+ {
   "version": "3.99.0",
   "date": "2026-12-23",
   "notify": true,
