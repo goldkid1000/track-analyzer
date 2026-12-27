@@ -1332,6 +1332,28 @@ function bothKneeMin(f){
     typeof f.kneeR === 'number' && isFinite(f.kneeR))
     ? Math.min(f.kneeL, f.kneeR) : null;
 }
+/* v3.101.0: the two knee angles, only when BOTH knees were really
+ * measured — same rule as bothKneeMin above. The set branch read
+ * the front knee as the smaller of whichever knees were seen and
+ * the drive branch read rear-leg extension as the larger, so on a
+ * normal side view with the far leg hidden, the one seen knee
+ * stood in for both: a seen rear knee could fail the front-knee
+ * bend, and a seen front knee, still bent, could fail rear-leg
+ * extension the camera never saw. Now both metrics count only
+ * when both knees are seen; with one hidden they read not
+ * measured and are left out of the score. Samples built before
+ * the per-side fields existed keep the old kneeL/kneeR reading. */
+function bothKneePair(f){
+  if(!f) return null;
+  if(f.kneeAngleL !== undefined || f.kneeAngleR !== undefined){
+    return (typeof f.kneeAngleL === 'number' && isFinite(f.kneeAngleL) &&
+      typeof f.kneeAngleR === 'number' && isFinite(f.kneeAngleR))
+      ? [f.kneeAngleL, f.kneeAngleR] : null;
+  }
+  return (typeof f.kneeL === 'number' && isFinite(f.kneeL) &&
+    typeof f.kneeR === 'number' && isFinite(f.kneeR))
+    ? [f.kneeL, f.kneeR] : null;
+}
 function scoreFrame(activity, f){
   var metrics, labels;
   if(activity === 'sprint' || activity === 'drill' || activity === 'moving'){
@@ -1344,9 +1366,14 @@ function scoreFrame(activity, f){
      * three. Set shape: hips above shoulders, torso low and forward
      * (torsoRiseAngle at or below horizontal), front knee bent.
      * Metrics the frame cannot measure are null and excluded. */
-    var setKnees = [f.kneeAngleL, f.kneeAngleR].filter(function(v){ return typeof v === 'number' && isFinite(v); });
-    var frontKneeSet = setKnees.length ? Math.min.apply(null, setKnees)
-      : (typeof f.kneeFront === 'number' && isFinite(f.kneeFront) ? f.kneeFront : null);
+    /* Legacy set samples stored kneeL/kneeR but no kneeFront and
+     * read not measured here before; keep that exact reading —
+     * only a stored kneeFront counts on the legacy path. */
+    var setPair = (f.kneeAngleL !== undefined || f.kneeAngleR !== undefined)
+      ? bothKneePair(f) : null;
+    var frontKneeSet = setPair ? Math.min(setPair[0], setPair[1])
+      : (f.kneeAngleL === undefined && f.kneeAngleR === undefined &&
+         typeof f.kneeFront === 'number' && isFinite(f.kneeFront) ? f.kneeFront : null);
     metrics = [typeof f.hipAboveShoulder === 'number' ? floorS(f.hipAboveShoulder, 0.15, 0.35) : null,
       typeof f.torsoRiseAngle === 'number' ? band(f.torsoRiseAngle, -35, 5, 25) : null,
       frontKneeSet !== null ? band(frontKneeSet, 75, 125, 40) : null];
@@ -1355,9 +1382,10 @@ function scoreFrame(activity, f){
     /* v3.75.0: drive scoring unchanged in shape; rear extension now
      * reads the true per-side knee angles when they were measured,
      * falling back to the older near/far fields on old samples. */
-    var driveKnees = [f.kneeAngleL, f.kneeAngleR].filter(function(v){ return typeof v === 'number' && isFinite(v); });
-    var rearExt = driveKnees.length ? Math.max.apply(null, driveKnees) : Math.max(f.kneeL, f.kneeR);
-    metrics = [band(f.lean, 28, 55, 25), floorS(f.armSplit, 0.65, 0.5), floorS(rearExt, 150, 35)];
+    var drivePair = bothKneePair(f);
+    var rearExt = drivePair ? Math.max(drivePair[0], drivePair[1]) : null;
+    metrics = [band(f.lean, 28, 55, 25), floorS(f.armSplit, 0.65, 0.5),
+      rearExt !== null ? floorS(rearExt, 150, 35) : null];
     labels = ['Projection', 'Hand separation', 'Rear-leg extension'];
   } else if(activity === 'squat'){
     /* v2.9.0 HONESTY FIX: the third metric used to be a placeholder 100

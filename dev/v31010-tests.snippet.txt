@@ -1,0 +1,109 @@
+  // --- v3.101.0 verified marks round 11 (none cleared the bar, marks stay 116) + block-start knee hidden-leg honesty ---
+  (function(){
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    var cards = idxHtml.match(/<article id="card-[\s\S]*?<\/article>/g) || [];
+    var marked = cards.filter(function(c){ return c.indexOf('class="verified-mark"') !== -1; });
+    function card(id){ return cards.filter(function(x){ return x.indexOf('<article id="' + id + '"') !== -1; })[0]; }
+    t('v3.101.0 verified: no new mark this round, 116 of 672 in all, no coach/Break mark',
+      cards.length === 672 && marked.length === 116 &&
+      marked.every(function(c){
+        var id = (c.match(/<article id="([^"]+)"/) || [])[1] || '';
+        return id.indexOf('-coach-') === -1 && id.indexOf('card-break-') !== 0; }));
+    t('v3.101.0 verified: checked families stay unmarked — pole vault, high jump scissor/J, discus drills, javelin/hammer, easy plus drills',
+      ['card-jumps-hs-6', 'card-jumps-d2-2', 'card-jumps-d3-4', 'card-jumps-d3-9',
+       'card-jumps-hs-5', 'card-throws-d3-2', 'card-throws-d2-13', 'card-throws-d2-12',
+       'card-throws-hs-7', 'card-throws-hs-6', 'card-distance-d3-9', 'card-distance-d3-11'].every(function(id){
+        var c = card(id);
+        return !!c && c.indexOf('class="verified-mark"') === -1; }));
+    var sf3101 = W.TrackAI._test.scoreFrame;
+    t('v3.101.0 block-start knees: one seen knee with the far leg hidden cannot score front bend or rear extension',
+      (function(){
+        var setHidden = sf3101('set', { hipAboveShoulder: 0.3, torsoRiseAngle: -10,
+          kneeAngleL: 135, kneeAngleR: null, kneeFront: 135, lean: 85, shinReach: 0, elbow: 90, crossing: 0 });
+        var driveHidden = sf3101('block-start', { lean: 40, armSplit: 0.9,
+          kneeAngleL: 95, kneeAngleR: null, kneeL: 95, kneeR: 95, shinReach: 0, elbow: 90, crossing: 0 });
+        return setHidden.metrics[2] === null && setHidden.metricsMeasured === 2 &&
+          driveHidden.metrics[2] === null && driveHidden.metricsMeasured === 2 &&
+          driveHidden.score === 100;
+      })());
+    t('v3.101.0 block-start knees: both knees seen scores the same as before — good set and drive 100, weak rear extension still scores low',
+      (function(){
+        var set = sf3101('set', { hipAboveShoulder: 0.3, torsoRiseAngle: -10,
+          kneeAngleL: 95, kneeAngleR: 130, kneeFront: 95, lean: 85, shinReach: 0, elbow: 90, crossing: 0 });
+        var drive = sf3101('block-start', { lean: 40, armSplit: 0.9,
+          kneeAngleL: 95, kneeAngleR: 160, kneeL: 95, kneeR: 160, shinReach: 0, elbow: 90, crossing: 0 });
+        var weak = sf3101('block-start', { lean: 40, armSplit: 0.9,
+          kneeAngleL: 95, kneeAngleR: 115, kneeL: 95, kneeR: 115, shinReach: 0, elbow: 90, crossing: 0 });
+        return set.score === 100 && set.metricsMeasured === 3 &&
+          drive.score === 100 && drive.metricsMeasured === 3 &&
+          weak.metrics[2] === 0 && weak.score < drive.score;
+      })());
+    t('v3.101.0 block-start knees: legacy samples without per-side fields keep the old reading',
+      (function(){
+        var set = sf3101('set', { hipAboveShoulder: 0.3, torsoRiseAngle: -10,
+          kneeFront: 95, lean: 85, shinReach: 0, elbow: 90, crossing: 0 });
+        var drive = sf3101('block-start', { lean: 40, armSplit: 0.9,
+          kneeL: 95, kneeR: 160, shinReach: 0, elbow: 90, crossing: 0 });
+        var storedSet = sf3101('set', { hipAboveShoulder: 0.3, torsoRiseAngle: -10,
+          kneeL: 95, kneeR: 130, lean: 85, shinReach: 0, elbow: 90, crossing: 0 });
+        return set.metricsMeasured === 3 && set.score === 100 &&
+          drive.metricsMeasured === 3 && drive.score === 100 &&
+          storedSet.metrics[2] === null && storedSet.metricsMeasured === 2;
+      })());
+    function lm3101(farVis){
+      var pt = function(x, y, v){ return { x: x, y: y, visibility: v === undefined ? 0.95 : v }; };
+      var lm = []; for(var i = 0; i < 33; i++) lm[i] = pt(0.5, 0.5);
+      lm[0] = pt(0.56, 0.14);
+      lm[11] = pt(0.47, 0.25); lm[12] = pt(0.53, 0.25);
+      lm[13] = pt(0.4, 0.4); lm[14] = pt(0.6, 0.4);
+      lm[15] = pt(0.5, 0.48); lm[16] = pt(0.5, 0.48);
+      lm[23] = pt(0.47, 0.55); lm[24] = pt(0.53, 0.55);
+      lm[25] = pt(0.47, 0.72); lm[26] = pt(0.53, 0.72, farVis);
+      lm[27] = pt(0.47, 0.88); lm[28] = pt(0.53, 0.88, farVis);
+      return lm;
+    }
+    t('v3.101.0 block-start knees extractAI: hidden far leg reads kneeAngleR null and knee metrics not measured, both legs seen measured',
+      (function(){
+        W.TrackAIQuality.resetAIFacing();
+        var hidden = W.TrackAIQuality.extractAI(lm3101(0.2));
+        W.TrackAIQuality.resetAIFacing();
+        var seen = W.TrackAIQuality.extractAI(lm3101(0.95));
+        W.TrackAIQuality.resetAIFacing();
+        return !!hidden && hidden.kneeAngleR === null &&
+          sf3101('block-start', hidden).metrics[2] === null &&
+          sf3101('set', hidden).metrics[2] === null &&
+          !!seen && typeof seen.kneeAngleL === 'number' && typeof seen.kneeAngleR === 'number' &&
+          typeof sf3101('block-start', seen).metrics[2] === 'number' &&
+          typeof sf3101('set', seen).metrics[2] === 'number';
+      })());
+    t('v3.101.0 notes: marks stay 116 and checked families named, block-start knees in plain words',
+      (function(){ var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        return v.notes.length === 3 &&
+          v.notes[0].indexOf('Verified marks stay at 116') !== -1 &&
+          v.notes[0].indexOf('none cleared the bar') !== -1 &&
+          v.notes[1].indexOf('block-start knee checks no longer guess the hidden leg') !== -1 &&
+          v.notes[2].indexOf('pole vault drills') !== -1 &&
+          v.notes[2].indexOf('high jump scissor') !== -1 &&
+          v.notes[2].indexOf('easy run plus drills') !== -1; })());
+    t('v3.101.0 counts and version: 672 cards, 528 embeds, 14 tabs, version/changelog/update/23 stamps 3.101.0, single inlines 116 marks, no stopwatch',
+      (idxHtml.match(/<article id="card-/g) || []).length === 672 &&
+      (idxHtml.match(/youtube\.com\/embed\//g) || []).length === 528 &&
+      (idxHtml.match(/class="nav-item"/g) || []).length === 14 &&
+      (function(){ var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        return v.version === '3.101.0' && v.updated === '2026-12-26' && v.notify === true &&
+          cl[0].version === '3.101.0' && cl[0].date === '2026-12-26' && cl[1].version === '3.100.0' &&
+          JSON.stringify(cl[0].notes) === JSON.stringify(v.notes) &&
+          upd.indexOf("var VERSION = '3.101.0'") >= 0 &&
+          upd.indexOf('version: "3.101.0"') < upd.indexOf('version: "3.100.0"') &&
+          (idxHtml.match(/\?v=3\.101\.0/g) || []).length === 23 &&
+          idxHtml.indexOf('?v=3.100.0') === -1 &&
+          (single.match(/class="verified-mark"/g) || []).length === 116 &&
+          single.indexOf('block-start knee checks no longer guess the hidden leg') !== -1 &&
+          single.indexOf('bothKneePair') !== -1 &&
+          single.indexOf('src="js/') === -1 &&
+          idxHtml.indexOf('id="stopwatch"') === -1; })());
+  })();
+

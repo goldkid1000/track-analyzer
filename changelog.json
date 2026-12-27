@@ -1,5 +1,15 @@
 [
  {
+  "version": "3.101.0",
+  "date": "2026-12-26",
+  "notify": true,
+  "notes": [
+   "Verified marks stay at 116 this round. Pole vault plant and swing drills, high jump scissor and J-approach cards, discus South African and half-turn drills, javelin crossover and hammer winds cards, and easy run plus drills cards were checked against published studies, and none cleared the bar, so no new mark was added rather than borrowing proof. No mark still means not checked yet, not bad.",
+   "Analyzer honesty: the block-start knee checks no longer guess the hidden leg. In the set position, front knee bend means how bent your front knee is. On the drive out, rear-leg extension means how straight your back leg pushes. Before, on a side view where the far leg was hidden, the one seen knee stood in for both, so a bent front knee could fail rear-leg extension the camera never saw. Now those two checks only count when both knees are really seen. When both knees are seen, they score the same as before. Still no stopwatch — use your own effort and target time.",
+   "Checked and left unmarked: pole vault drills (the closest study was one vaulter, not these drills), high jump scissor and J-approach cards (children and school lessons, not trained jumpers), discus South African and half-turn drills and javelin crossover and hammer winds cards (coaching progressions, not tested doses), and easy run plus drills cards (drills added to interval training showed no performance gain in recreational runners). No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."
+  ]
+ },
+ {
   "version": "3.100.0",
   "date": "2026-12-24",
   "notify": true,
