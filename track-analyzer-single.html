@@ -18717,9 +18717,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '3.100.0';
+var VERSION = '3.101.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "3.101.0", date: "2026-12-26", notes: ["Verified marks stay at 116 this round. Pole vault plant and swing drills, high jump scissor and J-approach cards, discus South African and half-turn drills, javelin crossover and hammer winds cards, and easy run plus drills cards were checked against published studies, and none cleared the bar, so no new mark was added rather than borrowing proof. No mark still means not checked yet, not bad.", "Analyzer honesty: the block-start knee checks no longer guess the hidden leg. In the set position, front knee bend means how bent your front knee is. On the drive out, rear-leg extension means how straight your back leg pushes. Before, on a side view where the far leg was hidden, the one seen knee stood in for both, so a bent front knee could fail rear-leg extension the camera never saw. Now those two checks only count when both knees are really seen. When both knees are seen, they score the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: pole vault drills (the closest study was one vaulter, not these drills), high jump scissor and J-approach cards (children and school lessons, not trained jumpers), discus South African and half-turn drills and javelin crossover and hammer winds cards (coaching progressions, not tested doses), and easy run plus drills cards (drills added to interval training showed no performance gain in recreational runners). No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
   { version: "3.100.0", date: "2026-12-24", notes: ["Verified marks stay at 116 this round. Sprint-float-sprint over hurdles, hurdle strength and mobility, hurdle lead-leg and trail-leg drill cards, short-approach jump phase cards and recovery mobility were checked against published studies, and none cleared the bar, so no new mark was added rather than borrowing proof. No mark still means not checked yet, not bad.", "Analyzer honesty: the foot-recovery check no longer guesses the hidden leg. Foot recovery means how fast your heel pulls up under the back of your leg. Before, on a side view where the far leg was hidden, the check copied the seen leg, so a straight pushing leg could fail you even when the hidden leg was folded up right. Now that fault only counts when both knees are really seen. When both knees are seen, it scores the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: sprint-float-sprint over hurdles (coaching practice, but no trial tested this exact workout in trained hurdlers), hurdle strength and mobility (the closest hurdler study used jump squats, not this split-squat and walkover mix), hurdle lead-leg and trail-leg drill cards (mixed programs, not these exact drills alone), short-approach jump phase cards (coaching progression, not a tested dose), and recovery mobility (stretching reviews show no clear recovery gain). No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
   { version: "3.99.0", date: "2026-12-23", notes: ["Verified marks stay at 116 this round. Hurdle spacing drills, hurdle mobility and wall drills, jump technique drills and throws technique drills were checked against published studies, and none cleared the bar, so no new mark was added rather than borrowing proof. No mark still means not checked yet, not bad.", "Analyzer honesty: the photo check no longer guesses which way you are running. Before, if a single photo hid your nose — common in a head-down start — it guessed you were running right, so a leftward photo could pass a real overstride or fail a clean foot strike. Now that check is skipped and named as not measured, and the rest of the photo still scores. A photo where your nose is seen scores the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: hurdle spacing drills (the closest studies were mixed learning programs in young athletes, not these exact drills in trained hurdlers), hurdle mobility and wall drills (mixed exercises in PE students), jump technique drills (children, novices, or one athlete), and throws technique drills (student learning with undisclosed exercises). A heavy-hammer study was close, but its dose does not match the card. No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
   { version: "3.98.0", date: "2026-12-22", notes: ["Verified marks stay at 116 this round. Trap-bar deadlift, long-hurdle race-pace reps, full-approach jumps, full throws and A/B skip drills were checked against published studies, and none cleared the bar, so no new mark was added rather than borrowing proof. No mark still means not checked yet, not bad.", "Analyzer honesty: the classic check now remembers which way you are running. Before, when the camera lost sight of your nose for a frame — common in a head-down start — it guessed you were running right, so a leftward clip could score with flipped shin and thigh readings. Now a seen nose sets the direction and it is kept while the nose is hidden, and shoulder travel sets it if the nose never shows. Frames where everything is seen score the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: trap-bar deadlift (proof is mixed programs, other groups, or muscle activity only), long-hurdle race-pace reps (fast, but the studied speed-endurance work was mostly all-out reps without hurdles), full-approach jumps and full throws (standard practice, but the exact dose was not tested in trained athletes), and A/B skips (good drill form links to speed, but doing the drills was not shown to make runners faster). No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
@@ -27150,6 +27151,28 @@ function bothKneeMin(f){
     typeof f.kneeR === 'number' && isFinite(f.kneeR))
     ? Math.min(f.kneeL, f.kneeR) : null;
 }
+/* v3.101.0: the two knee angles, only when BOTH knees were really
+ * measured — same rule as bothKneeMin above. The set branch read
+ * the front knee as the smaller of whichever knees were seen and
+ * the drive branch read rear-leg extension as the larger, so on a
+ * normal side view with the far leg hidden, the one seen knee
+ * stood in for both: a seen rear knee could fail the front-knee
+ * bend, and a seen front knee, still bent, could fail rear-leg
+ * extension the camera never saw. Now both metrics count only
+ * when both knees are seen; with one hidden they read not
+ * measured and are left out of the score. Samples built before
+ * the per-side fields existed keep the old kneeL/kneeR reading. */
+function bothKneePair(f){
+  if(!f) return null;
+  if(f.kneeAngleL !== undefined || f.kneeAngleR !== undefined){
+    return (typeof f.kneeAngleL === 'number' && isFinite(f.kneeAngleL) &&
+      typeof f.kneeAngleR === 'number' && isFinite(f.kneeAngleR))
+      ? [f.kneeAngleL, f.kneeAngleR] : null;
+  }
+  return (typeof f.kneeL === 'number' && isFinite(f.kneeL) &&
+    typeof f.kneeR === 'number' && isFinite(f.kneeR))
+    ? [f.kneeL, f.kneeR] : null;
+}
 function scoreFrame(activity, f){
   var metrics, labels;
   if(activity === 'sprint' || activity === 'drill' || activity === 'moving'){
@@ -27162,9 +27185,14 @@ function scoreFrame(activity, f){
      * three. Set shape: hips above shoulders, torso low and forward
      * (torsoRiseAngle at or below horizontal), front knee bent.
      * Metrics the frame cannot measure are null and excluded. */
-    var setKnees = [f.kneeAngleL, f.kneeAngleR].filter(function(v){ return typeof v === 'number' && isFinite(v); });
-    var frontKneeSet = setKnees.length ? Math.min.apply(null, setKnees)
-      : (typeof f.kneeFront === 'number' && isFinite(f.kneeFront) ? f.kneeFront : null);
+    /* Legacy set samples stored kneeL/kneeR but no kneeFront and
+     * read not measured here before; keep that exact reading —
+     * only a stored kneeFront counts on the legacy path. */
+    var setPair = (f.kneeAngleL !== undefined || f.kneeAngleR !== undefined)
+      ? bothKneePair(f) : null;
+    var frontKneeSet = setPair ? Math.min(setPair[0], setPair[1])
+      : (f.kneeAngleL === undefined && f.kneeAngleR === undefined &&
+         typeof f.kneeFront === 'number' && isFinite(f.kneeFront) ? f.kneeFront : null);
     metrics = [typeof f.hipAboveShoulder === 'number' ? floorS(f.hipAboveShoulder, 0.15, 0.35) : null,
       typeof f.torsoRiseAngle === 'number' ? band(f.torsoRiseAngle, -35, 5, 25) : null,
       frontKneeSet !== null ? band(frontKneeSet, 75, 125, 40) : null];
@@ -27173,9 +27201,10 @@ function scoreFrame(activity, f){
     /* v3.75.0: drive scoring unchanged in shape; rear extension now
      * reads the true per-side knee angles when they were measured,
      * falling back to the older near/far fields on old samples. */
-    var driveKnees = [f.kneeAngleL, f.kneeAngleR].filter(function(v){ return typeof v === 'number' && isFinite(v); });
-    var rearExt = driveKnees.length ? Math.max.apply(null, driveKnees) : Math.max(f.kneeL, f.kneeR);
-    metrics = [band(f.lean, 28, 55, 25), floorS(f.armSplit, 0.65, 0.5), floorS(rearExt, 150, 35)];
+    var drivePair = bothKneePair(f);
+    var rearExt = drivePair ? Math.max(drivePair[0], drivePair[1]) : null;
+    metrics = [band(f.lean, 28, 55, 25), floorS(f.armSplit, 0.65, 0.5),
+      rearExt !== null ? floorS(rearExt, 150, 35) : null];
     labels = ['Projection', 'Hand separation', 'Rear-leg extension'];
   } else if(activity === 'squat'){
     /* v2.9.0 HONESTY FIX: the third metric used to be a placeholder 100
