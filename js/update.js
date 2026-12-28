@@ -47,9 +47,10 @@
  */
 (function(){
 'use strict';
-var VERSION = '4.3.0';
+var VERSION = '4.4.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "4.4.0", date: "2026-12-28", notes: ["Analyzer now stays synced with the athlete: once the skeleton locks on, the zoom crop follows you as you move across the frame instead of sitting still while you sprint out of it. When you are small or far away it zooms in harder, and if it loses you it zooms back out around your last place and searches again before giving up.", "Fast movement no longer breaks the lock between scanned frames, and the drawn skeleton keeps up with a fast step instead of lagging behind. Human-only check unchanged: background objects still get no skeleton and no score. Verified marks stay 116; no stopwatch."] },
   { version: "4.3.0", date: "2026-12-28", notes: ["Analyzer borrows the good parts of Claude's Rep Check: if a small athlete far away is not found in the full frame, the scan searches the frame in overlapping tiles, and you can tap the athlete in the video to pick them before scanning. Every tile still has to pass the same human-only check, so background objects still get no skeleton and no score.", "Truthful score gate: if the athlete was found in under 30% of scanned frames, the clip shows no score instead of a percent built on too little. After a scan you can scrub through the detected frames with the skeleton on each one. Verified marks stay 116; no stopwatch."] },
   { version: "4.2.0", date: "2026-12-28", notes: ["Analyzer now scans your whole clip frame by frame with progress (frame, time, athlete found), so it takes its time instead of rushing past. Small athlete far away gets a crop-zoom second look on the same frame.", "Skeleton labels point at what looks good and what needs work. Score is the middle of measured frames only \u2014 no clear athlete means no score. Results panel trimmed; Verified marks stay 116, no stopwatch."] },
   { version: "4.1.0", date: "2026-12-28", notes: ["Analyzer reworked simple: Upload a clip or Record, skeleton on the athlete, results and confidence. Clutter buttons, previous-session and deep-check panels removed from view.", "Truthful empty state: no athlete measured means no score and no skeleton. Small athlete far from camera gets crop-zoom second look. Verified marks stay 116; no stopwatch."] },

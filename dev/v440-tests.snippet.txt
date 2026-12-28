@@ -1,0 +1,5 @@
+v4.4.0 follow-lock sync + zoom tests in dev/smoke-test.js
+- Follow crop: followRoi shifts with velocity, clamps in frame, expandRoi zooms out, null-safe.
+- Sync alpha: adaptiveAlpha 0.5 slow step, >=0.85 fast step, 0.5 no prev.
+- Wiring: followRoi send, expandRoi reacquire + lostStreak tile search, 960px zoom for athleteH<0.35, lock/zoom progress wording, human gate unchanged, 4.4.0 stamps (23, no 4.3.0).
+- Smoke 1338/1338 PASS. Marks 116. Staged, not published.

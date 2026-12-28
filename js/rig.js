@@ -393,6 +393,48 @@ function needsRoiCrop(lm, inputH){
   if(typeof inputH==='number' && inputH>0 && roi.athleteH*inputH < 80) return true;
   return roi.athleteH < 0.50;
 }
+
+/* v4.4.0 follow-lock + zoom: the crop must MOVE with the athlete.
+ * followRoi shifts the crop by the subject's measured velocity over
+ * the time since the last accepted frame (clamped, so a stale lock
+ * never throws the crop off-frame), and widens the leading edge a
+ * little at speed so a sprinting athlete stays inside the zoom.
+ * expandRoi zooms OUT around the same centre to re-find a lost
+ * athlete before giving up to a full tile search. adaptiveAlpha
+ * keeps the drawn skeleton synced: slow movement smooths at 0.5,
+ * a fast hip step draws almost at the measured place (up to 0.9)
+ * instead of lagging half a step behind the athlete. */
+function clampRoi(r){
+  var w=Math.min(1,Math.max(0.05,r.w)), h=Math.min(1,Math.max(0.05,r.h));
+  var out={ x:Math.max(0,Math.min(1-w,r.x)), y:Math.max(0,Math.min(1-h,r.y)), w:w, h:h };
+  if(r.athleteW!==undefined) out.athleteW=r.athleteW;
+  if(r.athleteH!==undefined) out.athleteH=r.athleteH;
+  if(r.jointsSeen!==undefined) out.jointsSeen=r.jointsSeen;
+  return out;
+}
+function followRoi(roi, vel, dtSec){
+  if(!roi) return null;
+  var dt=(typeof dtSec==='number'&&isFinite(dtSec))?Math.max(0,Math.min(0.5,dtSec)):0;
+  var vx=(vel&&isFinite(vel.x))?vel.x:0, vy=(vel&&isFinite(vel.y))?vel.y:0;
+  var leadX=Math.min(0.10,Math.abs(vx)*dt*0.5), leadY=Math.min(0.06,Math.abs(vy)*dt*0.5);
+  return clampRoi({ x:roi.x+vx*dt-leadX, y:roi.y+vy*dt-leadY,
+    w:roi.w+leadX*2, h:roi.h+leadY*2,
+    athleteW:roi.athleteW, athleteH:roi.athleteH, jointsSeen:roi.jointsSeen });
+}
+function expandRoi(roi, factor){
+  if(!roi) return null;
+  var f=(typeof factor==='number'&&factor>1)?Math.min(2.5,factor):1.4;
+  var cx=roi.x+roi.w/2, cy=roi.y+roi.h/2;
+  var w=Math.min(0.98,roi.w*f), h=Math.min(0.98,roi.h*f);
+  return clampRoi({ x:cx-w/2, y:cy-h/2, w:w, h:h,
+    athleteW:roi.athleteW, athleteH:roi.athleteH, jointsSeen:roi.jointsSeen });
+}
+function adaptiveAlpha(prev, lm){
+  if(!prev||!lm||!prev[23]||!lm[23]) return 0.5;
+  var jump=Math.hypot(prev[23].x-lm[23].x, prev[23].y-lm[23].y);
+  if(jump<=0.02) return 0.5;
+  return Math.min(0.9, 0.5+jump*2.0);
+}
 function remapCropLandmarks(lm, roi){
   if(!lm || !roi) return lm;
   var out=[];
@@ -1585,6 +1627,7 @@ window.TrackRig = {
   emaSmoothLandmarks: emaSmoothLandmarks, trackingStep: trackingStep,
   poseRoi: poseRoi, needsRoiCrop: needsRoiCrop,
   remapCropLandmarks: remapCropLandmarks, cropMaskSampler: cropMaskSampler,
+  followRoi: followRoi, expandRoi: expandRoi, adaptiveAlpha: adaptiveAlpha,
   registerDraw: function(canvas, video, opts){
     if(!canvas) return null;
     var existing = findRigByCanvas(canvas);
@@ -1744,6 +1787,7 @@ window.TrackRig = {
     poseWeak: poseWeak, poseStrength: poseStrength, humanPoseGate: humanPoseGate, isHumanPose: isHumanPose, maskSampler: maskSampler,
     emaSmoothLandmarks: emaSmoothLandmarks, trackingStep: trackingStep, poseRoi: poseRoi,
     needsRoiCrop: needsRoiCrop, remapCropLandmarks: remapCropLandmarks, cropMaskSampler: cropMaskSampler,
+  followRoi: followRoi, expandRoi: expandRoi, adaptiveAlpha: adaptiveAlpha,
     noteInferDuration: noteInferDuration,
     setQuality: function(q){ if(q && typeof q.interval === 'number') quality.interval = q.interval; if(q && typeof q.lastInferMs !== 'undefined') quality.lastInferMs = q.lastInferMs; },
     /* v3.0.0 fps honesty hooks */

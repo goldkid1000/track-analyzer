@@ -865,7 +865,8 @@ function tapRoi(){
 function scanProgress(done,total,t,dur,found){
   var wrap=$('aiScanProgress'); if(wrap) showEl(wrap,true);
   var bar=$('aiScanBar'); if(bar) bar.style.width=(total?Math.round(100*done/total):0)+'%';
-  setText('aiScanLabel','Scanning frame '+done+' of '+total+' · '+t.toFixed(1)+'s / '+dur.toFixed(1)+'s · athlete found in '+found+' frames');
+  var lockNote = AI.subject ? (AI.roi ? ' · locked on athlete, zoomed in and following' : ' · locked on athlete') : ' · searching for athlete';
+  setText('aiScanLabel','Scanning frame '+done+' of '+total+' · '+t.toFixed(1)+'s / '+dur.toFixed(1)+'s · athlete found in '+found+' frames'+lockNote);
   setText('aiSeeing','Scanning clip frame by frame — '+done+'/'+total);
 }
 function seekClip(cv,t){
@@ -893,7 +894,7 @@ function runFrameScan(cv){
   if(AI.frameScan) return;
   var dur=cv.duration;
   if(!isFinite(dur)||dur<=0){ stopAndAnalyze(); return; }
-  AI.frameScan=true; AI.scanFound=0; AI.detectedFrames=[];
+  AI.frameScan=true; AI.scanFound=0; AI.lostStreak=0; AI.detectedFrames=[];
   var total=Math.max(1,Math.min(240,Math.round(dur*30)));
   AI.scanTotal=total;
   var step=dur/total, i=0;
@@ -917,17 +918,27 @@ function runFrameScan(cv){
       if(!AI.running||!AI.clipMode){ AI.frameScan=false; return; }
       scanProgress(i,total,t,dur,AI.scanFound);
       var foundHere=false;
-      function noteFound(g){ if(g){ foundHere=true; AI.scanFound++;
+      function noteFound(g){ if(g && !foundHere){ foundHere=true; AI.scanFound++;
         (AI.detectedFrames=AI.detectedFrames||[]).push({t:t,lm:AI.lastRawLm||g}); } }
       return sendAnalyzerPose(cv).then(function(gated){
         noteFound(gated); if(foundHere) return null;
-        /* Small athlete: same frame again as crop-zoom. */
+        /* Small athlete: same frame again as crop-zoom (the crop
+         * follows the athlete's predicted place). */
         if(AI.roi) return sendAnalyzerPose(cv).then(function(g2){ noteFound(g2); });
         return null;
       }).then(function(){
-        if(foundHere || AI.scanFound>0) return null;
-        /* v4.3.0: nobody found yet in this clip — tile-search this
-         * frame (tap-picked region first) before moving on. */
+        if(foundHere) return null;
+        /* v4.4.0 reacquire: still lost — zoom out around the last
+         * locked place and look again on this same frame. */
+        if(AI.roi && window.TrackRig && window.TrackRig.expandRoi)
+          return sendAnalyzerPose(cv, window.TrackRig.expandRoi(AI.roi, 1.6)).then(noteFound);
+        return null;
+      }).then(function(){
+        if(foundHere) return null;
+        /* Tile search when nobody has been found yet, or the lock
+         * has been lost for several frames (v4.4.0: a found-then-
+         * lost athlete gets searched for again, not abandoned). */
+        if(AI.scanFound>0 && (AI.lostStreak||0) < 4) return null;
         var tiles=tileRois(), tr=tapRoi(); if(tr) tiles.unshift(tr);
         var chain=Promise.resolve();
         tiles.forEach(function(tile){
@@ -937,6 +948,8 @@ function runFrameScan(cv){
           });
         });
         return chain;
+      }).then(function(){
+        AI.lostStreak = foundHere ? 0 : (AI.lostStreak||0) + 1;
       });
     }).then(next).catch(next);
   }
@@ -978,7 +991,7 @@ function clearAnalyzerResults(label){
   resetScanTracking();
   AI.quality = { sampled:0, detected:0, accepted:0, rejected:0, scored:0, jointsSeen:0 };
   AI.deepReport = null; AI.lastSession = null;
-  AI.measuredScores=[]; AI.labelBest=null; AI.frameScan=false; AI.scanFound=0; AI.scanTotal=0; AI.detectedFrames=[]; AI.tapPoint=null;
+  AI.measuredScores=[]; AI.labelBest=null; AI.frameScan=false; AI.scanFound=0; AI.scanTotal=0; AI.lostStreak=0; AI.roiSendCount=0; AI.detectedFrames=[]; AI.tapPoint=null;
   var ds=$('aiDetectedSlider'); if(ds) ds.hidden=true;
   showEl($('aiScanProgress'),false); renderJointLabels([]);
   clearLiveScore();
@@ -1035,6 +1048,13 @@ function gatePose(lm, mask, maskSampleOverride){
       var roi = window.TrackRig.poseRoi(lm);
       if(roi) AI.roi = roi;
     }
+    /* v4.4.0: locked athlete missed — zoom OUT a step around where
+     * they were (follow-shifted in sendAnalyzerPose) so the next
+     * send re-finds them instead of staring at an empty crop. */
+    if(AI.subject && AI.roi && window.TrackRig && window.TrackRig.expandRoi &&
+       AI.trackState.misses >= 1 && AI.trackState.misses <= 3){
+      AI.roi = window.TrackRig.expandRoi(AI.roi, 1.35);
+    }
     noteSubjectMiss();
     updateConfidence();
     return null;
@@ -1051,11 +1071,19 @@ function gatePose(lm, mask, maskSampleOverride){
     var px = subj.hip.x + subj.vel.x * dt, py = subj.hip.y + subj.vel.y * dt;
     var jump = Math.hypot(pt.hip.x - px, pt.hip.y - py);
     var ratio = pt.torso / subj.torso;
-    if(jump > 0.30 || ratio < 0.45 || ratio > 2.2) return reject(true);
+    /* v4.4.0 follow-lock: the continuity allowance grows with the
+     * time gap, so a fast athlete between scanned frames is still
+     * the same athlete — a fixed 0.30 cut dropped sprinters whose
+     * hip travelled further between seeks. A teleport at a short
+     * gap (background person) is still rejected. */
+    var maxJump = Math.max(0.30, Math.min(0.50, 0.26 + dt * 0.45));
+    if(jump > maxJump || ratio < 0.45 || ratio > 2.2) return reject(true);
     var vx = (pt.hip.x - subj.hip.x) / dt, vy = (pt.hip.y - subj.hip.y) / dt;
     var sp = Math.hypot(vx, vy);
     if(sp > 1.5){ vx *= 1.5 / sp; vy *= 1.5 / sp; }
-    subj.vel = { x: vx, y: vy };
+    /* Smoothed velocity: prediction follows the run, not one noisy
+     * frame, so the follow crop tracks instead of jittering. */
+    subj.vel = { x: subj.vel.x * 0.55 + vx * 0.45, y: subj.vel.y * 0.55 + vy * 0.45 };
     subj.hip = pt.hip; subj.torso = pt.torso; subj.t = now; subj.misses = 0;
   } else {
     AI.subject = { hip: pt.hip, torso: pt.torso, t: now, vel: { x: 0, y: 0 }, misses: 0, firstT: now };
@@ -1074,8 +1102,10 @@ function gatePose(lm, mask, maskSampleOverride){
    * classify / classic / deep report) uses the raw gated landmarks:
    * at ~7fps clip sampling, alpha-0.5 lag halved hip velocity and a
    * real block start stopped segmenting as a rep. */
+  var alpha = (window.TrackRig && window.TrackRig.adaptiveAlpha)
+    ? window.TrackRig.adaptiveAlpha(AI.emaLm, lm) : 0.5;
   AI.displayLm = (window.TrackRig && window.TrackRig.emaSmoothLandmarks)
-    ? window.TrackRig.emaSmoothLandmarks(AI.emaLm, lm, 0.5) : lm;
+    ? window.TrackRig.emaSmoothLandmarks(AI.emaLm, lm, alpha) : lm;
   AI.emaLm = AI.displayLm;
   updateConfidence();
   return lm;
@@ -3369,11 +3399,19 @@ function sendAnalyzerPose(v, forceRoi){
     setTimeout(function(){ var i=AI.poseWaiters.indexOf(res); if(i>=0){AI.poseWaiters.splice(i,1);res(null);} },1800);
   });
   var roi = forceRoi || AI.roi;
-  /* Every 5th send is full-frame: a crop must never lock the scan
-   * onto background while the athlete is elsewhere in frame.
-   * A forced tile/tap ROI (v4.3.0) is always honoured. */
+  /* v4.4.0 follow-lock zoom: while locked, the crop shifts with the
+   * athlete's predicted movement so the zoom stays synced on them
+   * as they sprint across the frame. The old every-5th full-frame
+   * send broke that sync mid-rep; a full-frame sanity look now
+   * happens only when nobody is locked (rescue ROI), so a crop can
+   * never stare at background while the athlete is elsewhere.
+   * A forced tile/tap/expanded ROI is always honoured. */
   AI.roiSendCount = (AI.roiSendCount || 0) + 1;
-  if(!forceRoi && roi && AI.roiSendCount % 5 === 0) roi = null;
+  if(!forceRoi && roi && !AI.subject && AI.roiSendCount % 5 === 0) roi = null;
+  if(!forceRoi && roi && AI.subject && window.TrackRig && window.TrackRig.followRoi){
+    var fdt = (frameNowMs() - AI.subject.t) / 1000;
+    roi = window.TrackRig.followRoi(roi, AI.subject.vel, fdt);
+  }
   function queue(tr, image){
     AI.poseTransforms.push(tr);
     try{
@@ -3390,8 +3428,9 @@ function sendAnalyzerPose(v, forceRoi){
   if(roi && v.videoWidth > 0 && v.videoHeight > 0 && typeof document !== 'undefined'){
     try{
       if(!AI.roiCanvas) AI.roiCanvas = document.createElement('canvas');
-      var cw = 640;
-      var ch = Math.max(160, Math.min(640,
+      /* Zoom harder when the athlete is very small in frame. */
+      var cw = (roi.athleteH && roi.athleteH < 0.35) ? 960 : 640;
+      var ch = Math.max(160, Math.min(960,
         Math.round(cw * (roi.h * v.videoHeight) / Math.max(1, roi.w * v.videoWidth))));
       if(AI.roiCanvas.width !== cw) AI.roiCanvas.width = cw;
       if(AI.roiCanvas.height !== ch) AI.roiCanvas.height = ch;
@@ -4859,7 +4898,7 @@ function getFrameData(){
 
 /* ---------- skeleton lock state for the HUD ---------- */
 var LOCK_TEXT = {
-  locked: 'Skeleton locked on you — green joints look good, red joints need work.',
+  locked: 'Skeleton locked on you and following — green joints look good, red joints need work.',
   lost: 'Skeleton lost — step back into frame, full body in view.',
   searching: 'Looking for you — step into frame so the skeleton can lock on.',
   off: 'Skeleton: off — camera is off.' };
