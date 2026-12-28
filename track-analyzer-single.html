@@ -1987,6 +1987,16 @@ body[data-active-view="plan"] .v4-hero{display:flex}
 .view-ai .ai-state{font-size:1rem;line-height:1.6}
 .view-ai #aiConfidence{font-weight:700}
 
+/* v4.2.0 scan progress + joint labels, deep-check clutter hidden */
+.view-ai #aiSoloDoubleCheck{display:none!important}
+.ai-scan-progress{margin:10px 0}.ai-scan-track{height:12px;border-radius:8px;background:var(--hairline);overflow:hidden}
+.ai-scan-track i{display:block;height:100%;width:0;background:var(--good);border-radius:8px;transition:width .2s}
+#aiScanLabel{font-weight:700;margin:6px 0 0}
+.ai-joint-labels{position:absolute;inset:0;pointer-events:none;z-index:3}
+.ai-joint-chip{position:absolute;transform:translate(-50%,-130%);white-space:nowrap;font-size:.72rem;font-weight:800;padding:3px 8px;border-radius:999px;color:var(--bg);background:var(--good);box-shadow:var(--shadow)}
+.ai-joint-chip.needs{background:var(--danger);color:var(--ink)}
+.ai-joint-chip::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:12px;background:inherit;transform:translateX(-50%)}
+
 </style>
 </head>
 <body data-active-view="plan">
@@ -2171,6 +2181,7 @@ body[data-active-view="plan"] .v4-hero{display:flex}
             <div class="ai-preview-card">
               <video id="aiVideo" playsinline muted autoplay></video>
               <canvas id="aiSkelOverlay" aria-hidden="true"></canvas>
+              <div class="ai-joint-labels" id="aiJointLabels" aria-hidden="true"></div>
               <div class="ai-cam-off" id="aiCamOff" hidden>Camera off — turn it on to start</div>
               <button class="ai-clip-play" id="aiClipPlay" type="button" hidden>▶ Play clip</button>
               <span class="ai-skel-tag">Skeleton lines on you</span>
@@ -2182,6 +2193,7 @@ body[data-active-view="plan"] .v4-hero{display:flex}
               <span class="ai-angle-tag" id="aiAngle2Tag">Camera 2</span>
             </div>
           </div>
+          <div class="ai-scan-progress" id="aiScanProgress" hidden><div class="ai-scan-track"><i id="aiScanBar"></i></div><p class="ai-note" id="aiScanLabel" aria-live="polite">Scanning…</p></div>
           <p class="ai-note" id="aiSideGuide" hidden>Side view: phone square to the lane, at waist height, about 12–15 ft back. Keep your whole body and both feet in frame — for block starts, blocks toward the side you run from so the first 10m stays in view.</p>
           <div class="ai-clip-markers" id="aiClipMarkers" hidden></div>
           <p class="ai-note" id="aiAutoSlowNote" hidden></p>
@@ -19190,9 +19202,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '4.1.0';
+var VERSION = '4.2.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "4.2.0", date: "2026-12-28", notes: ["Analyzer now scans your whole clip frame by frame with progress (frame, time, athlete found), so it takes its time instead of rushing past. Small athlete far away gets a crop-zoom second look on the same frame.", "Skeleton labels point at what looks good and what needs work. Score is the middle of measured frames only \u2014 no clear athlete means no score. Results panel trimmed; Verified marks stay 116, no stopwatch."] },
   { version: "4.1.0", date: "2026-12-28", notes: ["Analyzer reworked simple: Upload a clip or Record, skeleton on the athlete, results and confidence. Clutter buttons, previous-session and deep-check panels removed from view.", "Truthful empty state: no athlete measured means no score and no skeleton. Small athlete far from camera gets crop-zoom second look. Verified marks stay 116; no stopwatch."] },
   { version: "4.0.2", date: "2026-12-28", notes: ["New clip or camera start now clears the old score and results first — it shows — and Scanning until a real athlete is measured. No athlete in frame means no score and no skeleton, never the last rep's percent.", "The confidence line tells the truth: measured frames and joints seen, and low confidence shows no score instead of a made-up one. A small athlete far from the camera gets a closer crop look so the skeleton locks on better. Verified marks stay 116; no workout changed and still no stopwatch."] },
   { version: "4.0.1", date: "2026-12-28", notes: ["Analyzer now scans the human athlete only. Person segmentation plus a confidence and body-proportions check run before anything is drawn or scored, so hurdles, cones, chairs, fences and other background objects no longer get a skeleton or a score.", "Hands only count at the athlete's own wrists, Camera 2 and photo checks use the same human-only gate, and photo skeletons draw only joints the camera really sees. Verified marks stay 116; no workout changed and still no stopwatch."] },
@@ -19530,8 +19543,8 @@ function checkForUpdates(manual, opts){
   var status = $('updateCheckStatus');
   function note(msg){ if(status) status.textContent = msg; }
   var bust = '?t=' + Date.now();
-  var vReq = fetch('version.json' + bust).then(function(r){ if(!r.ok) throw new Error('no version.json'); return r.json(); });
-  var cReq = fetch('changelog.json' + bust).then(function(r){ if(!r.ok) throw new Error('no changelog.json'); return r.json(); }).catch(function(){ return FALLBACK_HISTORY; });
+  var vReq = fetch('version.json' + bust, { cache: 'no-store' }).then(function(r){ if(!r.ok) throw new Error('no version.json'); return r.json(); });
+  var cReq = fetch('changelog.json' + bust, { cache: 'no-store' }).then(function(r){ if(!r.ok) throw new Error('no changelog.json'); return r.json(); }).catch(function(){ return FALLBACK_HISTORY; });
   Promise.all([vReq, cReq]).then(function(results){
     var remote = results[0], history = results[1];
     if(!remote || !remote.version){ if(manual) note('Update server did not return a version.'); return; }
@@ -19541,9 +19554,16 @@ function checkForUpdates(manual, opts){
       if(opts.suppressBanner){
         // What's New button refresh: history only, never a banner.
         if(manual) note('Update available: v' + remote.version + '. See What\u2019s New for what changed.');
-      } else if(isSeen(remote.version)){
-        // Already saw this update's notice — never banner it again.
-        if(manual) note('Update v' + remote.version + ' is out — you already saw what changed. Open What\u2019s New anytime to read it again.');
+      } else if(isSeen(remote.version) && !manual){
+        // Auto-check never re-banners a seen update. A manual Check always
+        // re-offers Update now, so dismissing once can never strand the phone.
+      } else if(isSeen(remote.version) && manual){
+        pendingUpdateVersion = remote.version;
+        pendingUpdateNotes = notesFor(history, remote.version) || (remote.notes ? [remote.notes] : null);
+        showEl($('updateBanner'), true);
+        var bt = $('updateBannerText');
+        if(bt) bt.textContent = 'Update available: v' + remote.version + '. You are on v' + VERSION + '. Tap Update now:';
+        note('Update v' + remote.version + ' is out. Tap Update now below.');
       } else {
         showBanner(remote, history);
         if(manual) note('Update available: v' + remote.version + '. See the banner below.');
@@ -27091,6 +27111,103 @@ function resetScanTracking(){
   AI.lastClassic = null; AI.lastTripped = null;
   if(window.TrackClassic && window.TrackClassic.resetClassic) window.TrackClassic.resetClassic();
 }
+
+/* ================= v4.2.0 frame-by-frame clip scan + joint labels ====
+ * Uploaded clips no longer play in real time while pose samples a few
+ * frames: the clip pauses and seeks frame by frame (max 240 frames),
+ * pose runs on EVERY scanned frame, a miss retries the SAME frame as
+ * a crop-zoom (small athlete), and progress shows frame/time/found.
+ * Joint chips point at the measured good / needs-work joints. The
+ * score is the median of measured frames only — no athlete, no score. */
+var JOINT_FOR_LABEL = { 'Trunk angle':[23,24], 'Foot strike':[27,28], 'Thigh separation':[25,26],
+  'Projection':[23,24], 'Hand separation':[15,16], 'Rear-leg extension':[25,26],
+  'Hips above shoulders':[23,24], 'Torso angle in set':[11,12], 'Front knee bend':[25,26],
+  'Depth':[25,26], 'Back angle':[23,24], 'Knee tracking':[25,26], 'Hinge angle':[23,24],
+  'Bar path (shin)':[27,28], 'Knee angle':[25,26], 'Elbow angle':[13,14],
+  'Bar control':[15,16], 'Elbow symmetry':[13,14] };
+function pickJoint(lm, idxs){
+  var best=null;
+  (idxs||[]).forEach(function(i){ var p=lm&&lm[i];
+    if(p && (p.visibility===undefined||p.visibility>0.35) && (!best||(p.visibility||0)>(best.p.visibility||0))) best={i:i,p:p}; });
+  return best;
+}
+function jointLabelsFor(scored, lm){
+  if(!scored || !lm || !scored.metrics) return [];
+  var out=[], bi=-1, wi=-1;
+  scored.metrics.forEach(function(m,j){ if(typeof m!=='number') return;
+    if(bi<0||m>scored.metrics[bi]) bi=j; if(wi<0||m<scored.metrics[wi]) wi=j; });
+  if(bi>=0 && scored.metrics[bi]>=70){
+    var g=pickJoint(lm, JOINT_FOR_LABEL[scored.labels[bi]]||[23,24]);
+    if(g) out.push({kind:'good', x:g.p.x, y:g.p.y, text:'✓ Looks good: '+scored.labels[bi]});
+  }
+  if(wi>=0 && wi!==bi && scored.metrics[wi]<70){
+    var w=pickJoint(lm, (scored.tripped&&skelFaultJoints(scored.tripped).length)?skelFaultJoints(scored.tripped):(JOINT_FOR_LABEL[scored.labels[wi]]||[25,26]));
+    if(w) out.push({kind:'needs', x:w.p.x, y:w.p.y, text:'⚠ Needs work: '+scored.labels[wi]});
+  }
+  return out;
+}
+function renderJointLabels(labels){
+  var box=$('aiJointLabels'); if(!box) return;
+  box.innerHTML=(labels||[]).map(function(l){
+    var x=Math.max(14,Math.min(86,l.x*100)), y=Math.max(10,Math.min(96,l.y*100));
+    return '<span class="ai-joint-chip'+(l.kind==='needs'?' needs':'')+'" style="left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'%">'+escHtml(l.text)+'</span>';
+  }).join('');
+}
+function measuredMedianScore(){
+  var a=(AI.measuredScores||[]).filter(function(x){return x>0;});
+  if(a.length<5) return null;
+  return Math.round(median(a));
+}
+function scanProgress(done,total,t,dur,found){
+  var wrap=$('aiScanProgress'); if(wrap) showEl(wrap,true);
+  var bar=$('aiScanBar'); if(bar) bar.style.width=(total?Math.round(100*done/total):0)+'%';
+  setText('aiScanLabel','Scanning frame '+done+' of '+total+' · '+t.toFixed(1)+'s / '+dur.toFixed(1)+'s · athlete found in '+found+' frames');
+  setText('aiSeeing','Scanning clip frame by frame — '+done+'/'+total);
+}
+function seekClip(cv,t){
+  return new Promise(function(res){
+    var done=false; function fin(){ if(!done){done=true;res();} }
+    cv.addEventListener('seeked',function h(){ cv.removeEventListener('seeked',h); fin(); });
+    try{ cv.currentTime=t; }catch(e){ fin(); }
+    setTimeout(fin,1200);
+  });
+}
+function runFrameScan(cv){
+  if(AI.frameScan) return;
+  var dur=cv.duration;
+  if(!isFinite(dur)||dur<=0){ stopAndAnalyze(); return; }
+  AI.frameScan=true; AI.scanFound=0;
+  var total=Math.max(1,Math.min(240,Math.round(dur*30)));
+  var step=dur/total, i=0;
+  cv.pause();
+  function next(){
+    if(!AI.running||!AI.clipMode){ AI.frameScan=false; return; }
+    if(i>=total){
+      AI.frameScan=false;
+      scanProgress(total,total,dur,dur,AI.scanFound);
+      var finish=function(){ stopAndAnalyze(); };
+      if(AI.labelBest && AI.labelBest.lm){
+        seekClip(cv,AI.labelBest.t).then(function(){
+          drawLiveSkeleton(AI.labelBest.lm); renderJointLabels(AI.labelBest.labels); finish();
+        });
+      } else finish();
+      return;
+    }
+    var t=Math.min(dur-0.01,i*step); i++;
+    seekClip(cv,t).then(function(){
+      if(!AI.running||!AI.clipMode){ AI.frameScan=false; return; }
+      scanProgress(i,total,t,dur,AI.scanFound);
+      return sendAnalyzerPose(cv).then(function(gated){
+        if(gated){ AI.scanFound++; return null; }
+        /* Small athlete: same frame again as crop-zoom. */
+        if(AI.roi) return sendAnalyzerPose(cv).then(function(g2){ if(g2) AI.scanFound++; });
+        return null;
+      });
+    }).then(next).catch(next);
+  }
+  next();
+}
+
 function confidenceLine(){
   var q = AI.quality, g = AI.gateInfo;
   var sampled = q ? q.sampled : 0;
@@ -27104,7 +27221,7 @@ function confidenceLine(){
   var base = 'Confidence: measured ' + measured + ' of ' + sampled + ' frames (' + pctMeas + '%) · joints seen ' + joints + '/33';
   if(!g || !g.ok) return base + ' — low confidence: no clear athlete right now, so no score and no skeleton.';
   if(pctMeas < 40 || joints < 12) return base + ' — low confidence: film closer, side-on, whole body in frame.';
-  return base + '.';
+  return base + (AI.clipMode ? ' · score is the middle of measured frames only.' : '.');
 }
 function updateConfidence(){
   /* Replay after a finished scan must not rewrite its confidence. */
@@ -27126,6 +27243,8 @@ function clearAnalyzerResults(label){
   resetScanTracking();
   AI.quality = { sampled:0, detected:0, accepted:0, rejected:0, scored:0, jointsSeen:0 };
   AI.deepReport = null; AI.lastSession = null;
+  AI.measuredScores=[]; AI.labelBest=null; AI.frameScan=false; AI.scanFound=0;
+  showEl($('aiScanProgress'),false); renderJointLabels([]);
   clearLiveScore();
   setText('aiRepCount', '0'); setText('aiCantSee', '—');
   setText('aiSeeing', label || 'Scanning — looking for the athlete…');
@@ -28363,7 +28482,13 @@ function onFrame(f, angle, nowMs){
   setText('aiCantSee', AI.lift ? (LIFT_CUES[AI.lift.mode].cam+'. Stop if anything hurts.'+(AI.lift.mode==='bench'?' Spotter or safeties for heavy sets.':'')) : 'All key joints visible ✓');
   if(AI.quality) AI.quality.scored++;
   var scored = scoreFrame(activity, f);
-  setText('aiScore', scored.score ? scored.score + '%' : '—');
+  if(scored.score>0){ (AI.measuredScores=AI.measuredScores||[]).push(scored.score); }
+  var medScore = AI.clipMode ? measuredMedianScore() : null;
+  setText('aiScore', AI.clipMode ? (medScore!==null ? medScore + '%' : '—') : (scored.score ? scored.score + '%' : '—'));
+  var jlabels = jointLabelsFor(scored, AI.lastRawLm);
+  renderJointLabels(jlabels);
+  if(AI.clipMode && scored.score>0 && jlabels.length && (!AI.labelBest || scored.score>AI.labelBest.score))
+    AI.labelBest={score:scored.score, t:($('aiVideo')?$('aiVideo').currentTime:0), labels:jlabels, lm:AI.lastRawLm};
   updateConfidence();
   if(scored.tripped) AI.lastTripped = scored.tripped;
   /* Merged rep check: same landmarks, one extra pass. When it has a full
@@ -28375,7 +28500,7 @@ function onFrame(f, angle, nowMs){
       if(cr){
         AI.lastClassic = cr;
         AI.lastTripped = CLASSIC_ISSUE_CHECK[cr.issue] || AI.lastTripped;
-        setText('aiScore', cr.score + '%');
+        if(!AI.clipMode) setText('aiScore', cr.score + '%');
         setText('aiGood', cr.goodText);
         setText('aiFix', cr.fix.cue + ' — ' + cr.fix.drill);
         renderClassicMetrics(cr);
@@ -29494,6 +29619,7 @@ function handlePoseAResult(res, coaching){
   drawLiveSkeleton(gated ? (AI.displayLm || gated) : null);
   if(coaching && AI.running)
     onFrame(gated ? extractAI(gated) : { missing: ['full body'] }, 1, frameNowMs());
+  if(AI.poseWaiters && AI.poseWaiters.length) AI.poseWaiters.shift()(gated);
   return gated;
 }
 /* v4.0.2 small-athlete crop send: when gatePose has an ROI (athlete
@@ -29501,7 +29627,11 @@ function handlePoseAResult(res, coaching){
  * so the model measures the athlete, not the whole track. Full-frame
  * otherwise. The transform rides the FIFO so results remap exactly. */
 function sendAnalyzerPose(v){
-  if(!AI.poseA || !v || v.readyState < 2) return;
+  if(!AI.poseA || !v || v.readyState < 2) return Promise.resolve(null);
+  var waiter=new Promise(function(res){
+    (AI.poseWaiters=AI.poseWaiters||[]).push(res);
+    setTimeout(function(){ var i=AI.poseWaiters.indexOf(res); if(i>=0){AI.poseWaiters.splice(i,1);res(null);} },1800);
+  });
   var roi = AI.roi;
   /* Every 5th send is full-frame: a crop must never lock the scan
    * onto background while the athlete is elsewhere in frame. */
@@ -29533,11 +29663,12 @@ function sendAnalyzerPose(v){
         ctx.drawImage(v, roi.x * v.videoWidth, roi.y * v.videoHeight,
           roi.w * v.videoWidth, roi.h * v.videoHeight, 0, 0, cw, ch);
         queue(roi, AI.roiCanvas);
-        return;
+        return waiter;
       }
     }catch(e){ /* fall through to full frame */ }
   }
   queue(null, v);
+  return waiter;
 }
 function gestureTick(){
   var v = $('aiVideo');
@@ -31143,7 +31274,7 @@ function drawSkelOnFrame(canvas, url, lm, joints, faultInfo){
 function renderDeepReport(report){
   var box = $('aiDeepReport');
   if(!box) return;
-  var html = '<h4>Deep check — full clip</h4>';
+  var html = '<h4>Your results — full clip</h4>';
   if(!report.reps.length){
     html += '<p>No full reps in this clip — the camera still watched. Do a full rep (move, then rest) and it will show up here.</p>';
   } else {
@@ -31152,7 +31283,7 @@ function renderDeepReport(report){
      * the measured frames, formula in plain words, three metric
      * scores underneath; no score when too few frames were measured. */
     html += formScoreHtml(report.formScore);
-    html += '<h5>Per-rep breakdown</h5><ul>' + report.measurements.map(function(m){ return '<li>' + escHtml(m) + '</li>'; }).join('') + '</ul>';
+    html += '<details><summary>More detail</summary><h5>Per-rep breakdown</h5><ul>' + report.measurements.map(function(m){ return '<li>' + escHtml(m) + '</li>'; }).join('') + '</ul>';
     /* v3.75.0: block-start checks — measured vs not measured, plain
      * cue on a warning, drill linked only when a real card matches. */
     if(report.blockStarts && report.blockStarts.length){
@@ -31215,7 +31346,7 @@ function renderDeepReport(report){
     if(typeof w.clips === 'number') html += '<p>Wickets clipped: ' + w.clips + ' (you counted these — the camera cannot see the wickets).</p>';
     else html += '<p>Wickets clipped: not entered — count them after the run, in the summary below.</p>';
   }
-  html += '<h5>What looked good</h5><ul>' + report.strengths.map(function(x){ return '<li>' + escHtml(x) + '</li>'; }).join('') + '</ul>';
+  html += (report.reps.length ? '</details>' : '') + '<h5>What looked good</h5><ul>' + report.strengths.map(function(x){ return '<li>' + escHtml(x) + '</li>'; }).join('') + '</ul>';
   if(report.faultList.length){
     /* v3.68.0: every fault row links its drill to the exact card
      * when the drill resolves honestly; no match -> plain text. */
@@ -31993,7 +32124,7 @@ function startAI(reuseStream, opts){
           }, 2500);
         };
         cv.onplaying = function(){ AI.clipPlaying = true; hidePlayBtn(); };
-        cv.onended = function(){ if(AI.running) stopAndAnalyze(); };
+        cv.onended = function(){ if(AI.running && !AI.frameScan) stopAndAnalyze(); };
         cv.onerror = function(){ if(AI.running) stopAndAnalyze(); };
         cv.onloadedmetadata = function(){
           /* v3.2.0: the preview card takes the CLIP's own shape. The
@@ -32003,28 +32134,12 @@ function startAI(reuseStream, opts){
           var card = cv.closest ? cv.closest('.ai-preview-card') : null;
           if(card && cv.videoWidth > 0 && cv.videoHeight > 0)
             card.style.aspectRatio = cv.videoWidth + ' / ' + cv.videoHeight;
-          var dur = cv.duration;
-          if(isFinite(dur) && dur > 0){
-            /* Only auto-finish if the clip actually played: a frozen clip
-             * would otherwise "analyze" identical frames into nothing. */
-            setTimeout(function(){
-              if(!(AI.running && AI.clipMode)) return;
-              if(AI.clipPlaying || cv.currentTime > 0.1) stopAndAnalyze();
-              else showPlayBtn();
-            }, (dur * 1000) + 5000);
-          }
+          /* v4.2.0: paused frame-by-frame scan of the whole clip. */
+          hidePlayBtn(); AI.clipPlaying = true;
+          runFrameScan(cv);
         };
-        if(playBtn) playBtn.onclick = function(){
-          hidePlayBtn();
-          setText('aiSeeing', 'Playing clip — analyzing…');
-          try{ var pp = cv.play(); if(pp && pp.catch) pp.catch(showPlayBtn); }catch(e){ showPlayBtn(); }
-        };
-        if(window.TrackCam && window.TrackCam.playVideo) window.TrackCam.playVideo(cv);
-        else { try{ var cp = cv.play(); if(cp && cp.catch) cp.catch(showPlayBtn); }catch(e){ showPlayBtn(); } }
-        /* Stall check runs regardless: if canplay already fired, a
-         * listener would never run. The 2.5s delay + state checks inside
-         * watchStall make the extra call harmless. */
-        watchStall();
+        if(playBtn) playBtn.onclick = function(){ hidePlayBtn(); runFrameScan(cv); };
+        if(cv.readyState>=1 && isFinite(cv.duration) && cv.duration>0){ hidePlayBtn(); AI.clipPlaying=true; runFrameScan(cv); }
         // Same pipeline as a live recording: pose on every frame, deep
         // check at the end.
       }
@@ -32071,7 +32186,7 @@ function startAI(reuseStream, opts){
     var v1 = $('aiVideo'), v2 = $('aiVideo2');
     AI.timer = setInterval(function(){
       if(!AI.running) return;
-      if(v1 && v1.readyState >= 2 && AI.poseA) sendAnalyzerPose(v1);
+      if(v1 && v1.readyState >= 2 && AI.poseA && !AI.frameScan) sendAnalyzerPose(v1);
       if(useDual && v2 && v2.readyState >= 2 && AI.poseB) AI.poseB.send({ image: v2 }).catch(function(){});
       /* v3.0.0 auto slow-mo at capture: a stretch that moved too fast
        * to track plays at 0.25x, giving the pose engine ~4x more
