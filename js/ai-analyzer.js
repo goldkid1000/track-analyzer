@@ -1400,7 +1400,16 @@ function scoreFrame(activity, f){
     /* v2.9.0 HONESTY FIX: third metric was a placeholder 100 ("Back
      * angle", a duplicate of metric 1). It is now the MEASURED knee
      * angle — a hinge keeps soft, fairly straight knees. */
-    metrics = [band(f.lean, 30, 55, 20), ceilS(f.shinReach, 0.2, 0.3), floorS(Math.min(f.kneeL, f.kneeR), 150, 40)];
+    /* v3.102.0: hinge knee angle needs both knees seen (bothKneeMin).
+     * extractAI copies the seen near knee into kneeR when the far leg
+     * is hidden, so Math.min(kneeL, kneeR) was the seen leg counted
+     * twice: a straight seen knee passed the hinge even if the
+     * hidden knee was bent. One hidden knee now reads not measured
+     * and is left out of the score; both seen scores as before, and
+     * legacy samples keep the old kneeL/kneeR reading. */
+    var hingeKneeMin = bothKneeMin(f);
+    metrics = [band(f.lean, 30, 55, 20), ceilS(f.shinReach, 0.2, 0.3),
+      hingeKneeMin !== null ? floorS(hingeKneeMin, 150, 40) : null];
     labels = ['Hinge angle', 'Bar path (shin)', 'Knee angle'];
   } else if(activity === 'bench'){
     /* v2.9.0 HONESTY FIX: third metric was a placeholder 100
@@ -1427,8 +1436,12 @@ function scoreFrame(activity, f){
      * — crossed wrists with open elbows still trip armCross, and
      * folded elbows on their own sides still trip elbowShape. */
     var crossedArms = f.crossing > 0.3 && f.elbow < 70;
+    /* v3.102.0: sit-up knee bend needs both knees seen, same rule
+     * as the hinge above — a bent seen knee no longer passes the
+     * setup for a hidden straight leg. */
+    var situpKneeMin = bothKneeMin(f);
     metrics = [floorS(AI.situp.curl, 40, 30), crossedArms ? null : band(f.elbow, 60, 120, 40),
-      ceilS(Math.min(f.kneeL, f.kneeR), 120, 40)];
+      situpKneeMin !== null ? ceilS(situpKneeMin, 120, 40) : null];
     labels = ['Trunk curl', 'Elbow angle', 'Knee bend'];
   } else if(activity === 'wicket-run'){
     /* v3.50.0: wicket runs use the tighter top-speed bands (Frontiers

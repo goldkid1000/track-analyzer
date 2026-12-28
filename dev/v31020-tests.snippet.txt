@@ -1,0 +1,115 @@
+  // --- v3.102.0 verified marks round 12 (none cleared the bar, marks stay 116) + hinge/sit-up knee hidden-leg honesty ---
+  (function(){
+    var idxHtml = fs.readFileSync(ROOT + 'index.html', 'utf8');
+    var cards = idxHtml.match(/<article id="card-[\s\S]*?<\/article>/g) || [];
+    var marked = cards.filter(function(c){ return c.indexOf('class="verified-mark"') !== -1; });
+    function card(id){ return cards.filter(function(x){ return x.indexOf('<article id="' + id + '"') !== -1; })[0]; }
+    t('v3.102.0 verified: no new mark this round, 116 of 672 in all, no coach/Break mark',
+      cards.length === 672 && marked.length === 116 &&
+      marked.every(function(c){
+        var id = (c.match(/<article id="([^"]+)"/) || [])[1] || '';
+        return id.indexOf('-coach-') === -1 && id.indexOf('card-break-') !== 0; }));
+    t('v3.102.0 verified: checked families stay unmarked — dribble/wall drive, rotational shot/discus positions, single-leg RDL/calf, recovery plus strides',
+      ['card-sprints-d1-12', 'card-sprints-d1-13', 'card-sprints-d3-10',
+       'card-throws-hs-3', 'card-throws-hs-5', 'card-throws-hs-13',
+       'card-distance-hs-9', 'card-distance-hs-12', 'card-hurdles-hs-10',
+       'card-distance-hs-8', 'card-distance-d2-9', 'card-distance-d3-10'].every(function(id){
+        var c = card(id);
+        return !!c && c.indexOf('class="verified-mark"') === -1; }));
+    var sf3102 = W.TrackAI._test.scoreFrame;
+    t('v3.102.0 hinge/sit-up knees: one seen knee with the far leg hidden cannot score either knee check',
+      (function(){
+        var hingeHidden = sf3102('hinge', { lean: 42, shinReach: 0.1,
+          kneeAngleL: 172, kneeAngleR: null, kneeL: 172, kneeR: 172, elbow: 90, crossing: 0 });
+        W.TrackAI._test.setSitupCurl(60);
+        var situpHidden = sf3102('sit-up', { lean: 40,
+          kneeAngleL: 95, kneeAngleR: null, kneeL: 95, kneeR: 95, elbow: 90, crossing: 0 });
+        return hingeHidden.metrics[2] === null && hingeHidden.metricsMeasured === 2 &&
+          hingeHidden.score === 100 &&
+          situpHidden.metrics[2] === null && situpHidden.metricsMeasured === 2 &&
+          situpHidden.score === 100;
+      })());
+    t('v3.102.0 hinge/sit-up knees: both knees seen scores the same as before — good hinge and sit-up 100, weak knees still score low',
+      (function(){
+        var hinge = sf3102('hinge', { lean: 42, shinReach: 0.1,
+          kneeAngleL: 165, kneeAngleR: 170, kneeL: 165, kneeR: 170, elbow: 90, crossing: 0 });
+        var hingeWeak = sf3102('hinge', { lean: 42, shinReach: 0.1,
+          kneeAngleL: 100, kneeAngleR: 170, kneeL: 100, kneeR: 170, elbow: 90, crossing: 0 });
+        W.TrackAI._test.setSitupCurl(60);
+        var situp = sf3102('sit-up', { lean: 40,
+          kneeAngleL: 95, kneeAngleR: 105, kneeL: 95, kneeR: 105, elbow: 90, crossing: 0 });
+        var situpWeak = sf3102('sit-up', { lean: 40,
+          kneeAngleL: 170, kneeAngleR: 175, kneeL: 170, kneeR: 175, elbow: 90, crossing: 0 });
+        return hinge.score === 100 && hinge.metricsMeasured === 3 &&
+          hingeWeak.metrics[2] === 0 && hingeWeak.score < hinge.score &&
+          situp.score === 100 && situp.metricsMeasured === 3 &&
+          situpWeak.metrics[2] === 0 && situpWeak.score < situp.score;
+      })());
+    t('v3.102.0 hinge/sit-up knees: legacy samples without per-side fields keep the old reading',
+      (function(){
+        var hinge = sf3102('hinge', { lean: 42, shinReach: 0.1,
+          kneeL: 165, kneeR: 170, elbow: 90, crossing: 0 });
+        W.TrackAI._test.setSitupCurl(60);
+        var situp = sf3102('sit-up', { lean: 40,
+          kneeL: 95, kneeR: 105, elbow: 90, crossing: 0 });
+        return hinge.metricsMeasured === 3 && hinge.score === 100 &&
+          situp.metricsMeasured === 3 && situp.score === 100;
+      })());
+    function lm3102(farVis){
+      var pt = function(x, y, v){ return { x: x, y: y, visibility: v === undefined ? 0.95 : v }; };
+      var lm = []; for(var i = 0; i < 33; i++) lm[i] = pt(0.5, 0.5);
+      lm[0] = pt(0.56, 0.14);
+      lm[11] = pt(0.47, 0.25); lm[12] = pt(0.53, 0.25);
+      lm[13] = pt(0.4, 0.4); lm[14] = pt(0.6, 0.4);
+      lm[15] = pt(0.5, 0.48); lm[16] = pt(0.5, 0.48);
+      lm[23] = pt(0.47, 0.55); lm[24] = pt(0.53, 0.55);
+      lm[25] = pt(0.47, 0.72); lm[26] = pt(0.53, 0.72, farVis);
+      lm[27] = pt(0.47, 0.88); lm[28] = pt(0.53, 0.88, farVis);
+      return lm;
+    }
+    t('v3.102.0 hinge/sit-up knees extractAI: hidden far leg reads kneeAngleR null and knee checks not measured, both legs seen measured',
+      (function(){
+        W.TrackAIQuality.resetAIFacing();
+        var hidden = W.TrackAIQuality.extractAI(lm3102(0.2));
+        W.TrackAIQuality.resetAIFacing();
+        var seen = W.TrackAIQuality.extractAI(lm3102(0.95));
+        W.TrackAIQuality.resetAIFacing();
+        W.TrackAI._test.setSitupCurl(60);
+        return !!hidden && hidden.kneeAngleR === null &&
+          sf3102('hinge', hidden).metrics[2] === null &&
+          sf3102('sit-up', hidden).metrics[2] === null &&
+          !!seen && typeof seen.kneeAngleL === 'number' && typeof seen.kneeAngleR === 'number' &&
+          typeof sf3102('hinge', seen).metrics[2] === 'number' &&
+          typeof sf3102('sit-up', seen).metrics[2] === 'number';
+      })());
+    t('v3.102.0 notes: marks stay 116 and checked families named, hinge and sit-up knees in plain words',
+      (function(){ var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        return v.notes.length === 3 &&
+          v.notes[0].indexOf('Verified marks stay at 116') !== -1 &&
+          v.notes[0].indexOf('none cleared the bar') !== -1 &&
+          v.notes[1].indexOf('hinge and sit-up knee checks no longer guess the hidden leg') !== -1 &&
+          v.notes[2].indexOf('dribble, run-through and wall drive drills') !== -1 &&
+          v.notes[2].indexOf('rotational shot put') !== -1 &&
+          v.notes[2].indexOf('recovery run plus strides') !== -1; })());
+    t('v3.102.0 counts and version: 672 cards, 528 embeds, 14 tabs, version/changelog/update/23 stamps 3.102.0, single inlines 116 marks, no stopwatch',
+      (idxHtml.match(/<article id="card-/g) || []).length === 672 &&
+      (idxHtml.match(/youtube\.com\/embed\//g) || []).length === 528 &&
+      (idxHtml.match(/class="nav-item"/g) || []).length === 14 &&
+      (function(){ var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
+        var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
+        var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
+        var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
+        return v.version === '3.102.0' && v.updated === '2026-12-28' && v.notify === true &&
+          cl[0].version === '3.102.0' && cl[0].date === '2026-12-28' && cl[1].version === '3.101.0' &&
+          JSON.stringify(cl[0].notes) === JSON.stringify(v.notes) &&
+          upd.indexOf("var VERSION = '3.102.0'") >= 0 &&
+          upd.indexOf('version: "3.102.0"') < upd.indexOf('version: "3.101.0"') &&
+          (idxHtml.match(/\?v=3\.102\.0/g) || []).length === 23 &&
+          idxHtml.indexOf('?v=3.101.0') === -1 &&
+          (single.match(/class="verified-mark"/g) || []).length === 116 &&
+          single.indexOf('hinge and sit-up knee checks no longer guess the hidden leg') !== -1 &&
+          single.indexOf('hingeKneeMin') !== -1 &&
+          single.indexOf('src="js/') === -1 &&
+          idxHtml.indexOf('id="stopwatch"') === -1; })());
+  })();
+
