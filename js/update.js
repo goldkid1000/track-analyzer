@@ -47,9 +47,10 @@
  */
 (function(){
 'use strict';
-var VERSION = '4.1.0';
+var VERSION = '4.2.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "4.2.0", date: "2026-12-28", notes: ["Analyzer now scans your whole clip frame by frame with progress (frame, time, athlete found), so it takes its time instead of rushing past. Small athlete far away gets a crop-zoom second look on the same frame.", "Skeleton labels point at what looks good and what needs work. Score is the middle of measured frames only \u2014 no clear athlete means no score. Results panel trimmed; Verified marks stay 116, no stopwatch."] },
   { version: "4.1.0", date: "2026-12-28", notes: ["Analyzer reworked simple: Upload a clip or Record, skeleton on the athlete, results and confidence. Clutter buttons, previous-session and deep-check panels removed from view.", "Truthful empty state: no athlete measured means no score and no skeleton. Small athlete far from camera gets crop-zoom second look. Verified marks stay 116; no stopwatch."] },
   { version: "4.0.2", date: "2026-12-28", notes: ["New clip or camera start now clears the old score and results first — it shows — and Scanning until a real athlete is measured. No athlete in frame means no score and no skeleton, never the last rep's percent.", "The confidence line tells the truth: measured frames and joints seen, and low confidence shows no score instead of a made-up one. A small athlete far from the camera gets a closer crop look so the skeleton locks on better. Verified marks stay 116; no workout changed and still no stopwatch."] },
   { version: "4.0.1", date: "2026-12-28", notes: ["Analyzer now scans the human athlete only. Person segmentation plus a confidence and body-proportions check run before anything is drawn or scored, so hurdles, cones, chairs, fences and other background objects no longer get a skeleton or a score.", "Hands only count at the athlete's own wrists, Camera 2 and photo checks use the same human-only gate, and photo skeletons draw only joints the camera really sees. Verified marks stay 116; no workout changed and still no stopwatch."] },
@@ -387,8 +388,8 @@ function checkForUpdates(manual, opts){
   var status = $('updateCheckStatus');
   function note(msg){ if(status) status.textContent = msg; }
   var bust = '?t=' + Date.now();
-  var vReq = fetch('version.json' + bust).then(function(r){ if(!r.ok) throw new Error('no version.json'); return r.json(); });
-  var cReq = fetch('changelog.json' + bust).then(function(r){ if(!r.ok) throw new Error('no changelog.json'); return r.json(); }).catch(function(){ return FALLBACK_HISTORY; });
+  var vReq = fetch('version.json' + bust, { cache: 'no-store' }).then(function(r){ if(!r.ok) throw new Error('no version.json'); return r.json(); });
+  var cReq = fetch('changelog.json' + bust, { cache: 'no-store' }).then(function(r){ if(!r.ok) throw new Error('no changelog.json'); return r.json(); }).catch(function(){ return FALLBACK_HISTORY; });
   Promise.all([vReq, cReq]).then(function(results){
     var remote = results[0], history = results[1];
     if(!remote || !remote.version){ if(manual) note('Update server did not return a version.'); return; }
@@ -398,9 +399,16 @@ function checkForUpdates(manual, opts){
       if(opts.suppressBanner){
         // What's New button refresh: history only, never a banner.
         if(manual) note('Update available: v' + remote.version + '. See What\u2019s New for what changed.');
-      } else if(isSeen(remote.version)){
-        // Already saw this update's notice — never banner it again.
-        if(manual) note('Update v' + remote.version + ' is out — you already saw what changed. Open What\u2019s New anytime to read it again.');
+      } else if(isSeen(remote.version) && !manual){
+        // Auto-check never re-banners a seen update. A manual Check always
+        // re-offers Update now, so dismissing once can never strand the phone.
+      } else if(isSeen(remote.version) && manual){
+        pendingUpdateVersion = remote.version;
+        pendingUpdateNotes = notesFor(history, remote.version) || (remote.notes ? [remote.notes] : null);
+        showEl($('updateBanner'), true);
+        var bt = $('updateBannerText');
+        if(bt) bt.textContent = 'Update available: v' + remote.version + '. You are on v' + VERSION + '. Tap Update now:';
+        note('Update v' + remote.version + ' is out. Tap Update now below.');
       } else {
         showBanner(remote, history);
         if(manual) note('Update available: v' + remote.version + '. See the banner below.');

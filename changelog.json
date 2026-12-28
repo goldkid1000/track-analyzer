@@ -1,5 +1,14 @@
 [
  {
+  "version": "4.2.0",
+  "date": "2026-12-28",
+  "notify": true,
+  "notes": [
+   "Analyzer now scans your whole clip frame by frame with progress (frame, time, athlete found), so it takes its time instead of rushing past. Small athlete far away gets a crop-zoom second look on the same frame.",
+   "Skeleton labels point at what looks good and what needs work. Score is the middle of measured frames only \u2014 no clear athlete means no score. Results panel trimmed; Verified marks stay 116, no stopwatch."
+  ]
+ },
+ {
   "version": "4.1.0",
   "date": "2026-12-28",
   "notify": true,

@@ -1,0 +1,5 @@
+v4.2.0 frame-by-frame scan tests in dev/smoke-test.js
+- Uploaded clip pauses and seek-steps whole clip (max 240 frames), pose every frame, progress frame/time/athlete-found.
+- Miss retries same frame crop-zoom (small athlete). Joint chips good/needs-work point at joints.
+- Score median of measured frames only, <5 measured = no score. Deep check renamed Your results, detail collapsed, double-check hidden.
+- Smoke 1333/1333 PASS. Marks 116. Staged, not published.
