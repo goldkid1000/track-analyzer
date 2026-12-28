@@ -2003,7 +2003,7 @@ body[data-active-view="plan"] .v4-hero{display:flex}
     <div class="app-main">
       <header class="app-topbar">
         <div class="screen-title"><h1 id="screenTitle">Today</h1><p id="screenSubtitle">Your plan for today &mdash; tap a day to open the workout or lift</p></div>
-        <div class="topbar-status">v4.0.0</div>
+        <div class="topbar-status">v4.0.1</div>
       </header>
       <div class="search-sheet" id="searchSheet">
         <div class="search-bar" id="searchBar">
@@ -14431,6 +14431,8 @@ window.TrackCam = {
 </script>
   <script>
 /* Track Analyzer — rig engine (v2.2.0)
+ * v4.0.1: HUMAN-ONLY scan — person segmentation + confidence/anatomy
+ * gate on every path; background objects draw/score nothing.
  * v3.103.0 staged (Dec 28 wicket videos): small-subject second pass.
  * Athlete ~1/3 frame height; at 320px inference ~60px tall, legs guessy.
  * Weak first pose (null, <12 visible, or bbox height <0.45) retries once
@@ -14665,6 +14667,98 @@ function landmarkOK(pt){
   if(v !== undefined && v !== null && v < 0.5) return false;
   if(pt.x < -0.1 || pt.x > 1.1 || pt.y < -0.1 || pt.y > 1.1) return false;
   return true;
+}
+
+/* v4.0.1 HUMAN-ONLY GATE. MediaPipe Pose always returns 33 points,
+ * even when it has latched onto a hurdle, cone, chair, fence or other
+ * background object. A pose is accepted only when it is anatomically
+ * a person: confident shoulder+hip anchors, enough visible joints, a
+ * real arm and leg chain, plausible torso/limb proportions, and —
+ * when MediaPipe's person segmentation mask is available — the core
+ * joints must actually sit inside the segmented person, not on the
+ * background. Anything else is rejected whole: no skeleton, no score,
+ * no guessed joints. maskSample(x,y) -> 0..1 person probability. */
+function humanPoseGate(lm, maskSample){
+  function fail(reason){ return { ok:false, reason:reason }; }
+  if(!lm || lm.length < 33) return fail('no-pose');
+  function vis(i){ var p=lm[i]; if(!p) return 0; var v=(p.v===undefined?p.visibility:p.v); return v===undefined?1:v; }
+  function pt(i){ return lm[i]; }
+  function dist(a,b){ return Math.hypot(pt(a).x-pt(b).x, pt(a).y-pt(b).y); }
+  var core=[11,12,23,24];
+  for(var c=0;c<core.length;c++) if(!pt(core[c]) || !isFinite(pt(core[c]).x) || !isFinite(pt(core[c]).y)) return fail('no-core');
+  if(Math.max(vis(11),vis(12)) < 0.60) return fail('shoulder-confidence');
+  if(Math.max(vis(23),vis(24)) < 0.60) return fail('hip-confidence');
+  var visible=0, minX=9,maxX=-9,minY=9,maxY=-9;
+  for(var i=0;i<33;i++){
+    if(!pt(i) || !isFinite(pt(i).x) || !isFinite(pt(i).y)) continue;
+    if(pt(i).x < -0.15 || pt(i).x > 1.15 || pt(i).y < -0.15 || pt(i).y > 1.15) continue;
+    if(vis(i) > 0.50){ visible++;
+      if(pt(i).x<minX)minX=pt(i).x; if(pt(i).x>maxX)maxX=pt(i).x;
+      if(pt(i).y<minY)minY=pt(i).y; if(pt(i).y>maxY)maxY=pt(i).y; }
+  }
+  if(visible < 10) return fail('too-few-visible-joints');
+  var bw=maxX-minX, bh=maxY-minY;
+  if(bh < 0.15 || bh > 1.10 || bw < 0.03 || bw > 0.90) return fail('not-person-sized');
+  function mid(a,b){ return { x:(pt(a).x+pt(b).x)/2, y:(pt(a).y+pt(b).y)/2 }; }
+  var sh=mid(11,12), hip=mid(23,24);
+  var torso=Math.hypot(sh.x-hip.x, sh.y-hip.y);
+  if(torso < 0.05 || torso > 0.55) return fail('torso-size');
+  if(torso/bh < 0.10 || torso/bh > 0.70) return fail('torso-proportion');
+  if(dist(11,12) > 1.35*torso || dist(23,24) > 1.10*torso) return fail('torso-width');
+  function chain(a,b,c2){ return Math.min(vis(a),vis(b),vis(c2)); }
+  var legL=chain(23,25,27), legR=chain(24,26,28);
+  var armL=chain(11,13,15), armR=chain(12,14,16);
+  if(Math.max(legL,legR) <= 0.50) return fail('no-leg-chain');
+  if(Math.max(armL,armR) <= 0.45) return fail('no-arm-chain');
+  /* Limb segments must be human proportions of the torso. Background
+   * objects produce scattered points with impossible segment lengths. */
+  var segs=[[23,25],[25,27],[24,26],[26,28],[11,13],[13,15],[12,14],[14,16]];
+  var checked=0, plausible=0;
+  for(var s=0;s<segs.length;s++){
+    var a=segs[s][0], b=segs[s][1];
+    if(vis(a) <= 0.50 || vis(b) <= 0.50) continue;
+    if(pt(a).x < -0.15 || pt(a).x > 1.15 || pt(a).y < -0.15 || pt(a).y > 1.15 || pt(b).x < -0.15 || pt(b).x > 1.15 || pt(b).y < -0.15 || pt(b).y > 1.15) continue;
+    checked++;
+    var r=dist(a,b)/torso;
+    if(r >= 0.18 && r <= 1.85) plausible++;
+  }
+  if(checked < 3 || plausible < checked) return fail('limb-proportions');
+  if(typeof maskSample === 'function'){
+    var inside=0, sampled=0;
+    var probe=[11,12,23,24,13,14,25,26,15,16,27,28];
+    for(var m=0;m<probe.length;m++){
+      var idx=probe[m]; if(vis(idx) <= 0.50) continue;
+      var p=maskSample(pt(idx).x, pt(idx).y);
+      if(p === null || p === undefined || !isFinite(p)) continue;
+      sampled++; if(p > 0.35) inside++;
+    }
+    var coreIn=maskSample(hip.x,hip.y);
+    if(sampled >= 4 && inside/sampled < 0.60) return fail('outside-person-mask');
+    if(coreIn !== null && coreIn !== undefined && isFinite(coreIn) && coreIn <= 0.20) return fail('hip-outside-person-mask');
+  }
+  return { ok:true, reason:'human', visible:visible, torso:torso, bbox:{w:bw,h:bh} };
+}
+function isHumanPose(lm, maskSample){ return humanPoseGate(lm, maskSample).ok; }
+/* Sample MediaPipe's segmentation mask (person = bright) on a small
+ * canvas. Returns null when the mask cannot be read — the anatomy /
+ * confidence gate above still applies on its own. */
+var maskCanvas=null, maskCtx=null;
+function maskSampler(mask){
+  if(!mask || typeof document==='undefined') return null;
+  try{
+    if(!maskCanvas){ maskCanvas=document.createElement('canvas'); maskCanvas.width=96; maskCanvas.height=96; maskCtx=maskCanvas.getContext('2d',{willReadFrequently:true}); }
+    if(!maskCtx) return null;
+    maskCtx.clearRect(0,0,96,96);
+    maskCtx.drawImage(mask,0,0,96,96);
+    var data=maskCtx.getImageData(0,0,96,96).data;
+    var any=false; for(var i=3;i<data.length;i+=16){ if(data[i]>10){any=true;break;} }
+    if(!any) return null;
+    return function(x,y){
+      var px=Math.max(0,Math.min(95,Math.round(x*95))), py=Math.max(0,Math.min(95,Math.round(y*95)));
+      var o=(py*96+px)*4;
+      return Math.max(data[o],data[o+1],data[o+2],data[o+3])/255;
+    };
+  }catch(e){ return null; }
 }
 /* Head marker: one small circle from the VISIBLE face joints only (nose,
  * eyes, ears). Face dots are never drawn — they bunch into a blob when
@@ -14932,12 +15026,22 @@ function findRigByCanvas(canvas){
 }
 function setTargetOnRig(rig, poseDict, hands, faultJoints){
   snapshotPrev(rig);
+  /* v4.0.1: external inference must pass the human-only gate too. */
+  if(poseDict && !isHumanPose(poseDict)) poseDict = null;
+  if(!poseDict){ clearPoseStore(rig.poseDisplay); clearPoseStore(rig.posePrev); clearHandStore(rig.handTarget[0]); clearHandStore(rig.handTarget[1]);
+    clearHandStore(rig.handDisplay[0]); clearHandStore(rig.handDisplay[1]);
+    clearHandStore(rig.handPrev[0]); clearHandStore(rig.handPrev[1]); }
   var poseAny = fillPoseFromDict(rig.poseTarget, poseDict);
   if(poseAny && rig.prevT) guardLegSwaps(rig.posePrev, rig.poseTarget, rig.legSwapState); /* v3.75.0: fresh prev only */
   var handsArr = hands || [];
   var handAny = false;
   for(var h = 0; h < 2; h++){
-    if(fillHandFromArray(rig.handTarget[h], handsArr[h])) handAny = true;
+    /* v4.0.1: no human pose = no hands; a hand must sit at a pose wrist,
+     * so background objects never grow finger skeletons. */
+    var hand = handsArr[h];
+    if(!poseAny || !hand || !hand[0] || !poseDict) continue;
+    var nearWrist = [15,16].some(function(wi){ var w=poseDict[wi]; return w && Math.hypot(hand[0].x-w.x, hand[0].y-w.y) < 0.14; });
+    if(nearWrist && fillHandFromArray(rig.handTarget[h], hand)) handAny = true;
   }
   rig.faultJoints = faultJoints || [];
   rig.hasTarget = poseAny || handAny;
@@ -15442,10 +15546,10 @@ function ensurePose(){
    * first line of defence against rig jitter; the draw loop's eased
    * interpolation (below) is the second. It used to be off everywhere,
    * so every inference's raw noise drew straight onto the athlete. */
-  p.setOptions({ modelComplexity: 0, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+  p.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
   p.onResults(function(res){
     var w = poseWaiters.shift();
-    if(w) w.resolve(res && res.poseLandmarks);
+    if(w) w.resolve(res ? { lm: res.poseLandmarks || null, mask: res.segmentationMask || null } : null);
   });
   poseInst = p;
   return p;
@@ -15605,19 +15709,32 @@ function runInference(rig){
     if(offscreen.width !== iw) offscreen.width = iw;
     if(offscreen.height !== ih) offscreen.height = ih;
     if(offCtx) offCtx.drawImage(rig.video, 0, 0, iw, ih);
-    return sendPose(offscreen).then(function(firstLm){
-      if(!poseWeak(firstLm)) return firstLm;
+    return sendPose(offscreen).then(function(first){
+      var firstLm = first && first.lm;
+      if(firstLm && isHumanPose(firstLm, maskSampler(first.mask)) && !poseWeak(firstLm)) return first;
       var iw2=640, ih2=Math.max(1,Math.round(iw2*vh/Math.max(1,vw)));
       if(offscreen.width!==iw2) offscreen.width=iw2;
       if(offscreen.height!==ih2) offscreen.height=ih2;
       if(offCtx) offCtx.drawImage(rig.video,0,0,iw2,ih2);
-      return sendPose(offscreen).then(function(secondLm){
-        return poseStrength(secondLm).score>poseStrength(firstLm).score?secondLm:firstLm;
+      return sendPose(offscreen).then(function(second){
+        var secondLm = second && second.lm;
+        var firstHuman = firstLm && isHumanPose(firstLm, maskSampler(first.mask));
+        var secondHuman = secondLm && isHumanPose(secondLm, maskSampler(second.mask));
+        if(secondHuman && (!firstHuman || poseStrength(secondLm).score>poseStrength(firstLm).score)) return second;
+        return firstHuman ? first : null;
       });
     });
-  }).then(function(poseLm){
+  }).then(function(poseOut){
+    var poseLm = poseOut && poseOut.lm;
+    /* v4.0.1: background object = no pose, no hands, no skeleton. */
+    if(poseLm && !isHumanPose(poseLm, maskSampler(poseOut.mask))) poseLm = null;
     if(poseLm) poseGotResult = true;
-    if(!poseLm) return null;
+    if(!poseLm){
+      snapshotPrev(rig); clearPoseStore(rig.poseTarget);
+      clearHandStore(rig.handTarget[0]); clearHandStore(rig.handTarget[1]);
+      rig.hasTarget = false;
+      return null;
+    }
     return ensureHands().then(function(){
       /* Hands on a bigger frame (640px) — see HANDS_INPUT_WIDTH. */
       if(!handsOffscreen){
@@ -15650,6 +15767,8 @@ function runInference(rig){
         if(!hand || !hand[0] || !landmarkOK(hand[0])) continue;
         var score = (scores && scores[i] && scores[i].score !== undefined) ? scores[i].score : 1;
         if(score < HANDS_MIN_SCORE) continue;
+        var nearPoseWrist = [15,16].some(function(wi){ var w=out.poseLm[wi]; return w && Math.hypot(hand[0].x-w.x, hand[0].y-w.y) < 0.14; });
+        if(!nearPoseWrist) continue;
         keptHands.push(hand);
       }
       var handAny = false;
@@ -15726,6 +15845,7 @@ window.TrackRig = {
   countFingers: countFingers,
   bestHandCount: bestHandCount,
   isFrontalPose: isFrontalPose,
+  humanPoseGate: humanPoseGate, isHumanPose: isHumanPose, maskSampler: maskSampler,
   registerDraw: function(canvas, video, opts){
     if(!canvas) return null;
     var existing = findRigByCanvas(canvas);
@@ -15774,7 +15894,10 @@ window.TrackRig = {
     var handsArr = hands || [];
     var handAny = false;
     for(var h = 0; h < 2; h++){
-      if(fillHandFromArray(rig.handTarget[h], handsArr[h])) handAny = true;
+      var hand2 = handsArr[h];
+      if(!hand2 || !hand2[0]) continue;
+      var near2 = [15,16].some(function(wi){ return rig.poseTarget.has[wi] && Math.hypot(hand2[0].x-rig.poseTarget.x[wi], hand2[0].y-rig.poseTarget.y[wi]) < 0.14; });
+      if(near2 && fillHandFromArray(rig.handTarget[h], hand2)) handAny = true;
     }
     if(handAny) rig.hasTarget = true;
     if(rig.hasTarget){ rig.lastTargetT = Date.now(); rig.targetT = rig.lastTargetT; }
@@ -15875,7 +15998,7 @@ window.TrackRig = {
     lockStateFor: lockStateFor,
     /* v3.75.0 leg swap guard */
     guardLegSwaps: guardLegSwaps,
-    poseWeak: poseWeak, poseStrength: poseStrength,
+    poseWeak: poseWeak, poseStrength: poseStrength, humanPoseGate: humanPoseGate, isHumanPose: isHumanPose, maskSampler: maskSampler,
     noteInferDuration: noteInferDuration,
     setQuality: function(q){ if(q && typeof q.interval === 'number') quality.interval = q.interval; if(q && typeof q.lastInferMs !== 'undefined') quality.lastInferMs = q.lastInferMs; },
     /* v3.0.0 fps honesty hooks */
@@ -16569,9 +16692,11 @@ function handlePhotoResults(results,request){
          * person found" — a clear photo the first pass missed gets a
          * second chance instead of a dead end. pendingPhoto/photoBusy
          * stay set: this photo is still being worked on. */
-        if(!lm && !request.retried && photoPose){
+        var humanOk = !!(lm && (!window.TrackRig || !window.TrackRig.isHumanPose ||
+          window.TrackRig.isHumanPose(lm, window.TrackRig.maskSampler ? window.TrackRig.maskSampler(results && results.segmentationMask) : null)));
+        if(!humanOk && !request.retried && photoPose){
           request.retried = true;
-          try{ photoPose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.35, minTrackingConfidence: 0.35 }); }catch(e){}
+          try{ photoPose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true, minDetectionConfidence: 0.45, minTrackingConfidence: 0.45 }); }catch(e){}
           photoPose.send({ image: request.image || request.img }).catch(function(){
             request.retried = 'failed';
             handlePhotoResults(null, request);
@@ -16579,16 +16704,28 @@ function handlePhotoResults(results,request){
           return;
         }
         if(request.retried && photoPose){
-          try{ photoPose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.55, minTrackingConfidence: 0.55 }); }catch(e){}
+          try{ photoPose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true, minDetectionConfidence: 0.55, minTrackingConfidence: 0.55 }); }catch(e){}
         }
         pendingPhoto = null; photoBusy = false;
         var card=request.card,img=request.img,pcanvas=card.querySelector('canvas'),pctx=pcanvas.getContext('2d'),readout=card.querySelector('.photo-readout');
         var src = request.image || img;
         pcanvas.width=(src && src.width)||img.naturalWidth||1280;pcanvas.height=(src && src.height)||img.naturalHeight||960;
         pctx.clearRect(0,0,pcanvas.width,pcanvas.height);pctx.drawImage(src,0,0,pcanvas.width,pcanvas.height);
-        if(!lm){hidePoseNote();readout.innerHTML='<strong>Couldn\u2019t see your full body in that photo.</strong> Retake it from the side with head to both feet visible.';drainPhotoQueue();return;}
-        if(window.drawConnectors&&window.POSE_CONNECTIONS)drawConnectors(pctx,results.poseLandmarks,POSE_CONNECTIONS,{color:'#5ed5aa',lineWidth:Math.max(3,pcanvas.width/260)});
-        if(window.drawLandmarks)drawLandmarks(pctx,results.poseLandmarks,{color:'#10b981',fillColor:'#ffffff',lineWidth:2,radius:Math.max(3,pcanvas.width/320)});
+        if(!lm || !humanOk){hidePoseNote();readout.innerHTML='<strong>Couldn\u2019t see your full body in that photo.</strong> Retake it from the side with head to both feet visible.';drainPhotoQueue();return;}
+        /* v4.0.1: draw only joints the model actually sees on the human. */
+        (function(){
+          function seen(p){ return p && (p.visibility===undefined || p.visibility>0.5); }
+          pctx.strokeStyle='#5ed5aa'; pctx.lineWidth=Math.max(3,pcanvas.width/260); pctx.lineCap='round';
+          (window.POSE_CONNECTIONS||[]).forEach(function(b){
+            var a=lm[b[0]], c=lm[b[1]]; if(!seen(a)||!seen(c)) return;
+            pctx.beginPath(); pctx.moveTo(a.x*pcanvas.width,a.y*pcanvas.height);
+            pctx.lineTo(c.x*pcanvas.width,c.y*pcanvas.height); pctx.stroke();
+          });
+          pctx.fillStyle='#ffffff'; pctx.strokeStyle='#10b981'; pctx.lineWidth=2;
+          lm.forEach(function(p){ if(!seen(p)) return;
+            pctx.beginPath(); pctx.arc(p.x*pcanvas.width,p.y*pcanvas.height,Math.max(3,pcanvas.width/320),0,Math.PI*2);
+            pctx.fill(); pctx.stroke(); });
+        })();
         var assessment = assessPhoto(lm);
         var f = assessment.feats;
         if(!f){
@@ -16774,7 +16911,7 @@ function ensurePhotoPose(){
   if(photoPose) return true;
   if(!window.Pose) return false;
   photoPose = new Pose({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f; } });
-  photoPose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.55, minTrackingConfidence: 0.55 });
+  photoPose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true, minDetectionConfidence: 0.55, minTrackingConfidence: 0.55 });
   photoPose.onResults(function(results){
     if(!pendingPhoto) return;
     /* v3.0.0: handlePhotoResults owns pendingPhoto/photoBusy now — it
@@ -17833,9 +17970,9 @@ function startPoseWatch(){
   try{
     if(!D.watchPose){
       D.watchPose = new Pose({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f; } });
-      D.watchPose.setOptions({ modelComplexity: 0, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+      D.watchPose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
       D.watchPose.onResults(function(res){
-        handlePresencePose(res && res.poseLandmarks);
+        handlePresencePose(res && res.poseLandmarks, res && res.segmentationMask);
       });
     }
   }catch(e){ return; }
@@ -17853,7 +17990,10 @@ function startPoseWatch(){
 /* Presence handler shared by the pose watch and the rig feed: a person
  * counts as seen when a visible landmark is present (rig landmarks
  * carry visibility; raw MediaPipe landmarks always count). */
-function handlePresencePose(lm){
+function handlePresencePose(lm, mask){
+  /* v4.0.1: presence means a HUMAN — background objects don't count. */
+  if(lm && window.TrackRig && window.TrackRig.isHumanPose &&
+     !window.TrackRig.isHumanPose(lm, window.TrackRig.maskSampler ? window.TrackRig.maskSampler(mask) : null)) lm = null;
   var now = Date.now();
   function vis(i){ var pt = lm && lm[i]; if(!pt) return 0; return pt.visibility === undefined ? 1 : pt.visibility; }
   var seen = !!(lm && (vis(0) > 0.5 || vis(11) > 0.5 || vis(12) > 0.5));
@@ -18355,8 +18495,8 @@ function runLocalAnalysis(){
   var pose;
   try{
     pose = new Pose({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f; } });
-    pose.setOptions({ modelComplexity: 0, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
-    pose.onResults(function(res){ if(res && res.poseLandmarks){ var f = extractDualFeatures(res.poseLandmarks); samples.push({ t: v.currentTime || 0, f: f }); if(f) feats.push(f); } });
+    pose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
+    pose.onResults(function(res){ if(res && res.poseLandmarks && (!window.TrackRig || !window.TrackRig.isHumanPose || window.TrackRig.isHumanPose(res.poseLandmarks, window.TrackRig.maskSampler ? window.TrackRig.maskSampler(res.segmentationMask) : null))){ var f = extractDualFeatures(res.poseLandmarks); samples.push({ t: v.currentTime || 0, f: f }); if(f) feats.push(f); } });
   }catch(e){ try{ if(v.parentNode) v.parentNode.removeChild(v); }catch(_){} URL.revokeObjectURL(url); D.localAnalysis = { label: D.localLabel, score: null, metrics: [0, 0, 0], issue: 'unavailable', headline: 'Analyzer didn\u2019t start for this clip', fix: DUAL_FIX.unavailable, frames: 0, activity: 'none', moments: [] }; finishLocalAnalysis(); return; }
   function finish(){
     if(done) return; done = true;
@@ -18813,9 +18953,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '4.0.0';
+var VERSION = '4.0.1';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "4.0.1", date: "2026-12-28", notes: ["Analyzer now scans the human athlete only. Person segmentation plus a confidence and body-proportions check run before anything is drawn or scored, so hurdles, cones, chairs, fences and other background objects no longer get a skeleton or a score.", "Hands only count at the athlete's own wrists, Camera 2 and photo checks use the same human-only gate, and photo skeletons draw only joints the camera really sees. Verified marks stay 116; no workout changed and still no stopwatch."] },
   { version: "4.0.0", date: "2026-12-28", notes: ["Full UI rework: five clear sections \u2014 Today, Train, Analyze, Progress, Guide. Everything else lives in the hub chips at the top, nothing was deleted from your workouts, coach plan, videos, or analyzer.", "Verified marks stay 116. Coach Willy plan, My Whole Plan, Break plan, skeleton rig and all 528 videos kept. No stopwatch added \u2014 your own effort and target time.", "Mobile opens on Today now, the chips row has no scrollbar, and the skeleton takes a second bigger look when you are far from the camera so your legs lock on better in wicket clips."] },
   { version: "3.102.0", date: "2026-12-28", notes: ["Verified marks stay at 116 this round. Dribble, run-through and wall drive drills, rotational shot put and discus position drills, single-leg Romanian deadlift and single-leg calf raise cards, and recovery run plus strides cards were checked against published studies, and none cleared the bar, so no new mark was added rather than borrowing proof. No mark still means not checked yet, not bad.", "Analyzer honesty: the hinge and sit-up knee checks no longer guess the hidden leg. A hinge means bending at the hips with soft, fairly straight knees, like a deadlift. Before, on a side view where the far leg was hidden, the one seen knee stood in for both, so a straight seen knee could pass a hinge even if the hidden knee was bent, and a bent seen knee could pass a sit-up even if the hidden leg was straight. Now those two knee checks only count when both knees are really seen. When both knees are seen, they score the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: dribble, run-through and wall drive drills (coaching practice, and the closest trial mixed the wall drill into a speed and agility program for young footballers), rotational shot put and discus position drills (technique and body-position studies, not tested doses), single-leg Romanian deadlift and single-leg calf raise cards (the closest studies used a flywheel machine or heavy machine calf pushes, not bodyweight work), and recovery run plus strides cards (no trial tested strides on their own). No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
   { version: "3.101.0", date: "2026-12-26", notes: ["Verified marks stay at 116 this round. Pole vault plant and swing drills, high jump scissor and J-approach cards, discus South African and half-turn drills, javelin crossover and hammer winds cards, and easy run plus drills cards were checked against published studies, and none cleared the bar, so no new mark was added rather than borrowing proof. No mark still means not checked yet, not bad.", "Analyzer honesty: the block-start knee checks no longer guess the hidden leg. In the set position, front knee bend means how bent your front knee is. On the drive out, rear-leg extension means how straight your back leg pushes. Before, on a side view where the far leg was hidden, the one seen knee stood in for both, so a bent front knee could fail rear-leg extension the camera never saw. Now those two checks only count when both knees are really seen. When both knees are seen, they score the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: pole vault drills (the closest study was one vaulter, not these drills), high jump scissor and J-approach cards (children and school lessons, not trained jumpers), discus South African and half-turn drills and javelin crossover and hammer winds cards (coaching progressions, not tested doses), and easy run plus drills cards (drills added to interval training showed no performance gain in recreational runners). No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
@@ -26637,7 +26778,7 @@ function switchSingleCamera(){
 }
 function makePose(onResult){
   var pose = new Pose({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f; } });
-  pose.setOptions({ modelComplexity: 0, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+  pose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
   pose.onResults(onResult);
   return pose;
 }
@@ -26687,7 +26828,16 @@ function noteSubjectMiss(){
    * can step in. Clips keep the lock: the subject is the subject. */
   if(!AI.clipMode && now - subj.t > 2500) AI.subject = null;
 }
-function gatePose(lm){
+function gatePose(lm, mask){
+  /* v4.0.1 HUMAN-ONLY: segmentation mask + confidence/anatomy gate
+   * before the subject lock. Background objects never acquire. */
+  if(lm && window.TrackRig && window.TrackRig.isHumanPose &&
+     !window.TrackRig.isHumanPose(lm, window.TrackRig.maskSampler ? window.TrackRig.maskSampler(mask) : null)){
+    if(AI.quality) AI.quality.sampled++;
+    if(AI.quality) AI.quality.rejected++;
+    noteSubjectMiss();
+    return null;
+  }
   var q = AI.quality;
   if(q) q.sampled++;
   if(!lm){ noteSubjectMiss(); return null; }
@@ -28931,7 +29081,7 @@ function loadHands(){
       var h = new Hands({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/' + f; } });
       // Both hands: the rig draws every finger joint on both hands, and
       // gesture counting picks the hand showing 1 or 2 fingers.
-      h.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+      h.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
       h.onResults(function(res){
         var hands = (res && res.multiHandLandmarks) || [];
         g.lastHands = hands;
@@ -29026,7 +29176,7 @@ function startWatching(){
         /* v3.1.0: the skeleton follows the locked subject only —
          * a passerby (or background clutter the model "finds") does
          * not get drawn as if it were the athlete. */
-        var gated = gatePose(lm);
+        var gated = gatePose(lm, res && res.segmentationMask);
         if(gated){ AI.lastLandmarks1 = simplifyLm(gated); AI.lastFrontal = isFrontal(gated); AI.lastRawLm = gated; }
         drawLiveSkeleton(gated || null);
       });
@@ -31377,7 +31527,7 @@ function startAI(reuseStream, opts){
       AI.poseA = makePose(function(res){
         var lm = res && res.poseLandmarks;
         AI.gesture.faceSeen = !!(lm && lm[0] && (lm[0].visibility === undefined || lm[0].visibility > 0.5));
-        var gated = gatePose(lm);
+        var gated = gatePose(lm, res && res.segmentationMask);
         if(gated){ AI.lastLandmarks1 = simplifyLm(gated); AI.lastFrontal = isFrontal(gated); AI.lastRawLm = gated; }
         drawLiveSkeleton(gated || null);
         if(AI.running) onFrame(gated ? extractAI(gated) : { missing: ['full body'] }, 1, frameNowMs());
@@ -31452,6 +31602,8 @@ function startAI(reuseStream, opts){
       try{
         AI.poseB = makePose(function(res){
           var lm = res && res.poseLandmarks;
+          if(lm && window.TrackRig && window.TrackRig.isHumanPose &&
+             !window.TrackRig.isHumanPose(lm, window.TrackRig.maskSampler ? window.TrackRig.maskSampler(res.segmentationMask) : null)) lm = null;
           if(lm && !isAthleteSized(lm)) lm = null;
           // Skeleton rig, driven by Camera 2, drawn ON the person in the
           // Camera 2 video — never a separate drawing.
