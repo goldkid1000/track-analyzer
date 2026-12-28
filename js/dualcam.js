@@ -597,6 +597,12 @@ function startRecording(){
   if(D.recording || !D.localStream) return;
   var mime = pickMime();
   D.chunks = []; D.localBlob = null; D.localAnalysis = null; D.remoteAnalysis = null;
+  /* v4.0.2: new recording clears the old verdict — no stale % on
+   * screen while the new clip scans. */
+  setText('dualVerdict', 'Scanning — recording, no score yet.');
+  var vc = $('dualVerdictCards'); if(vc) vc.innerHTML = '';
+  var vcb = $('dualVerdictCombined'); if(vcb) vcb.innerHTML = '';
+  showEl($('dualVerdictBox'), true);
   try{ D.recorder = new MediaRecorder(D.localStream, mime ? { mimeType: mime } : undefined); }
   catch(e){ dualStatus('This browser cannot record video — try Safari or Chrome.'); return; }
   D.recorder.ondataavailable = function(e){ if(e.data && e.data.size) D.chunks.push(e.data); };
@@ -1201,7 +1207,26 @@ function runLocalAnalysis(){
   try{
     pose = new Pose({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f; } });
     pose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
-    pose.onResults(function(res){ if(res && res.poseLandmarks && (!window.TrackRig || !window.TrackRig.isHumanPose || window.TrackRig.isHumanPose(res.poseLandmarks, window.TrackRig.maskSampler ? window.TrackRig.maskSampler(res.segmentationMask) : null))){ var f = extractDualFeatures(res.poseLandmarks); samples.push({ t: v.currentTime || 0, f: f }); if(f) feats.push(f); } });
+    /* v4.0.2: hysteresis gate + EMA + confidence counts. No gate
+     * pass = frame set aside; low measured yield = no score. */
+    var track = { locked:false, misses:0, lastOkT:0 }, ema = null;
+    var conf = { sampled:0, measured:0, jointsSeen:0 };
+    D._localConf = conf;
+    pose.onResults(function(res){
+      conf.sampled++;
+      var lm = res && res.poseLandmarks;
+      var gate = (lm && window.TrackRig && window.TrackRig.humanPoseGate)
+        ? window.TrackRig.humanPoseGate(lm, window.TrackRig.maskSampler ? window.TrackRig.maskSampler(res.segmentationMask) : null, { stay: track.locked })
+        : (lm ? { ok:true, jointsSeen:33 } : null);
+      if(gate && typeof gate.jointsSeen === 'number') conf.jointsSeen = Math.max(conf.jointsSeen, gate.jointsSeen);
+      if(window.TrackRig && window.TrackRig.trackingStep)
+        window.TrackRig.trackingStep(track, gate && gate.ok ? gate : null);
+      if(!gate || !gate.ok){ if(!track.locked) ema = null; return; }
+      ema = lm; /* EMA is display-only (rig); measurement stays raw */
+      var f = extractDualFeatures(lm);
+      samples.push({ t: v.currentTime || 0, f: f });
+      if(f){ feats.push(f); conf.measured++; }
+    });
   }catch(e){ try{ if(v.parentNode) v.parentNode.removeChild(v); }catch(_){} URL.revokeObjectURL(url); D.localAnalysis = { label: D.localLabel, score: null, metrics: [0, 0, 0], issue: 'unavailable', headline: 'Analyzer didn\u2019t start for this clip', fix: DUAL_FIX.unavailable, frames: 0, activity: 'none', moments: [] }; finishLocalAnalysis(); return; }
   function finish(){
     if(done) return; done = true;
@@ -1210,6 +1235,14 @@ function runLocalAnalysis(){
     try{ if(v.parentNode) v.parentNode.removeChild(v); }catch(e){}
     URL.revokeObjectURL(url);
     D.localAnalysis = summarizeDual(currentMode(), feats);
+    var conf2 = D._localConf || { sampled:0, measured:feats.length, jointsSeen:0 };
+    var pctMeas = conf2.sampled ? Math.round(100 * conf2.measured / conf2.sampled) : 0;
+    D.localAnalysis.confidence = 'Confidence: measured ' + conf2.measured + ' of ' + conf2.sampled +
+      ' frames (' + pctMeas + '%) · joints seen up to ' + conf2.jointsSeen + '/33.';
+    if(conf2.sampled >= 20 && conf2.measured / conf2.sampled < 0.25 && D.localAnalysis.score !== null){
+      D.localAnalysis.score = null;
+      D.localAnalysis.headline = 'Low confidence — too few frames measured clearly to score this clip';
+    }
     /* v2.2.0: replay moments (worst/best frames) ride on the analysis,
      * so the host can render marker buttons that seek the replay. */
     D.localAnalysis.moments = dualMoments(D.localAnalysis.activity || currentMode(), samples, D.localAnalysis);
@@ -1282,6 +1315,7 @@ function renderVerdict(list, note){
     wrap.innerHTML = list.map(function(s){
       return '<div class="dual-card"><h4>' + s.label + ' camera \u00b7 ' + dualScoreText(s) + '</h4>' +
         '<p>' + s.headline + '</p>' +
+        (s.confidence ? '<p>' + s.confidence + '</p>' : '') +
         '<p class="dual-card-fix"><strong>One fix:</strong> ' + s.fix.cue + ' — ' + s.fix.drill + '</p></div>';
     }).join('');
   }

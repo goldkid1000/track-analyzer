@@ -1,4 +1,7 @@
 /* Track Analyzer — rig engine (v2.2.0)
+ * v4.0.2: truthful scan — enter gate core visibility >0.65, stay
+ * hysteresis >0.50, EMA landmark smoothing (alpha 0.5), and a crop
+ * ROI second pass when the athlete is small (<80px at base input).
  * v4.0.1: HUMAN-ONLY scan — person segmentation + confidence/anatomy
  * gate on every path; background objects draw/score nothing.
  * v3.103.0 staged (Dec 28 wicket videos): small-subject second pass.
@@ -246,24 +249,35 @@ function landmarkOK(pt){
  * joints must actually sit inside the segmented person, not on the
  * background. Anything else is rejected whole: no skeleton, no score,
  * no guessed joints. maskSample(x,y) -> 0..1 person probability. */
-function humanPoseGate(lm, maskSample){
-  function fail(reason){ return { ok:false, reason:reason }; }
+function humanPoseGate(lm, maskSample, opts){
+  /* v4.0.2 hysteresis: ENTERING a lock needs core visibility >0.65
+   * (research bar; MediaPipe defaults are 0.5). STAYING locked uses
+   * the looser >0.50 bar so a real athlete does not flicker off on
+   * one softer frame — but a background object can never ENTER. */
+  var stay = !!(opts && opts.stay);
+  var coreMin = stay ? 0.50 : 0.65;
+  var stats = { visible:0, jointsSeen:0, coreVis:0, meanVis:0, bbox:null };
+  function fail(reason){ var r={ ok:false, reason:reason }; for(var k in stats) r[k]=stats[k]; return r; }
   if(!lm || lm.length < 33) return fail('no-pose');
   function vis(i){ var p=lm[i]; if(!p) return 0; var v=(p.v===undefined?p.visibility:p.v); return v===undefined?1:v; }
   function pt(i){ return lm[i]; }
   function dist(a,b){ return Math.hypot(pt(a).x-pt(b).x, pt(a).y-pt(b).y); }
   var core=[11,12,23,24];
   for(var c=0;c<core.length;c++) if(!pt(core[c]) || !isFinite(pt(core[c]).x) || !isFinite(pt(core[c]).y)) return fail('no-core');
-  if(Math.max(vis(11),vis(12)) < 0.60) return fail('shoulder-confidence');
-  if(Math.max(vis(23),vis(24)) < 0.60) return fail('hip-confidence');
-  var visible=0, minX=9,maxX=-9,minY=9,maxY=-9;
+  stats.coreVis = Math.min(Math.max(vis(11),vis(12)), Math.max(vis(23),vis(24)));
+  var visible=0, minX=9,maxX=-9,minY=9,maxY=-9, visSum=0;
   for(var i=0;i<33;i++){
     if(!pt(i) || !isFinite(pt(i).x) || !isFinite(pt(i).y)) continue;
     if(pt(i).x < -0.15 || pt(i).x > 1.15 || pt(i).y < -0.15 || pt(i).y > 1.15) continue;
-    if(vis(i) > 0.50){ visible++;
+    if(vis(i) > 0.50){ visible++; visSum += vis(i);
       if(pt(i).x<minX)minX=pt(i).x; if(pt(i).x>maxX)maxX=pt(i).x;
       if(pt(i).y<minY)minY=pt(i).y; if(pt(i).y>maxY)maxY=pt(i).y; }
   }
+  stats.visible = visible; stats.jointsSeen = visible;
+  stats.meanVis = visible ? visSum/visible : 0;
+  if(visible) stats.bbox = { x:minX, y:minY, w:maxX-minX, h:maxY-minY };
+  if(Math.max(vis(11),vis(12)) <= coreMin) return fail('shoulder-confidence');
+  if(Math.max(vis(23),vis(24)) <= coreMin) return fail('hip-confidence');
   if(visible < 10) return fail('too-few-visible-joints');
   var bw=maxX-minX, bh=maxY-minY;
   if(bh < 0.15 || bh > 1.10 || bw < 0.03 || bw > 0.90) return fail('not-person-sized');
@@ -278,12 +292,10 @@ function humanPoseGate(lm, maskSample){
   var armL=chain(11,13,15), armR=chain(12,14,16);
   if(Math.max(legL,legR) <= 0.50) return fail('no-leg-chain');
   if(Math.max(armL,armR) <= 0.45) return fail('no-arm-chain');
-  /* Limb segments must be human proportions of the torso. Background
-   * objects produce scattered points with impossible segment lengths. */
   var segs=[[23,25],[25,27],[24,26],[26,28],[11,13],[13,15],[12,14],[14,16]];
   var checked=0, plausible=0;
-  for(var s=0;s<segs.length;s++){
-    var a=segs[s][0], b=segs[s][1];
+  for(var sg=0;sg<segs.length;sg++){
+    var a=segs[sg][0], b=segs[sg][1];
     if(vis(a) <= 0.50 || vis(b) <= 0.50) continue;
     if(pt(a).x < -0.15 || pt(a).x > 1.15 || pt(a).y < -0.15 || pt(a).y > 1.15 || pt(b).x < -0.15 || pt(b).x > 1.15 || pt(b).y < -0.15 || pt(b).y > 1.15) continue;
     checked++;
@@ -296,17 +308,113 @@ function humanPoseGate(lm, maskSample){
     var probe=[11,12,23,24,13,14,25,26,15,16,27,28];
     for(var m=0;m<probe.length;m++){
       var idx=probe[m]; if(vis(idx) <= 0.50) continue;
-      var p=maskSample(pt(idx).x, pt(idx).y);
-      if(p === null || p === undefined || !isFinite(p)) continue;
-      sampled++; if(p > 0.35) inside++;
+      var pv=maskSample(pt(idx).x, pt(idx).y);
+      if(pv === null || pv === undefined || !isFinite(pv)) continue;
+      sampled++; if(pv > 0.35) inside++;
     }
     var coreIn=maskSample(hip.x,hip.y);
     if(sampled >= 4 && inside/sampled < 0.60) return fail('outside-person-mask');
     if(coreIn !== null && coreIn !== undefined && isFinite(coreIn) && coreIn <= 0.20) return fail('hip-outside-person-mask');
   }
-  return { ok:true, reason:'human', visible:visible, torso:torso, bbox:{w:bw,h:bh} };
+  var ok={ ok:true, reason:'human', torso:torso };
+  for(var k2 in stats) ok[k2]=stats[k2];
+  return ok;
 }
-function isHumanPose(lm, maskSample){ return humanPoseGate(lm, maskSample).ok; }
+function isHumanPose(lm, maskSample, opts){ return humanPoseGate(lm, maskSample, opts).ok; }
+/* v4.0.2 EMA smoothing (alpha 0.5, sports): each joint moves halfway
+ * to the new measurement — jitter halves, a real sprint step still
+ * lands in ~2 frames. A teleport (>0.35 frame hip jump) snaps: that
+ * is a new subject/camera move, never smoothed across. Works on the
+ * landmark array (analyzer/rig inference) and the pose dict. */
+function emaSmoothLandmarks(prev, lm, alpha){
+  if(!lm) return null;
+  var a = (typeof alpha === 'number' && alpha > 0 && alpha <= 1) ? alpha : 0.5;
+  function get(src,i){ return src ? src[i] : null; }
+  function visOf(p){ if(!p) return 0; var v=(p.v===undefined?p.visibility:p.v); return v===undefined?1:v; }
+  var ph=get(prev,23), ch=get(lm,23);
+  var snap = !prev || !ph || !ch || Math.hypot(ph.x-ch.x, ph.y-ch.y) > 0.35;
+  var isArr = Array.isArray(lm);
+  var out = isArr ? [] : {};
+  for(var i=0;i<33;i++){
+    var cur=get(lm,i); if(!cur){ if(isArr) out[i]=cur; continue; }
+    var old=get(prev,i);
+    var pt={ x:cur.x, y:cur.y };
+    if(cur.visibility !== undefined) pt.visibility=cur.visibility;
+    if(cur.v !== undefined) pt.v=cur.v;
+    if(cur.z !== undefined) pt.z=cur.z;
+    if(!snap && old && isFinite(old.x) && isFinite(old.y) && visOf(cur) > 0.5 && visOf(old) > 0.5){
+      pt.x = old.x + (cur.x-old.x)*a;
+      pt.y = old.y + (cur.y-old.y)*a;
+    }
+    out[i]=pt;
+  }
+  return out;
+}
+/* v4.0.2 tracking hysteresis state. Enter only on a strict gate pass;
+ * stay through softer passes; drop the lock after 3 misses or 600ms
+ * unseen. The skeleton itself clears on the FIRST miss (no stale
+ * drawing) — only the threshold memory lingers. */
+function trackingStep(state, gate, nowMs){
+  state = state || { locked:false, misses:0, lastOkT:0 };
+  var now = (typeof nowMs === 'number' && isFinite(nowMs)) ? nowMs : Date.now();
+  if(gate && gate.ok){ state.locked=true; state.misses=0; state.lastOkT=now; }
+  else {
+    state.misses=(state.misses||0)+1;
+    if(state.misses >= 3 || (state.lastOkT && now-state.lastOkT > 600)) state.locked=false;
+  }
+  return state;
+}
+/* v4.0.2 crop ROI for a small athlete: padded bbox of the visible
+ * joints, clamped to the frame. Null when the athlete already fills
+ * the frame (crop would add nothing) or is too tiny to trust. */
+function poseRoi(lm){
+  if(!lm) return null;
+  var minX=9,maxX=-9,minY=9,maxY=-9,n=0;
+  for(var i=0;i<33;i++){
+    var p=lm[i]; if(!p || !isFinite(p.x) || !isFinite(p.y)) continue;
+    var v=(p.v===undefined?p.visibility:p.v); if(v!==undefined && v<=0.5) continue;
+    if(p.x<-0.05||p.x>1.05||p.y<-0.05||p.y>1.05) continue;
+    n++; if(p.x<minX)minX=p.x; if(p.x>maxX)maxX=p.x; if(p.y<minY)minY=p.y; if(p.y>maxY)maxY=p.y;
+  }
+  if(n<8) return null;
+  var bw=maxX-minX, bh=maxY-minY;
+  if(bh<0.15||bh>0.55||bw<0.03||bw>0.80) return null;
+  var padX=Math.max(0.06,bw*0.45), padY=Math.max(0.05,bh*0.22);
+  var x=Math.max(0,minX-padX), y=Math.max(0,minY-padY);
+  var x2=Math.min(1,maxX+padX), y2=Math.min(1,maxY+padY);
+  if(x2-x<0.08||y2-y<0.12) return null;
+  return { x:x, y:y, w:x2-x, h:y2-y, athleteW:bw, athleteH:bh, jointsSeen:n };
+}
+/* Small = under ~80px tall at the base inference input height, or
+ * under half the frame tall (the model internally resizes, so a
+ * half-frame athlete gets half the model's pixels either way). */
+function needsRoiCrop(lm, inputH){
+  var roi=poseRoi(lm); if(!roi) return false;
+  if(typeof inputH==='number' && inputH>0 && roi.athleteH*inputH < 80) return true;
+  return roi.athleteH < 0.50;
+}
+function remapCropLandmarks(lm, roi){
+  if(!lm || !roi) return lm;
+  var out=[];
+  for(var i=0;i<lm.length;i++){
+    var p=lm[i]; if(!p){ out[i]=p; continue; }
+    var q={ x:roi.x+p.x*roi.w, y:roi.y+p.y*roi.h };
+    if(p.visibility!==undefined) q.visibility=p.visibility;
+    if(p.v!==undefined) q.v=p.v;
+    if(p.z!==undefined) q.z=p.z;
+    out[i]=q;
+  }
+  return out;
+}
+function cropMaskSampler(mask, roi){
+  var base=maskSampler(mask);
+  if(!base || !roi) return base;
+  return function(x,y){
+    var cx=(x-roi.x)/roi.w, cy=(y-roi.y)/roi.h;
+    if(cx<0||cx>1||cy<0||cy>1) return 0;
+    return base(cx,cy);
+  };
+}
 /* Sample MediaPipe's segmentation mask (person = bright) on a small
  * canvas. Returns null when the mask cannot be read — the anatomy /
  * confidence gate above still applies on its own. */
@@ -477,6 +585,9 @@ function Rig(opts){
   this.hasTarget = false;
   this.everLocked = false; /* v3.68.0: a body was locked at least once — lock state can say 'lost' instead of 'searching' */
   this.legSwapState = { streak: 0 }; /* v3.75.0: leg swap guard streak */
+  this.trackState = { locked:false, misses:0, lastOkT:0 }; /* v4.0.2 hysteresis */
+  this.emaLm = null; /* v4.0.2 EMA-smoothed landmarks (inference path) */
+  this.gateInfo = null; /* v4.0.2 last humanPoseGate result (confidence truth) */
   this.cleared = true;
   this.ctx = null;
   this.sizeCheckedAt = 0;
@@ -594,8 +705,17 @@ function findRigByCanvas(canvas){
 }
 function setTargetOnRig(rig, poseDict, hands, faultJoints){
   snapshotPrev(rig);
-  /* v4.0.1: external inference must pass the human-only gate too. */
-  if(poseDict && !isHumanPose(poseDict)) poseDict = null;
+  /* v4.0.1: external inference must pass the human-only gate too.
+   * v4.0.2: hysteresis — strict enter, looser stay; a miss clears
+   * the skeleton this frame, only the threshold memory lingers. */
+  if(poseDict){
+    var gate = humanPoseGate(poseDict, null, { stay: !!(rig.trackState && rig.trackState.locked) });
+    rig.gateInfo = gate;
+    trackingStep(rig.trackState, gate);
+    if(!gate.ok) poseDict = null;
+  } else {
+    trackingStep(rig.trackState, null);
+  }
   if(!poseDict){ clearPoseStore(rig.poseDisplay); clearPoseStore(rig.posePrev); clearHandStore(rig.handTarget[0]); clearHandStore(rig.handTarget[1]);
     clearHandStore(rig.handDisplay[0]); clearHandStore(rig.handDisplay[1]);
     clearHandStore(rig.handPrev[0]); clearHandStore(rig.handPrev[1]); }
@@ -1277,29 +1397,77 @@ function runInference(rig){
     if(offscreen.width !== iw) offscreen.width = iw;
     if(offscreen.height !== ih) offscreen.height = ih;
     if(offCtx) offCtx.drawImage(rig.video, 0, 0, iw, ih);
+    var stay = !!(rig.trackState && rig.trackState.locked);
+    function gateOf(out, sampler){
+      if(!out || !out.lm) return { ok:false, reason:'no-pose' };
+      return humanPoseGate(out.lm, sampler || maskSampler(out.mask), { stay: stay });
+    }
+    /* v4.0.2 crop ROI pass: the athlete is small in frame (<80px at
+     * the base input, or under half the frame tall), so crop around
+     * them, upscale the crop to 640px wide, re-run pose, and remap
+     * the landmarks back to full-frame coordinates. The crop result
+     * must pass the same human gate (mask sampled in crop space) —
+     * background inside a crop still draws/scores nothing. */
+    function cropPass(seedLm, current){
+      var roi = poseRoi(seedLm);
+      if(!roi || !needsRoiCrop(seedLm, ih)) return Promise.resolve(current);
+      var cw = 640;
+      var ch = Math.max(160, Math.min(640, Math.round(cw * (roi.h*vh) / Math.max(1, roi.w*vw))));
+      if(offscreen.width!==cw) offscreen.width=cw;
+      if(offscreen.height!==ch) offscreen.height=ch;
+      if(offCtx) offCtx.drawImage(rig.video, roi.x*vw, roi.y*vh, roi.w*vw, roi.h*vh, 0, 0, cw, ch);
+      return sendPose(offscreen).then(function(crop){
+        if(!crop || !crop.lm) return current;
+        var remapped = { lm: remapCropLandmarks(crop.lm, roi), mask: crop.mask, roi: roi };
+        var cg = gateOf(remapped, cropMaskSampler(crop.mask, roi));
+        if(!cg.ok) return current;
+        if(!current || !current.lm) return remapped;
+        /* Prefer the crop when it sees at least as many joints: its
+         * joints were measured on ~2-3x the pixels. */
+        if(poseStrength(remapped.lm).visible >= poseStrength(current.lm).visible - 2) return remapped;
+        return current;
+      }).catch(function(){ return current; });
+    }
     return sendPose(offscreen).then(function(first){
       var firstLm = first && first.lm;
-      if(firstLm && isHumanPose(firstLm, maskSampler(first.mask)) && !poseWeak(firstLm)) return first;
+      var firstGate = gateOf(first);
+      if(firstLm && firstGate.ok && !poseWeak(firstLm) && !needsRoiCrop(firstLm, ih)) return first;
       var iw2=640, ih2=Math.max(1,Math.round(iw2*vh/Math.max(1,vw)));
       if(offscreen.width!==iw2) offscreen.width=iw2;
       if(offscreen.height!==ih2) offscreen.height=ih2;
       if(offCtx) offCtx.drawImage(rig.video,0,0,iw2,ih2);
       return sendPose(offscreen).then(function(second){
         var secondLm = second && second.lm;
-        var firstHuman = firstLm && isHumanPose(firstLm, maskSampler(first.mask));
-        var secondHuman = secondLm && isHumanPose(secondLm, maskSampler(second.mask));
-        if(secondHuman && (!firstHuman || poseStrength(secondLm).score>poseStrength(firstLm).score)) return second;
-        return firstHuman ? first : null;
+        var secondGate = gateOf(second);
+        var chosen = null;
+        if(secondLm && secondGate.ok && (!firstGate.ok || poseStrength(secondLm).score>poseStrength(firstLm).score)) chosen = second;
+        else if(firstLm && firstGate.ok) chosen = first;
+        var seed = (chosen && chosen.lm) || secondLm || firstLm;
+        if(seed && needsRoiCrop(seed, ih)) return cropPass(seed, chosen);
+        return chosen;
       });
     });
   }).then(function(poseOut){
     var poseLm = poseOut && poseOut.lm;
-    /* v4.0.1: background object = no pose, no hands, no skeleton. */
-    if(poseLm && !isHumanPose(poseLm, maskSampler(poseOut.mask))) poseLm = null;
-    if(poseLm) poseGotResult = true;
+    /* v4.0.1: background object = no pose, no hands, no skeleton.
+     * v4.0.2: hysteresis gate + EMA smoothing on the accepted pose. */
+    var finalGate = poseLm ? humanPoseGate(poseLm,
+      poseOut.roi ? cropMaskSampler(poseOut.mask, poseOut.roi) : maskSampler(poseOut.mask),
+      { stay: !!(rig.trackState && rig.trackState.locked) }) : null;
+    rig.gateInfo = finalGate;
+    trackingStep(rig.trackState, finalGate);
+    if(poseLm && !(finalGate && finalGate.ok)) poseLm = null;
+    if(poseLm){
+      poseLm = emaSmoothLandmarks(rig.emaLm, poseLm, 0.5);
+      rig.emaLm = poseLm;
+      poseGotResult = true;
+    }
     if(!poseLm){
+      rig.emaLm = null;
       snapshotPrev(rig); clearPoseStore(rig.poseTarget);
+      clearPoseStore(rig.poseDisplay);
       clearHandStore(rig.handTarget[0]); clearHandStore(rig.handTarget[1]);
+      clearHandStore(rig.handDisplay[0]); clearHandStore(rig.handDisplay[1]);
       rig.hasTarget = false;
       return null;
     }
@@ -1414,6 +1582,9 @@ window.TrackRig = {
   bestHandCount: bestHandCount,
   isFrontalPose: isFrontalPose,
   humanPoseGate: humanPoseGate, isHumanPose: isHumanPose, maskSampler: maskSampler,
+  emaSmoothLandmarks: emaSmoothLandmarks, trackingStep: trackingStep,
+  poseRoi: poseRoi, needsRoiCrop: needsRoiCrop,
+  remapCropLandmarks: remapCropLandmarks, cropMaskSampler: cropMaskSampler,
   registerDraw: function(canvas, video, opts){
     if(!canvas) return null;
     var existing = findRigByCanvas(canvas);
@@ -1483,6 +1654,10 @@ window.TrackRig = {
     clearHandStore(rig.handPrev[0]);
     clearHandStore(rig.handPrev[1]);
     rig.prevT = 0; rig.targetT = 0;
+    rig.trackState = { locked:false, misses:0, lastOkT:0 };
+    rig.emaLm = null; rig.gateInfo = null; rig.everLocked = false;
+    clearPoseStore(rig.poseDisplay);
+    clearHandStore(rig.handDisplay[0]); clearHandStore(rig.handDisplay[1]);
     rig.gesture = { count: -1, frontal: false, handSeen: false, faceSeen: false };
   },
   getGesture: function(key){
@@ -1567,6 +1742,8 @@ window.TrackRig = {
     /* v3.75.0 leg swap guard */
     guardLegSwaps: guardLegSwaps,
     poseWeak: poseWeak, poseStrength: poseStrength, humanPoseGate: humanPoseGate, isHumanPose: isHumanPose, maskSampler: maskSampler,
+    emaSmoothLandmarks: emaSmoothLandmarks, trackingStep: trackingStep, poseRoi: poseRoi,
+    needsRoiCrop: needsRoiCrop, remapCropLandmarks: remapCropLandmarks, cropMaskSampler: cropMaskSampler,
     noteInferDuration: noteInferDuration,
     setQuality: function(q){ if(q && typeof q.interval === 'number') quality.interval = q.interval; if(q && typeof q.lastInferMs !== 'undefined') quality.lastInferMs = q.lastInferMs; },
     /* v3.0.0 fps honesty hooks */

@@ -1,0 +1,24 @@
+v4.0.2 truthful analyzer scan (Dec 28, 2026) — staged, not published
+- Clear stale: clearAnalyzerResults on new clip pick/startAI, camera
+  on/startWatching; clearLiveScore on athlete-lost frame, camera
+  switch/off. Score shows —, Seeing shows Scanning, summary/report/
+  last-session/classic metrics/skeleton cleared, classic rep window
+  reset (old frames no longer mix into the next clip's score).
+- No humanPoseGate pass = no score/skeleton that frame (live, clip,
+  Camera 2, classic, dual, photo). Enter core visibility >0.65,
+  stay hysteresis >0.50, lock drops after 3 misses/600ms; skeleton
+  clears on first miss.
+- Confidence truth: aiConfidence line = measured frames % + joints
+  seen/33; low confidence = no score. Deep Form Score withheld under
+  25% measured (sampled>=20); dual clip same; quality note states
+  joints seen.
+- Small athlete: poseRoi/needsRoiCrop (<80px at base input or <half
+  frame tall) + remapCropLandmarks/cropMaskSampler. Rig: 320 -> 640
+  retry -> crop ROI pass. Analyzer clip/live: crop send at 640 wide
+  with FIFO transform remap, every 5th send full-frame re-acquire.
+- EMA alpha 0.5 on drawn skeleton only (rig inference + analyzer
+  displayLm); measurement landmarks stay raw (EMA lag broke block
+  start segmentation at clip sampling rate — caught by smoke).
+- Tests: smoke 1329/1329 PASS (7 new v4.0.2). Verified marks 116.
+  Phone proof owed after publish tap: old 89% gone on new clip,
+  no-athlete frame shows —/Scanning, small-athlete skeleton lock.

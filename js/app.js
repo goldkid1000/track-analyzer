@@ -861,7 +861,21 @@ function buildCoachReview(issue, metrics, asym){
 /* Run one pose frame through the rep check. Returns null until a full
  * movement window is ready (24 clear frames + real motion), otherwise the
  * rep result that the AI Analyzer shows in its live panel. */
-function analyzeClassic(lm){
+/* v4.0.2: a new clip/camera/scan starts with an EMPTY rep window.
+ * The window used to carry across clips, so old frames could mix
+ * into the next clip's score (a stale 89/94 before the new scan). */
+function resetClassic(){
+  featureWindow = []; latestClassic = null; lostFrames = 0; resetClassicFacing();
+  try{ window.__trackLastClassic = null; }catch(e){}
+}
+function analyzeClassic(lm, gateOk){
+  /* v4.0.2: no humanPoseGate pass = no classic score, window cleared.
+   * gateOk=true means the analyzer's hysteresis gate already passed
+   * this exact frame (enter strict / stay looser); without it the
+   * strict enter gate runs here. */
+  if(!lm || (!gateOk && window.TrackRig && window.TrackRig.isHumanPose && !window.TrackRig.isHumanPose(lm))){
+    resetClassic(); return null;
+  }
   var a = analyze(lm);
   if(!a) return null;
   var fb = buildCoachReview(a.issue, a.metrics, a.asym);
@@ -1262,7 +1276,7 @@ window.TrackPhoto = { handlePhotoResults: handlePhotoResults, photoMissingJoints
 window.TrackClassic = {
   setBlockStarts: setBlockStarts,
   getBlockStarts: function(){ return blockStartsOn; },
-  analyzeClassic: analyzeClassic,
+  analyzeClassic: analyzeClassic, resetClassic: resetClassic,
   analyze: analyze,
   extractFeatures: extractFeatures,
   /* v3.9.0 test hooks (smoke tests only). */
