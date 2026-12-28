@@ -1976,6 +1976,17 @@ body[data-active-view="plan"] .v4-hero{display:flex}
  .app-tabbar{padding-bottom:env(safe-area-inset-bottom)}
 }
 
+/* v4.1.0 simple analyzer: Upload/Record, skeleton, results, confidence only */
+.view-ai .cam-mode-picker,.view-ai #aiFocusCard,.view-ai .block-toggle-row,.view-ai #drillPanel,.view-ai #dualSection,.view-ai .ai-classic-metrics,.view-ai .ai-callouts,.view-ai #openReviewSheet,.view-ai #aiGestureBox,.view-ai #aiSlowReview,.view-ai #aiNotifyToggle,.view-ai #aiVoiceBtn,.view-ai .rig-fps-label,.view-ai #aiFlipBtn,.view-ai .ai-ref-label,.view-ai #aiEndSessionBtn{display:none!important}
+.view-ai .ai-intro p{display:none!important}
+.view-ai .ai-intro p.ai-next-step{display:block!important;font-size:1rem}
+.view-ai .ai-intro{padding:16px}
+.view-ai .ai-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.view-ai .ai-controls button{min-height:56px;font-size:1.05rem;font-weight:700;border-radius:14px}
+.view-ai #aiCamToggleBtn{grid-column:1/-1;min-height:44px;font-size:.95rem}
+.view-ai .ai-state{font-size:1rem;line-height:1.6}
+.view-ai #aiConfidence{font-weight:700}
+
 </style>
 </head>
 <body data-active-view="plan">
@@ -2058,7 +2069,7 @@ body[data-active-view="plan"] .v4-hero{display:flex}
         </div>
         <div id="aiSoloWrap">
 <div class="panel ai-intro">
-          <h2>How live coaching works</h2>
+          <h2>Analyze a rep</h2>
           <p>Coaching on this device &mdash; <strong>no cloud, no sign-in, no video leaves your device.</strong> The camera watches your rep, names what it sees, and gives one fix at a time.</p>
           <p class="ai-note">It only coaches what the camera can see. If a body part is out of frame, it says so instead of guessing.</p>
           <p class="ai-note">Hands-free: look at the camera and <strong>hold up 1 finger to start recording</strong>. <strong>Hold up 2 fingers to stop recording.</strong> The buttons below always work too.</p>
@@ -2125,10 +2136,10 @@ body[data-active-view="plan"] .v4-hero{display:flex}
           </label>
           <p class="ai-note">With a reference, the report can label measurements against it. Without one, measurements stay approximate &mdash; the app never invents a distance or a speed.</p>
           <div class="ai-controls">
-            <button class="primary" id="aiStartBtn" type="button">Start recording</button>
+            <button class="primary" id="aiStartBtn" type="button">● Record</button>
             <button class="ghost-control" id="aiStopBtn" type="button" hidden>Stop recording</button>
             <button class="ghost-control" id="aiEndSessionBtn" type="button" hidden>See my results</button>
-            <button class="ghost-control" id="aiUploadClip" type="button">Upload a clip</button>
+            <button class="ghost-control" id="aiUploadClip" type="button">⬆ Upload a clip</button>
             <input type="file" id="aiFileInput" accept="video/*" hidden />
             <button class="ghost-control" id="aiSlowReview" type="button" aria-pressed="false">Slow review</button>
             <button class="ghost-control" id="aiNotifyToggle" type="button" aria-pressed="false">Notify me when scans finish</button>
@@ -19179,9 +19190,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '4.0.2';
+var VERSION = '4.1.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "4.1.0", date: "2026-12-28", notes: ["Analyzer reworked simple: Upload a clip or Record, skeleton on the athlete, results and confidence. Clutter buttons, previous-session and deep-check panels removed from view.", "Truthful empty state: no athlete measured means no score and no skeleton. Small athlete far from camera gets crop-zoom second look. Verified marks stay 116; no stopwatch."] },
   { version: "4.0.2", date: "2026-12-28", notes: ["New clip or camera start now clears the old score and results first — it shows — and Scanning until a real athlete is measured. No athlete in frame means no score and no skeleton, never the last rep's percent.", "The confidence line tells the truth: measured frames and joints seen, and low confidence shows no score instead of a made-up one. A small athlete far from the camera gets a closer crop look so the skeleton locks on better. Verified marks stay 116; no workout changed and still no stopwatch."] },
   { version: "4.0.1", date: "2026-12-28", notes: ["Analyzer now scans the human athlete only. Person segmentation plus a confidence and body-proportions check run before anything is drawn or scored, so hurdles, cones, chairs, fences and other background objects no longer get a skeleton or a score.", "Hands only count at the athlete's own wrists, Camera 2 and photo checks use the same human-only gate, and photo skeletons draw only joints the camera really sees. Verified marks stay 116; no workout changed and still no stopwatch."] },
   { version: "4.0.0", date: "2026-12-28", notes: ["Full UI rework: five clear sections \u2014 Today, Train, Analyze, Progress, Guide. Everything else lives in the hub chips at the top, nothing was deleted from your workouts, coach plan, videos, or analyzer.", "Verified marks stay 116. Coach Willy plan, My Whole Plan, Break plan, skeleton rig and all 528 videos kept. No stopwatch added \u2014 your own effort and target time.", "Mobile opens on Today now, the chips row has no scrollbar, and the skeleton takes a second bigger look when you are far from the camera so your legs lock on better in wicket clips."] },
