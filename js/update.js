@@ -47,9 +47,10 @@
  */
 (function(){
 'use strict';
-var VERSION = '4.0.2';
+var VERSION = '4.1.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "4.1.0", date: "2026-12-28", notes: ["Analyzer reworked simple: Upload a clip or Record, skeleton on the athlete, results and confidence. Clutter buttons, previous-session and deep-check panels removed from view.", "Truthful empty state: no athlete measured means no score and no skeleton. Small athlete far from camera gets crop-zoom second look. Verified marks stay 116; no stopwatch."] },
   { version: "4.0.2", date: "2026-12-28", notes: ["New clip or camera start now clears the old score and results first — it shows — and Scanning until a real athlete is measured. No athlete in frame means no score and no skeleton, never the last rep's percent.", "The confidence line tells the truth: measured frames and joints seen, and low confidence shows no score instead of a made-up one. A small athlete far from the camera gets a closer crop look so the skeleton locks on better. Verified marks stay 116; no workout changed and still no stopwatch."] },
   { version: "4.0.1", date: "2026-12-28", notes: ["Analyzer now scans the human athlete only. Person segmentation plus a confidence and body-proportions check run before anything is drawn or scored, so hurdles, cones, chairs, fences and other background objects no longer get a skeleton or a score.", "Hands only count at the athlete's own wrists, Camera 2 and photo checks use the same human-only gate, and photo skeletons draw only joints the camera really sees. Verified marks stay 116; no workout changed and still no stopwatch."] },
   { version: "4.0.0", date: "2026-12-28", notes: ["Full UI rework: five clear sections \u2014 Today, Train, Analyze, Progress, Guide. Everything else lives in the hub chips at the top, nothing was deleted from your workouts, coach plan, videos, or analyzer.", "Verified marks stay 116. Coach Willy plan, My Whole Plan, Break plan, skeleton rig and all 528 videos kept. No stopwatch added \u2014 your own effort and target time.", "Mobile opens on Today now, the chips row has no scrollbar, and the skeleton takes a second bigger look when you are far from the camera so your legs lock on better in wicket clips."] },

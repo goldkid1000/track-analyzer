@@ -1958,3 +1958,14 @@ body[data-active-view="plan"] .v4-hero{display:flex}
  .v4-action{min-height:52px;padding:12px 14px;font-size:15px;border-radius:14px}
  .app-tabbar{padding-bottom:env(safe-area-inset-bottom)}
 }
+
+/* v4.1.0 simple analyzer: Upload/Record, skeleton, results, confidence only */
+.view-ai .cam-mode-picker,.view-ai #aiFocusCard,.view-ai .block-toggle-row,.view-ai #drillPanel,.view-ai #dualSection,.view-ai .ai-classic-metrics,.view-ai .ai-callouts,.view-ai #openReviewSheet,.view-ai #aiGestureBox,.view-ai #aiSlowReview,.view-ai #aiNotifyToggle,.view-ai #aiVoiceBtn,.view-ai .rig-fps-label,.view-ai #aiFlipBtn,.view-ai .ai-ref-label,.view-ai #aiEndSessionBtn{display:none!important}
+.view-ai .ai-intro p{display:none!important}
+.view-ai .ai-intro p.ai-next-step{display:block!important;font-size:1rem}
+.view-ai .ai-intro{padding:16px}
+.view-ai .ai-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.view-ai .ai-controls button{min-height:56px;font-size:1.05rem;font-weight:700;border-radius:14px}
+.view-ai #aiCamToggleBtn{grid-column:1/-1;min-height:44px;font-size:.95rem}
+.view-ai .ai-state{font-size:1rem;line-height:1.6}
+.view-ai #aiConfidence{font-weight:700}
