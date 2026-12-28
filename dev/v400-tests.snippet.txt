@@ -1,0 +1,3 @@
+// v4.0.0 UI rework checks (static)
+t('v4.0.0 hub chips + hero present', html.indexOf('v4-hub')>=0 && html.indexOf('Train. Film. Fix one thing.')>=0);
+t('v4.0.0 five primary labels', html.indexOf('>Today</span>')>=0 && html.indexOf('>Train</span>')>=0 && html.indexOf('>Analyze</span>')>=0);

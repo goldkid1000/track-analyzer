@@ -1,0 +1,9 @@
+  // --- v3.103.0 staged: small-subject skeleton second pass (Dec 28 wicket videos) ---
+  (function(){
+    var pw = W.TrackRig._test.poseWeak, ps = W.TrackRig._test.poseStrength;
+    function lm(n, h){ var a=[]; for(var i=0;i<33;i++) a.push({x:0.5,y:i<n?0.2+(h*i/Math.max(1,n-1)):0.5,visibility:i<n?0.9:0.1}); return a; }
+    t('v3.103.0 rig: distant athlete pose (small bbox) is weak and retries bigger',
+      pw(lm(20,0.35)) === true && pw(null) === true && pw(lm(8,0.8)) === true);
+    t('v3.103.0 rig: close full pose is not weak, stronger pose wins',
+      pw(lm(24,0.8)) === false && ps(lm(24,0.8)).score > ps(lm(20,0.35)).score);
+  })();

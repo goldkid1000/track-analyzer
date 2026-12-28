@@ -977,20 +977,20 @@ function receivePhotoFrame(req){
   return true;
 }
 var screenCopy = {
-  ai: ['AI Analyzer', 'Live coaching, two cameras, photo check, and your results — one screen'],
+  ai: ['Analyze', 'Live coaching, two cameras, photo check, and your results — one screen'],
   'ai-photo': ['AI Photo', 'Photo reports from the AI Analyzer, plus your form vs pro form'],
   guide: ['Guide', 'Technique cues, drills, and the video for each fix'],
   times: ['Times', 'PRs, season bests, wind and hand-time checks, and your progression'],
   nutrition: ['Nutrition', 'Daily fuel targets, meal timing, dorm-friendly meals, and a hydration tracker'],
   /* v3.48.0 phase 2: event tabs — workouts with a video for each one. */
-  sprints: ['Sprints', 'Sprint workouts — starts, top speed, speed endurance and drills, each with a video'],
+  sprints: ['Train', 'Sprint workouts — starts, top speed, speed endurance and drills, each with a video'],
   distance: ['Distance', 'Distance workouts — easy runs, tempo, intervals, fartlek and long runs, each with a video'],
   throws: ['Throws', 'Throwing workouts — shot, discus, hammer and javelin, each with a video'],
   jumps: ['Jumps', 'Jump workouts — long jump, triple jump, high jump and pole vault, each with a video'],
   hurdles: ['Hurdles', 'Hurdle workouts — lead leg, trail leg, rhythm and race modelling, each with a video'],
   library: ['Knowledge Library', 'Plain-language reference — events, lifts, drills, and how training works'],
   /* v3.52.0: Weekly Plan tab — one week of training, Monday to Sunday. */
-  plan: ['Weekly Plan', 'One week of training for your event and level — tap a day to open the workout or lift'],
+  plan: ['Today', 'One week of training for your event and level — tap a day to open the workout or lift'],
   progress: ['Progress', 'Plate calculator, lift log, and your best lifts — saved only on this device'],
   /* v3.62.0: Break tab — four weeks of training for a break away from campus. */
   break: ['Break', 'Four weeks of training for a break away from campus — tempo, hills, speed and a test, with lifts and rest built in']
@@ -1205,7 +1205,7 @@ function bindChrome(){
    * so the Year 2 coach cards sit hidden until the user taps Year 2. */
   document.querySelectorAll('.ev-wrap').forEach(function(wrap){ setEventKind(wrap, 'workouts'); setCoachYear(wrap, '1'); });
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderLibrary); else renderLibrary();
-  document.querySelectorAll('.nav-item,.tab-item').forEach(function(item){
+  document.querySelectorAll('.nav-item,.tab-item,.v4-chip,.v4-action').forEach(function(item){
     item.addEventListener('click', function(){ activateView(item.dataset.view); });
   });
   var reviewDialog = document.getElementById('reviewDialog');

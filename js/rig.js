@@ -1,4 +1,8 @@
 /* Track Analyzer — rig engine (v2.2.0)
+ * v3.103.0 staged (Dec 28 wicket videos): small-subject second pass.
+ * Athlete ~1/3 frame height; at 320px inference ~60px tall, legs guessy.
+ * Weak first pose (null, <12 visible, or bbox height <0.45) retries once
+ * at 640px wide; stronger result wins. No metric invented from weak pose.
  *
  * v3.51.0 (Dec 8: skeleton rig enhancement):
  * - Side colours: left arm/leg bones draw blue, right bones orange,
@@ -1131,6 +1135,16 @@ function smoothGestureCount(rig, rawCount, rawSeen){
     }
   }
 }
+function poseStrength(lm){
+  if(!lm || !lm.length) return {visible:0,height:0,score:0};
+  var vis=0,minY=1,maxY=0;
+  for(var i=0;i<lm.length;i++){var pt=lm[i]; if(!pt) continue;
+    var v=(pt.visibility===undefined?1:pt.visibility);
+    if(v>0.5){vis++; if(pt.y<minY)minY=pt.y; if(pt.y>maxY)maxY=pt.y;}}
+  var h=vis?Math.max(0,maxY-minY):0;
+  return {visible:vis,height:h,score:vis+Math.min(10,h*10)};
+}
+function poseWeak(lm){var st=poseStrength(lm); return !lm||st.visible<12||st.height<0.45;}
 function runInference(rig){
   if(inferBusy) return Promise.resolve();
   if(!rig.video || rig.video.readyState < 2) return Promise.resolve();
@@ -1159,7 +1173,16 @@ function runInference(rig){
     if(offscreen.width !== iw) offscreen.width = iw;
     if(offscreen.height !== ih) offscreen.height = ih;
     if(offCtx) offCtx.drawImage(rig.video, 0, 0, iw, ih);
-    return sendPose(offscreen);
+    return sendPose(offscreen).then(function(firstLm){
+      if(!poseWeak(firstLm)) return firstLm;
+      var iw2=640, ih2=Math.max(1,Math.round(iw2*vh/Math.max(1,vw)));
+      if(offscreen.width!==iw2) offscreen.width=iw2;
+      if(offscreen.height!==ih2) offscreen.height=ih2;
+      if(offCtx) offCtx.drawImage(rig.video,0,0,iw2,ih2);
+      return sendPose(offscreen).then(function(secondLm){
+        return poseStrength(secondLm).score>poseStrength(firstLm).score?secondLm:firstLm;
+      });
+    });
   }).then(function(poseLm){
     if(poseLm) poseGotResult = true;
     if(!poseLm) return null;
@@ -1420,6 +1443,7 @@ window.TrackRig = {
     lockStateFor: lockStateFor,
     /* v3.75.0 leg swap guard */
     guardLegSwaps: guardLegSwaps,
+    poseWeak: poseWeak, poseStrength: poseStrength,
     noteInferDuration: noteInferDuration,
     setQuality: function(q){ if(q && typeof q.interval === 'number') quality.interval = q.interval; if(q && typeof q.lastInferMs !== 'undefined') quality.lastInferMs = q.lastInferMs; },
     /* v3.0.0 fps honesty hooks */

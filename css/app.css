@@ -1905,3 +1905,56 @@ ul.easy-defs{list-style:disc}
 .update-overlay-status{margin:12px 0 0;color:var(--ink);line-height:1.45}
 .update-overlay-card .primary{margin-top:16px;min-height:48px;width:100%;box-sizing:border-box}
 @media (prefers-reduced-motion:reduce){.update-progress-fill{transition:none}}
+
+/* ===== v4.0.0 full UI rework: 5 primary, hub for rest, clean cards ===== */
+body{background:radial-gradient(900px 500px at 80% -10%,var(--accent-a20),transparent 60%),var(--bg)}
+.app-sidebar{background:linear-gradient(180deg,var(--sidebar-base),var(--bg-deepest));border-right:1px solid var(--hairline)}
+.nav-item{border-radius:14px;margin:2px 8px}
+.nav-item[data-view="ai-photo"],.nav-item[data-view="times"],.nav-item[data-view="nutrition"],.nav-item[data-view="distance"],.nav-item[data-view="throws"],.nav-item[data-view="jumps"],.nav-item[data-view="hurdles"],.nav-item[data-view="library"],.nav-item[data-view="break"]{display:none}
+.app-topbar{backdrop-filter:blur(14px);background:var(--accent-a05)}
+.v4-hub{display:flex;gap:8px;overflow-x:auto;padding:10px 16px 2px;scrollbar-width:none}
+.v4-hub::-webkit-scrollbar{display:none}
+.v4-chip{flex:0 0 auto;border:1px solid var(--hairline);background:var(--surface-raised);color:var(--ink);border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer}
+.v4-chip[aria-current="page"]{background:var(--accent);color:var(--ink-inverse);border-color:var(--accent)}
+.v4-hero{margin:14px 16px 4px;padding:22px;border:1px solid var(--emerald-hairline);border-radius:24px;background:linear-gradient(135deg,var(--accent-a20),var(--surface) 55%);display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.v4-kicker{letter-spacing:.18em;font-size:11px;font-weight:800;color:var(--accent-bright);margin:0}
+.v4-hero h2{font-family:'Barlow Condensed',sans-serif;font-size:clamp(30px,5vw,46px);line-height:.95;margin:6px 0;text-transform:uppercase}
+.v4-hero p{color:var(--muted);max-width:560px;margin:0}
+.v4-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:min(320px,100%)}
+.v4-action{border:1px solid var(--hairline);background:var(--surface-raised);color:var(--ink);border-radius:16px;padding:16px;font-weight:800;cursor:pointer;text-align:left}
+.v4-action.primary{background:var(--accent);color:var(--ink-inverse)}
+.panel,.workout-card{border-radius:20px!important}
+@media(max-width:760px){
+ .tab-item[data-view="ai-photo"],.tab-item[data-view="times"],.tab-item[data-view="nutrition"],.tab-item[data-view="distance"],.tab-item[data-view="throws"],.tab-item[data-view="jumps"],.tab-item[data-view="hurdles"],.tab-item[data-view="library"],.tab-item[data-view="break"]{display:none!important}
+ .v4-hero{margin:10px 12px 2px;padding:18px}.v4-actions{grid-template-columns:1fr 1fr;width:100%}
+ .v4-hub{padding:8px 12px 0}
+}
+@media(prefers-reduced-motion:reduce){.v4-action,.v4-chip{transition:none}}
+
+/* v4.0.0 mobile polish (Dec 28): Today first, no scrollbar, hero only on Today */
+.v4-hero{display:none}
+body[data-active-view="plan"] .v4-hero{display:flex}
+.v4-hub{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.v4-hub::-webkit-scrollbar{display:none;width:0;height:0}
+.v4-chip{min-height:44px;scroll-snap-align:start}
+.app-tabbar{display:flex}
+.app-tabbar .tab-item{flex:1 1 0;min-width:0}
+.app-tabbar .tab-item[data-view="plan"]{order:1}
+.app-tabbar .tab-item[data-view="sprints"]{order:2}
+.app-tabbar .tab-item[data-view="ai"]{order:3}
+.app-tabbar .tab-item[data-view="progress"]{order:4}
+.app-tabbar .tab-item[data-view="guide"]{order:5}
+@media(max-width:760px){
+ .app-topbar{padding:10px 14px 6px}
+ .screen-title h1{font-size:26px;line-height:1.05}
+ .screen-title p{font-size:13px;line-height:1.35}
+ .topbar-status{display:none}
+ .v4-hub{padding:6px 12px 0;gap:8px}
+ .v4-chip{padding:10px 14px;font-size:14px}
+ .v4-hero{margin:10px 12px 2px;padding:16px;border-radius:20px}
+ .v4-hero h2{font-size:34px}
+ .v4-hero p{font-size:14px;line-height:1.45}
+ .v4-actions{gap:8px}
+ .v4-action{min-height:52px;padding:12px 14px;font-size:15px;border-radius:14px}
+ .app-tabbar{padding-bottom:env(safe-area-inset-bottom)}
+}
