@@ -839,7 +839,28 @@ function renderJointLabels(labels){
 function measuredMedianScore(){
   var a=(AI.measuredScores||[]).filter(function(x){return x>0;});
   if(a.length<5) return null;
+  /* v4.3.0 coverage gate (from Claude rep-check audit): a score from
+   * a clip where the athlete was found in under 30% of scanned
+   * frames is not a truthful clip score — show — instead. */
+  if(AI.scanTotal>0 && (AI.scanFound||0)/AI.scanTotal<0.3) return null;
   return Math.round(median(a));
+}
+/* v4.3.0 tile search (Claude rep-check idea, our gate): when the
+ * full frame finds nobody and no crop ROI exists yet, search six
+ * overlapping 60% tiles so a small/distant athlete gets measured on
+ * more pixels. Every tile result still passes humanPoseGate +
+ * segmentation mask — a tile never lowers the human bar. */
+function tileRois(){
+  var out=[];
+  [0,0.2,0.4].forEach(function(fx){ [0,0.4].forEach(function(fy){
+    out.push({x:fx,y:fy,w:0.6,h:0.6}); }); });
+  return out;
+}
+function tapRoi(){
+  if(!AI.tapPoint) return null;
+  var w=0.45,h=0.6;
+  return {x:Math.max(0,Math.min(1-w,AI.tapPoint.x-w/2)),
+          y:Math.max(0,Math.min(1-h,AI.tapPoint.y-h/2)),w:w,h:h};
 }
 function scanProgress(done,total,t,dur,found){
   var wrap=$('aiScanProgress'); if(wrap) showEl(wrap,true);
@@ -855,12 +876,26 @@ function seekClip(cv,t){
     setTimeout(fin,1200);
   });
 }
+function showDetectedSlider(cv){
+  var s=$('aiDetectedSlider'), frames=AI.detectedFrames||[];
+  if(!s) return;
+  if(frames.length<2){ s.hidden=true; return; }
+  s.max=frames.length-1; s.value=0; s.hidden=false;
+  s.oninput=function(){
+    var f=frames[Number(s.value)]; if(!f) return;
+    seekClip(cv,f.t).then(function(){
+      drawLiveSkeleton(f.lm);
+      setText('aiSeeing','Detected frame '+(Number(s.value)+1)+' of '+frames.length+' · '+f.t.toFixed(1)+'s');
+    });
+  };
+}
 function runFrameScan(cv){
   if(AI.frameScan) return;
   var dur=cv.duration;
   if(!isFinite(dur)||dur<=0){ stopAndAnalyze(); return; }
-  AI.frameScan=true; AI.scanFound=0;
+  AI.frameScan=true; AI.scanFound=0; AI.detectedFrames=[];
   var total=Math.max(1,Math.min(240,Math.round(dur*30)));
+  AI.scanTotal=total;
   var step=dur/total, i=0;
   cv.pause();
   function next(){
@@ -868,6 +903,7 @@ function runFrameScan(cv){
     if(i>=total){
       AI.frameScan=false;
       scanProgress(total,total,dur,dur,AI.scanFound);
+      showDetectedSlider(cv);
       var finish=function(){ stopAndAnalyze(); };
       if(AI.labelBest && AI.labelBest.lm){
         seekClip(cv,AI.labelBest.t).then(function(){
@@ -880,11 +916,27 @@ function runFrameScan(cv){
     seekClip(cv,t).then(function(){
       if(!AI.running||!AI.clipMode){ AI.frameScan=false; return; }
       scanProgress(i,total,t,dur,AI.scanFound);
+      var foundHere=false;
+      function noteFound(g){ if(g){ foundHere=true; AI.scanFound++;
+        (AI.detectedFrames=AI.detectedFrames||[]).push({t:t,lm:AI.lastRawLm||g}); } }
       return sendAnalyzerPose(cv).then(function(gated){
-        if(gated){ AI.scanFound++; return null; }
+        noteFound(gated); if(foundHere) return null;
         /* Small athlete: same frame again as crop-zoom. */
-        if(AI.roi) return sendAnalyzerPose(cv).then(function(g2){ if(g2) AI.scanFound++; });
+        if(AI.roi) return sendAnalyzerPose(cv).then(function(g2){ noteFound(g2); });
         return null;
+      }).then(function(){
+        if(foundHere || AI.scanFound>0) return null;
+        /* v4.3.0: nobody found yet in this clip — tile-search this
+         * frame (tap-picked region first) before moving on. */
+        var tiles=tileRois(), tr=tapRoi(); if(tr) tiles.unshift(tr);
+        var chain=Promise.resolve();
+        tiles.forEach(function(tile){
+          chain=chain.then(function(){
+            if(foundHere) return null;
+            return sendAnalyzerPose(cv,tile).then(noteFound);
+          });
+        });
+        return chain;
       });
     }).then(next).catch(next);
   }
@@ -926,7 +978,8 @@ function clearAnalyzerResults(label){
   resetScanTracking();
   AI.quality = { sampled:0, detected:0, accepted:0, rejected:0, scored:0, jointsSeen:0 };
   AI.deepReport = null; AI.lastSession = null;
-  AI.measuredScores=[]; AI.labelBest=null; AI.frameScan=false; AI.scanFound=0;
+  AI.measuredScores=[]; AI.labelBest=null; AI.frameScan=false; AI.scanFound=0; AI.scanTotal=0; AI.detectedFrames=[]; AI.tapPoint=null;
+  var ds=$('aiDetectedSlider'); if(ds) ds.hidden=true;
   showEl($('aiScanProgress'),false); renderJointLabels([]);
   clearLiveScore();
   setText('aiRepCount', '0'); setText('aiCantSee', '—');
@@ -3309,17 +3362,18 @@ function handlePoseAResult(res, coaching){
  * under half the frame tall), crop+upscale that region to 640px wide
  * so the model measures the athlete, not the whole track. Full-frame
  * otherwise. The transform rides the FIFO so results remap exactly. */
-function sendAnalyzerPose(v){
+function sendAnalyzerPose(v, forceRoi){
   if(!AI.poseA || !v || v.readyState < 2) return Promise.resolve(null);
   var waiter=new Promise(function(res){
     (AI.poseWaiters=AI.poseWaiters||[]).push(res);
     setTimeout(function(){ var i=AI.poseWaiters.indexOf(res); if(i>=0){AI.poseWaiters.splice(i,1);res(null);} },1800);
   });
-  var roi = AI.roi;
+  var roi = forceRoi || AI.roi;
   /* Every 5th send is full-frame: a crop must never lock the scan
-   * onto background while the athlete is elsewhere in frame. */
+   * onto background while the athlete is elsewhere in frame.
+   * A forced tile/tap ROI (v4.3.0) is always honoured. */
   AI.roiSendCount = (AI.roiSendCount || 0) + 1;
-  if(roi && AI.roiSendCount % 5 === 0) roi = null;
+  if(!forceRoi && roi && AI.roiSendCount % 5 === 0) roi = null;
   function queue(tr, image){
     AI.poseTransforms.push(tr);
     try{
@@ -6123,6 +6177,16 @@ function initAI(){
   setBlockStarts(false);
   /* One "Upload a clip" option inside the AI Analyzer: the clip feeds the
    * same analysis as the live camera — no second camera card. */
+  /* v4.3.0 tap-to-pick (Claude rep-check idea): tap the athlete in
+   * the preview and the scan searches around that spot first. */
+  var tapVideo = $('aiVideo');
+  if(tapVideo) tapVideo.addEventListener('click', function(e){
+    if(!AI.clipMode || AI.frameScan) return;
+    var r=tapVideo.getBoundingClientRect(); if(!r.width||!r.height) return;
+    AI.tapPoint={x:(e.clientX-r.left)/r.width, y:(e.clientY-r.top)/r.height};
+    AI.roi=tapRoi(); AI.subject=null;
+    setText('aiSeeing','Athlete picked — scan will search there first.');
+  });
   var uploadBtn = $('aiUploadClip');
   var clipInput = $('aiFileInput');
   if(uploadBtn && clipInput) uploadBtn.addEventListener('click', function(){ clipInput.click(); });
@@ -6284,7 +6348,7 @@ window.TrackAI = { setLiftMode: setLiftMode, getLift: function(){return AI.lift|
   getFormHistory: loadFormHistory,
   getFocus: loadFocus,
   /* v2.2.0 test hooks (smoke tests only). */
-  _test: { classify: classify, scoreFrame: scoreFrame, notifyScanDone: notifyScanDone,
+  _test: { tileRois: tileRois, tapRoi: tapRoi, measuredMedianScore: measuredMedianScore, classify: classify, scoreFrame: scoreFrame, notifyScanDone: notifyScanDone,
     /* v3.50.0 */ setGuideVideoState: setGuideVideoState, updateGuideVideo: updateGuideVideo,
     /* v3.50.0 */ feedbackFor: feedbackFor, analyzePhoto: analyzePhoto, wicketSteps: wicketSteps, stepPeaks: stepPeaks,
     /* v2.9.0 */ storeLastSessionRecord: storeLastSessionRecord, loadLastSessions: loadLastSessions,

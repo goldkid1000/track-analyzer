@@ -1,0 +1,5 @@
+v4.3.0 Claude rep-check integration tests in dev/smoke-test.js
+- Tile search: six overlapping 60% tiles cover frame; tap ROI clamps in frame.
+- Wiring: tile search + tap-to-pick + detected slider + 4.3.0 stamps, human gate unchanged.
+- Coverage gate: scanFound/scanTotal < 0.3 = no clip score (measuredMedianScore).
+- Smoke 1335/1335 PASS. Marks 116. Staged, not published.
