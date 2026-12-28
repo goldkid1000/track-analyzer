@@ -1,0 +1,12 @@
+v4.0.1 human-only analyzer scan (Dec 28, 2026) — staged, not published
+- humanPoseGate in js/rig.js: shoulder+hip confidence >=0.60, >=10 visible
+  joints, person-sized bbox, torso proportion/width, real arm+leg chain,
+  limb segment proportions, person segmentation mask majority-inside.
+- Segmentation ON (smooth) + modelComplexity 1 + detection/tracking 0.6
+  in rig, ai-analyzer, dualcam; photo 0.55, retry 0.45 (was 0.35).
+- Gate wired: live + clip gatePose(mask), Camera 2, rig inference +
+  setTarget, dual presence + local analysis, photo (draw visible only).
+- Hands only at athlete wrists (<0.14); no human = hands cleared.
+- Tests: smoke 1322/1322 PASS (7 new v4.0.1). Side-view far-hidden and
+  block-crouch synthetic poses pass; low-conf/scattered/tiny/no-leg/
+  outside-mask rejected. Phone proof owed after publish tap.

@@ -675,9 +675,9 @@ function startPoseWatch(){
   try{
     if(!D.watchPose){
       D.watchPose = new Pose({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f; } });
-      D.watchPose.setOptions({ modelComplexity: 0, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+      D.watchPose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
       D.watchPose.onResults(function(res){
-        handlePresencePose(res && res.poseLandmarks);
+        handlePresencePose(res && res.poseLandmarks, res && res.segmentationMask);
       });
     }
   }catch(e){ return; }
@@ -695,7 +695,10 @@ function startPoseWatch(){
 /* Presence handler shared by the pose watch and the rig feed: a person
  * counts as seen when a visible landmark is present (rig landmarks
  * carry visibility; raw MediaPipe landmarks always count). */
-function handlePresencePose(lm){
+function handlePresencePose(lm, mask){
+  /* v4.0.1: presence means a HUMAN — background objects don't count. */
+  if(lm && window.TrackRig && window.TrackRig.isHumanPose &&
+     !window.TrackRig.isHumanPose(lm, window.TrackRig.maskSampler ? window.TrackRig.maskSampler(mask) : null)) lm = null;
   var now = Date.now();
   function vis(i){ var pt = lm && lm[i]; if(!pt) return 0; return pt.visibility === undefined ? 1 : pt.visibility; }
   var seen = !!(lm && (vis(0) > 0.5 || vis(11) > 0.5 || vis(12) > 0.5));
@@ -1197,8 +1200,8 @@ function runLocalAnalysis(){
   var pose;
   try{
     pose = new Pose({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f; } });
-    pose.setOptions({ modelComplexity: 0, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
-    pose.onResults(function(res){ if(res && res.poseLandmarks){ var f = extractDualFeatures(res.poseLandmarks); samples.push({ t: v.currentTime || 0, f: f }); if(f) feats.push(f); } });
+    pose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
+    pose.onResults(function(res){ if(res && res.poseLandmarks && (!window.TrackRig || !window.TrackRig.isHumanPose || window.TrackRig.isHumanPose(res.poseLandmarks, window.TrackRig.maskSampler ? window.TrackRig.maskSampler(res.segmentationMask) : null))){ var f = extractDualFeatures(res.poseLandmarks); samples.push({ t: v.currentTime || 0, f: f }); if(f) feats.push(f); } });
   }catch(e){ try{ if(v.parentNode) v.parentNode.removeChild(v); }catch(_){} URL.revokeObjectURL(url); D.localAnalysis = { label: D.localLabel, score: null, metrics: [0, 0, 0], issue: 'unavailable', headline: 'Analyzer didn\u2019t start for this clip', fix: DUAL_FIX.unavailable, frames: 0, activity: 'none', moments: [] }; finishLocalAnalysis(); return; }
   function finish(){
     if(done) return; done = true;

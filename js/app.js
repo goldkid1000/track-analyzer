@@ -679,9 +679,11 @@ function handlePhotoResults(results,request){
          * person found" — a clear photo the first pass missed gets a
          * second chance instead of a dead end. pendingPhoto/photoBusy
          * stay set: this photo is still being worked on. */
-        if(!lm && !request.retried && photoPose){
+        var humanOk = !!(lm && (!window.TrackRig || !window.TrackRig.isHumanPose ||
+          window.TrackRig.isHumanPose(lm, window.TrackRig.maskSampler ? window.TrackRig.maskSampler(results && results.segmentationMask) : null)));
+        if(!humanOk && !request.retried && photoPose){
           request.retried = true;
-          try{ photoPose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.35, minTrackingConfidence: 0.35 }); }catch(e){}
+          try{ photoPose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true, minDetectionConfidence: 0.45, minTrackingConfidence: 0.45 }); }catch(e){}
           photoPose.send({ image: request.image || request.img }).catch(function(){
             request.retried = 'failed';
             handlePhotoResults(null, request);
@@ -689,16 +691,28 @@ function handlePhotoResults(results,request){
           return;
         }
         if(request.retried && photoPose){
-          try{ photoPose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.55, minTrackingConfidence: 0.55 }); }catch(e){}
+          try{ photoPose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true, minDetectionConfidence: 0.55, minTrackingConfidence: 0.55 }); }catch(e){}
         }
         pendingPhoto = null; photoBusy = false;
         var card=request.card,img=request.img,pcanvas=card.querySelector('canvas'),pctx=pcanvas.getContext('2d'),readout=card.querySelector('.photo-readout');
         var src = request.image || img;
         pcanvas.width=(src && src.width)||img.naturalWidth||1280;pcanvas.height=(src && src.height)||img.naturalHeight||960;
         pctx.clearRect(0,0,pcanvas.width,pcanvas.height);pctx.drawImage(src,0,0,pcanvas.width,pcanvas.height);
-        if(!lm){hidePoseNote();readout.innerHTML='<strong>Couldn\u2019t see your full body in that photo.</strong> Retake it from the side with head to both feet visible.';drainPhotoQueue();return;}
-        if(window.drawConnectors&&window.POSE_CONNECTIONS)drawConnectors(pctx,results.poseLandmarks,POSE_CONNECTIONS,{color:'#5ed5aa',lineWidth:Math.max(3,pcanvas.width/260)});
-        if(window.drawLandmarks)drawLandmarks(pctx,results.poseLandmarks,{color:'#10b981',fillColor:'#ffffff',lineWidth:2,radius:Math.max(3,pcanvas.width/320)});
+        if(!lm || !humanOk){hidePoseNote();readout.innerHTML='<strong>Couldn\u2019t see your full body in that photo.</strong> Retake it from the side with head to both feet visible.';drainPhotoQueue();return;}
+        /* v4.0.1: draw only joints the model actually sees on the human. */
+        (function(){
+          function seen(p){ return p && (p.visibility===undefined || p.visibility>0.5); }
+          pctx.strokeStyle='#5ed5aa'; pctx.lineWidth=Math.max(3,pcanvas.width/260); pctx.lineCap='round';
+          (window.POSE_CONNECTIONS||[]).forEach(function(b){
+            var a=lm[b[0]], c=lm[b[1]]; if(!seen(a)||!seen(c)) return;
+            pctx.beginPath(); pctx.moveTo(a.x*pcanvas.width,a.y*pcanvas.height);
+            pctx.lineTo(c.x*pcanvas.width,c.y*pcanvas.height); pctx.stroke();
+          });
+          pctx.fillStyle='#ffffff'; pctx.strokeStyle='#10b981'; pctx.lineWidth=2;
+          lm.forEach(function(p){ if(!seen(p)) return;
+            pctx.beginPath(); pctx.arc(p.x*pcanvas.width,p.y*pcanvas.height,Math.max(3,pcanvas.width/320),0,Math.PI*2);
+            pctx.fill(); pctx.stroke(); });
+        })();
         var assessment = assessPhoto(lm);
         var f = assessment.feats;
         if(!f){
@@ -884,7 +898,7 @@ function ensurePhotoPose(){
   if(photoPose) return true;
   if(!window.Pose) return false;
   photoPose = new Pose({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f; } });
-  photoPose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.55, minTrackingConfidence: 0.55 });
+  photoPose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true, minDetectionConfidence: 0.55, minTrackingConfidence: 0.55 });
   photoPose.onResults(function(results){
     if(!pendingPhoto) return;
     /* v3.0.0: handlePhotoResults owns pendingPhoto/photoBusy now — it

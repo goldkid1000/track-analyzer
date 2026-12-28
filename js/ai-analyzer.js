@@ -720,7 +720,7 @@ function switchSingleCamera(){
 }
 function makePose(onResult){
   var pose = new Pose({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f; } });
-  pose.setOptions({ modelComplexity: 0, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+  pose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
   pose.onResults(onResult);
   return pose;
 }
@@ -770,7 +770,16 @@ function noteSubjectMiss(){
    * can step in. Clips keep the lock: the subject is the subject. */
   if(!AI.clipMode && now - subj.t > 2500) AI.subject = null;
 }
-function gatePose(lm){
+function gatePose(lm, mask){
+  /* v4.0.1 HUMAN-ONLY: segmentation mask + confidence/anatomy gate
+   * before the subject lock. Background objects never acquire. */
+  if(lm && window.TrackRig && window.TrackRig.isHumanPose &&
+     !window.TrackRig.isHumanPose(lm, window.TrackRig.maskSampler ? window.TrackRig.maskSampler(mask) : null)){
+    if(AI.quality) AI.quality.sampled++;
+    if(AI.quality) AI.quality.rejected++;
+    noteSubjectMiss();
+    return null;
+  }
   var q = AI.quality;
   if(q) q.sampled++;
   if(!lm){ noteSubjectMiss(); return null; }
@@ -3014,7 +3023,7 @@ function loadHands(){
       var h = new Hands({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/' + f; } });
       // Both hands: the rig draws every finger joint on both hands, and
       // gesture counting picks the hand showing 1 or 2 fingers.
-      h.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+      h.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
       h.onResults(function(res){
         var hands = (res && res.multiHandLandmarks) || [];
         g.lastHands = hands;
@@ -3109,7 +3118,7 @@ function startWatching(){
         /* v3.1.0: the skeleton follows the locked subject only —
          * a passerby (or background clutter the model "finds") does
          * not get drawn as if it were the athlete. */
-        var gated = gatePose(lm);
+        var gated = gatePose(lm, res && res.segmentationMask);
         if(gated){ AI.lastLandmarks1 = simplifyLm(gated); AI.lastFrontal = isFrontal(gated); AI.lastRawLm = gated; }
         drawLiveSkeleton(gated || null);
       });
@@ -5460,7 +5469,7 @@ function startAI(reuseStream, opts){
       AI.poseA = makePose(function(res){
         var lm = res && res.poseLandmarks;
         AI.gesture.faceSeen = !!(lm && lm[0] && (lm[0].visibility === undefined || lm[0].visibility > 0.5));
-        var gated = gatePose(lm);
+        var gated = gatePose(lm, res && res.segmentationMask);
         if(gated){ AI.lastLandmarks1 = simplifyLm(gated); AI.lastFrontal = isFrontal(gated); AI.lastRawLm = gated; }
         drawLiveSkeleton(gated || null);
         if(AI.running) onFrame(gated ? extractAI(gated) : { missing: ['full body'] }, 1, frameNowMs());
@@ -5535,6 +5544,8 @@ function startAI(reuseStream, opts){
       try{
         AI.poseB = makePose(function(res){
           var lm = res && res.poseLandmarks;
+          if(lm && window.TrackRig && window.TrackRig.isHumanPose &&
+             !window.TrackRig.isHumanPose(lm, window.TrackRig.maskSampler ? window.TrackRig.maskSampler(res.segmentationMask) : null)) lm = null;
           if(lm && !isAthleteSized(lm)) lm = null;
           // Skeleton rig, driven by Camera 2, drawn ON the person in the
           // Camera 2 video — never a separate drawing.

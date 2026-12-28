@@ -1,4 +1,6 @@
 /* Track Analyzer — rig engine (v2.2.0)
+ * v4.0.1: HUMAN-ONLY scan — person segmentation + confidence/anatomy
+ * gate on every path; background objects draw/score nothing.
  * v3.103.0 staged (Dec 28 wicket videos): small-subject second pass.
  * Athlete ~1/3 frame height; at 320px inference ~60px tall, legs guessy.
  * Weak first pose (null, <12 visible, or bbox height <0.45) retries once
@@ -233,6 +235,98 @@ function landmarkOK(pt){
   if(v !== undefined && v !== null && v < 0.5) return false;
   if(pt.x < -0.1 || pt.x > 1.1 || pt.y < -0.1 || pt.y > 1.1) return false;
   return true;
+}
+
+/* v4.0.1 HUMAN-ONLY GATE. MediaPipe Pose always returns 33 points,
+ * even when it has latched onto a hurdle, cone, chair, fence or other
+ * background object. A pose is accepted only when it is anatomically
+ * a person: confident shoulder+hip anchors, enough visible joints, a
+ * real arm and leg chain, plausible torso/limb proportions, and —
+ * when MediaPipe's person segmentation mask is available — the core
+ * joints must actually sit inside the segmented person, not on the
+ * background. Anything else is rejected whole: no skeleton, no score,
+ * no guessed joints. maskSample(x,y) -> 0..1 person probability. */
+function humanPoseGate(lm, maskSample){
+  function fail(reason){ return { ok:false, reason:reason }; }
+  if(!lm || lm.length < 33) return fail('no-pose');
+  function vis(i){ var p=lm[i]; if(!p) return 0; var v=(p.v===undefined?p.visibility:p.v); return v===undefined?1:v; }
+  function pt(i){ return lm[i]; }
+  function dist(a,b){ return Math.hypot(pt(a).x-pt(b).x, pt(a).y-pt(b).y); }
+  var core=[11,12,23,24];
+  for(var c=0;c<core.length;c++) if(!pt(core[c]) || !isFinite(pt(core[c]).x) || !isFinite(pt(core[c]).y)) return fail('no-core');
+  if(Math.max(vis(11),vis(12)) < 0.60) return fail('shoulder-confidence');
+  if(Math.max(vis(23),vis(24)) < 0.60) return fail('hip-confidence');
+  var visible=0, minX=9,maxX=-9,minY=9,maxY=-9;
+  for(var i=0;i<33;i++){
+    if(!pt(i) || !isFinite(pt(i).x) || !isFinite(pt(i).y)) continue;
+    if(pt(i).x < -0.15 || pt(i).x > 1.15 || pt(i).y < -0.15 || pt(i).y > 1.15) continue;
+    if(vis(i) > 0.50){ visible++;
+      if(pt(i).x<minX)minX=pt(i).x; if(pt(i).x>maxX)maxX=pt(i).x;
+      if(pt(i).y<minY)minY=pt(i).y; if(pt(i).y>maxY)maxY=pt(i).y; }
+  }
+  if(visible < 10) return fail('too-few-visible-joints');
+  var bw=maxX-minX, bh=maxY-minY;
+  if(bh < 0.15 || bh > 1.10 || bw < 0.03 || bw > 0.90) return fail('not-person-sized');
+  function mid(a,b){ return { x:(pt(a).x+pt(b).x)/2, y:(pt(a).y+pt(b).y)/2 }; }
+  var sh=mid(11,12), hip=mid(23,24);
+  var torso=Math.hypot(sh.x-hip.x, sh.y-hip.y);
+  if(torso < 0.05 || torso > 0.55) return fail('torso-size');
+  if(torso/bh < 0.10 || torso/bh > 0.70) return fail('torso-proportion');
+  if(dist(11,12) > 1.35*torso || dist(23,24) > 1.10*torso) return fail('torso-width');
+  function chain(a,b,c2){ return Math.min(vis(a),vis(b),vis(c2)); }
+  var legL=chain(23,25,27), legR=chain(24,26,28);
+  var armL=chain(11,13,15), armR=chain(12,14,16);
+  if(Math.max(legL,legR) <= 0.50) return fail('no-leg-chain');
+  if(Math.max(armL,armR) <= 0.45) return fail('no-arm-chain');
+  /* Limb segments must be human proportions of the torso. Background
+   * objects produce scattered points with impossible segment lengths. */
+  var segs=[[23,25],[25,27],[24,26],[26,28],[11,13],[13,15],[12,14],[14,16]];
+  var checked=0, plausible=0;
+  for(var s=0;s<segs.length;s++){
+    var a=segs[s][0], b=segs[s][1];
+    if(vis(a) <= 0.50 || vis(b) <= 0.50) continue;
+    if(pt(a).x < -0.15 || pt(a).x > 1.15 || pt(a).y < -0.15 || pt(a).y > 1.15 || pt(b).x < -0.15 || pt(b).x > 1.15 || pt(b).y < -0.15 || pt(b).y > 1.15) continue;
+    checked++;
+    var r=dist(a,b)/torso;
+    if(r >= 0.18 && r <= 1.85) plausible++;
+  }
+  if(checked < 3 || plausible < checked) return fail('limb-proportions');
+  if(typeof maskSample === 'function'){
+    var inside=0, sampled=0;
+    var probe=[11,12,23,24,13,14,25,26,15,16,27,28];
+    for(var m=0;m<probe.length;m++){
+      var idx=probe[m]; if(vis(idx) <= 0.50) continue;
+      var p=maskSample(pt(idx).x, pt(idx).y);
+      if(p === null || p === undefined || !isFinite(p)) continue;
+      sampled++; if(p > 0.35) inside++;
+    }
+    var coreIn=maskSample(hip.x,hip.y);
+    if(sampled >= 4 && inside/sampled < 0.60) return fail('outside-person-mask');
+    if(coreIn !== null && coreIn !== undefined && isFinite(coreIn) && coreIn <= 0.20) return fail('hip-outside-person-mask');
+  }
+  return { ok:true, reason:'human', visible:visible, torso:torso, bbox:{w:bw,h:bh} };
+}
+function isHumanPose(lm, maskSample){ return humanPoseGate(lm, maskSample).ok; }
+/* Sample MediaPipe's segmentation mask (person = bright) on a small
+ * canvas. Returns null when the mask cannot be read — the anatomy /
+ * confidence gate above still applies on its own. */
+var maskCanvas=null, maskCtx=null;
+function maskSampler(mask){
+  if(!mask || typeof document==='undefined') return null;
+  try{
+    if(!maskCanvas){ maskCanvas=document.createElement('canvas'); maskCanvas.width=96; maskCanvas.height=96; maskCtx=maskCanvas.getContext('2d',{willReadFrequently:true}); }
+    if(!maskCtx) return null;
+    maskCtx.clearRect(0,0,96,96);
+    maskCtx.drawImage(mask,0,0,96,96);
+    var data=maskCtx.getImageData(0,0,96,96).data;
+    var any=false; for(var i=3;i<data.length;i+=16){ if(data[i]>10){any=true;break;} }
+    if(!any) return null;
+    return function(x,y){
+      var px=Math.max(0,Math.min(95,Math.round(x*95))), py=Math.max(0,Math.min(95,Math.round(y*95)));
+      var o=(py*96+px)*4;
+      return Math.max(data[o],data[o+1],data[o+2],data[o+3])/255;
+    };
+  }catch(e){ return null; }
 }
 /* Head marker: one small circle from the VISIBLE face joints only (nose,
  * eyes, ears). Face dots are never drawn — they bunch into a blob when
@@ -500,12 +594,22 @@ function findRigByCanvas(canvas){
 }
 function setTargetOnRig(rig, poseDict, hands, faultJoints){
   snapshotPrev(rig);
+  /* v4.0.1: external inference must pass the human-only gate too. */
+  if(poseDict && !isHumanPose(poseDict)) poseDict = null;
+  if(!poseDict){ clearPoseStore(rig.poseDisplay); clearPoseStore(rig.posePrev); clearHandStore(rig.handTarget[0]); clearHandStore(rig.handTarget[1]);
+    clearHandStore(rig.handDisplay[0]); clearHandStore(rig.handDisplay[1]);
+    clearHandStore(rig.handPrev[0]); clearHandStore(rig.handPrev[1]); }
   var poseAny = fillPoseFromDict(rig.poseTarget, poseDict);
   if(poseAny && rig.prevT) guardLegSwaps(rig.posePrev, rig.poseTarget, rig.legSwapState); /* v3.75.0: fresh prev only */
   var handsArr = hands || [];
   var handAny = false;
   for(var h = 0; h < 2; h++){
-    if(fillHandFromArray(rig.handTarget[h], handsArr[h])) handAny = true;
+    /* v4.0.1: no human pose = no hands; a hand must sit at a pose wrist,
+     * so background objects never grow finger skeletons. */
+    var hand = handsArr[h];
+    if(!poseAny || !hand || !hand[0] || !poseDict) continue;
+    var nearWrist = [15,16].some(function(wi){ var w=poseDict[wi]; return w && Math.hypot(hand[0].x-w.x, hand[0].y-w.y) < 0.14; });
+    if(nearWrist && fillHandFromArray(rig.handTarget[h], hand)) handAny = true;
   }
   rig.faultJoints = faultJoints || [];
   rig.hasTarget = poseAny || handAny;
@@ -1010,10 +1114,10 @@ function ensurePose(){
    * first line of defence against rig jitter; the draw loop's eased
    * interpolation (below) is the second. It used to be off everywhere,
    * so every inference's raw noise drew straight onto the athlete. */
-  p.setOptions({ modelComplexity: 0, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+  p.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
   p.onResults(function(res){
     var w = poseWaiters.shift();
-    if(w) w.resolve(res && res.poseLandmarks);
+    if(w) w.resolve(res ? { lm: res.poseLandmarks || null, mask: res.segmentationMask || null } : null);
   });
   poseInst = p;
   return p;
@@ -1173,19 +1277,32 @@ function runInference(rig){
     if(offscreen.width !== iw) offscreen.width = iw;
     if(offscreen.height !== ih) offscreen.height = ih;
     if(offCtx) offCtx.drawImage(rig.video, 0, 0, iw, ih);
-    return sendPose(offscreen).then(function(firstLm){
-      if(!poseWeak(firstLm)) return firstLm;
+    return sendPose(offscreen).then(function(first){
+      var firstLm = first && first.lm;
+      if(firstLm && isHumanPose(firstLm, maskSampler(first.mask)) && !poseWeak(firstLm)) return first;
       var iw2=640, ih2=Math.max(1,Math.round(iw2*vh/Math.max(1,vw)));
       if(offscreen.width!==iw2) offscreen.width=iw2;
       if(offscreen.height!==ih2) offscreen.height=ih2;
       if(offCtx) offCtx.drawImage(rig.video,0,0,iw2,ih2);
-      return sendPose(offscreen).then(function(secondLm){
-        return poseStrength(secondLm).score>poseStrength(firstLm).score?secondLm:firstLm;
+      return sendPose(offscreen).then(function(second){
+        var secondLm = second && second.lm;
+        var firstHuman = firstLm && isHumanPose(firstLm, maskSampler(first.mask));
+        var secondHuman = secondLm && isHumanPose(secondLm, maskSampler(second.mask));
+        if(secondHuman && (!firstHuman || poseStrength(secondLm).score>poseStrength(firstLm).score)) return second;
+        return firstHuman ? first : null;
       });
     });
-  }).then(function(poseLm){
+  }).then(function(poseOut){
+    var poseLm = poseOut && poseOut.lm;
+    /* v4.0.1: background object = no pose, no hands, no skeleton. */
+    if(poseLm && !isHumanPose(poseLm, maskSampler(poseOut.mask))) poseLm = null;
     if(poseLm) poseGotResult = true;
-    if(!poseLm) return null;
+    if(!poseLm){
+      snapshotPrev(rig); clearPoseStore(rig.poseTarget);
+      clearHandStore(rig.handTarget[0]); clearHandStore(rig.handTarget[1]);
+      rig.hasTarget = false;
+      return null;
+    }
     return ensureHands().then(function(){
       /* Hands on a bigger frame (640px) — see HANDS_INPUT_WIDTH. */
       if(!handsOffscreen){
@@ -1218,6 +1335,8 @@ function runInference(rig){
         if(!hand || !hand[0] || !landmarkOK(hand[0])) continue;
         var score = (scores && scores[i] && scores[i].score !== undefined) ? scores[i].score : 1;
         if(score < HANDS_MIN_SCORE) continue;
+        var nearPoseWrist = [15,16].some(function(wi){ var w=out.poseLm[wi]; return w && Math.hypot(hand[0].x-w.x, hand[0].y-w.y) < 0.14; });
+        if(!nearPoseWrist) continue;
         keptHands.push(hand);
       }
       var handAny = false;
@@ -1294,6 +1413,7 @@ window.TrackRig = {
   countFingers: countFingers,
   bestHandCount: bestHandCount,
   isFrontalPose: isFrontalPose,
+  humanPoseGate: humanPoseGate, isHumanPose: isHumanPose, maskSampler: maskSampler,
   registerDraw: function(canvas, video, opts){
     if(!canvas) return null;
     var existing = findRigByCanvas(canvas);
@@ -1342,7 +1462,10 @@ window.TrackRig = {
     var handsArr = hands || [];
     var handAny = false;
     for(var h = 0; h < 2; h++){
-      if(fillHandFromArray(rig.handTarget[h], handsArr[h])) handAny = true;
+      var hand2 = handsArr[h];
+      if(!hand2 || !hand2[0]) continue;
+      var near2 = [15,16].some(function(wi){ return rig.poseTarget.has[wi] && Math.hypot(hand2[0].x-rig.poseTarget.x[wi], hand2[0].y-rig.poseTarget.y[wi]) < 0.14; });
+      if(near2 && fillHandFromArray(rig.handTarget[h], hand2)) handAny = true;
     }
     if(handAny) rig.hasTarget = true;
     if(rig.hasTarget){ rig.lastTargetT = Date.now(); rig.targetT = rig.lastTargetT; }
@@ -1443,7 +1566,7 @@ window.TrackRig = {
     lockStateFor: lockStateFor,
     /* v3.75.0 leg swap guard */
     guardLegSwaps: guardLegSwaps,
-    poseWeak: poseWeak, poseStrength: poseStrength,
+    poseWeak: poseWeak, poseStrength: poseStrength, humanPoseGate: humanPoseGate, isHumanPose: isHumanPose, maskSampler: maskSampler,
     noteInferDuration: noteInferDuration,
     setQuality: function(q){ if(q && typeof q.interval === 'number') quality.interval = q.interval; if(q && typeof q.lastInferMs !== 'undefined') quality.lastInferMs = q.lastInferMs; },
     /* v3.0.0 fps honesty hooks */
