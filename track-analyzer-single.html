@@ -1923,34 +1923,87 @@ ul.easy-defs{list-style:disc}
 .update-overlay-card .primary{margin-top:16px;min-height:48px;width:100%;box-sizing:border-box}
 @media (prefers-reduced-motion:reduce){.update-progress-fill{transition:none}}
 
+/* ===== v4.0.0 full UI rework: 5 primary, hub for rest, clean cards ===== */
+body{background:radial-gradient(900px 500px at 80% -10%,var(--accent-a20),transparent 60%),var(--bg)}
+.app-sidebar{background:linear-gradient(180deg,var(--sidebar-base),var(--bg-deepest));border-right:1px solid var(--hairline)}
+.nav-item{border-radius:14px;margin:2px 8px}
+.nav-item[data-view="ai-photo"],.nav-item[data-view="times"],.nav-item[data-view="nutrition"],.nav-item[data-view="distance"],.nav-item[data-view="throws"],.nav-item[data-view="jumps"],.nav-item[data-view="hurdles"],.nav-item[data-view="library"],.nav-item[data-view="break"]{display:none}
+.app-topbar{backdrop-filter:blur(14px);background:var(--accent-a05)}
+.v4-hub{display:flex;gap:8px;overflow-x:auto;padding:10px 16px 2px;scrollbar-width:none}
+.v4-hub::-webkit-scrollbar{display:none}
+.v4-chip{flex:0 0 auto;border:1px solid var(--hairline);background:var(--surface-raised);color:var(--ink);border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer}
+.v4-chip[aria-current="page"]{background:var(--accent);color:var(--ink-inverse);border-color:var(--accent)}
+.v4-hero{margin:14px 16px 4px;padding:22px;border:1px solid var(--emerald-hairline);border-radius:24px;background:linear-gradient(135deg,var(--accent-a20),var(--surface) 55%);display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.v4-kicker{letter-spacing:.18em;font-size:11px;font-weight:800;color:var(--accent-bright);margin:0}
+.v4-hero h2{font-family:'Barlow Condensed',sans-serif;font-size:clamp(30px,5vw,46px);line-height:.95;margin:6px 0;text-transform:uppercase}
+.v4-hero p{color:var(--muted);max-width:560px;margin:0}
+.v4-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:min(320px,100%)}
+.v4-action{border:1px solid var(--hairline);background:var(--surface-raised);color:var(--ink);border-radius:16px;padding:16px;font-weight:800;cursor:pointer;text-align:left}
+.v4-action.primary{background:var(--accent);color:var(--ink-inverse)}
+.panel,.workout-card{border-radius:20px!important}
+@media(max-width:760px){
+ .tab-item[data-view="ai-photo"],.tab-item[data-view="times"],.tab-item[data-view="nutrition"],.tab-item[data-view="distance"],.tab-item[data-view="throws"],.tab-item[data-view="jumps"],.tab-item[data-view="hurdles"],.tab-item[data-view="library"],.tab-item[data-view="break"]{display:none!important}
+ .v4-hero{margin:10px 12px 2px;padding:18px}.v4-actions{grid-template-columns:1fr 1fr;width:100%}
+ .v4-hub{padding:8px 12px 0}
+}
+@media(prefers-reduced-motion:reduce){.v4-action,.v4-chip{transition:none}}
+
+/* v4.0.0 mobile polish (Dec 28): Today first, no scrollbar, hero only on Today */
+.v4-hero{display:none}
+body[data-active-view="plan"] .v4-hero{display:flex}
+.v4-hub{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.v4-hub::-webkit-scrollbar{display:none;width:0;height:0}
+.v4-chip{min-height:44px;scroll-snap-align:start}
+.app-tabbar{display:flex}
+.app-tabbar .tab-item{flex:1 1 0;min-width:0}
+.app-tabbar .tab-item[data-view="plan"]{order:1}
+.app-tabbar .tab-item[data-view="sprints"]{order:2}
+.app-tabbar .tab-item[data-view="ai"]{order:3}
+.app-tabbar .tab-item[data-view="progress"]{order:4}
+.app-tabbar .tab-item[data-view="guide"]{order:5}
+@media(max-width:760px){
+ .app-topbar{padding:10px 14px 6px}
+ .screen-title h1{font-size:26px;line-height:1.05}
+ .screen-title p{font-size:13px;line-height:1.35}
+ .topbar-status{display:none}
+ .v4-hub{padding:6px 12px 0;gap:8px}
+ .v4-chip{padding:10px 14px;font-size:14px}
+ .v4-hero{margin:10px 12px 2px;padding:16px;border-radius:20px}
+ .v4-hero h2{font-size:34px}
+ .v4-hero p{font-size:14px;line-height:1.45}
+ .v4-actions{gap:8px}
+ .v4-action{min-height:52px;padding:12px 14px;font-size:15px;border-radius:14px}
+ .app-tabbar{padding-bottom:env(safe-area-inset-bottom)}
+}
+
 </style>
 </head>
-<body data-active-view="ai">
+<body data-active-view="plan">
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="App navigation">
       <div class="sidebar-brand"><span class="brand-mark">◈</span><span class="brand-name">Track Analyzer</span></div>
       <div class="sidebar-kicker">Performance tools</div>
       <nav class="app-nav">
-        <button class="nav-item" data-view="ai" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><circle cx="12" cy="10" r="1.5"/></svg><span>AI Analyzer</span></button>
+        <button class="nav-item" data-view="ai" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><circle cx="12" cy="10" r="1.5"/></svg><span>Analyze</span></button>
         <button class="nav-item" data-view="ai-photo" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 15-5-5L5 19"/></svg><span>AI Photo</span><span class="nav-badge" id="badgeAiPhotoSide" hidden>New</span></button>
         <button class="nav-item" data-view="guide" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5zM20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5z"/></svg><span>Guide</span><span class="nav-badge" id="badgeGuideSide" hidden>New</span></button>
         <button class="nav-item" data-view="times" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 2h4M12 2v3"/></svg><span>Times</span></button>
         <button class="nav-item" data-view="nutrition" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 8c-4 0-7 2.5-7 6.5 0 3.5 2.6 6 5.2 6 1 0 1.6-.4 2.3-.4s1.3.4 2.3.4c2.6 0 5.2-2.5 5.2-6C20 10.5 17 8 12 8z"/><path d="M12 8c0-2.5 1.5-4 3.5-4.5M12 8C10 6 9 4.5 9 3"/></svg><span>Nutrition</span></button>
-        <button class="nav-item" data-view="sprints" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Sprints</span></button>
+        <button class="nav-item" data-view="sprints" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Train</span></button>
         <button class="nav-item" data-view="distance" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 19c4 0 4-6 8-6s4-6 4-6"/><circle cx="4" cy="19" r="2"/><circle cx="20" cy="5" r="2"/></svg><span>Distance</span></button>
         <button class="nav-item" data-view="throws" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2"/></svg><span>Throws</span></button>
         <button class="nav-item" data-view="jumps" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20V5"/><path d="m5 12 7-7 7 7"/></svg><span>Jumps</span></button>
         <button class="nav-item" data-view="hurdles" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 20h18"/><path d="M5 20v-7h5v7"/><path d="M14 20v-9h5v9"/></svg><span>Hurdles</span></button>
         <button class="nav-item" data-view="library" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg><span>Library</span></button>
-        <button class="nav-item" data-view="plan" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Plan</span></button>
+        <button class="nav-item" data-view="plan" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Today</span></button>
         <button class="nav-item" data-view="progress" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg><span>Progress</span></button>
         <button class="nav-item" data-view="break" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Break</span></button>
       </nav>
     </aside>
     <div class="app-main">
       <header class="app-topbar">
-        <div class="screen-title"><h1 id="screenTitle">AI Analyzer</h1><p id="screenSubtitle">Live coaching, two cameras, photo check, and your results &mdash; one screen</p></div>
-        <div class="topbar-status">On-device coaching</div>
+        <div class="screen-title"><h1 id="screenTitle">Today</h1><p id="screenSubtitle">Your plan for today &mdash; tap a day to open the workout or lift</p></div>
+        <div class="topbar-status">v4.0.0</div>
       </header>
       <div class="search-sheet" id="searchSheet">
         <div class="search-bar" id="searchBar">
@@ -1963,7 +2016,26 @@ ul.easy-defs{list-style:disc}
         <div class="search-results" id="searchResults" hidden></div>
       </div>
       <button type="button" class="search-fab" id="searchFab" aria-label="Search" aria-expanded="false" aria-controls="searchSheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></button>
-      <main class="page">
+      <nav class="v4-hub" aria-label="More sections">
+<button type="button" class="v4-chip" data-view="break">Break plan</button>
+<button type="button" class="v4-chip" data-view="distance">Distance</button>
+<button type="button" class="v4-chip" data-view="throws">Throws</button>
+<button type="button" class="v4-chip" data-view="jumps">Jumps</button>
+<button type="button" class="v4-chip" data-view="hurdles">Hurdles</button>
+<button type="button" class="v4-chip" data-view="library">Library</button>
+<button type="button" class="v4-chip" data-view="times">Times</button>
+<button type="button" class="v4-chip" data-view="ai-photo">AI Photo</button>
+<button type="button" class="v4-chip" data-view="nutrition">Nutrition</button>
+</nav>
+<section class="v4-hero" aria-label="Start">
+<div><p class="v4-kicker">TRACK ANALYZER 4.0</p><h2>Train. Film. Fix one thing.</h2><p>Coach plan first. Verified workouts with real videos. Skeleton analysis that says what it cannot see.</p></div>
+<div class="v4-actions">
+<button type="button" class="v4-action primary" data-view="plan">Today's plan</button>
+<button type="button" class="v4-action" data-view="ai">Analyze a rep</button>
+<button type="button" class="v4-action" data-view="sprints">Workouts</button>
+<button type="button" class="v4-action" data-view="progress">Progress</button>
+</div></section>
+<main class="page">
 
     <section class="view-section view-ai" aria-label="AI Analyzer screen">
       <div class="ai-wrap">
@@ -14055,18 +14127,18 @@ ul.easy-defs{list-style:disc}
   </div>
 
   <nav class="app-tabbar" aria-label="App navigation">
-    <button class="tab-item" data-view="ai" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><circle cx="12" cy="10" r="1.5"/></svg><span>AI Analyzer</span></button>
+    <button class="tab-item" data-view="ai" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><circle cx="12" cy="10" r="1.5"/></svg><span>Analyze</span></button>
     <button class="tab-item" data-view="ai-photo" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 15-5-5L5 19"/></svg><span>AI Photo</span><span class="nav-badge" id="badgeAiPhotoTab" hidden>New</span></button>
     <button class="tab-item" data-view="guide" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5zM20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5z"/></svg><span>Guide</span><span class="nav-badge" id="badgeGuideTab" hidden>New</span></button>
     <button class="tab-item" data-view="times" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 2h4M12 2v3"/></svg><span>Times</span></button>
     <button class="tab-item" data-view="nutrition" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 8c-4 0-7 2.5-7 6.5 0 3.5 2.6 6 5.2 6 1 0 1.6-.4 2.3-.4s1.3.4 2.3.4c2.6 0 5.2-2.5 5.2-6C20 10.5 17 8 12 8z"/><path d="M12 8c0-2.5 1.5-4 3.5-4.5M12 8C10 6 9 4.5 9 3"/></svg><span>Nutrition</span></button>
-    <button class="tab-item" data-view="sprints" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Sprints</span></button>
+    <button class="tab-item" data-view="sprints" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Train</span></button>
     <button class="tab-item" data-view="distance" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 19c4 0 4-6 8-6s4-6 4-6"/><circle cx="4" cy="19" r="2"/><circle cx="20" cy="5" r="2"/></svg><span>Distance</span></button>
     <button class="tab-item" data-view="throws" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2"/></svg><span>Throws</span></button>
     <button class="tab-item" data-view="jumps" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20V5"/><path d="m5 12 7-7 7 7"/></svg><span>Jumps</span></button>
     <button class="tab-item" data-view="hurdles" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 20h18"/><path d="M5 20v-7h5v7"/><path d="M14 20v-9h5v9"/></svg><span>Hurdles</span></button>
     <button class="tab-item" data-view="library" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg><span>Library</span></button>
-    <button class="tab-item" data-view="plan" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Plan</span></button>
+    <button class="tab-item" data-view="plan" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Today</span></button>
     <button class="tab-item" data-view="progress" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg><span>Progress</span></button>
     <button class="tab-item" data-view="break" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Break</span></button>
   </nav>
@@ -14359,6 +14431,10 @@ window.TrackCam = {
 </script>
   <script>
 /* Track Analyzer — rig engine (v2.2.0)
+ * v3.103.0 staged (Dec 28 wicket videos): small-subject second pass.
+ * Athlete ~1/3 frame height; at 320px inference ~60px tall, legs guessy.
+ * Weak first pose (null, <12 visible, or bbox height <0.45) retries once
+ * at 640px wide; stronger result wins. No metric invented from weak pose.
  *
  * v3.51.0 (Dec 8: skeleton rig enhancement):
  * - Side colours: left arm/leg bones draw blue, right bones orange,
@@ -15491,6 +15567,16 @@ function smoothGestureCount(rig, rawCount, rawSeen){
     }
   }
 }
+function poseStrength(lm){
+  if(!lm || !lm.length) return {visible:0,height:0,score:0};
+  var vis=0,minY=1,maxY=0;
+  for(var i=0;i<lm.length;i++){var pt=lm[i]; if(!pt) continue;
+    var v=(pt.visibility===undefined?1:pt.visibility);
+    if(v>0.5){vis++; if(pt.y<minY)minY=pt.y; if(pt.y>maxY)maxY=pt.y;}}
+  var h=vis?Math.max(0,maxY-minY):0;
+  return {visible:vis,height:h,score:vis+Math.min(10,h*10)};
+}
+function poseWeak(lm){var st=poseStrength(lm); return !lm||st.visible<12||st.height<0.45;}
 function runInference(rig){
   if(inferBusy) return Promise.resolve();
   if(!rig.video || rig.video.readyState < 2) return Promise.resolve();
@@ -15519,7 +15605,16 @@ function runInference(rig){
     if(offscreen.width !== iw) offscreen.width = iw;
     if(offscreen.height !== ih) offscreen.height = ih;
     if(offCtx) offCtx.drawImage(rig.video, 0, 0, iw, ih);
-    return sendPose(offscreen);
+    return sendPose(offscreen).then(function(firstLm){
+      if(!poseWeak(firstLm)) return firstLm;
+      var iw2=640, ih2=Math.max(1,Math.round(iw2*vh/Math.max(1,vw)));
+      if(offscreen.width!==iw2) offscreen.width=iw2;
+      if(offscreen.height!==ih2) offscreen.height=ih2;
+      if(offCtx) offCtx.drawImage(rig.video,0,0,iw2,ih2);
+      return sendPose(offscreen).then(function(secondLm){
+        return poseStrength(secondLm).score>poseStrength(firstLm).score?secondLm:firstLm;
+      });
+    });
   }).then(function(poseLm){
     if(poseLm) poseGotResult = true;
     if(!poseLm) return null;
@@ -15780,6 +15875,7 @@ window.TrackRig = {
     lockStateFor: lockStateFor,
     /* v3.75.0 leg swap guard */
     guardLegSwaps: guardLegSwaps,
+    poseWeak: poseWeak, poseStrength: poseStrength,
     noteInferDuration: noteInferDuration,
     setQuality: function(q){ if(q && typeof q.interval === 'number') quality.interval = q.interval; if(q && typeof q.lastInferMs !== 'undefined') quality.lastInferMs = q.lastInferMs; },
     /* v3.0.0 fps honesty hooks */
@@ -16771,20 +16867,20 @@ function receivePhotoFrame(req){
   return true;
 }
 var screenCopy = {
-  ai: ['AI Analyzer', 'Live coaching, two cameras, photo check, and your results — one screen'],
+  ai: ['Analyze', 'Live coaching, two cameras, photo check, and your results — one screen'],
   'ai-photo': ['AI Photo', 'Photo reports from the AI Analyzer, plus your form vs pro form'],
   guide: ['Guide', 'Technique cues, drills, and the video for each fix'],
   times: ['Times', 'PRs, season bests, wind and hand-time checks, and your progression'],
   nutrition: ['Nutrition', 'Daily fuel targets, meal timing, dorm-friendly meals, and a hydration tracker'],
   /* v3.48.0 phase 2: event tabs — workouts with a video for each one. */
-  sprints: ['Sprints', 'Sprint workouts — starts, top speed, speed endurance and drills, each with a video'],
+  sprints: ['Train', 'Sprint workouts — starts, top speed, speed endurance and drills, each with a video'],
   distance: ['Distance', 'Distance workouts — easy runs, tempo, intervals, fartlek and long runs, each with a video'],
   throws: ['Throws', 'Throwing workouts — shot, discus, hammer and javelin, each with a video'],
   jumps: ['Jumps', 'Jump workouts — long jump, triple jump, high jump and pole vault, each with a video'],
   hurdles: ['Hurdles', 'Hurdle workouts — lead leg, trail leg, rhythm and race modelling, each with a video'],
   library: ['Knowledge Library', 'Plain-language reference — events, lifts, drills, and how training works'],
   /* v3.52.0: Weekly Plan tab — one week of training, Monday to Sunday. */
-  plan: ['Weekly Plan', 'One week of training for your event and level — tap a day to open the workout or lift'],
+  plan: ['Today', 'One week of training for your event and level — tap a day to open the workout or lift'],
   progress: ['Progress', 'Plate calculator, lift log, and your best lifts — saved only on this device'],
   /* v3.62.0: Break tab — four weeks of training for a break away from campus. */
   break: ['Break', 'Four weeks of training for a break away from campus — tempo, hills, speed and a test, with lifts and rest built in']
@@ -16999,7 +17095,7 @@ function bindChrome(){
    * so the Year 2 coach cards sit hidden until the user taps Year 2. */
   document.querySelectorAll('.ev-wrap').forEach(function(wrap){ setEventKind(wrap, 'workouts'); setCoachYear(wrap, '1'); });
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderLibrary); else renderLibrary();
-  document.querySelectorAll('.nav-item,.tab-item').forEach(function(item){
+  document.querySelectorAll('.nav-item,.tab-item,.v4-chip,.v4-action').forEach(function(item){
     item.addEventListener('click', function(){ activateView(item.dataset.view); });
   });
   var reviewDialog = document.getElementById('reviewDialog');
@@ -18717,9 +18813,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '3.102.0';
+var VERSION = '4.0.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "4.0.0", date: "2026-12-28", notes: ["Full UI rework: five clear sections \u2014 Today, Train, Analyze, Progress, Guide. Everything else lives in the hub chips at the top, nothing was deleted from your workouts, coach plan, videos, or analyzer.", "Verified marks stay 116. Coach Willy plan, My Whole Plan, Break plan, skeleton rig and all 528 videos kept. No stopwatch added \u2014 your own effort and target time.", "Mobile opens on Today now, the chips row has no scrollbar, and the skeleton takes a second bigger look when you are far from the camera so your legs lock on better in wicket clips."] },
   { version: "3.102.0", date: "2026-12-28", notes: ["Verified marks stay at 116 this round. Dribble, run-through and wall drive drills, rotational shot put and discus position drills, single-leg Romanian deadlift and single-leg calf raise cards, and recovery run plus strides cards were checked against published studies, and none cleared the bar, so no new mark was added rather than borrowing proof. No mark still means not checked yet, not bad.", "Analyzer honesty: the hinge and sit-up knee checks no longer guess the hidden leg. A hinge means bending at the hips with soft, fairly straight knees, like a deadlift. Before, on a side view where the far leg was hidden, the one seen knee stood in for both, so a straight seen knee could pass a hinge even if the hidden knee was bent, and a bent seen knee could pass a sit-up even if the hidden leg was straight. Now those two knee checks only count when both knees are really seen. When both knees are seen, they score the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: dribble, run-through and wall drive drills (coaching practice, and the closest trial mixed the wall drill into a speed and agility program for young footballers), rotational shot put and discus position drills (technique and body-position studies, not tested doses), single-leg Romanian deadlift and single-leg calf raise cards (the closest studies used a flywheel machine or heavy machine calf pushes, not bodyweight work), and recovery run plus strides cards (no trial tested strides on their own). No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
   { version: "3.101.0", date: "2026-12-26", notes: ["Verified marks stay at 116 this round. Pole vault plant and swing drills, high jump scissor and J-approach cards, discus South African and half-turn drills, javelin crossover and hammer winds cards, and easy run plus drills cards were checked against published studies, and none cleared the bar, so no new mark was added rather than borrowing proof. No mark still means not checked yet, not bad.", "Analyzer honesty: the block-start knee checks no longer guess the hidden leg. In the set position, front knee bend means how bent your front knee is. On the drive out, rear-leg extension means how straight your back leg pushes. Before, on a side view where the far leg was hidden, the one seen knee stood in for both, so a bent front knee could fail rear-leg extension the camera never saw. Now those two checks only count when both knees are really seen. When both knees are seen, they score the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: pole vault drills (the closest study was one vaulter, not these drills), high jump scissor and J-approach cards (children and school lessons, not trained jumpers), discus South African and half-turn drills and javelin crossover and hammer winds cards (coaching progressions, not tested doses), and easy run plus drills cards (drills added to interval training showed no performance gain in recreational runners). No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
   { version: "3.100.0", date: "2026-12-24", notes: ["Verified marks stay at 116 this round. Sprint-float-sprint over hurdles, hurdle strength and mobility, hurdle lead-leg and trail-leg drill cards, short-approach jump phase cards and recovery mobility were checked against published studies, and none cleared the bar, so no new mark was added rather than borrowing proof. No mark still means not checked yet, not bad.", "Analyzer honesty: the foot-recovery check no longer guesses the hidden leg. Foot recovery means how fast your heel pulls up under the back of your leg. Before, on a side view where the far leg was hidden, the check copied the seen leg, so a straight pushing leg could fail you even when the hidden leg was folded up right. Now that fault only counts when both knees are really seen. When both knees are seen, it scores the same as before. Still no stopwatch — use your own effort and target time.", "Checked and left unmarked: sprint-float-sprint over hurdles (coaching practice, but no trial tested this exact workout in trained hurdlers), hurdle strength and mobility (the closest hurdler study used jump squats, not this split-squat and walkover mix), hurdle lead-leg and trail-leg drill cards (mixed programs, not these exact drills alone), short-approach jump phase cards (coaching progression, not a tested dose), and recovery mobility (stretching reviews show no clear recovery gain). No workout, set, rep, rest, guide time or video changed. Camera and GPS measuring stay approximate; painted lines or a steel tape are exact."] },
