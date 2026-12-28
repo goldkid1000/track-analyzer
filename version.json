@@ -1,9 +1,9 @@
 {
- "version": "4.3.0",
+ "version": "4.4.0",
  "updated": "2026-12-28",
  "notify": true,
  "notes": [
-  "Analyzer borrows the good parts of Claude's Rep Check: if a small athlete far away is not found in the full frame, the scan searches the frame in overlapping tiles, and you can tap the athlete in the video to pick them before scanning. Every tile still has to pass the same human-only check, so background objects still get no skeleton and no score.",
-  "Truthful score gate: if the athlete was found in under 30% of scanned frames, the clip shows no score instead of a percent built on too little. After a scan you can scrub through the detected frames with the skeleton on each one. Verified marks stay 116; no stopwatch."
+  "Analyzer now stays synced with the athlete: once the skeleton locks on, the zoom crop follows you as you move across the frame instead of sitting still while you sprint out of it. When you are small or far away it zooms in harder, and if it loses you it zooms back out around your last place and searches again before giving up.",
+  "Fast movement no longer breaks the lock between scanned frames, and the drawn skeleton keeps up with a fast step instead of lagging behind. Human-only check unchanged: background objects still get no skeleton and no score. Verified marks stay 116; no stopwatch."
  ]
 }
