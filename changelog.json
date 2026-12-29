@@ -1,5 +1,15 @@
 [
  {
+  "version": "4.5.0",
+  "date": "2026-12-29",
+  "notify": true,
+  "notes": [
+   "Analyzer score is more honest: a frame that was really measured and scored 0% now counts in your clip score instead of being dropped, so a bad stretch can no longer hide and lift the percent. Frames with no clear athlete still get no score and no skeleton.",
+   "Joint labels fixed: if one check could not be measured, for example a hidden elbow, the Looks good and Needs work labels still show for the checks that were measured, instead of both labels going missing.",
+   "Verified marks stay 116. Checked this round: javelin 7-step short-approach throws, discus full turns without reversing, standing discus throws and full glide shot put. None had strong enough proof in trained throwers, so they stay unmarked on purpose. No workout changed; no stopwatch."
+  ]
+ },
+ {
   "version": "4.4.0",
   "date": "2026-12-28",
   "notify": true,

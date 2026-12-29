@@ -1,0 +1,5 @@
+v4.5.0 honest measured-zero + joint-label tests in dev/smoke-test.js
+- Joint labels: NaN (not-measured) first metric no longer blocks Looks good / Needs work labels for measured checks; all-unmeasured frame gets no labels.
+- Median: measured 0% frames count in the clip median; under-5-frames and under-30%-coverage gates unchanged.
+- Score: all-zero measured sprint frame scores 0 with 3 metrics measured; bench with no measured metric scores 0 with 0 measured (never recorded).
+- Wiring: metricsMeasured>0 recording, measured 0% display, praise skips NaN, 4.5.0 stamps (23, no 4.4.0 stamp), marks stay 116, checked throws cards unmarked.

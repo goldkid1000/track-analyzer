@@ -817,7 +817,12 @@ function pickJoint(lm, idxs){
 function jointLabelsFor(scored, lm){
   if(!scored || !lm || !scored.metrics) return [];
   var out=[], bi=-1, wi=-1;
-  scored.metrics.forEach(function(m,j){ if(typeof m!=='number') return;
+  /* v4.5.0: a not-measured metric is NaN (band/ceilS of a hidden
+   * joint), and typeof NaN is 'number' — so a NaN first metric used
+   * to claim best AND worst, and both labels vanished even when
+   * other checks were really measured. Skip non-finite metrics,
+   * the same rule the deep report already uses. */
+  scored.metrics.forEach(function(m,j){ if(typeof m!=='number' || !isFinite(m)) return;
     if(bi<0||m>scored.metrics[bi]) bi=j; if(wi<0||m<scored.metrics[wi]) wi=j; });
   if(bi>=0 && scored.metrics[bi]>=70){
     var g=pickJoint(lm, JOINT_FOR_LABEL[scored.labels[bi]]||[23,24]);
@@ -837,7 +842,11 @@ function renderJointLabels(labels){
   }).join('');
 }
 function measuredMedianScore(){
-  var a=(AI.measuredScores||[]).filter(function(x){return x>0;});
+  /* v4.5.0: a measured 0% frame is a real measurement and counts.
+   * Dropping zeros lifted the clip percent by hiding the worst
+   * measured frames. Only finite scores count; the under-5-frames
+   * and under-30%-coverage gates below are unchanged. */
+  var a=(AI.measuredScores||[]).filter(function(x){return typeof x==='number' && isFinite(x) && x>=0;});
   if(a.length<5) return null;
   /* v4.3.0 coverage gate (from Claude rep-check audit): a score from
    * a clip where the athlete was found in under 30% of scanned
@@ -2248,9 +2257,13 @@ function onFrame(f, angle, nowMs){
   setText('aiCantSee', AI.lift ? (LIFT_CUES[AI.lift.mode].cam+'. Stop if anything hurts.'+(AI.lift.mode==='bench'?' Spotter or safeties for heavy sets.':'')) : 'All key joints visible ✓');
   if(AI.quality) AI.quality.scored++;
   var scored = scoreFrame(activity, f);
-  if(scored.score>0){ (AI.measuredScores=AI.measuredScores||[]).push(scored.score); }
+  /* v4.5.0: record every frame with at least one measured metric,
+   * including a measured 0. A frame with nothing measured
+   * (metricsMeasured 0, score 0 by default) still records nothing,
+   * so no-athlete frames never enter the clip score. */
+  if(scored.metricsMeasured>0){ (AI.measuredScores=AI.measuredScores||[]).push(scored.score); }
   var medScore = AI.clipMode ? measuredMedianScore() : null;
-  setText('aiScore', AI.clipMode ? (medScore!==null ? medScore + '%' : '—') : (scored.score ? scored.score + '%' : '—'));
+  setText('aiScore', AI.clipMode ? (medScore!==null ? medScore + '%' : '—') : (scored.metricsMeasured>0 ? scored.score + '%' : '—')); /* v4.5.0: measured 0% shows 0%, not — */
   var jlabels = jointLabelsFor(scored, AI.lastRawLm);
   renderJointLabels(jlabels);
   if(AI.clipMode && scored.score>0 && jlabels.length && (!AI.labelBest || scored.score>AI.labelBest.score))
@@ -2311,7 +2324,7 @@ function onFrame(f, angle, nowMs){
     }
     var bestIdx = -1;
     for(var j = 0; j < scored.metrics.length; j++){
-      if(typeof scored.metrics[j] !== 'number') continue; // null = not measured from this angle
+      if(typeof scored.metrics[j] !== 'number' || !isFinite(scored.metrics[j])) continue; // null/NaN = not measured from this angle (v4.5.0)
       if(bestIdx < 0 || scored.metrics[j] > scored.metrics[bestIdx]) bestIdx = j;
     }
     var praise = bestIdx >= 0 && scored.labels[bestIdx] ? scored.labels[bestIdx] + ' is looking strong' : 'Good shape';
@@ -6387,7 +6400,7 @@ window.TrackAI = { setLiftMode: setLiftMode, getLift: function(){return AI.lift|
   getFormHistory: loadFormHistory,
   getFocus: loadFocus,
   /* v2.2.0 test hooks (smoke tests only). */
-  _test: { tileRois: tileRois, tapRoi: tapRoi, measuredMedianScore: measuredMedianScore, classify: classify, scoreFrame: scoreFrame, notifyScanDone: notifyScanDone,
+  _test: { tileRois: tileRois, tapRoi: tapRoi, measuredMedianScore: measuredMedianScore, jointLabelsFor: jointLabelsFor, setMeasuredScores: function(a,total,found){ AI.measuredScores=a; AI.scanTotal=total||0; AI.scanFound=found||0; }, classify: classify, scoreFrame: scoreFrame, notifyScanDone: notifyScanDone,
     /* v3.50.0 */ setGuideVideoState: setGuideVideoState, updateGuideVideo: updateGuideVideo,
     /* v3.50.0 */ feedbackFor: feedbackFor, analyzePhoto: analyzePhoto, wicketSteps: wicketSteps, stepPeaks: stepPeaks,
     /* v2.9.0 */ storeLastSessionRecord: storeLastSessionRecord, loadLastSessions: loadLastSessions,
