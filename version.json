@@ -1,10 +1,10 @@
 {
- "version": "4.6.1",
+ "version": "4.6.2",
  "updated": "2026-12-29",
  "notify": true,
  "notes": [
-  "Overlay (ghost) fixed: the new clip on top was sitting on a solid black box, so it covered your old clip instead of letting it show through. Now your old clip really shows through the new one.",
-  "Ghost slider now works the way it reads: slide right for more see-through, slide left for more solid. Play both also restarts from the beginning after the clips finish.",
-  "Compare is still visual only — no score and no matching percent. Verified marks stay 116; no stopwatch."
+  "Compare fixed: old vs new now plays at normal speed. Before, clips lined up by percent of their length, so a shorter clip got sped up. Now both clips play at the same real speed, lined up at the start.",
+  "If one clip is shorter, it ends and holds its last frame while the longer clip keeps playing — nothing stretches. New -0.1s / +0.1s buttons line up the same moment, and Loop only repeats if you turn it on.",
+  "New Full screen button in Compare: side by side and overlay (ghost) go full screen with the controls still showing. Compare is still visual only — no score. Verified marks stay 116; no stopwatch."
  ]
 }
