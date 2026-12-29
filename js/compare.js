@@ -1,71 +1,101 @@
-/* Track Analyzer — Compare old vs new (v4.6.0, ghost fix v4.6.1)
+/* Track Analyzer — Compare old vs new (v4.6.0, ghost fix v4.6.1,
+ * normal-speed sync + fullscreen v4.6.2)
  *
  * Pick two clips from this device: Old form and New form.
  * Side by side: both play together, one Play/Pause, one scrub slider.
  * Overlay: the New clip sits on top of the Old clip like a ghost,
  * with a slider for how see-through the top clip is.
  *
- * Sync is by percent of each clip's length, because the two clips
- * may not be the same length. Visual compare only — this tool
- * never scores form and never invents a matching percent.
- * Clips are object URLs on this device only; nothing uploads.
+ * Sync is by real time, never by percent of length (v4.6.2): both
+ * clips play at the same normal speed (the speed buttons apply
+ * equally to both), lined up at their starts. The New clip can be
+ * nudged earlier/later with the offset buttons so the same moment
+ * lines up. If one clip is shorter it ends and holds its last
+ * frame while the longer clip keeps playing at normal speed —
+ * nothing is sped up or slowed down to stretch a clip. Looping
+ * only happens if the user turns Loop on.
+ *
+ * Fullscreen (v4.6.2): the stage plus all Compare controls go
+ * fullscreen together (side by side and overlay both work), with
+ * an Exit button. Where the browser has no element fullscreen
+ * (older iPhone Safari), a fixed full-screen fallback is used.
+ *
+ * Visual compare only — this tool never scores form and never
+ * invents a matching percent. Clips are object URLs on this
+ * device only; nothing uploads.
  */
 (function(){
 'use strict';
 
 var FRAME_STEP = 1 / 30; /* one frame step, about 30 frames a second */
+var OFFSET_MAX = 5;      /* New-clip start offset limit, seconds */
 
-/* ---- pure sync math (tested) ---- */
-function clamp01(x){
+/* ---- pure real-time sync math (tested) ---- */
+function clamp(x, lo, hi){
   x = Number(x);
-  if(!isFinite(x)) return 0;
-  if(x < 0) return 0;
-  if(x > 1) return 1;
+  if(!isFinite(x)) return lo;
+  if(x < lo) return lo;
+  if(x > hi) return hi;
   return x;
 }
-/* Where a clip should be, in seconds, at a shared percent. */
-function timeAtPercent(percent, duration){
-  duration = Number(duration);
+function clamp01(x){ return clamp(x, 0, 1); }
+/* Where one clip should be, in its own seconds, at a shared
+ * timeline time. offset = how many seconds after the shared start
+ * this clip begins (negative = it began before the shared start).
+ * Before its start it holds frame 0; after its end it holds its
+ * last frame. It is never stretched. */
+function clipTimeAt(sharedTime, duration, offset){
+  duration = Number(duration); offset = Number(offset);
   if(!isFinite(duration) || duration <= 0) return 0;
-  return clamp01(percent) * duration;
+  if(!isFinite(offset)) offset = 0;
+  return clamp(Number(sharedTime) - offset, 0, duration);
 }
-/* The shared percent a clip is at right now. */
-function percentAtTime(time, duration){
-  duration = Number(duration);
-  time = Number(time);
-  if(!isFinite(duration) || duration <= 0 || !isFinite(time)) return 0;
-  return clamp01(time / duration);
+/* Length of the shared timeline: from the earliest clip start to
+ * the latest clip end, in real seconds. */
+function timelineLength(oldDuration, newDuration, offsetNew){
+  oldDuration = Number(oldDuration); newDuration = Number(newDuration);
+  offsetNew = clamp(Number(offsetNew) || 0, -OFFSET_MAX, OFFSET_MAX);
+  var oldEnd = isFinite(oldDuration) && oldDuration > 0 ? oldDuration : 0;
+  var newEnd = isFinite(newDuration) && newDuration > 0 ? offsetNew + newDuration : 0;
+  var start = Math.min(0, offsetNew);
+  return Math.max(0, Math.max(oldEnd, newEnd) - start);
 }
-/* Move the shared percent by one frame step. The step is sized by
- * the longer clip so neither clip jumps more than one frame. */
-function stepPercent(percent, durations, dir){
-  var longest = 0;
-  (durations || []).forEach(function(d){
-    d = Number(d);
-    if(isFinite(d) && d > longest) longest = d;
-  });
-  if(longest <= 0) return clamp01(percent);
-  return clamp01(clamp01(percent) + (dir < 0 ? -1 : 1) * (FRAME_STEP / longest));
+/* Shared timeline time for a scrub slider position (0..1 of the
+ * timeline — this positions the playhead, it does not stretch
+ * either clip). */
+function timeAtScrub(fraction, oldDuration, newDuration, offsetNew){
+  offsetNew = clamp(Number(offsetNew) || 0, -OFFSET_MAX, OFFSET_MAX);
+  var start = Math.min(0, offsetNew);
+  return start + clamp01(fraction) *
+    timelineLength(oldDuration, newDuration, offsetNew);
+}
+function scrubAtTime(sharedTime, oldDuration, newDuration, offsetNew){
+  offsetNew = clamp(Number(offsetNew) || 0, -OFFSET_MAX, OFFSET_MAX);
+  var len = timelineLength(oldDuration, newDuration, offsetNew);
+  if(len <= 0) return 0;
+  return clamp01((Number(sharedTime) - Math.min(0, offsetNew)) / len);
+}
+/* Move the shared time by one frame, clamped to the timeline. */
+function stepTime(sharedTime, oldDuration, newDuration, offsetNew, dir){
+  offsetNew = clamp(Number(offsetNew) || 0, -OFFSET_MAX, OFFSET_MAX);
+  var start = Math.min(0, offsetNew);
+  var end = start + timelineLength(oldDuration, newDuration, offsetNew);
+  return clamp(Number(sharedTime) + (dir < 0 ? -1 : 1) * FRAME_STEP, start, end);
+}
+/* Both clips always get the exact same playback rate. Normal
+ * speed is 1x for both, whatever their lengths are. */
+function rateFor(speed){
+  speed = Number(speed);
+  return isFinite(speed) && speed > 0 ? speed : 1;
 }
 /* Ghost slider value = how see-through the top clip is (0-100%).
- * Slide right = more see-through = lower opacity. v4.6.1: this was
- * backwards (right made it more solid), so it felt broken. */
+ * Slide right = more see-through = lower opacity. */
 function opacityFromSlider(value){
   value = Number(value);
   if(!isFinite(value)) return 0.5;
   if(value < 0) value = 0;
   if(value > 100) value = 100;
   return 1 - value / 100;
-}
-/* Playback rate for the New clip so both clips move at the same
- * percent per second even when their lengths differ. */
-function followerRate(speed, leaderDuration, followerDuration){
-  speed = Number(speed); leaderDuration = Number(leaderDuration);
-  followerDuration = Number(followerDuration);
-  if(!isFinite(speed) || speed <= 0) speed = 1;
-  if(!isFinite(leaderDuration) || leaderDuration <= 0 ||
-     !isFinite(followerDuration) || followerDuration <= 0) return speed;
-  return speed * (followerDuration / leaderDuration);
 }
 function fmtTime(sec){
   sec = Number(sec);
@@ -74,16 +104,27 @@ function fmtTime(sec){
   var s = sec - m * 60;
   return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1);
 }
+function fmtOffset(offset){
+  offset = Number(offset) || 0;
+  if(Math.abs(offset) < 0.001) return 'lined up at the start';
+  return 'new clip starts ' + Math.abs(offset).toFixed(1) + 's ' +
+    (offset > 0 ? 'later' : 'earlier');
+}
 
 var state = {
   mode: 'side',        /* 'side' | 'overlay' */
-  percent: 0,          /* shared position, 0..1 */
+  time: 0,             /* shared timeline position, real seconds */
+  offsetNew: 0,        /* New clip start offset, seconds */
   playing: false,
+  loop: false,
   speed: 1,
   opacity: 0.5,
+  fullscreen: false,
   urls: { old: null, new: null },
   names: { old: '', new: '' }
 };
+var clockAnchor = null; /* {wall: ms, time: shared seconds} while playing */
+var rafId = null;
 
 function $(id){ return document.getElementById(id); }
 function video(which){ return $(which === 'old' ? 'compareOldVideo' : 'compareNewVideo'); }
@@ -93,13 +134,29 @@ function durations(){
   });
 }
 function bothPicked(){ return !!(state.urls.old && state.urls.new); }
+function timelineStart(){ return Math.min(0, state.offsetNew); }
+function timelineEnd(){
+  var d = durations();
+  return timelineStart() + timelineLength(d[0], d[1], state.offsetNew);
+}
+function offsetOf(which){ return which === 'new' ? state.offsetNew : 0; }
+/* Is this clip inside its own playing window at the shared time? */
+function clipActive(which){
+  var v = video(which);
+  if(!v || !isFinite(v.duration) || v.duration <= 0) return false;
+  var t = state.time - offsetOf(which);
+  return t >= 0 && t < v.duration;
+}
 
-function applyPercent(){
+function applyTime(){
   ['old', 'new'].forEach(function(which){
     var v = video(which);
     if(v && isFinite(v.duration) && v.duration > 0){
-      var target = timeAtPercent(state.percent, v.duration);
+      var target = clipTimeAt(state.time, v.duration, offsetOf(which));
       if(Math.abs(v.currentTime - target) > 0.001) v.currentTime = target;
+      /* Shorter clip past its end (or not started yet): hold the
+       * frame, do not keep playing. */
+      if(state.playing && !clipActive(which) && !v.paused) v.pause();
     }
   });
   paintTimes();
@@ -107,54 +164,138 @@ function applyPercent(){
 function paintTimes(){
   var d = durations();
   var oldEl = $('compareOldTime'), newEl = $('compareNewTime');
-  if(oldEl) oldEl.textContent = 'Old ' + fmtTime(timeAtPercent(state.percent, d[0])) +
-    ' / ' + fmtTime(d[0]);
-  if(newEl) newEl.textContent = 'New ' + fmtTime(timeAtPercent(state.percent, d[1])) +
-    ' / ' + fmtTime(d[1]);
+  if(oldEl) oldEl.textContent = 'Old ' +
+    fmtTime(clipTimeAt(state.time, d[0], 0)) + ' / ' + fmtTime(d[0]);
+  if(newEl) newEl.textContent = 'New ' +
+    fmtTime(clipTimeAt(state.time, d[1], state.offsetNew)) + ' / ' + fmtTime(d[1]);
   var scrub = $('compareScrub');
   if(scrub && document.activeElement !== scrub){
-    scrub.value = String(Math.round(state.percent * 1000));
+    scrub.value = String(Math.round(
+      scrubAtTime(state.time, d[0], d[1], state.offsetNew) * 1000));
   }
+  var off = $('compareOffsetLabel');
+  if(off) off.textContent = 'Start line-up: ' + fmtOffset(state.offsetNew);
 }
 function paintStatus(){
   var el = $('compareStatus');
-  if(!el) return;
-  if(!state.urls.old && !state.urls.new) el.textContent = 'Pick your old clip, then your new clip.';
-  else if(!state.urls.old) el.textContent = 'Now pick your old clip.';
-  else if(!state.urls.new) el.textContent = 'Now pick your new clip.';
-  else el.textContent = state.mode === 'overlay'
-    ? 'New form is on top of Old form. Slide the ghost slider to see through it.'
-    : 'Both clips move together. One Play button controls both.';
+  if(el){
+    if(!state.urls.old && !state.urls.new) el.textContent = 'Pick your old clip, then your new clip.';
+    else if(!state.urls.old) el.textContent = 'Now pick your old clip.';
+    else if(!state.urls.new) el.textContent = 'Now pick your new clip.';
+    else el.textContent = state.mode === 'overlay'
+      ? 'New form is on top of Old form, both at normal speed. Slide the ghost slider to see through it.'
+      : 'Both clips play at normal speed, lined up at the start. One Play button controls both.';
+  }
   var play = $('comparePlayBtn');
   if(play){
     play.textContent = state.playing ? '❚❚ Pause both' : '▶ Play both';
     play.disabled = !bothPicked();
   }
+  var loopBtn = $('compareLoopBtn');
+  if(loopBtn) loopBtn.setAttribute('aria-pressed', state.loop ? 'true' : 'false');
+  var fsBtn = $('compareFullscreenBtn');
+  if(fsBtn) fsBtn.textContent = state.fullscreen ? '⛶ Exit full screen' : '⛶ Full screen';
 }
 function applyRates(){
-  var d = durations();
-  var oldV = video('old'), newV = video('new');
-  if(oldV) oldV.playbackRate = state.speed;
-  if(newV) newV.playbackRate = followerRate(state.speed, d[0], d[1]);
+  var rate = rateFor(state.speed);
+  ['old', 'new'].forEach(function(which){
+    var v = video(which);
+    if(v) v.playbackRate = rate; /* equal for both — never stretched */
+  });
 }
-function setPlaying(on){
-  if(on && bothPicked() && state.percent >= 1){
-    state.percent = 0; /* finished: Play both starts over */
-    applyPercent();
-  }
-  state.playing = !!on && bothPicked();
-  applyRates();
+function playActiveClips(){
   ['old', 'new'].forEach(function(which){
     var v = video(which);
     if(!v) return;
-    if(state.playing){
+    if(clipActive(which)){
       var p = v.play();
       if(p && p.catch) p.catch(function(){});
-    } else {
-      v.pause();
+    } else if(!v.paused){
+      v.pause(); /* holds first/last frame */
     }
   });
+}
+function stopClock(){
+  if(rafId !== null && window.cancelAnimationFrame) cancelAnimationFrame(rafId);
+  rafId = null;
+  clockAnchor = null;
+}
+function tick(){
+  rafId = null;
+  if(!state.playing || !clockAnchor) return;
+  var elapsed = (Date.now() - clockAnchor.wall) / 1000;
+  state.time = clockAnchor.time + elapsed * rateFor(state.speed);
+  var end = timelineEnd();
+  if(end > timelineStart() && state.time >= end){
+    if(state.loop){
+      state.time = timelineStart();
+      clockAnchor = { wall: Date.now(), time: state.time };
+      applyTime();
+      playActiveClips();
+    } else {
+      state.time = end;
+      applyTime();
+      setPlaying(false);
+      return;
+    }
+  } else {
+    /* Keep each clip on the shared real-time clock; correct drift
+     * only, never change a clip's speed to catch up. */
+    ['old', 'new'].forEach(function(which){
+      var v = video(which);
+      if(!v || !isFinite(v.duration) || v.duration <= 0) return;
+      var target = clipTimeAt(state.time, v.duration, offsetOf(which));
+      if(Math.abs(v.currentTime - target) > 0.15) v.currentTime = target;
+      if(clipActive(which) && v.paused) playActiveClips();
+      if(!clipActive(which) && !v.paused) v.pause();
+    });
+    paintTimes();
+  }
+  if(window.requestAnimationFrame) rafId = requestAnimationFrame(tick);
+  else rafId = setTimeout(tick, 50);
+}
+function setPlaying(on){
+  if(on && bothPicked() && state.time >= timelineEnd() && timelineEnd() > timelineStart()){
+    state.time = timelineStart(); /* finished: Play both starts over */
+    applyTime();
+  }
+  state.playing = !!on && bothPicked();
+  applyRates();
+  if(state.playing){
+    applyTime();
+    playActiveClips();
+    clockAnchor = { wall: Date.now(), time: state.time };
+    if(rafId === null){
+      if(window.requestAnimationFrame) rafId = requestAnimationFrame(tick);
+      else rafId = setTimeout(tick, 50);
+    }
+  } else {
+    stopClock();
+    ['old', 'new'].forEach(function(which){
+      var v = video(which);
+      if(v) v.pause();
+    });
+  }
   paintStatus();
+}
+function setSpeed(rate){
+  state.speed = rateFor(rate);
+  applyRates();
+  if(state.playing) clockAnchor = { wall: Date.now(), time: state.time };
+  [0.25, 0.5, 1].forEach(function(r){
+    var b = $('compareSpeed' + String(r).replace('.', ''));
+    if(b) b.setAttribute('aria-pressed', r === state.speed ? 'true' : 'false');
+  });
+}
+function setOffset(delta){
+  state.offsetNew = clamp(
+    Math.round((state.offsetNew + Number(delta || 0)) * 10) / 10,
+    -OFFSET_MAX, OFFSET_MAX);
+  state.time = clamp(state.time, timelineStart(), timelineEnd());
+  if(state.playing) clockAnchor = { wall: Date.now(), time: state.time };
+  applyTime();
+  if(state.playing) playActiveClips();
+  return state.offsetNew;
 }
 function setMode(mode){
   state.mode = mode === 'overlay' ? 'overlay' : 'side';
@@ -176,6 +317,48 @@ function applyOpacity(){
   if(label) label.textContent = 'New form on top — see-through ' +
     Math.round((1 - state.opacity) * 100) + '%';
 }
+
+/* ---- fullscreen: stage + controls together ---- */
+function fsWrap(){ return $('compareFsWrap'); }
+function setFullscreenUI(on){
+  state.fullscreen = !!on;
+  var wrap = fsWrap();
+  if(wrap) wrap.setAttribute('data-fullscreen', state.fullscreen ? 'true' : 'false');
+  paintStatus();
+}
+function toggleFullscreen(){
+  var wrap = fsWrap();
+  if(!wrap) return false;
+  var doc = document;
+  var fsEl = doc.fullscreenElement || doc.webkitFullscreenElement || null;
+  if(state.fullscreen || fsEl){
+    if(doc.exitFullscreen) doc.exitFullscreen();
+    else if(doc.webkitExitFullscreen) doc.webkitExitFullscreen();
+    wrap.classList.remove('compare-fs-fallback');
+    setFullscreenUI(false);
+    return false;
+  }
+  var req = wrap.requestFullscreen || wrap.webkitRequestFullscreen;
+  if(req){
+    var p;
+    try { p = req.call(wrap); } catch(e){ p = null; }
+    if(p && p.catch){
+      p.then(function(){ setFullscreenUI(true); }).catch(function(){
+        wrap.classList.add('compare-fs-fallback');
+        setFullscreenUI(true);
+      });
+    } else {
+      setFullscreenUI(true);
+    }
+  } else {
+    /* No element fullscreen (older iPhone Safari): fixed
+     * full-screen fallback, controls stay visible, Exit works. */
+    wrap.classList.add('compare-fs-fallback');
+    setFullscreenUI(true);
+  }
+  return true;
+}
+
 function pickClip(which, file){
   if(!file) return;
   if(state.urls[which] && window.URL && URL.revokeObjectURL){
@@ -192,15 +375,16 @@ function pickClip(which, file){
   }
   var nameEl = $(which === 'old' ? 'compareOldName' : 'compareNewName');
   if(nameEl) nameEl.textContent = state.names[which] || 'Clip picked';
-  state.percent = 0;
+  state.time = timelineStart();
   setPlaying(false);
-  paintTimes();
+  applyTime();
   paintStatus();
 }
 function swapClips(){
   var url = state.urls.old, name = state.names.old;
   state.urls.old = state.urls.new; state.names.old = state.names.new;
   state.urls.new = url; state.names.new = name;
+  state.offsetNew = -state.offsetNew; /* keep the same moments lined up */
   ['old', 'new'].forEach(function(which){
     var v = video(which);
     if(v){
@@ -213,7 +397,8 @@ function swapClips(){
     var nameEl = $(which === 'old' ? 'compareOldName' : 'compareNewName');
     if(nameEl) nameEl.textContent = state.names[which] || 'No clip yet';
   });
-  applyPercent();
+  state.time = clamp(state.time, timelineStart(), timelineEnd());
+  applyTime();
   applyOpacity();
   paintStatus();
 }
@@ -224,7 +409,7 @@ function init(){
   toggle.addEventListener('click', function(){
     panel.hidden = !panel.hidden;
     toggle.setAttribute('aria-pressed', panel.hidden ? 'false' : 'true');
-    if(panel.hidden) setPlaying(false);
+    if(panel.hidden){ setPlaying(false); if(state.fullscreen) toggleFullscreen(); }
     else if(panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
@@ -244,36 +429,58 @@ function init(){
   if(sideBtn) sideBtn.addEventListener('click', function(){ setMode('side'); });
   if(overBtn) overBtn.addEventListener('click', function(){ setMode('overlay'); });
 
+  var fsBtn = $('compareFullscreenBtn');
+  if(fsBtn) fsBtn.addEventListener('click', toggleFullscreen);
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(ev){
+    document.addEventListener(ev, function(){
+      var on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      var wrap = fsWrap();
+      if(!on && wrap) wrap.classList.remove('compare-fs-fallback');
+      setFullscreenUI(on);
+    });
+  });
+  document.addEventListener('keydown', function(e){
+    if(e && e.key === 'Escape' && state.fullscreen){
+      var wrap = fsWrap();
+      if(wrap && wrap.classList.contains('compare-fs-fallback')) toggleFullscreen();
+    }
+  });
+
   var play = $('comparePlayBtn');
   if(play) play.addEventListener('click', function(){ setPlaying(!state.playing); });
+  var loopBtn = $('compareLoopBtn');
+  if(loopBtn) loopBtn.addEventListener('click', function(){
+    state.loop = !state.loop;
+    paintStatus();
+  });
 
   var scrub = $('compareScrub');
   if(scrub){
     scrub.addEventListener('input', function(){
-      state.percent = clamp01(Number(scrub.value) / 1000);
-      applyPercent();
+      var d = durations();
+      state.time = timeAtScrub(Number(scrub.value) / 1000, d[0], d[1], state.offsetNew);
+      if(state.playing) clockAnchor = { wall: Date.now(), time: state.time };
+      applyTime();
+      if(state.playing) playActiveClips();
     });
   }
   var back = $('compareStepBack'), fwd = $('compareStepFwd');
   function step(dir){
     setPlaying(false);
-    state.percent = stepPercent(state.percent, durations(), dir);
-    applyPercent();
+    var d = durations();
+    state.time = stepTime(state.time, d[0], d[1], state.offsetNew, dir);
+    applyTime();
   }
   if(back) back.addEventListener('click', function(){ step(-1); });
   if(fwd) fwd.addEventListener('click', function(){ step(1); });
 
+  var offBack = $('compareOffsetBack'), offFwd = $('compareOffsetFwd');
+  if(offBack) offBack.addEventListener('click', function(){ setOffset(-0.1); });
+  if(offFwd) offFwd.addEventListener('click', function(){ setOffset(0.1); });
+
   [0.25, 0.5, 1].forEach(function(rate){
     var btn = $('compareSpeed' + String(rate).replace('.', ''));
-    if(!btn) return;
-    btn.addEventListener('click', function(){
-      state.speed = rate;
-      applyRates();
-      [0.25, 0.5, 1].forEach(function(r){
-        var b = $('compareSpeed' + String(r).replace('.', ''));
-        if(b) b.setAttribute('aria-pressed', r === rate ? 'true' : 'false');
-      });
-    });
+    if(btn) btn.addEventListener('click', function(){ setSpeed(rate); });
   });
 
   var ghost = $('compareGhost');
@@ -284,29 +491,17 @@ function init(){
     });
   }
 
-  /* While playing, the Old clip leads: read its percent and pull
-   * the New clip to the same percent if it drifts. */
-  var leader = video('old');
-  if(leader){
-    leader.addEventListener('timeupdate', function(){
-      if(!state.playing) return;
-      state.percent = percentAtTime(leader.currentTime, leader.duration);
-      var other = video('new');
-      if(other && isFinite(other.duration) && other.duration > 0){
-        var target = timeAtPercent(state.percent, other.duration);
-        if(Math.abs(other.currentTime - target) > 0.15) other.currentTime = target;
-      }
-      paintTimes();
+  ['old', 'new'].forEach(function(which){
+    var v = video(which);
+    if(!v) return;
+    v.addEventListener('loadedmetadata', function(){ applyRates(); applyTime(); });
+    /* A clip ending is not the end of Compare unless it is the
+     * longer clip — the shared clock decides. It just holds its
+     * last frame. */
+    v.addEventListener('ended', function(){
+      if(state.playing && !clipActive(which)) v.pause();
     });
-    leader.addEventListener('ended', function(){
-      state.percent = 1;
-      setPlaying(false);
-      applyPercent();
-    });
-    leader.addEventListener('loadedmetadata', function(){ applyRates(); applyPercent(); });
-  }
-  var follower = video('new');
-  if(follower) follower.addEventListener('loadedmetadata', function(){ applyRates(); applyPercent(); });
+  });
 
   setMode('side');
   paintTimes();
@@ -321,14 +516,19 @@ if(document.readyState === 'loading'){
 
 window.TrackCompare = {
   clamp01: clamp01,
-  timeAtPercent: timeAtPercent,
-  percentAtTime: percentAtTime,
-  stepPercent: stepPercent,
+  clipTimeAt: clipTimeAt,
+  timelineLength: timelineLength,
+  timeAtScrub: timeAtScrub,
+  scrubAtTime: scrubAtTime,
+  stepTime: stepTime,
+  rateFor: rateFor,
   opacityFromSlider: opacityFromSlider,
-  followerRate: followerRate,
   fmtTime: fmtTime,
+  fmtOffset: fmtOffset,
   setMode: setMode,
   getMode: function(){ return state.mode; },
+  setOffset: setOffset,
+  toggleFullscreen: toggleFullscreen,
   getState: function(){ return state; }
 };
 })();

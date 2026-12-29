@@ -1980,7 +1980,7 @@ body[data-active-view="plan"] .v4-hero{display:flex}
 .ai-joint-chip.needs{background:var(--danger);color:var(--ink)}
 .ai-joint-chip::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:12px;background:inherit;transform:translateX(-50%)}
 
-/* v4.6.0 Compare old vs new, v4.6.1 ghost fix (top slot transparent so the old clip shows through): side by side + ghost overlay.
+/* v4.6.0 Compare old vs new, v4.6.1 ghost fix, v4.6.2 normal-speed sync + fullscreen (top slot transparent so the old clip shows through): side by side + ghost overlay.
  * Visual only, no score. Mobile-first: two shrunk columns at 390px,
  * overlay full width, every button at least 44px tall. */
 .view-ai #compareToggleBtn{grid-column:1/-1;min-height:52px}
@@ -2010,6 +2010,19 @@ body[data-active-view="plan"] .v4-hero{display:flex}
 .compare-step{min-height:56px}
 .compare-speed-row{display:flex;gap:10px;margin-top:10px}
 .compare-speed-row button{flex:1;min-height:48px}
+.compare-offset-row{display:flex;align-items:center;gap:10px;margin-top:10px}
+.compare-offset-row button{min-height:48px;min-width:72px}
+.compare-offset-label{flex:1;text-align:center;color:var(--muted);font-size:13px;font-weight:700}
+/* v4.6.2 fullscreen: stage + every Compare control together, side
+ * by side and overlay. Fallback class covers browsers with no
+ * element fullscreen (older iPhone Safari). */
+.compare-fs-wrap{background:var(--surface)}
+.compare-fs-wrap:fullscreen,.compare-fs-wrap.compare-fs-fallback{display:flex;flex-direction:column;background:var(--black);padding:10px;overflow-y:auto}
+.compare-fs-wrap.compare-fs-fallback{position:fixed;inset:0;z-index:9999}
+.compare-fs-wrap:fullscreen .compare-stage,.compare-fs-wrap.compare-fs-fallback .compare-stage{flex:1 1 auto;min-height:0}
+.compare-fs-wrap:fullscreen .compare-slot,.compare-fs-wrap.compare-fs-fallback .compare-slot{aspect-ratio:auto;height:100%}
+.compare-fs-wrap:fullscreen .compare-stage[data-mode="overlay"],.compare-fs-wrap.compare-fs-fallback .compare-stage[data-mode="overlay"]{aspect-ratio:auto;height:100%}
+.compare-fs-wrap:fullscreen .compare-status,.compare-fs-wrap.compare-fs-fallback #compareStatus{color:var(--white)}
 @media (max-width:480px){
   .compare-stage{gap:8px}
   .compare-slot figcaption{font-size:11px;padding:3px 7px}
