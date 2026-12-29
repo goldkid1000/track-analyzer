@@ -854,6 +854,126 @@ function measuredMedianScore(){
   if(AI.scanTotal>0 && (AI.scanFound||0)/AI.scanTotal<0.3) return null;
   return Math.round(median(a));
 }
+/* v4.7.0 measured breakdown: every number below is computed only
+ * from frames/checks really measured in THIS clip. A check that was
+ * hidden (NaN/null) adds no value and lowers that check's own count;
+ * it is never filled in. Fault frequency is tripped frames divided
+ * by measured frames. Consistency is the middle-half spread (IQR)
+ * of measured frame scores — descriptive, not a second score. */
+function quartileOf(sorted,q){
+  if(!sorted.length) return null;
+  var pos=(sorted.length-1)*q, lo=Math.floor(pos), hi=Math.ceil(pos);
+  return sorted[lo]+(sorted[hi]-sorted[lo])*(pos-lo);
+}
+function recordMeasuredFrame(scored,t,activity){
+  if(!scored || !(scored.metricsMeasured>0)) return;
+  var rec={t:(typeof t==='number'&&isFinite(t)?t:null),activity:activity||'',score:scored.score,
+    tripped:scored.tripped||null,
+    joints:(AI.gateInfo&&typeof AI.gateInfo.jointsSeen==='number')?AI.gateInfo.jointsSeen:null,
+    athleteH:(AI.gateInfo&&AI.gateInfo.bbox&&typeof AI.gateInfo.bbox.h==='number')?AI.gateInfo.bbox.h:null};
+  (AI.measuredFrames=AI.measuredFrames||[]).push(rec);
+  AI.measuredChecks=AI.measuredChecks||{};
+  (scored.labels||[]).forEach(function(label,j){
+    var v=scored.metrics&&scored.metrics[j];
+    if(typeof v!=='number'||!isFinite(v)) return;
+    (AI.measuredChecks[label]=AI.measuredChecks[label]||[]).push(v);
+  });
+  if(scored.tripped){ AI.measuredFaults=AI.measuredFaults||{};
+    AI.measuredFaults[scored.tripped]=(AI.measuredFaults[scored.tripped]||0)+1; }
+  AI.lastFrameScore={t:rec.t,score:rec.score,activity:rec.activity};
+}
+function measuredBreakdown(){
+  var frames=(AI.measuredFrames||[]).filter(function(f){return f&&typeof f.score==='number'&&isFinite(f.score);});
+  if(!frames.length) return null;
+  var scores=frames.map(function(f){return f.score;}).slice().sort(function(a,b){return a-b;});
+  var checks=Object.keys(AI.measuredChecks||{}).map(function(label){
+    var vals=AI.measuredChecks[label].filter(function(v){return typeof v==='number'&&isFinite(v);});
+    return {label:label,median:vals.length?Math.round(median(vals)):null,measured:vals.length,
+      ofFrames:frames.length,pctFrames:frames.length?Math.round(100*vals.length/frames.length):0};
+  }).filter(function(c){return c.measured>0;}).sort(function(a,b){return a.median-b.median;});
+  var faults=Object.keys(AI.measuredFaults||{}).map(function(k){
+    return {fault:k,count:AI.measuredFaults[k],pct:Math.round(100*AI.measuredFaults[k]/frames.length)};
+  }).sort(function(a,b){return b.count-a.count;});
+  var best=frames[0],worst=frames[0];
+  frames.forEach(function(f){ if(f.score>best.score)best=f; if(f.score<worst.score)worst=f; });
+  var joints=frames.map(function(f){return f.joints;}).filter(function(v){return typeof v==='number';});
+  var heights=frames.map(function(f){return f.athleteH;}).filter(function(v){return typeof v==='number'&&v>0;});
+  var q1=quartileOf(scores,0.25),q3=quartileOf(scores,0.75);
+  return {frames:frames.length,score:measuredMedianScore(),checks:checks,faults:faults,
+    best:best,worst:worst,spread:(q1===null||q3===null)?null:Math.round(q3-q1),
+    low:scores[0],high:scores[scores.length-1],
+    jointsMedian:joints.length?Math.round(median(joints)):null,
+    athletePct:heights.length?Math.round(100*median(heights)):null,
+    coverage:(AI.scanTotal>0)?Math.round(100*(AI.scanFound||0)/AI.scanTotal):null,
+    scanFound:AI.scanFound||0,scanTotal:AI.scanTotal||0};
+}
+function measuredReportText(){
+  var b=measuredBreakdown(); if(!b) return 'Track Analyzer: no clear athlete measured — no score.';
+  var lines=['Track Analyzer measured report (this clip only, rule-based — not a learned model)',
+    'Score: '+(b.score===null?'— (not enough measured coverage)':b.score+'% (middle of '+b.frames+' measured frames)'),
+    'Athlete found: '+b.scanFound+' of '+b.scanTotal+' scanned frames'+(b.coverage===null?'':' ('+b.coverage+'%)'),
+    'Frame scores: low '+b.low+'% · high '+b.high+'% · middle-half spread '+b.spread+' points'];
+  if(b.jointsMedian!==null) lines.push('Joints seen (middle frame): '+b.jointsMedian+'/33');
+  if(b.athletePct!==null) lines.push('Athlete height in frame (middle): about '+b.athletePct+'% of frame height');
+  lines.push('Checks (weakest first, middle value · frames measured):');
+  b.checks.forEach(function(c){lines.push('- '+c.label+': '+c.median+'% · '+c.measured+'/'+c.ofFrames+' frames');});
+  if(b.faults.length){ lines.push('Faults seen:');
+    b.faults.forEach(function(f){lines.push('- '+f.fault+': '+f.count+'/'+b.frames+' measured frames ('+f.pct+'%)');}); }
+  else lines.push('Faults seen: none tripped in measured frames.');
+  if(b.best.t!==null) lines.push('Best measured frame: '+b.best.t.toFixed(1)+'s · '+b.best.score+'%');
+  if(b.worst.t!==null) lines.push('Worst measured frame: '+b.worst.t.toFixed(1)+'s · '+b.worst.score+'%');
+  return lines.join('\n');
+}
+function jumpToMeasuredFrame(which){
+  var b=measuredBreakdown(); if(!b) return;
+  var target=which==='worst'?b.worst:b.best, cv=$('aiVideo');
+  if(!cv||target.t===null) return;
+  var frames=AI.detectedFrames||[], bestI=-1,bestD=1e9;
+  frames.forEach(function(f,i){var d=Math.abs(f.t-target.t); if(d<bestD){bestD=d;bestI=i;}});
+  seekClip(cv,target.t).then(function(){
+    if(bestI>=0&&frames[bestI].lm){ drawLiveSkeleton(frames[bestI].lm);
+      renderJointLabels(frames[bestI].labels||[]);
+      var s=$('aiDetectedSlider'); if(s&&!s.hidden)s.value=bestI; }
+    setText('aiSeeing',(which==='worst'?'Worst':'Best')+' measured frame · '+target.t.toFixed(1)+'s · '+target.score+'%');
+  });
+}
+function renderMeasuredBreakdown(){
+  var box=$('aiMeasuredBreakdown'); if(!box) return;
+  var b=measuredBreakdown();
+  if(!b){ box.hidden=true; box.innerHTML=''; return; }
+  var film=[];
+  if(b.coverage!==null&&b.coverage<60) film.push('athlete was lost in many frames — keep whole body in frame');
+  if(b.athletePct!==null&&b.athletePct<35) film.push('athlete is small in frame — move camera closer');
+  if(b.jointsMedian!==null&&b.jointsMedian<16) film.push('many joints hidden — film side-on, brighter light');
+  var h='<h4>Measured breakdown — this clip only</h4>';
+  h+='<p class="ai-note">Score '+(b.score===null?'— (coverage too low for a truthful score)':'<strong>'+b.score+'%</strong>')+
+    ' · '+b.frames+' measured frames · athlete found '+b.scanFound+'/'+b.scanTotal+' scanned'+
+    (b.coverage===null?'':' ('+b.coverage+'%)')+' · frame scores '+b.low+'–'+b.high+'%, middle-half spread '+b.spread+' points.</p>';
+  if(b.jointsMedian!==null||b.athletePct!==null)
+    h+='<p class="ai-note">Camera check: '+(b.jointsMedian!==null?'joints seen '+b.jointsMedian+'/33':'')+
+      (b.jointsMedian!==null&&b.athletePct!==null?' · ':'')+
+      (b.athletePct!==null?'athlete about '+b.athletePct+'% of frame height':'')+'.</p>';
+  if(film.length) h+='<p class="ai-note"><strong>Film better next time:</strong> '+escHtml(film.join('; '))+'.</p>';
+  if(b.checks.length){ h+='<ul class="ai-measured-checks">';
+    b.checks.forEach(function(c){ h+='<li><span>'+escHtml(c.label)+'</span><strong>'+c.median+'%</strong><small>'+c.measured+'/'+c.ofFrames+' frames</small></li>'; });
+    h+='</ul>'; }
+  h+=b.faults.length?'<p class="ai-note">Faults: '+b.faults.map(function(f){return escHtml(f.fault)+' '+f.count+'/'+b.frames+' ('+f.pct+'%)';}).join(' · ')+'</p>'
+    :'<p class="ai-note">Faults: none tripped in measured frames.</p>';
+  h+='<div class="ai-measured-actions"><button type="button" class="ghost-control" id="aiJumpBest">Best frame'+(b.best.t===null?'':' '+b.best.t.toFixed(1)+'s · '+b.best.score+'%')+'</button>'+
+     '<button type="button" class="ghost-control" id="aiJumpWorst">Worst frame'+(b.worst.t===null?'':' '+b.worst.t.toFixed(1)+'s · '+b.worst.score+'%')+'</button>'+
+     '<button type="button" class="ghost-control" id="aiCopyReport">Copy measured report</button></div>'+
+     '<p class="ai-note" id="aiCopyReportStatus" aria-live="polite"></p>';
+  box.innerHTML=h; box.hidden=false;
+  var jb=$('aiJumpBest'),jw=$('aiJumpWorst'),cp=$('aiCopyReport');
+  if(jb)jb.addEventListener('click',function(){jumpToMeasuredFrame('best');});
+  if(jw)jw.addEventListener('click',function(){jumpToMeasuredFrame('worst');});
+  if(cp)cp.addEventListener('click',function(){
+    var txt=measuredReportText();
+    function done(ok){setText('aiCopyReportStatus',ok?'Copied. Paste it anywhere.':'Copy blocked by browser — report stays on screen above.');}
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(function(){done(true);},function(){done(false);});
+    else done(false);
+  });
+}
 /* v4.3.0 tile search (Claude rep-check idea, our gate): when the
  * full frame finds nobody and no crop ROI exists yet, search six
  * overlapping 60% tiles so a small/distant athlete gets measured on
@@ -880,10 +1000,12 @@ function scanProgress(done,total,t,dur,found){
 }
 function seekClip(cv,t){
   return new Promise(function(res){
-    var done=false; function fin(){ if(!done){done=true;res();} }
-    cv.addEventListener('seeked',function h(){ cv.removeEventListener('seeked',h); fin(); });
-    try{ cv.currentTime=t; }catch(e){ fin(); }
-    setTimeout(fin,1200);
+    var done=false,timer=null;
+    function fin(){ if(done)return; done=true; cv.removeEventListener('seeked',fin);
+      if(timer)clearTimeout(timer); res(); }
+    cv.addEventListener('seeked',fin);
+    try{ cv.currentTime=t; }catch(e){ fin(); return; }
+    timer=setTimeout(fin,1200); /* v4.7.0: timeout also removes listener */
   });
 }
 function showDetectedSlider(cv){
@@ -894,8 +1016,9 @@ function showDetectedSlider(cv){
   s.oninput=function(){
     var f=frames[Number(s.value)]; if(!f) return;
     seekClip(cv,f.t).then(function(){
-      drawLiveSkeleton(f.lm);
-      setText('aiSeeing','Detected frame '+(Number(s.value)+1)+' of '+frames.length+' · '+f.t.toFixed(1)+'s');
+      drawLiveSkeleton(f.lm); renderJointLabels(f.labels||[]);
+      setText('aiSeeing','Detected frame '+(Number(s.value)+1)+' of '+frames.length+' · '+f.t.toFixed(1)+'s'+
+        (typeof f.score==='number'?' · measured '+f.score+'%':''));
     });
   };
 }
@@ -904,16 +1027,19 @@ function runFrameScan(cv){
   var dur=cv.duration;
   if(!isFinite(dur)||dur<=0){ stopAndAnalyze(); return; }
   AI.frameScan=true; AI.scanFound=0; AI.lostStreak=0; AI.detectedFrames=[];
+  var runId=(AI.scanRunId=(AI.scanRunId||0)+1); /* v4.7.0 stale-scan guard */
   var total=Math.max(1,Math.min(240,Math.round(dur*30)));
   AI.scanTotal=total;
   var step=dur/total, i=0;
   cv.pause();
   function next(){
+    if(runId!==AI.scanRunId) return; /* a newer clip owns the scan now */
     if(!AI.running||!AI.clipMode){ AI.frameScan=false; return; }
     if(i>=total){
       AI.frameScan=false;
       scanProgress(total,total,dur,dur,AI.scanFound);
       showDetectedSlider(cv);
+      renderMeasuredBreakdown();
       var finish=function(){ stopAndAnalyze(); };
       if(AI.labelBest && AI.labelBest.lm){
         seekClip(cv,AI.labelBest.t).then(function(){
@@ -924,11 +1050,15 @@ function runFrameScan(cv){
     }
     var t=Math.min(dur-0.01,i*step); i++;
     seekClip(cv,t).then(function(){
+      if(runId!==AI.scanRunId) return;
       if(!AI.running||!AI.clipMode){ AI.frameScan=false; return; }
       scanProgress(i,total,t,dur,AI.scanFound);
       var foundHere=false;
       function noteFound(g){ if(g && !foundHere){ foundHere=true; AI.scanFound++;
-        (AI.detectedFrames=AI.detectedFrames||[]).push({t:t,lm:AI.lastRawLm||g}); } }
+        var lf=AI.lastFrameScore;
+        (AI.detectedFrames=AI.detectedFrames||[]).push({t:t,lm:AI.lastRawLm||g,
+          score:(lf&&Math.abs(lf.t-t)<0.05)?lf.score:null,
+          labels:(AI.labelBest&&Math.abs(AI.labelBest.t-t)<0.05)?AI.labelBest.labels:(AI.lastJointLabels||[])}); } }
       return sendAnalyzerPose(cv).then(function(gated){
         noteFound(gated); if(foundHere) return null;
         /* Small athlete: same frame again as crop-zoom (the crop
@@ -1000,7 +1130,7 @@ function clearAnalyzerResults(label){
   resetScanTracking();
   AI.quality = { sampled:0, detected:0, accepted:0, rejected:0, scored:0, jointsSeen:0 };
   AI.deepReport = null; AI.lastSession = null;
-  AI.measuredScores=[]; AI.labelBest=null; AI.frameScan=false; AI.scanFound=0; AI.scanTotal=0; AI.lostStreak=0; AI.roiSendCount=0; AI.detectedFrames=[]; AI.tapPoint=null;
+  AI.measuredScores=[]; AI.measuredFrames=[]; AI.measuredChecks={}; AI.measuredFaults={}; AI.lastFrameScore=null; AI.lastJointLabels=[]; AI.scanRunId=(AI.scanRunId||0)+1; renderMeasuredBreakdown(); AI.labelBest=null; AI.frameScan=false; AI.scanFound=0; AI.scanTotal=0; AI.lostStreak=0; AI.roiSendCount=0; AI.detectedFrames=[]; AI.tapPoint=null;
   var ds=$('aiDetectedSlider'); if(ds) ds.hidden=true;
   showEl($('aiScanProgress'),false); renderJointLabels([]);
   clearLiveScore();
@@ -2261,12 +2391,16 @@ function onFrame(f, angle, nowMs){
    * including a measured 0. A frame with nothing measured
    * (metricsMeasured 0, score 0 by default) still records nothing,
    * so no-athlete frames never enter the clip score. */
-  if(scored.metricsMeasured>0){ (AI.measuredScores=AI.measuredScores||[]).push(scored.score); }
+  if(scored.metricsMeasured>0){ (AI.measuredScores=AI.measuredScores||[]).push(scored.score);
+    if(AI.clipMode) recordMeasuredFrame(scored, $('aiVideo')?$('aiVideo').currentTime:null, activity); }
   var medScore = AI.clipMode ? measuredMedianScore() : null;
   setText('aiScore', AI.clipMode ? (medScore!==null ? medScore + '%' : '—') : (scored.metricsMeasured>0 ? scored.score + '%' : '—')); /* v4.5.0: measured 0% shows 0%, not — */
   var jlabels = jointLabelsFor(scored, AI.lastRawLm);
+  AI.lastJointLabels=jlabels;
   renderJointLabels(jlabels);
-  if(AI.clipMode && scored.score>0 && jlabels.length && (!AI.labelBest || scored.score>AI.labelBest.score))
+  /* v4.7.0: measured 0% can be the best measured frame in a bad clip;
+   * score>0 used to throw its labels away. */
+  if(AI.clipMode && scored.metricsMeasured>0 && jlabels.length && (!AI.labelBest || scored.score>AI.labelBest.score))
     AI.labelBest={score:scored.score, t:($('aiVideo')?$('aiVideo').currentTime:0), labels:jlabels, lm:AI.lastRawLm};
   updateConfidence();
   if(scored.tripped) AI.lastTripped = scored.tripped;
@@ -6400,7 +6534,7 @@ window.TrackAI = { setLiftMode: setLiftMode, getLift: function(){return AI.lift|
   getFormHistory: loadFormHistory,
   getFocus: loadFocus,
   /* v2.2.0 test hooks (smoke tests only). */
-  _test: { tileRois: tileRois, tapRoi: tapRoi, measuredMedianScore: measuredMedianScore, jointLabelsFor: jointLabelsFor, setMeasuredScores: function(a,total,found){ AI.measuredScores=a; AI.scanTotal=total||0; AI.scanFound=found||0; }, classify: classify, scoreFrame: scoreFrame, notifyScanDone: notifyScanDone,
+  _test: { tileRois: tileRois, tapRoi: tapRoi, measuredMedianScore: measuredMedianScore, jointLabelsFor: jointLabelsFor, recordMeasuredFrame: recordMeasuredFrame, measuredBreakdown: measuredBreakdown, measuredReportText: measuredReportText, renderMeasuredBreakdown: renderMeasuredBreakdown, quartileOf: quartileOf, resetMeasured: function(){AI.measuredFrames=[];AI.measuredChecks={};AI.measuredFaults={};AI.measuredScores=[];AI.scanFound=0;AI.scanTotal=0;AI.gateInfo=null;}, setMeasuredScores: function(a,total,found){ AI.measuredScores=a; AI.scanTotal=total||0; AI.scanFound=found||0; }, classify: classify, scoreFrame: scoreFrame, notifyScanDone: notifyScanDone,
     /* v3.50.0 */ setGuideVideoState: setGuideVideoState, updateGuideVideo: updateGuideVideo,
     /* v3.50.0 */ feedbackFor: feedbackFor, analyzePhoto: analyzePhoto, wicketSteps: wicketSteps, stepPeaks: stepPeaks,
     /* v2.9.0 */ storeLastSessionRecord: storeLastSessionRecord, loadLastSessions: loadLastSessions,
