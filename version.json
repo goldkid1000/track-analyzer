@@ -1,10 +1,10 @@
 {
- "version": "4.5.0",
+ "version": "4.6.0",
  "updated": "2026-12-29",
  "notify": true,
  "notes": [
-  "Analyzer score is more honest: a frame that was really measured and scored 0% now counts in your clip score instead of being dropped, so a bad stretch can no longer hide and lift the percent. Frames with no clear athlete still get no score and no skeleton.",
-  "Joint labels fixed: if one check could not be measured, for example a hidden elbow, the Looks good and Needs work labels still show for the checks that were measured, instead of both labels going missing.",
-  "Verified marks stay 116. Checked this round: javelin 7-step short-approach throws, discus full turns without reversing, standing discus throws and full glide shot put. None had strong enough proof in trained throwers, so they stay unmarked on purpose. No workout changed; no stopwatch."
+  "New Compare old vs new in Analyze: pick your old clip and your new clip, watch them side by side with one Play button, or lay the new clip over the old one like a ghost and slide how see-through it is.",
+  "Both clips move together. One slider scrubs both, frame-step buttons move both one frame, speed can be 0.25x, 0.5x or 1x, and Swap flips old and new. Clips stay on your phone — nothing uploads.",
+  "Visual compare only — no score and no matching percent. The app does not judge which form is better. Verified marks stay 116; no stopwatch."
  ]
 }

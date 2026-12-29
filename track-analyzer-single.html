@@ -1997,6 +1997,43 @@ body[data-active-view="plan"] .v4-hero{display:flex}
 .ai-joint-chip.needs{background:var(--danger);color:var(--ink)}
 .ai-joint-chip::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:12px;background:inherit;transform:translateX(-50%)}
 
+/* v4.6.0 Compare old vs new: side by side + ghost overlay.
+ * Visual only, no score. Mobile-first: two shrunk columns at 390px,
+ * overlay full width, every button at least 44px tall. */
+.view-ai #compareToggleBtn{grid-column:1/-1;min-height:52px}
+.compare-panel{margin-top:14px}
+.compare-panel h2{margin:0 0 8px}
+.compare-pick-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.compare-pick{min-height:56px;font-size:1rem}
+.compare-names,.compare-times{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between}
+.compare-names span,.compare-times span{min-width:0;overflow-wrap:anywhere}
+.compare-mode-row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.compare-mode-row button{flex:1 1 30%;min-height:48px}
+.compare-stage{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:100%}
+.compare-slot{position:relative;margin:0;background:var(--black);border-radius:14px;overflow:hidden;aspect-ratio:4/3;min-width:0}
+.compare-slot video{width:100%;height:100%;object-fit:contain;display:block}
+.compare-slot figcaption{position:absolute;left:8px;bottom:8px;z-index:3;background:var(--black-a65);color:var(--white);font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;pointer-events:none}
+.compare-stage[data-mode="overlay"]{display:block;position:relative;background:var(--black);border-radius:14px;overflow:hidden;aspect-ratio:4/3}
+.compare-stage[data-mode="overlay"] .compare-slot{position:absolute;inset:0;border-radius:0;aspect-ratio:auto}
+.compare-stage[data-mode="overlay"] .compare-slot-new{z-index:2}
+.compare-stage[data-mode="overlay"] .compare-slot-new figcaption{top:8px;bottom:auto}
+.compare-ghost-row{margin:10px 0 0}
+.compare-ghost-label{display:block;font-weight:700;color:var(--ink);margin-bottom:4px}
+.compare-panel input[type="range"]{width:100%;height:44px;margin:6px 0 0;accent-color:var(--accent)}
+.compare-controls{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:stretch;margin-top:10px}
+.compare-play{min-height:56px;font-size:1.05rem}
+.compare-play:disabled{opacity:.45}
+.compare-step{min-height:56px}
+.compare-speed-row{display:flex;gap:10px;margin-top:10px}
+.compare-speed-row button{flex:1;min-height:48px}
+@media (max-width:480px){
+  .compare-stage{gap:8px}
+  .compare-slot figcaption{font-size:11px;padding:3px 7px}
+  .compare-mode-row button{flex:1 1 45%}
+  .compare-controls{grid-template-columns:1fr 1fr}
+  .compare-play{grid-column:1/-1;order:-1}
+}
+
 </style>
 </head>
 <body data-active-view="plan">
@@ -2150,6 +2187,7 @@ body[data-active-view="plan"] .v4-hero{display:flex}
             <button class="ghost-control" id="aiStopBtn" type="button" hidden>Stop recording</button>
             <button class="ghost-control" id="aiEndSessionBtn" type="button" hidden>See my results</button>
             <button class="ghost-control" id="aiUploadClip" type="button">⬆ Upload a clip</button>
+            <button class="ghost-control" id="compareToggleBtn" type="button" aria-pressed="false">⇄ Compare old vs new</button>
             <input type="file" id="aiFileInput" accept="video/*" hidden />
             <button class="ghost-control" id="aiSlowReview" type="button" aria-pressed="false">Slow review</button>
             <button class="ghost-control" id="aiNotifyToggle" type="button" aria-pressed="false">Notify me when scans finish</button>
@@ -2211,6 +2249,51 @@ body[data-active-view="plan"] .v4-hero{display:flex}
           <div class="ai-classic-metrics" id="aiClassicMetrics"></div>
           <div class="ai-callouts" id="aiCallouts"></div>
           <button class="review-sheet-button" id="openReviewSheet" type="button">See full rep review</button>
+        </div>
+<div class="panel compare-panel" id="comparePanel" hidden>
+          <h2>Compare old vs new</h2>
+          <p class="ai-note"><strong>Visual compare only &mdash; no score.</strong> No matching percent. You judge the form with your eyes.</p>
+          <p class="ai-note">Clips stay on this phone. Nothing uploads.</p>
+          <div class="compare-pick-row">
+            <button class="ghost-control compare-pick" id="compareOldBtn" type="button">⬆ Old form clip</button>
+            <button class="ghost-control compare-pick" id="compareNewBtn" type="button">⬆ New form clip</button>
+            <input type="file" id="compareOldInput" accept="video/*" hidden />
+            <input type="file" id="compareNewInput" accept="video/*" hidden />
+          </div>
+          <p class="ai-note compare-names"><span>Old: <span id="compareOldName">No clip yet</span></span><span>New: <span id="compareNewName">No clip yet</span></span></p>
+          <div class="compare-mode-row" role="group" aria-label="Compare mode">
+            <button class="ghost-control" id="compareModeSide" type="button" aria-pressed="true">Side by side</button>
+            <button class="ghost-control" id="compareModeOverlay" type="button" aria-pressed="false">Overlay (ghost)</button>
+            <button class="ghost-control" id="compareSwapBtn" type="button">⇄ Swap old / new</button>
+          </div>
+          <div class="compare-stage" id="compareStage" data-mode="side">
+            <figure class="compare-slot compare-slot-old">
+              <video id="compareOldVideo" playsinline muted preload="metadata"></video>
+              <figcaption>Old form</figcaption>
+            </figure>
+            <figure class="compare-slot compare-slot-new">
+              <video id="compareNewVideo" playsinline muted preload="metadata"></video>
+              <figcaption>New form</figcaption>
+            </figure>
+          </div>
+          <p class="ai-note" id="compareStatus" aria-live="polite">Pick your old clip, then your new clip.</p>
+          <div class="compare-ghost-row" id="compareGhostRow" hidden>
+            <label class="compare-ghost-label" id="compareGhostLabel" for="compareGhost">New form on top &mdash; see-through 50%</label>
+            <input id="compareGhost" type="range" min="0" max="100" value="50" aria-label="How see-through the new clip on top is" />
+          </div>
+          <input id="compareScrub" type="range" min="0" max="1000" value="0" aria-label="Scrub both clips together" />
+          <p class="ai-note compare-times"><span id="compareOldTime">Old 0:00.0 / 0:00.0</span><span id="compareNewTime">New 0:00.0 / 0:00.0</span></p>
+          <div class="compare-controls">
+            <button class="ghost-control compare-step" id="compareStepBack" type="button" aria-label="Step both clips back one frame">⏮ Frame</button>
+            <button class="primary compare-play" id="comparePlayBtn" type="button" disabled>▶ Play both</button>
+            <button class="ghost-control compare-step" id="compareStepFwd" type="button" aria-label="Step both clips forward one frame">Frame ⏭</button>
+          </div>
+          <div class="compare-speed-row" role="group" aria-label="Playback speed">
+            <button class="ghost-control" id="compareSpeed025" type="button" aria-pressed="false">0.25×</button>
+            <button class="ghost-control" id="compareSpeed05" type="button" aria-pressed="false">0.5×</button>
+            <button class="ghost-control" id="compareSpeed1" type="button" aria-pressed="true">1×</button>
+          </div>
+          <p class="ai-note">Both clips move together by percent of their length, so clips of different lengths still line up start to finish. Best with the same camera spot in both clips.</p>
         </div>
         </div>
 <div class="ai-section" id="dualSection">
@@ -19248,9 +19331,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '4.5.0';
+var VERSION = '4.6.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "4.6.0", date: "2026-12-29", notes: ["New Compare old vs new in Analyze: pick your old clip and your new clip, watch them side by side with one Play button, or lay the new clip over the old one like a ghost and slide how see-through it is.", "Both clips move together. One slider scrubs both, frame-step buttons move both one frame, speed can be 0.25x, 0.5x or 1x, and Swap flips old and new. Clips stay on your phone — nothing uploads.", "Visual compare only — no score and no matching percent. The app does not judge which form is better. Verified marks stay 116; no stopwatch."] },
   { version: "4.5.0", date: "2026-12-29", notes: ["Analyzer score is more honest: a frame that was really measured and scored 0% now counts in your clip score instead of being dropped, so a bad stretch can no longer hide and lift the percent. Frames with no clear athlete still get no score and no skeleton.", "Joint labels fixed: if one check could not be measured, for example a hidden elbow, the Looks good and Needs work labels still show for the checks that were measured, instead of both labels going missing.", "Verified marks stay 116. Checked this round: javelin 7-step short-approach throws, discus full turns without reversing, standing discus throws and full glide shot put. None had strong enough proof in trained throwers, so they stay unmarked on purpose. No workout changed; no stopwatch."] },
   { version: "4.4.0", date: "2026-12-28", notes: ["Analyzer now stays synced with the athlete: once the skeleton locks on, the zoom crop follows you as you move across the frame instead of sitting still while you sprint out of it. When you are small or far away it zooms in harder, and if it loses you it zooms back out around your last place and searches again before giving up.", "Fast movement no longer breaks the lock between scanned frames, and the drawn skeleton keeps up with a fast step instead of lagging behind. Human-only check unchanged: background objects still get no skeleton and no score. Verified marks stay 116; no stopwatch."] },
   { version: "4.3.0", date: "2026-12-28", notes: ["Analyzer borrows the good parts of Claude's Rep Check: if a small athlete far away is not found in the full frame, the scan searches the frame in overlapping tiles, and you can tap the athlete in the video to pick them before scanning. Every tile still has to pass the same human-only check, so background objects still get no skeleton and no score.", "Truthful score gate: if the athlete was found in under 30% of scanned frames, the clip shows no score instead of a percent built on too little. After a scan you can scrub through the detected frames with the skeleton on each one. Verified marks stay 116; no stopwatch."] },
@@ -32851,6 +32935,337 @@ window.TrackAISelfCheck = { verify: verifySelfCheck, compare: compareSelfCheck,
   findFastSegments: findFastSegments, maxJointDisp: maxJointDisp, FAST_DISP: FAST_DISP };
 
 initAI();
+})();
+
+</script>
+  <script>
+/* Track Analyzer — Compare old vs new (v4.6.0)
+ *
+ * Pick two clips from this device: Old form and New form.
+ * Side by side: both play together, one Play/Pause, one scrub slider.
+ * Overlay: the New clip sits on top of the Old clip like a ghost,
+ * with a slider for how see-through the top clip is.
+ *
+ * Sync is by percent of each clip's length, because the two clips
+ * may not be the same length. Visual compare only — this tool
+ * never scores form and never invents a matching percent.
+ * Clips are object URLs on this device only; nothing uploads.
+ */
+(function(){
+'use strict';
+
+var FRAME_STEP = 1 / 30; /* one frame step, about 30 frames a second */
+
+/* ---- pure sync math (tested) ---- */
+function clamp01(x){
+  x = Number(x);
+  if(!isFinite(x)) return 0;
+  if(x < 0) return 0;
+  if(x > 1) return 1;
+  return x;
+}
+/* Where a clip should be, in seconds, at a shared percent. */
+function timeAtPercent(percent, duration){
+  duration = Number(duration);
+  if(!isFinite(duration) || duration <= 0) return 0;
+  return clamp01(percent) * duration;
+}
+/* The shared percent a clip is at right now. */
+function percentAtTime(time, duration){
+  duration = Number(duration);
+  time = Number(time);
+  if(!isFinite(duration) || duration <= 0 || !isFinite(time)) return 0;
+  return clamp01(time / duration);
+}
+/* Move the shared percent by one frame step. The step is sized by
+ * the longer clip so neither clip jumps more than one frame. */
+function stepPercent(percent, durations, dir){
+  var longest = 0;
+  (durations || []).forEach(function(d){
+    d = Number(d);
+    if(isFinite(d) && d > longest) longest = d;
+  });
+  if(longest <= 0) return clamp01(percent);
+  return clamp01(clamp01(percent) + (dir < 0 ? -1 : 1) * (FRAME_STEP / longest));
+}
+/* Ghost slider value (0-100) to top-clip opacity (0-1). */
+function opacityFromSlider(value){
+  value = Number(value);
+  if(!isFinite(value)) return 0.5;
+  if(value < 0) value = 0;
+  if(value > 100) value = 100;
+  return value / 100;
+}
+/* Playback rate for the New clip so both clips move at the same
+ * percent per second even when their lengths differ. */
+function followerRate(speed, leaderDuration, followerDuration){
+  speed = Number(speed); leaderDuration = Number(leaderDuration);
+  followerDuration = Number(followerDuration);
+  if(!isFinite(speed) || speed <= 0) speed = 1;
+  if(!isFinite(leaderDuration) || leaderDuration <= 0 ||
+     !isFinite(followerDuration) || followerDuration <= 0) return speed;
+  return speed * (followerDuration / leaderDuration);
+}
+function fmtTime(sec){
+  sec = Number(sec);
+  if(!isFinite(sec) || sec < 0) sec = 0;
+  var m = Math.floor(sec / 60);
+  var s = sec - m * 60;
+  return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1);
+}
+
+var state = {
+  mode: 'side',        /* 'side' | 'overlay' */
+  percent: 0,          /* shared position, 0..1 */
+  playing: false,
+  speed: 1,
+  opacity: 0.5,
+  urls: { old: null, new: null },
+  names: { old: '', new: '' }
+};
+
+function $(id){ return document.getElementById(id); }
+function video(which){ return $(which === 'old' ? 'compareOldVideo' : 'compareNewVideo'); }
+function durations(){
+  return [video('old'), video('new')].map(function(v){
+    return v && isFinite(v.duration) ? v.duration : 0;
+  });
+}
+function bothPicked(){ return !!(state.urls.old && state.urls.new); }
+
+function applyPercent(){
+  ['old', 'new'].forEach(function(which){
+    var v = video(which);
+    if(v && isFinite(v.duration) && v.duration > 0){
+      var target = timeAtPercent(state.percent, v.duration);
+      if(Math.abs(v.currentTime - target) > 0.001) v.currentTime = target;
+    }
+  });
+  paintTimes();
+}
+function paintTimes(){
+  var d = durations();
+  var oldEl = $('compareOldTime'), newEl = $('compareNewTime');
+  if(oldEl) oldEl.textContent = 'Old ' + fmtTime(timeAtPercent(state.percent, d[0])) +
+    ' / ' + fmtTime(d[0]);
+  if(newEl) newEl.textContent = 'New ' + fmtTime(timeAtPercent(state.percent, d[1])) +
+    ' / ' + fmtTime(d[1]);
+  var scrub = $('compareScrub');
+  if(scrub && document.activeElement !== scrub){
+    scrub.value = String(Math.round(state.percent * 1000));
+  }
+}
+function paintStatus(){
+  var el = $('compareStatus');
+  if(!el) return;
+  if(!state.urls.old && !state.urls.new) el.textContent = 'Pick your old clip, then your new clip.';
+  else if(!state.urls.old) el.textContent = 'Now pick your old clip.';
+  else if(!state.urls.new) el.textContent = 'Now pick your new clip.';
+  else el.textContent = state.mode === 'overlay'
+    ? 'New form is on top of Old form. Slide the ghost slider to see through it.'
+    : 'Both clips move together. One Play button controls both.';
+  var play = $('comparePlayBtn');
+  if(play){
+    play.textContent = state.playing ? '❚❚ Pause both' : '▶ Play both';
+    play.disabled = !bothPicked();
+  }
+}
+function applyRates(){
+  var d = durations();
+  var oldV = video('old'), newV = video('new');
+  if(oldV) oldV.playbackRate = state.speed;
+  if(newV) newV.playbackRate = followerRate(state.speed, d[0], d[1]);
+}
+function setPlaying(on){
+  state.playing = !!on && bothPicked();
+  applyRates();
+  ['old', 'new'].forEach(function(which){
+    var v = video(which);
+    if(!v) return;
+    if(state.playing){
+      var p = v.play();
+      if(p && p.catch) p.catch(function(){});
+    } else {
+      v.pause();
+    }
+  });
+  paintStatus();
+}
+function setMode(mode){
+  state.mode = mode === 'overlay' ? 'overlay' : 'side';
+  var stage = $('compareStage');
+  if(stage) stage.setAttribute('data-mode', state.mode);
+  var sideBtn = $('compareModeSide'), overBtn = $('compareModeOverlay');
+  if(sideBtn) sideBtn.setAttribute('aria-pressed', state.mode === 'side' ? 'true' : 'false');
+  if(overBtn) overBtn.setAttribute('aria-pressed', state.mode === 'overlay' ? 'true' : 'false');
+  var ghostRow = $('compareGhostRow');
+  if(ghostRow) ghostRow.hidden = state.mode !== 'overlay';
+  applyOpacity();
+  paintStatus();
+  return state.mode;
+}
+function applyOpacity(){
+  var top = video('new');
+  if(top) top.style.opacity = state.mode === 'overlay' ? String(state.opacity) : '1';
+  var label = $('compareGhostLabel');
+  if(label) label.textContent = 'New form on top — see-through ' +
+    Math.round((1 - state.opacity) * 100) + '%';
+}
+function pickClip(which, file){
+  if(!file) return;
+  if(state.urls[which] && window.URL && URL.revokeObjectURL){
+    URL.revokeObjectURL(state.urls[which]);
+  }
+  state.urls[which] = URL.createObjectURL(file);
+  state.names[which] = file.name || '';
+  var v = video(which);
+  if(v){
+    v.src = state.urls[which];
+    v.muted = true;
+    v.playsInline = true;
+    v.load();
+  }
+  var nameEl = $(which === 'old' ? 'compareOldName' : 'compareNewName');
+  if(nameEl) nameEl.textContent = state.names[which] || 'Clip picked';
+  state.percent = 0;
+  setPlaying(false);
+  paintTimes();
+  paintStatus();
+}
+function swapClips(){
+  var url = state.urls.old, name = state.names.old;
+  state.urls.old = state.urls.new; state.names.old = state.names.new;
+  state.urls.new = url; state.names.new = name;
+  ['old', 'new'].forEach(function(which){
+    var v = video(which);
+    if(v){
+      if(state.urls[which]) v.src = state.urls[which];
+      else v.removeAttribute('src');
+      v.muted = true;
+      v.playsInline = true;
+      v.load();
+    }
+    var nameEl = $(which === 'old' ? 'compareOldName' : 'compareNewName');
+    if(nameEl) nameEl.textContent = state.names[which] || 'No clip yet';
+  });
+  applyPercent();
+  applyOpacity();
+  paintStatus();
+}
+
+function init(){
+  var toggle = $('compareToggleBtn'), panel = $('comparePanel');
+  if(!toggle || !panel) return;
+  toggle.addEventListener('click', function(){
+    panel.hidden = !panel.hidden;
+    toggle.setAttribute('aria-pressed', panel.hidden ? 'false' : 'true');
+    if(panel.hidden) setPlaying(false);
+    else if(panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  [['old', 'compareOldBtn', 'compareOldInput'],
+   ['new', 'compareNewBtn', 'compareNewInput']].forEach(function(row){
+    var btn = $(row[1]), input = $(row[2]);
+    if(btn && input) btn.addEventListener('click', function(){ input.click(); });
+    if(input) input.addEventListener('change', function(){
+      if(input.files && input.files[0]) pickClip(row[0], input.files[0]);
+      input.value = '';
+    });
+  });
+
+  var swap = $('compareSwapBtn');
+  if(swap) swap.addEventListener('click', swapClips);
+  var sideBtn = $('compareModeSide'), overBtn = $('compareModeOverlay');
+  if(sideBtn) sideBtn.addEventListener('click', function(){ setMode('side'); });
+  if(overBtn) overBtn.addEventListener('click', function(){ setMode('overlay'); });
+
+  var play = $('comparePlayBtn');
+  if(play) play.addEventListener('click', function(){ setPlaying(!state.playing); });
+
+  var scrub = $('compareScrub');
+  if(scrub){
+    scrub.addEventListener('input', function(){
+      state.percent = clamp01(Number(scrub.value) / 1000);
+      applyPercent();
+    });
+  }
+  var back = $('compareStepBack'), fwd = $('compareStepFwd');
+  function step(dir){
+    setPlaying(false);
+    state.percent = stepPercent(state.percent, durations(), dir);
+    applyPercent();
+  }
+  if(back) back.addEventListener('click', function(){ step(-1); });
+  if(fwd) fwd.addEventListener('click', function(){ step(1); });
+
+  [0.25, 0.5, 1].forEach(function(rate){
+    var btn = $('compareSpeed' + String(rate).replace('.', ''));
+    if(!btn) return;
+    btn.addEventListener('click', function(){
+      state.speed = rate;
+      applyRates();
+      [0.25, 0.5, 1].forEach(function(r){
+        var b = $('compareSpeed' + String(r).replace('.', ''));
+        if(b) b.setAttribute('aria-pressed', r === rate ? 'true' : 'false');
+      });
+    });
+  });
+
+  var ghost = $('compareGhost');
+  if(ghost){
+    ghost.addEventListener('input', function(){
+      state.opacity = opacityFromSlider(ghost.value);
+      applyOpacity();
+    });
+  }
+
+  /* While playing, the Old clip leads: read its percent and pull
+   * the New clip to the same percent if it drifts. */
+  var leader = video('old');
+  if(leader){
+    leader.addEventListener('timeupdate', function(){
+      if(!state.playing) return;
+      state.percent = percentAtTime(leader.currentTime, leader.duration);
+      var other = video('new');
+      if(other && isFinite(other.duration) && other.duration > 0){
+        var target = timeAtPercent(state.percent, other.duration);
+        if(Math.abs(other.currentTime - target) > 0.15) other.currentTime = target;
+      }
+      paintTimes();
+    });
+    leader.addEventListener('ended', function(){
+      state.percent = 1;
+      setPlaying(false);
+      applyPercent();
+    });
+    leader.addEventListener('loadedmetadata', function(){ applyRates(); paintTimes(); });
+  }
+  var follower = video('new');
+  if(follower) follower.addEventListener('loadedmetadata', function(){ applyRates(); paintTimes(); });
+
+  setMode('side');
+  paintTimes();
+  paintStatus();
+}
+
+if(document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+
+window.TrackCompare = {
+  clamp01: clamp01,
+  timeAtPercent: timeAtPercent,
+  percentAtTime: percentAtTime,
+  stepPercent: stepPercent,
+  opacityFromSlider: opacityFromSlider,
+  followerRate: followerRate,
+  fmtTime: fmtTime,
+  setMode: setMode,
+  getMode: function(){ return state.mode; },
+  getState: function(){ return state; }
+};
 })();
 
 </script>
