@@ -1997,7 +1997,7 @@ body[data-active-view="plan"] .v4-hero{display:flex}
 .ai-joint-chip.needs{background:var(--danger);color:var(--ink)}
 .ai-joint-chip::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:12px;background:inherit;transform:translateX(-50%)}
 
-/* v4.6.0 Compare old vs new: side by side + ghost overlay.
+/* v4.6.0 Compare old vs new, v4.6.1 ghost fix (top slot transparent so the old clip shows through): side by side + ghost overlay.
  * Visual only, no score. Mobile-first: two shrunk columns at 390px,
  * overlay full width, every button at least 44px tall. */
 .view-ai #compareToggleBtn{grid-column:1/-1;min-height:52px}
@@ -2015,7 +2015,8 @@ body[data-active-view="plan"] .v4-hero{display:flex}
 .compare-slot figcaption{position:absolute;left:8px;bottom:8px;z-index:3;background:var(--black-a65);color:var(--white);font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;pointer-events:none}
 .compare-stage[data-mode="overlay"]{display:block;position:relative;background:var(--black);border-radius:14px;overflow:hidden;aspect-ratio:4/3}
 .compare-stage[data-mode="overlay"] .compare-slot{position:absolute;inset:0;border-radius:0;aspect-ratio:auto}
-.compare-stage[data-mode="overlay"] .compare-slot-new{z-index:2}
+.compare-stage[data-mode="overlay"] .compare-slot-new{z-index:2;background:transparent}
+.compare-stage[data-mode="overlay"] .compare-slot-new video{background:transparent}
 .compare-stage[data-mode="overlay"] .compare-slot-new figcaption{top:8px;bottom:auto}
 .compare-ghost-row{margin:10px 0 0}
 .compare-ghost-label{display:block;font-weight:700;color:var(--ink);margin-bottom:4px}
@@ -19331,9 +19332,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '4.6.0';
+var VERSION = '4.6.1';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "4.6.1", date: "2026-12-29", notes: ["Overlay (ghost) fixed: the new clip on top was sitting on a solid black box, so it covered your old clip instead of letting it show through. Now your old clip really shows through the new one.", "Ghost slider now works the way it reads: slide right for more see-through, slide left for more solid. Play both also restarts from the beginning after the clips finish.", "Compare is still visual only — no score and no matching percent. Verified marks stay 116; no stopwatch."] },
   { version: "4.6.0", date: "2026-12-29", notes: ["New Compare old vs new in Analyze: pick your old clip and your new clip, watch them side by side with one Play button, or lay the new clip over the old one like a ghost and slide how see-through it is.", "Both clips move together. One slider scrubs both, frame-step buttons move both one frame, speed can be 0.25x, 0.5x or 1x, and Swap flips old and new. Clips stay on your phone — nothing uploads.", "Visual compare only — no score and no matching percent. The app does not judge which form is better. Verified marks stay 116; no stopwatch."] },
   { version: "4.5.0", date: "2026-12-29", notes: ["Analyzer score is more honest: a frame that was really measured and scored 0% now counts in your clip score instead of being dropped, so a bad stretch can no longer hide and lift the percent. Frames with no clear athlete still get no score and no skeleton.", "Joint labels fixed: if one check could not be measured, for example a hidden elbow, the Looks good and Needs work labels still show for the checks that were measured, instead of both labels going missing.", "Verified marks stay 116. Checked this round: javelin 7-step short-approach throws, discus full turns without reversing, standing discus throws and full glide shot put. None had strong enough proof in trained throwers, so they stay unmarked on purpose. No workout changed; no stopwatch."] },
   { version: "4.4.0", date: "2026-12-28", notes: ["Analyzer now stays synced with the athlete: once the skeleton locks on, the zoom crop follows you as you move across the frame instead of sitting still while you sprint out of it. When you are small or far away it zooms in harder, and if it loses you it zooms back out around your last place and searches again before giving up.", "Fast movement no longer breaks the lock between scanned frames, and the drawn skeleton keeps up with a fast step instead of lagging behind. Human-only check unchanged: background objects still get no skeleton and no score. Verified marks stay 116; no stopwatch."] },
@@ -32939,7 +32941,7 @@ initAI();
 
 </script>
   <script>
-/* Track Analyzer — Compare old vs new (v4.6.0)
+/* Track Analyzer — Compare old vs new (v4.6.0, ghost fix v4.6.1)
  *
  * Pick two clips from this device: Old form and New form.
  * Side by side: both play together, one Play/Pause, one scrub slider.
@@ -32988,13 +32990,15 @@ function stepPercent(percent, durations, dir){
   if(longest <= 0) return clamp01(percent);
   return clamp01(clamp01(percent) + (dir < 0 ? -1 : 1) * (FRAME_STEP / longest));
 }
-/* Ghost slider value (0-100) to top-clip opacity (0-1). */
+/* Ghost slider value = how see-through the top clip is (0-100%).
+ * Slide right = more see-through = lower opacity. v4.6.1: this was
+ * backwards (right made it more solid), so it felt broken. */
 function opacityFromSlider(value){
   value = Number(value);
   if(!isFinite(value)) return 0.5;
   if(value < 0) value = 0;
   if(value > 100) value = 100;
-  return value / 100;
+  return 1 - value / 100;
 }
 /* Playback rate for the New clip so both clips move at the same
  * percent per second even when their lengths differ. */
@@ -33077,6 +33081,10 @@ function applyRates(){
   if(newV) newV.playbackRate = followerRate(state.speed, d[0], d[1]);
 }
 function setPlaying(on){
+  if(on && bothPicked() && state.percent >= 1){
+    state.percent = 0; /* finished: Play both starts over */
+    applyPercent();
+  }
   state.playing = !!on && bothPicked();
   applyRates();
   ['old', 'new'].forEach(function(which){
@@ -33238,10 +33246,10 @@ function init(){
       setPlaying(false);
       applyPercent();
     });
-    leader.addEventListener('loadedmetadata', function(){ applyRates(); paintTimes(); });
+    leader.addEventListener('loadedmetadata', function(){ applyRates(); applyPercent(); });
   }
   var follower = video('new');
-  if(follower) follower.addEventListener('loadedmetadata', function(){ applyRates(); paintTimes(); });
+  if(follower) follower.addEventListener('loadedmetadata', function(){ applyRates(); applyPercent(); });
 
   setMode('side');
   paintTimes();
