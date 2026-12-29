@@ -1,4 +1,4 @@
-/* Track Analyzer — Compare old vs new (v4.6.0)
+/* Track Analyzer — Compare old vs new (v4.6.0, ghost fix v4.6.1)
  *
  * Pick two clips from this device: Old form and New form.
  * Side by side: both play together, one Play/Pause, one scrub slider.
@@ -47,13 +47,15 @@ function stepPercent(percent, durations, dir){
   if(longest <= 0) return clamp01(percent);
   return clamp01(clamp01(percent) + (dir < 0 ? -1 : 1) * (FRAME_STEP / longest));
 }
-/* Ghost slider value (0-100) to top-clip opacity (0-1). */
+/* Ghost slider value = how see-through the top clip is (0-100%).
+ * Slide right = more see-through = lower opacity. v4.6.1: this was
+ * backwards (right made it more solid), so it felt broken. */
 function opacityFromSlider(value){
   value = Number(value);
   if(!isFinite(value)) return 0.5;
   if(value < 0) value = 0;
   if(value > 100) value = 100;
-  return value / 100;
+  return 1 - value / 100;
 }
 /* Playback rate for the New clip so both clips move at the same
  * percent per second even when their lengths differ. */
@@ -136,6 +138,10 @@ function applyRates(){
   if(newV) newV.playbackRate = followerRate(state.speed, d[0], d[1]);
 }
 function setPlaying(on){
+  if(on && bothPicked() && state.percent >= 1){
+    state.percent = 0; /* finished: Play both starts over */
+    applyPercent();
+  }
   state.playing = !!on && bothPicked();
   applyRates();
   ['old', 'new'].forEach(function(which){
@@ -297,10 +303,10 @@ function init(){
       setPlaying(false);
       applyPercent();
     });
-    leader.addEventListener('loadedmetadata', function(){ applyRates(); paintTimes(); });
+    leader.addEventListener('loadedmetadata', function(){ applyRates(); applyPercent(); });
   }
   var follower = video('new');
-  if(follower) follower.addEventListener('loadedmetadata', function(){ applyRates(); paintTimes(); });
+  if(follower) follower.addEventListener('loadedmetadata', function(){ applyRates(); applyPercent(); });
 
   setMode('side');
   paintTimes();

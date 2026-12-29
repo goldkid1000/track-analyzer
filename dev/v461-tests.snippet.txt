@@ -1,0 +1,10 @@
+v4.6.1 ghost overlay fix tests (in dev/smoke-test.js, 1352/1352 PASS)
+- v4.6.1 compare ghost: slider is see-through percent, right = more see-through, clamped
+  (opacityFromSlider 0->1, 50->0.5, 100->0, clamped, NaN->0.5)
+- v4.6.1 ghost: overlay top slot + video transparent, old slot keeps black backing
+- v4.6.1 ghost wiring: restart-after-end + seek-on-metadata + 4.6.1 stamps (24), marks 116,
+  version/changelog/update/single roll exact, changelog prev = 4.6.0
+Visual proof: headless Chromium, red old clip + blue new clip at 50% ghost.
+Before fix center pixel RGB(0,0,126) = blue dimmed on black, no red (old clip hidden).
+After fix center pixel RGB(127,0,126) = red+blue blend (old clip shows through).
+Proof image: ~/workspace/goals/track-and-field-analyzer/hidden_files/ta-v461-ghost-proof.png
