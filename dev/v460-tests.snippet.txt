@@ -1,0 +1,7 @@
+v4.6.0 Compare old vs new tests in dev/smoke-test.js
+- Sync: percent math lines up clips of different lengths (40% of 10s = 4s, 40% of 6s = 2.4s); clamped, bad durations safe; New clip playback rate scales by length ratio so percent-per-second matches.
+- Frame step: one frame sized by the longer clip, clamped at 0 and 1, no-duration safe.
+- Ghost: opacity slider 0/50/100 maps to 0/0.5/1, clamped, NaN defaults 0.5; time format.
+- Mode toggle: overlay sets data-mode + shows ghost row + aria-pressed; side hides ghost row and restores top opacity 1; bad mode falls back to side.
+- Wiring: Compare entry, Old/New labels, "Visual compare only — no score", swap/scrub/ghost/speed controls, object URLs with revoke, no fetch/XHR (nothing uploads), overlay CSS, build-single inlines compare.js after ai-analyzer.js, 24 stamps at 4.6.0, no 4.5.0 stamp.
+- Marks stay 116; version roll exact (version.json/changelog/update.js/single at 4.6.0, changelog second entry 4.5.0, notes identical).

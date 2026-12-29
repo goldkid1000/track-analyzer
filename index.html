@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAFfklEQVR42u2dQVLcMBBFbRWrADsOQhUX4TAcg8PkIlRxkOwywzoLUhQMjMeW5Fb/7vc3WUAKqfX8uyVZ8jyZ6NfN9YT66e1wNPgrM0AAih0cMBGGkhkmoGRHOMAiKiIzWIDIORXIiK2WYZrBAgvp5hyQkcdCCmTAR2taAYuEKaZABhZSDwdkpOWjQAZ8nNNV2tAcH+/W//L17z8JQ1Ry2sYmMip+P4Z5FMiAj21wQAZ8TC17KyhjzcEMhZnLz3BABnyQVtDGtIJtYB44B9roHNgGOsEA50BbprIIfYGDnIK+Z5Z0ztGyv5ptbzZjWqkb44S79iVnTtk60tnIeEdipuCYzm+35nzH511vhyOzFUTNgSrgIKegc2UHzoFIKwg4EHAg4EDAgYADiWlOu87BWVngqEEBXFLAYXCAMTAlMeEYcqg1HiWh4HBy0DkMJUHgcHj+PQAi8nA4vxZBGhFhOIRuyxBFRBIO0UtU5BApkEHLIzjHqIWstAtoMnC0j1DHIXHVmOxwtAzGmmE4/j18+S+3N04aBhy7RH9T6KvhMG4ncLRGvCLc7XAYNzg7HBWBro5yLzjsW54Rjq3xbQxuXziGdCELHPav4ewBx6i+dFSBjL40NNXFzlbJCmRcNJK0fDhKK+vjsgcW+2UWJx0Udg65wO1qIU78o0SNL+0PAsfKByXG63ejdvsk4UhFhhYfgwvShGQI9b2Eec6M9fD6HL7+KM4fHc9k2PAxMLkUyGikpBERz3xwyr5DQmm3ENJKNNvoZSFuzcOpc7glY4GAl/unYP0dAMfFhyDnZRgXe21vHtQc422DmkPeNgyqTm/mgXN0UEjbsIYD29AyD5wD21CAI9v01X8c7ODQPR3vTWaR9OIc2IbDaFBzoNFwiOYUt6teNvF04RxRX+dRjwlphenrUDgUc4r/bRSDqI53jswf9nUeGdKKpG0ABwIObMOrrqDBw8Q1KRz+pyorsXBoG8fHu12L1sFpZXhB7twwxsYndc2xnoxs1UZ2OCgygAOJz1ZWXtDW8Z6urbbx8PrcMbPY9xfnQMCBgAMBB6IgdVZ5vdw/bapJ+65zDK80cQ4EHA3mMcQ2gCMOH2nJGA/H8D3b5bEfTsbY+FhcUrvcQyfvkJ7UpxJvEe8dOl72IX1QcyDgQMCBcsDBvR1uI2MBB2faRKNKWkG+4SCz+IyJERxkFsV4klaQezjILA6jYQcHmUUukoXHBdug5kC+4XD4vRk527DMzjgHcgMH5qFiGzgHcgYH5iFhG36dIxsfPvs7Bg7n33B3SMaQJURqDuQPDszDuW0Mdg748EyGRlqJyof/flmceOsSo70foJN7uva+JcFJr707x8r+R/IPCTImrc94xeBDhQy9qaw6H1rt1/uurC4f61vu5K258QVp9cD3jeCuBenAfsVJK5viomIhomR4rDmC8aFLhru0Uj3q7WHtnlbsu5AFjjpXaIlvRziMW54RjuqsURfoLnBYNjg7HC1VxdaIN8Jh1k5TOKZpcs5HY+G5dvm1Cg6Dho3S2+GoAUeXiUnHwXDVGODYZeI6ak9H4tiwGBwqaxvqWHzAUd7/Ib60/ISM/wWpnHnIWYgc0PJwSCAi6nNf4JDmwyciuunvo8wIAocrRNTvMIoJx1hKwtxr9QMcwfgwoyTYXWefp67B4diPkqj3352FIzYfLbgkuQrxZMUrLxzoIhxl+ccoLRnTj++QwgdknIUDoSU4MA9sY8k54CM5GRfSCnxkJoOaA031cGAeaW1jlXPAR04y1qYV+EhIxvR9+XxZLK4nwaKmIMVC8pBRM1uBjyRkbE4rpJgkWFQ6BxaShIwm58BCAmPRDQ4QiYdFZzigJAwTO8IBJepMWMABKIpAfNY/EPS+Klenr/UAAAAASUVORK5CYII=" />
   <title>Track Analyzer</title>
   <!-- v2.3.3: asset URLs carry ?v= so an update always loads fresh files, never stale cached JS. Bump on every release — including the ?v= tags above. -->
-  <link rel="stylesheet" href="css/app.css?v=4.5.0" />
+  <link rel="stylesheet" href="css/app.css?v=4.6.0" />
 </head>
 <body data-active-view="plan">
   <div class="app-shell">
@@ -167,6 +167,7 @@
             <button class="ghost-control" id="aiStopBtn" type="button" hidden>Stop recording</button>
             <button class="ghost-control" id="aiEndSessionBtn" type="button" hidden>See my results</button>
             <button class="ghost-control" id="aiUploadClip" type="button">⬆ Upload a clip</button>
+            <button class="ghost-control" id="compareToggleBtn" type="button" aria-pressed="false">⇄ Compare old vs new</button>
             <input type="file" id="aiFileInput" accept="video/*" hidden />
             <button class="ghost-control" id="aiSlowReview" type="button" aria-pressed="false">Slow review</button>
             <button class="ghost-control" id="aiNotifyToggle" type="button" aria-pressed="false">Notify me when scans finish</button>
@@ -228,6 +229,51 @@
           <div class="ai-classic-metrics" id="aiClassicMetrics"></div>
           <div class="ai-callouts" id="aiCallouts"></div>
           <button class="review-sheet-button" id="openReviewSheet" type="button">See full rep review</button>
+        </div>
+<div class="panel compare-panel" id="comparePanel" hidden>
+          <h2>Compare old vs new</h2>
+          <p class="ai-note"><strong>Visual compare only &mdash; no score.</strong> No matching percent. You judge the form with your eyes.</p>
+          <p class="ai-note">Clips stay on this phone. Nothing uploads.</p>
+          <div class="compare-pick-row">
+            <button class="ghost-control compare-pick" id="compareOldBtn" type="button">⬆ Old form clip</button>
+            <button class="ghost-control compare-pick" id="compareNewBtn" type="button">⬆ New form clip</button>
+            <input type="file" id="compareOldInput" accept="video/*" hidden />
+            <input type="file" id="compareNewInput" accept="video/*" hidden />
+          </div>
+          <p class="ai-note compare-names"><span>Old: <span id="compareOldName">No clip yet</span></span><span>New: <span id="compareNewName">No clip yet</span></span></p>
+          <div class="compare-mode-row" role="group" aria-label="Compare mode">
+            <button class="ghost-control" id="compareModeSide" type="button" aria-pressed="true">Side by side</button>
+            <button class="ghost-control" id="compareModeOverlay" type="button" aria-pressed="false">Overlay (ghost)</button>
+            <button class="ghost-control" id="compareSwapBtn" type="button">⇄ Swap old / new</button>
+          </div>
+          <div class="compare-stage" id="compareStage" data-mode="side">
+            <figure class="compare-slot compare-slot-old">
+              <video id="compareOldVideo" playsinline muted preload="metadata"></video>
+              <figcaption>Old form</figcaption>
+            </figure>
+            <figure class="compare-slot compare-slot-new">
+              <video id="compareNewVideo" playsinline muted preload="metadata"></video>
+              <figcaption>New form</figcaption>
+            </figure>
+          </div>
+          <p class="ai-note" id="compareStatus" aria-live="polite">Pick your old clip, then your new clip.</p>
+          <div class="compare-ghost-row" id="compareGhostRow" hidden>
+            <label class="compare-ghost-label" id="compareGhostLabel" for="compareGhost">New form on top &mdash; see-through 50%</label>
+            <input id="compareGhost" type="range" min="0" max="100" value="50" aria-label="How see-through the new clip on top is" />
+          </div>
+          <input id="compareScrub" type="range" min="0" max="1000" value="0" aria-label="Scrub both clips together" />
+          <p class="ai-note compare-times"><span id="compareOldTime">Old 0:00.0 / 0:00.0</span><span id="compareNewTime">New 0:00.0 / 0:00.0</span></p>
+          <div class="compare-controls">
+            <button class="ghost-control compare-step" id="compareStepBack" type="button" aria-label="Step both clips back one frame">⏮ Frame</button>
+            <button class="primary compare-play" id="comparePlayBtn" type="button" disabled>▶ Play both</button>
+            <button class="ghost-control compare-step" id="compareStepFwd" type="button" aria-label="Step both clips forward one frame">Frame ⏭</button>
+          </div>
+          <div class="compare-speed-row" role="group" aria-label="Playback speed">
+            <button class="ghost-control" id="compareSpeed025" type="button" aria-pressed="false">0.25×</button>
+            <button class="ghost-control" id="compareSpeed05" type="button" aria-pressed="false">0.5×</button>
+            <button class="ghost-control" id="compareSpeed1" type="button" aria-pressed="true">1×</button>
+          </div>
+          <p class="ai-note">Both clips move together by percent of their length, so clips of different lengths still line up start to finish. Best with the same camera spot in both clips.</p>
         </div>
         </div>
 <div class="ai-section" id="dualSection">
@@ -12226,27 +12272,28 @@
     </div>
   </dialog>
 
-  <script src="js/mediapipe-pose.js?v=4.5.0"></script>
-  <script src="js/mediapipe-draw.js?v=4.5.0"></script>
-  <script src="js/camera-kit.js?v=4.5.0"></script>
-  <script src="js/rig.js?v=4.5.0"></script>
-  <script src="js/app.js?v=4.5.0"></script>
-  <script src="js/dualcam.js?v=4.5.0"></script>
-  <script src="js/update.js?v=4.5.0"></script>
-  <script src="js/ai-knowledge.js?v=4.5.0"></script>
-  <script src="js/knowledge-library.js?v=4.5.0"></script>
-  <script src="js/search.js?v=4.5.0"></script>
-  <script src="js/plan.js?v=4.5.0"></script>
-  <script src="js/ai-analyzer.js?v=4.5.0"></script>
-  <script src="js/nutrition.js?v=4.5.0"></script>
-  <script src="js/cam-mode.js?v=4.5.0"></script>
-  <script src="js/times.js?v=4.5.0"></script>
-  <script src="js/targets.js?v=4.5.0"></script>
-  <script src="js/footwear.js?v=4.5.0"></script>
-  <script src="js/alternatives.js?v=4.5.0"></script>
-  <script src="js/blockstarts.js?v=4.5.0"></script>
-  <script src="js/progress.js?v=4.5.0"></script>
-  <script src="js/warmup.js?v=4.5.0"></script>
-  <script src="js/measure.js?v=4.5.0"></script>
+  <script src="js/mediapipe-pose.js?v=4.6.0"></script>
+  <script src="js/mediapipe-draw.js?v=4.6.0"></script>
+  <script src="js/camera-kit.js?v=4.6.0"></script>
+  <script src="js/rig.js?v=4.6.0"></script>
+  <script src="js/app.js?v=4.6.0"></script>
+  <script src="js/dualcam.js?v=4.6.0"></script>
+  <script src="js/update.js?v=4.6.0"></script>
+  <script src="js/ai-knowledge.js?v=4.6.0"></script>
+  <script src="js/knowledge-library.js?v=4.6.0"></script>
+  <script src="js/search.js?v=4.6.0"></script>
+  <script src="js/plan.js?v=4.6.0"></script>
+  <script src="js/ai-analyzer.js?v=4.6.0"></script>
+  <script src="js/compare.js?v=4.6.0"></script>
+  <script src="js/nutrition.js?v=4.6.0"></script>
+  <script src="js/cam-mode.js?v=4.6.0"></script>
+  <script src="js/times.js?v=4.6.0"></script>
+  <script src="js/targets.js?v=4.6.0"></script>
+  <script src="js/footwear.js?v=4.6.0"></script>
+  <script src="js/alternatives.js?v=4.6.0"></script>
+  <script src="js/blockstarts.js?v=4.6.0"></script>
+  <script src="js/progress.js?v=4.6.0"></script>
+  <script src="js/warmup.js?v=4.6.0"></script>
+  <script src="js/measure.js?v=4.6.0"></script>
 </body>
 </html>

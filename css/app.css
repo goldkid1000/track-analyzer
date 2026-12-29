@@ -1979,3 +1979,40 @@ body[data-active-view="plan"] .v4-hero{display:flex}
 .ai-joint-chip{position:absolute;transform:translate(-50%,-130%);white-space:nowrap;font-size:.72rem;font-weight:800;padding:3px 8px;border-radius:999px;color:var(--bg);background:var(--good);box-shadow:var(--shadow)}
 .ai-joint-chip.needs{background:var(--danger);color:var(--ink)}
 .ai-joint-chip::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:12px;background:inherit;transform:translateX(-50%)}
+
+/* v4.6.0 Compare old vs new: side by side + ghost overlay.
+ * Visual only, no score. Mobile-first: two shrunk columns at 390px,
+ * overlay full width, every button at least 44px tall. */
+.view-ai #compareToggleBtn{grid-column:1/-1;min-height:52px}
+.compare-panel{margin-top:14px}
+.compare-panel h2{margin:0 0 8px}
+.compare-pick-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.compare-pick{min-height:56px;font-size:1rem}
+.compare-names,.compare-times{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between}
+.compare-names span,.compare-times span{min-width:0;overflow-wrap:anywhere}
+.compare-mode-row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.compare-mode-row button{flex:1 1 30%;min-height:48px}
+.compare-stage{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:100%}
+.compare-slot{position:relative;margin:0;background:var(--black);border-radius:14px;overflow:hidden;aspect-ratio:4/3;min-width:0}
+.compare-slot video{width:100%;height:100%;object-fit:contain;display:block}
+.compare-slot figcaption{position:absolute;left:8px;bottom:8px;z-index:3;background:var(--black-a65);color:var(--white);font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;pointer-events:none}
+.compare-stage[data-mode="overlay"]{display:block;position:relative;background:var(--black);border-radius:14px;overflow:hidden;aspect-ratio:4/3}
+.compare-stage[data-mode="overlay"] .compare-slot{position:absolute;inset:0;border-radius:0;aspect-ratio:auto}
+.compare-stage[data-mode="overlay"] .compare-slot-new{z-index:2}
+.compare-stage[data-mode="overlay"] .compare-slot-new figcaption{top:8px;bottom:auto}
+.compare-ghost-row{margin:10px 0 0}
+.compare-ghost-label{display:block;font-weight:700;color:var(--ink);margin-bottom:4px}
+.compare-panel input[type="range"]{width:100%;height:44px;margin:6px 0 0;accent-color:var(--accent)}
+.compare-controls{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:stretch;margin-top:10px}
+.compare-play{min-height:56px;font-size:1.05rem}
+.compare-play:disabled{opacity:.45}
+.compare-step{min-height:56px}
+.compare-speed-row{display:flex;gap:10px;margin-top:10px}
+.compare-speed-row button{flex:1;min-height:48px}
+@media (max-width:480px){
+  .compare-stage{gap:8px}
+  .compare-slot figcaption{font-size:11px;padding:3px 7px}
+  .compare-mode-row button{flex:1 1 45%}
+  .compare-controls{grid-template-columns:1fr 1fr}
+  .compare-play{grid-column:1/-1;order:-1}
+}

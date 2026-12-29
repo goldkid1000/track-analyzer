@@ -1,5 +1,15 @@
 [
  {
+  "version": "4.6.0",
+  "date": "2026-12-29",
+  "notify": true,
+  "notes": [
+   "New Compare old vs new in Analyze: pick your old clip and your new clip, watch them side by side with one Play button, or lay the new clip over the old one like a ghost and slide how see-through it is.",
+   "Both clips move together. One slider scrubs both, frame-step buttons move both one frame, speed can be 0.25x, 0.5x or 1x, and Swap flips old and new. Clips stay on your phone — nothing uploads.",
+   "Visual compare only — no score and no matching percent. The app does not judge which form is better. Verified marks stay 116; no stopwatch."
+  ]
+ },
+ {
   "version": "4.5.0",
   "date": "2026-12-29",
   "notify": true,
