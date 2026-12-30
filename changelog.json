@@ -1,5 +1,15 @@
 [
  {
+  "version": "4.9.1",
+  "date": "2026-12-30",
+  "notes": [
+   "Check for updates fixed: it now asks three places and trusts the newest version any of them reports, so a slow server copy can no longer hide a real update and say you are on the latest when you are not. Tapping Check shows Checking, then the result with the time it checked.",
+   "Includes the v4.9.0 analyzer rig sync fix: skeleton lands on the frame it measured, labels vanish when no athlete is seen, no duplicate black panel on PC, Stop scan for clips.",
+   "No score without a clear athlete. Verified marks stay 116; no stopwatch."
+  ],
+  "notify": true
+ },
+ {
   "version": "4.9.0",
   "date": "2026-12-30",
   "notes": [

@@ -47,9 +47,10 @@
  */
 (function(){
 'use strict';
-var VERSION = '4.9.0';
+var VERSION = '4.9.1';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "4.9.1", date: "2026-12-30", notes: ["Check for updates fixed: it now asks three places and trusts the newest version any of them reports, so a slow server copy can no longer hide a real update and say you are on the latest when you are not. Tapping Check shows Checking, then the result with the time it checked.", "Includes the v4.9.0 analyzer rig sync fix: skeleton lands on the frame it measured, labels vanish when no athlete is seen, no duplicate black panel on PC, Stop scan for clips.", "No score without a clear athlete. Verified marks stay 116; no stopwatch."] },
   { version: "4.9.0", date: "2026-12-30", notes: ["Analyzer rig sync fixed: the skeleton now lands on the frame it measured instead of lagging behind you. Late or old-clip results are thrown away, seeks must really land before a frame is scored, and labels vanish the moment no athlete is seen \u2014 no chips floating on an empty track.", "PC glitches fixed: no duplicate empty black panel beside the video, skeleton stays sharp and lined up when you resize or go full screen, and Stop says Stop scan for clips.", "A clip format this device cannot read now says so instead of pretending analysis finished. No score without a clear athlete. Verified marks stay 116; no stopwatch."] },
   { version: "4.8.0", date: "2026-12-30", notes: ["My Whole Plan now finds today for you. The day that matches your phone date gets a green TODAY mark, and a box at the top says what today is, which day of the plan it is, and how many days are left. Tap Jump to today to go straight to it.", "Days that already went by are faded and counted as passed \u2014 not done. The app does not know if you did them, so it does not pretend. If today is before the plan or after it ends, the box says that plainly instead of marking the wrong day.", "No workout changed. Coach Willy's days, guide times, effort and shoes are exactly as they were. Verified marks stay 116; no stopwatch \u2014 use your own."] },
   { version: "4.7.0", date: "2026-12-29", notes: ["Analyzer breakdown is now measured and plain: after a clip scan you see score, measured frames, athlete found, frame-score range and middle-half spread, joints seen, athlete size in frame, and film-better tips only when those measured numbers are weak.", "Every check now shows its middle value and how many frames really measured it, weakest first. Hidden checks add nothing and show a lower count \u2014 never filled in. Faults show count and percent of measured frames. Best frame, Worst frame and Copy measured report buttons jump to the real measured moments.", "Bug fixes: a measured 0% best frame keeps its labels, scrubbing detected frames keeps skeleton labels and measured score in sync, old scans cannot write into a new clip, and seek listeners clean up. Rule-based only \u2014 no fake learned model, no score without a clear athlete. Verified marks stay 116; no stopwatch."] },
@@ -392,14 +393,58 @@ function showBanner(remote, history){
 function hideBanner(){
   showEl($('updateBanner'), false);
 }
+/* v4.9.1: Pages CDN can serve a stale version.json for minutes after a
+ * push even with ?t= + no-store, so Check said "latest" while v4.9.0
+ * was already on GitHub. Ask three places and trust the HIGHEST version
+ * any of them reports: the host copy, raw.githubusercontent, and the
+ * GitHub API (raw media type). All cache-busted, all no-store. */
+var REMOTE_VERSION_URLS = [
+  'version.json',
+  'https://raw.githubusercontent.com/goldkid1000/track-analyzer/main/version.json',
+  'https://api.github.com/repos/goldkid1000/track-analyzer/contents/version.json?ref=main'
+];
+function fetchRemoteVersion(fetchFn){
+  fetchFn = fetchFn || fetch;
+  var bust = Date.now();
+  var reqs = REMOTE_VERSION_URLS.map(function(url){
+    var sep = url.indexOf('?') >= 0 ? '&' : '?';
+    var headers = url.indexOf('api.github.com') >= 0
+      ? { 'Accept': 'application/vnd.github.raw+json' } : undefined;
+    return fetchFn(url + sep + 't=' + bust, { cache: 'no-store', headers: headers })
+      .then(function(r){ if(!r || !r.ok) throw new Error('no version'); return r.json(); })
+      .then(function(j){ return (j && j.version) ? j : null; })
+      .catch(function(){ return null; });
+  });
+  return Promise.all(reqs).then(function(list){
+    var best = null;
+    list.forEach(function(j){
+      if(j && (!best || cmpVersion(j.version, best.version) > 0)) best = j;
+    });
+    if(!best) throw new Error('no version from any source');
+    return best;
+  });
+}
+var checkInFlight = false;
 function checkForUpdates(manual, opts){
   opts = opts || {};
+  if(checkInFlight) return;
+  checkInFlight = true;
   var status = $('updateCheckStatus');
+  var checkBtn = $('checkUpdatesBtn');
   function note(msg){ if(status) status.textContent = msg; }
+  if(manual){
+    note('Checking for updates\u2026');
+    if(checkBtn){ checkBtn.disabled = true; checkBtn.textContent = 'Checking\u2026'; }
+  }
+  function done(){
+    checkInFlight = false;
+    if(checkBtn){ checkBtn.disabled = false; checkBtn.textContent = 'Check for updates'; }
+  }
   var bust = '?t=' + Date.now();
-  var vReq = fetch('version.json' + bust, { cache: 'no-store' }).then(function(r){ if(!r.ok) throw new Error('no version.json'); return r.json(); });
+  var vReq = fetchRemoteVersion();
   var cReq = fetch('changelog.json' + bust, { cache: 'no-store' }).then(function(r){ if(!r.ok) throw new Error('no changelog.json'); return r.json(); }).catch(function(){ return FALLBACK_HISTORY; });
   Promise.all([vReq, cReq]).then(function(results){
+    done();
     var remote = results[0], history = results[1];
     if(!remote || !remote.version){ if(manual) note('Update server did not return a version.'); return; }
     var cmp = cmpVersion(remote.version, VERSION);
@@ -424,11 +469,12 @@ function checkForUpdates(manual, opts){
       }
     } else {
       hideBanner();
-      if(manual) note('You are on the latest version (v' + VERSION + ').');
+      if(manual) note('You are on the latest version (v' + VERSION + '). Checked ' + new Date().toLocaleTimeString() + '.');
     }
     if(Array.isArray(history) && history.length) renderWhatsNew(history, VERSION);
   }).catch(function(){
-    if(manual) note('Couldn\u2019t reach the update server — check your connection, or the host may not have version.json yet.');
+    done();
+    if(manual) note('Couldn\u2019t reach the update server \u2014 check your connection and tap Check again.');
   });
 }
 
@@ -573,7 +619,7 @@ function initUpdates(){
 window.TrackUpdate = { isSeen: isSeen, markSeen: markSeen, seenKey: seenKey,
   cmpVersion: cmpVersion, showBanner: showBanner, hideBanner: hideBanner,
   getPendingVersion: function(){ return pendingUpdateVersion; },
-  notesFor: notesFor, getVersion: function(){ return VERSION; },
+  notesFor: notesFor, getVersion: function(){ return VERSION; }, fetchRemoteVersion: fetchRemoteVersion, checkForUpdates: checkForUpdates,
   /* v3.92.0 test hooks */ showUpdateOverlay: showUpdateOverlay,
   startUpdateFlow: startUpdateFlow, setUpdateProgress: setUpdateProgress,
   getUpdateState: function(){ return updateFlowState; },
