@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAFfklEQVR42u2dQVLcMBBFbRWrADsOQhUX4TAcg8PkIlRxkOwywzoLUhQMjMeW5Fb/7vc3WUAKqfX8uyVZ8jyZ6NfN9YT66e1wNPgrM0AAih0cMBGGkhkmoGRHOMAiKiIzWIDIORXIiK2WYZrBAgvp5hyQkcdCCmTAR2taAYuEKaZABhZSDwdkpOWjQAZ8nNNV2tAcH+/W//L17z8JQ1Ry2sYmMip+P4Z5FMiAj21wQAZ8TC17KyhjzcEMhZnLz3BABnyQVtDGtIJtYB44B9roHNgGOsEA50BbprIIfYGDnIK+Z5Z0ztGyv5ptbzZjWqkb44S79iVnTtk60tnIeEdipuCYzm+35nzH511vhyOzFUTNgSrgIKegc2UHzoFIKwg4EHAg4EDAgYADiWlOu87BWVngqEEBXFLAYXCAMTAlMeEYcqg1HiWh4HBy0DkMJUHgcHj+PQAi8nA4vxZBGhFhOIRuyxBFRBIO0UtU5BApkEHLIzjHqIWstAtoMnC0j1DHIXHVmOxwtAzGmmE4/j18+S+3N04aBhy7RH9T6KvhMG4ncLRGvCLc7XAYNzg7HBWBro5yLzjsW54Rjq3xbQxuXziGdCELHPav4ewBx6i+dFSBjL40NNXFzlbJCmRcNJK0fDhKK+vjsgcW+2UWJx0Udg65wO1qIU78o0SNL+0PAsfKByXG63ejdvsk4UhFhhYfgwvShGQI9b2Eec6M9fD6HL7+KM4fHc9k2PAxMLkUyGikpBERz3xwyr5DQmm3ENJKNNvoZSFuzcOpc7glY4GAl/unYP0dAMfFhyDnZRgXe21vHtQc422DmkPeNgyqTm/mgXN0UEjbsIYD29AyD5wD21CAI9v01X8c7ODQPR3vTWaR9OIc2IbDaFBzoNFwiOYUt6teNvF04RxRX+dRjwlphenrUDgUc4r/bRSDqI53jswf9nUeGdKKpG0ABwIObMOrrqDBw8Q1KRz+pyorsXBoG8fHu12L1sFpZXhB7twwxsYndc2xnoxs1UZ2OCgygAOJz1ZWXtDW8Z6urbbx8PrcMbPY9xfnQMCBgAMBB6IgdVZ5vdw/bapJ+65zDK80cQ4EHA3mMcQ2gCMOH2nJGA/H8D3b5bEfTsbY+FhcUrvcQyfvkJ7UpxJvEe8dOl72IX1QcyDgQMCBcsDBvR1uI2MBB2faRKNKWkG+4SCz+IyJERxkFsV4klaQezjILA6jYQcHmUUukoXHBdug5kC+4XD4vRk527DMzjgHcgMH5qFiGzgHcgYH5iFhG36dIxsfPvs7Bg7n33B3SMaQJURqDuQPDszDuW0Mdg748EyGRlqJyof/flmceOsSo70foJN7uva+JcFJr707x8r+R/IPCTImrc94xeBDhQy9qaw6H1rt1/uurC4f61vu5K258QVp9cD3jeCuBenAfsVJK5viomIhomR4rDmC8aFLhru0Uj3q7WHtnlbsu5AFjjpXaIlvRziMW54RjuqsURfoLnBYNjg7HC1VxdaIN8Jh1k5TOKZpcs5HY+G5dvm1Cg6Dho3S2+GoAUeXiUnHwXDVGODYZeI6ak9H4tiwGBwqaxvqWHzAUd7/Ib60/ISM/wWpnHnIWYgc0PJwSCAi6nNf4JDmwyciuunvo8wIAocrRNTvMIoJx1hKwtxr9QMcwfgwoyTYXWefp67B4diPkqj3352FIzYfLbgkuQrxZMUrLxzoIhxl+ccoLRnTj++QwgdknIUDoSU4MA9sY8k54CM5GRfSCnxkJoOaA031cGAeaW1jlXPAR04y1qYV+EhIxvR9+XxZLK4nwaKmIMVC8pBRM1uBjyRkbE4rpJgkWFQ6BxaShIwm58BCAmPRDQ4QiYdFZzigJAwTO8IBJepMWMABKIpAfNY/EPS+Klenr/UAAAAASUVORK5CYII=" />
   <title>Track Analyzer</title>
   <!-- v2.3.3: asset URLs carry ?v= so an update always loads fresh files, never stale cached JS. Bump on every release — including the ?v= tags above. -->
-  <link rel="stylesheet" href="css/app.css?v=4.7.0" />
+  <link rel="stylesheet" href="css/app.css?v=4.8.0" />
 </head>
 <body data-active-view="plan">
   <div class="app-shell">
@@ -10925,6 +10925,7 @@
           <div class="panel coach-break-head">
             <p class="ev-kicker">Break · My Whole Plan</p>
             <h2>My Whole Plan — Fri Dec 11 to Sun Jan 10</h2>
+            <div class="whole-plan-today" id="wholePlanToday" hidden></div>
             <div class="easy-words"><p class="easy-lead"><strong>Easy words — read this first</strong></p><ul class="easy-steps easy-defs"><li><strong>Monday:</strong> run fast. <strong>Tuesday:</strong> easy moves. <strong>Wednesday:</strong> easy runs + throw a ball. <strong>Thursday:</strong> run fast. <strong>Friday:</strong> easy moves. <strong>Saturday:</strong> easy long runs. <strong>Sunday:</strong> OFF. Rest all day.</li><li><strong>Tempo:</strong> easy run. Relaxed. Not fast. Finish feeling good.</li><li><strong>Redbird:</strong> Coach Willy’s easy day. Move and stretch. Do not get tired.</li><li><strong>Fast run:</strong> 90 to 95% effort. Fast, but relaxed. Do not strain.</li><li><strong>Float:</strong> stay tall. Relax. Keep moving. Do not jog. Do not brake.</li><li><strong>FEF:</strong> 20m fast, 20m float, 20m fast. <strong>EFE:</strong> 20m float, 20m fast, 20m float. <strong>EFEFE:</strong> 20m float, 20m fast, 20m float, 20m fast, 20m float.</li><li><strong>Pogos:</strong> small fast hops on both feet. Bounce from your ankles. Knees almost straight. Low hops, not high jumps.</li><li><strong>General strength:</strong> bodyweight moves, like push-ups and squats.</li><li><strong>Rest 1:6:</strong> rest 6 times as long as the run took. Run 48 seconds = rest about 4 minutes 48 seconds.</li><li><strong>Guide time:</strong> time to try to hit with your own stopwatch. It is not a race. How it feels matters more.</li></ul><p class="easy-lead"><strong>Rules for every day</strong></p><ol class="easy-steps"><li>Do the steps in order.</li><li>Rest means walk and breathe. Do not rush.</li><li>Fast day: if a rep feels slow, stop. You are done.</li><li>Easy day: finish loose, not tired.</li><li>Icy ground: skip hops. Make runs shorter.</li><li>Below 40 degrees: do the fast runs only. Skip drills and ball throws.</li><li>Wear layers, gloves, and a hat when it is cold.</li><li>Miss a day? Do not do 2 hard days to catch up. Do the next day next.</li></ol></div>
             <p class="coach-break-note"><strong>Where you are:</strong> Wednesday Dec 9 workout done (tempo). Thursday Dec 10 missed because you were going home — that day is gone, and this plan does not pretend it happened. Friday Dec 11 you already trained blocks and tempo with Coach Willy’s approval. Do not double up a hard day to make Thursday up.</p>
             <p class="coach-break-note"><strong>Coach Willy’s winter program is the backbone.</strong> His sheet “Greatest winter ever 2026/2027” runs: Monday speed, Tuesday Redbird, Wednesday grass tempo and medicine-ball tosses, Thursday speed, Friday Redbird, Saturday 200m + 100m tempo, Sunday OFF. His Week 1 is Mon Dec 14 to Sun Dec 20, Week 2 is Dec 21 to Dec 27, Week 3 is Dec 28 to Jan 3, and Week 4 is Jan 4 to Jan 10, your return week. Fri Dec 11 to Sun Dec 13 is the lead-in. His Week 5 starts Mon Jan 11, after you return to campus, so it is not in this plan — Coach Willy will run it there. Week 5 as written: Monday 4 x 30m, 3 x 35m fast (changed because unclear — coach wrote 35BL; we do not know what BL means, so do 35m fast instead and ask him Jan 11) and 3 sets of 4 x 60m; Wednesday 6 sets of 2 x 100m grass at 75% and 6 x chest pass tosses (changed from UHB); Thursday 3 x 20m, 3 x 30m and 2 sets of 3 x 60m EFE/FEF; Saturday 5 x 200m + 100m tempo.</p>
@@ -12282,28 +12283,28 @@
     </div>
   </dialog>
 
-  <script src="js/mediapipe-pose.js?v=4.7.0"></script>
-  <script src="js/mediapipe-draw.js?v=4.7.0"></script>
-  <script src="js/camera-kit.js?v=4.7.0"></script>
-  <script src="js/rig.js?v=4.7.0"></script>
-  <script src="js/app.js?v=4.7.0"></script>
-  <script src="js/dualcam.js?v=4.7.0"></script>
-  <script src="js/update.js?v=4.7.0"></script>
-  <script src="js/ai-knowledge.js?v=4.7.0"></script>
-  <script src="js/knowledge-library.js?v=4.7.0"></script>
-  <script src="js/search.js?v=4.7.0"></script>
-  <script src="js/plan.js?v=4.7.0"></script>
-  <script src="js/ai-analyzer.js?v=4.7.0"></script>
-  <script src="js/compare.js?v=4.7.0"></script>
-  <script src="js/nutrition.js?v=4.7.0"></script>
-  <script src="js/cam-mode.js?v=4.7.0"></script>
-  <script src="js/times.js?v=4.7.0"></script>
-  <script src="js/targets.js?v=4.7.0"></script>
-  <script src="js/footwear.js?v=4.7.0"></script>
-  <script src="js/alternatives.js?v=4.7.0"></script>
-  <script src="js/blockstarts.js?v=4.7.0"></script>
-  <script src="js/progress.js?v=4.7.0"></script>
-  <script src="js/warmup.js?v=4.7.0"></script>
-  <script src="js/measure.js?v=4.7.0"></script>
+  <script src="js/mediapipe-pose.js?v=4.8.0"></script>
+  <script src="js/mediapipe-draw.js?v=4.8.0"></script>
+  <script src="js/camera-kit.js?v=4.8.0"></script>
+  <script src="js/rig.js?v=4.8.0"></script>
+  <script src="js/app.js?v=4.8.0"></script>
+  <script src="js/dualcam.js?v=4.8.0"></script>
+  <script src="js/update.js?v=4.8.0"></script>
+  <script src="js/ai-knowledge.js?v=4.8.0"></script>
+  <script src="js/knowledge-library.js?v=4.8.0"></script>
+  <script src="js/search.js?v=4.8.0"></script>
+  <script src="js/plan.js?v=4.8.0"></script>
+  <script src="js/ai-analyzer.js?v=4.8.0"></script>
+  <script src="js/compare.js?v=4.8.0"></script>
+  <script src="js/nutrition.js?v=4.8.0"></script>
+  <script src="js/cam-mode.js?v=4.8.0"></script>
+  <script src="js/times.js?v=4.8.0"></script>
+  <script src="js/targets.js?v=4.8.0"></script>
+  <script src="js/footwear.js?v=4.8.0"></script>
+  <script src="js/alternatives.js?v=4.8.0"></script>
+  <script src="js/blockstarts.js?v=4.8.0"></script>
+  <script src="js/progress.js?v=4.8.0"></script>
+  <script src="js/warmup.js?v=4.8.0"></script>
+  <script src="js/measure.js?v=4.8.0"></script>
 </body>
 </html>

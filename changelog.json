@@ -1,5 +1,15 @@
 [
  {
+  "version": "4.8.0",
+  "date": "2026-12-30",
+  "notes": [
+   "My Whole Plan now finds today for you. The day that matches your phone date gets a green TODAY mark, and a box at the top says what today is, which day of the plan it is, and how many days are left. Tap Jump to today to go straight to it.",
+   "Days that already went by are faded and counted as passed \u2014 not done. The app does not know if you did them, so it does not pretend. If today is before the plan or after it ends, the box says that plainly instead of marking the wrong day.",
+   "No workout changed. Coach Willy's days, guide times, effort and shoes are exactly as they were. Verified marks stay 116; no stopwatch \u2014 use your own."
+  ],
+  "notify": true
+ },
+ {
   "version": "4.7.0",
   "date": "2026-12-29",
   "notes": [

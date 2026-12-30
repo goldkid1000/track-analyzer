@@ -2035,3 +2035,13 @@ body[data-active-view="plan"] .v4-hero{display:flex}
 .ai-measured h4{margin:0 0 8px}.ai-measured-checks{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px}
 .ai-measured-checks li{display:flex;gap:10px;align-items:baseline;justify-content:space-between;padding:8px 10px;border:1px solid var(--hairline);border-radius:10px}
 .ai-measured-checks span{flex:1}.ai-measured-checks small{opacity:.75}.ai-measured-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+
+/* ---- v4.8.0: Today in My Whole Plan (emerald + black, 390px safe) ---- */
+.whole-plan-today{border:1px solid var(--emerald-hairline);border-radius:var(--radius-md);padding:10px 12px;margin:8px 0 12px;min-width:0;overflow-wrap:break-word}
+.whole-plan-today-line{margin:0;color:var(--ink);font-size:16px;line-height:1.5;overflow-wrap:break-word}
+.whole-plan-today-sub{margin:4px 0 8px;color:var(--muted);font-size:14px;line-height:1.5;overflow-wrap:break-word}
+.whole-plan-jump{max-width:100%;min-height:44px}
+.whole-plan-row.is-today{border:1px solid var(--accent);border-radius:var(--radius-md);padding:10px;background:var(--accent-a12,transparent)}
+.whole-plan-row.is-past{opacity:.62}
+.today-badge{display:inline-block;background:var(--accent-deep);color:var(--ink);border:1px solid var(--accent);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800;letter-spacing:.04em;vertical-align:middle;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.whole-plan-today,.whole-plan-row.is-today{transition:none}}

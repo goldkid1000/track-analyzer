@@ -5095,6 +5095,79 @@ var COACH_BREAK = {
  "card-break-winter-24": "Coach Willy’s winter sheet (“Greatest winter ever 2026/2027”) — Week 4, Monday, as written.",
  "card-break-winter-23": "Made in Coach Willy’s style — not from the winter sheet. His Week 1 has not started yet, and tempo was done Fri Dec 11, so this lead-in Saturday is an easy general strength circuit, not tempo again."
 };
+
+/* v4.8.0: Today in My Whole Plan. Rows already carry data-date
+ * (2026-12-11 .. 2027-01-10). This only reads the phone's local
+ * date and marks the matching row — it never changes a workout,
+ * never claims a day was done, and says so plainly when today is
+ * before the plan starts or after it ends. Past days are labelled
+ * "passed", not "done": the app does not know if they happened. */
+function localISODate(d){
+  var m = d.getMonth() + 1, day = d.getDate();
+  return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+}
+function wholePlanStatus(dates, todayISO){
+  var clean = (dates || []).filter(function(x){ return /^\d{4}-\d{2}-\d{2}$/.test(x || ''); });
+  if(!clean.length || !/^\d{4}-\d{2}-\d{2}$/.test(todayISO || '')) return null;
+  var idx = clean.indexOf(todayISO);
+  var passed = clean.filter(function(x){ return x < todayISO; }).length;
+  return { state: idx >= 0 ? 'today' : (todayISO < clean[0] ? 'before' : 'after'),
+    todayIndex: idx, todayISO: todayISO, first: clean[0], last: clean[clean.length - 1],
+    total: clean.length, passed: passed,
+    left: clean.length - passed - (idx >= 0 ? 1 : 0) };
+}
+function markWholePlanToday(now){
+  var box = document.getElementById('wholePlanToday');
+  var rows = document.querySelectorAll ? document.querySelectorAll('#myWholePlan .whole-plan-row[data-date]') : [];
+  var list = [];
+  for(var i = 0; i < rows.length; i++) list.push(rows[i]);
+  if(!list.length) return null;
+  var todayISO = localISODate(now || new Date());
+  var st = wholePlanStatus(list.map(function(r){ return r.getAttribute('data-date'); }), todayISO);
+  if(!st) return null;
+  list.forEach(function(r){
+    var d = r.getAttribute('data-date');
+    if(r.classList){
+      r.classList.toggle('is-today', d === todayISO);
+      r.classList.toggle('is-past', d < todayISO);
+    }
+    if(d === todayISO && !r.querySelector('.today-badge')){
+      var head = r.querySelector('.whole-plan-day strong');
+      if(head && head.innerHTML.indexOf('today-badge') === -1)
+        head.innerHTML = head.innerHTML + ' <span class="today-badge">TODAY</span>';
+      r.setAttribute('aria-current', 'date');
+    }
+  });
+  if(box){
+    if(st.state === 'today'){
+      var row = list[st.todayIndex];
+      var titleEl = row.querySelector('.whole-plan-day span');
+      var title = titleEl ? titleEl.textContent : '';
+      box.innerHTML = '<p class="whole-plan-today-line"><strong>Today:</strong> ' +
+        esc(title || 'see the marked day below') + '</p>' +
+        '<p class="whole-plan-today-sub">Day ' + (st.todayIndex + 1) + ' of ' + st.total +
+        ' in this plan. ' + st.passed + ' day' + (st.passed === 1 ? '' : 's') +
+        ' passed — passed does not mean done. ' + st.left + ' day' +
+        (st.left === 1 ? '' : 's') + ' left after today.</p>' +
+        '<button type="button" class="tm-btn tm-ghost whole-plan-jump" id="wholePlanJumpToday">Jump to today</button>';
+      var btn = document.getElementById('wholePlanJumpToday');
+      if(btn) btn.addEventListener('click', function(){
+        var reduce = false;
+        try{ reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){}
+        if(row.scrollIntoView) row.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      });
+    } else if(st.state === 'before'){
+      box.innerHTML = '<p class="whole-plan-today-line"><strong>Today is before this plan.</strong> ' +
+        'It starts Fri Dec 11. Nothing is marked today yet.</p>';
+    } else {
+      box.innerHTML = '<p class="whole-plan-today-line"><strong>This plan has ended.</strong> ' +
+        'It ran Fri Dec 11 to Sun Jan 10. Coach Willy runs training from Mon Jan 11 — ' +
+        'this app does not invent those days.</p>';
+    }
+    box.hidden = false;
+  }
+  return st;
+}
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function dayHtml(dayName, day){
   if(!day) return '';
@@ -5249,11 +5322,12 @@ function init(){
   }
   render();
   renderBreak();
+  markWholePlanToday();
 }
 window.TrackPlan = { PLANS: PLANS, BREAK_PLANS: BREAK_PLANS, COACH_BREAK: COACH_BREAK, BREAK_META: BREAK_PLANS.meta, BREAK_WEEKS: BREAK_WEEKS, EVENTS: EVENTS, LEVELS: LEVELS,
   setPlan: function(event, level){ if(PLANS[event] && PLANS[event][level]){ curEvent = event; curLevel = level; render(); return true; } return false; },
   getPlan: function(){ return { event: curEvent, level: curLevel }; },
   jumpToCard: jumpToCard,
-  _test: { dayHtml: dayHtml, weekHtml: weekHtml, breakWeekHtml: breakWeekHtml, renderBreak: renderBreak, summaryText: summaryText, countTypes: countTypes, REST_TEXT: REST_TEXT, COLLEGE_NOTE: COLLEGE_NOTE } };
+  _test: { localISODate: localISODate, wholePlanStatus: wholePlanStatus, markWholePlanToday: markWholePlanToday, dayHtml: dayHtml, weekHtml: weekHtml, breakWeekHtml: breakWeekHtml, renderBreak: renderBreak, summaryText: summaryText, countTypes: countTypes, REST_TEXT: REST_TEXT, COLLEGE_NOTE: COLLEGE_NOTE } };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
