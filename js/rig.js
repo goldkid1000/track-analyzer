@@ -633,6 +633,7 @@ function Rig(opts){
   this.cleared = true;
   this.ctx = null;
   this.sizeCheckedAt = 0;
+  this.sizeDirty = true; this.cssW = 0; this.cssH = 0; this.dpr = 1;
   this.contentMap = null;
   this.lastTargetT = 0;
   this.lastStatus = '';
@@ -894,9 +895,9 @@ function interpPoseStore(display, prev, target, alpha){
   if(maxDelta > 0.35) alpha = 1;
   for(i = 0; i < 33; i++){
     if(!target.has[i]){ display.has[i] = 0; continue; }
-    if(prev.has[i] && alpha < 1){
-      display.x[i] = prev.x[i] + (target.x[i] - prev.x[i]) * alpha;
-      display.y[i] = prev.y[i] + (target.y[i] - prev.y[i]) * alpha;
+    if(prev.has[i] && alpha !== 1){
+      display.x[i] = Math.max(-0.05, Math.min(1.05, prev.x[i] + (target.x[i] - prev.x[i]) * alpha));
+      display.y[i] = Math.max(-0.05, Math.min(1.05, prev.y[i] + (target.y[i] - prev.y[i]) * alpha));
     } else {
       display.x[i] = target.x[i]; display.y[i] = target.y[i];
     }
@@ -914,7 +915,7 @@ function interpHandStore(display, prev, target, alpha){
   if(maxDelta > 0.35) alpha = 1;
   for(i = 0; i < 21; i++){
     if(!target.has[i]){ display.has[i] = 0; continue; }
-    if(prev.has[i] && alpha < 1){
+    if(prev.has[i] && alpha !== 1){
       display.x[i] = prev.x[i] + (target.x[i] - prev.x[i]) * alpha;
       display.y[i] = prev.y[i] + (target.y[i] - prev.y[i]) * alpha;
     } else {
@@ -931,7 +932,7 @@ var RIG_FADE_MS = 220; /* v3.0.0: dropout fade window (see below) */
 function advanceRigInterp(rig, nowMs){
   if(!rig.hasTarget) return;
   var now = nowMs === undefined ? Date.now() : nowMs;
-  if(rig.lastTargetT > 0 && now - rig.lastTargetT > 600){
+  if(rig.lastTargetT > 0 && now - rig.lastTargetT > 600 && !(rig.video && rig.video.paused)){
     rig.hasTarget = false;
     clearPoseStore(rig.poseDisplay);
     clearHandStore(rig.handDisplay[0]);
@@ -944,12 +945,12 @@ function advanceRigInterp(rig, nowMs){
   if(rig.prevT && span > 0){
     alpha = (now - rig.prevT) / span;
     if(alpha < 0) alpha = 0;
-    if(alpha > 1) alpha = 1;
-    /* v3.0.0: smoothstep easing — constant-velocity interpolation made
-     * the rig lurch at every inference boundary (full speed, dead stop,
-     * full speed). Easing removes the step while still landing exactly
-     * mid-segment at alpha 0.5 and on the target at alpha 1. */
-    alpha = alpha * alpha * (3 - 2 * alpha);
+    /* v4.9.0 frame-exact sync: interpolating prev->target displays the
+     * athlete one inference interval in the PAST (skeleton lagging
+     * behind a sprint). Extrapolate along the measured velocity to
+     * NOW, capped at +0.75 segment so a stall never flings joints. */
+    if(alpha > 1.75) alpha = 1.75;
+    if(alpha <= 1) alpha = alpha * alpha * (3 - 2 * alpha);
   }
   interpPoseStore(rig.poseDisplay, rig.posePrev, rig.poseTarget, alpha);
   interpHandStore(rig.handDisplay[0], rig.handPrev[0], rig.handTarget[0], alpha);
@@ -982,9 +983,25 @@ function advanceRigInterp(rig, nowMs){
  * the video was object-fit: cover (cropped) — that is why the rig sat
  * OFF the person. Cover is handled too, so the mapping stays right
  * whatever the CSS says. Returns an affine map {mx, bx, my, by}. */
+/* v4.9.0 PC glitch fix: backing store follows CSS size x DPR (cap 2)
+ * so the rig is sharp on HiDPI PC screens, while all mapping stays in
+ * CSS pixels via ctx.setTransform(dpr,...). Pure for tests. */
+function overlayBacking(cssW, cssH, dpr){
+  var d = Math.max(1, Math.min(2, Number(dpr) || 1));
+  return { w: Math.max(1, Math.round(cssW * d)), h: Math.max(1, Math.round(cssH * d)), dpr: d };
+}
+function needsFramePaint(nav){
+  nav = nav || (typeof navigator !== 'undefined' ? navigator : null);
+  if(!nav) return true;
+  var ua = String(nav.userAgent || '');
+  /* iOS Safari can leave the <video> black under a transparent canvas;
+   * desktop browsers composite it fine, so repainting every frame there
+   * only duplicated work and made PC playback stutter. */
+  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (nav.maxTouchPoints || 0) > 1);
+}
 function contentMapFor(rig){
   var canvas = rig.canvas, video = rig.video;
-  var cw = canvas.width, ch = canvas.height;
+  var cw = rig.cssW || canvas.clientWidth || canvas.width, ch = rig.cssH || canvas.clientHeight || canvas.height;
   var vw = (video && video.videoWidth) || 0, vh = (video && video.videoHeight) || 0;
   if(!vw || !vh) return { mx: cw, bx: 0, my: ch, by: 0 };
   var fit = 'contain';
@@ -1008,18 +1025,24 @@ function paintRig(rig){
   var video = rig.video;
   if(video && video.readyState < 2 && !rig.hasTarget) return;
   var n = Date.now();
-  if(n - rig.sizeCheckedAt > 500){
-    rig.sizeCheckedAt = n;
+  /* ResizeObserver/fullscreen marks sizeDirty, so a PC window drag or
+   * fullscreen switch remaps THIS frame — the old 500ms poll left the
+   * skeleton offset/stretched for up to half a second. */
+  if(rig.sizeDirty || n - rig.sizeCheckedAt > 500){
+    rig.sizeCheckedAt = n; rig.sizeDirty = false;
     var w = (video && video.clientWidth) || canvas.clientWidth || 320;
     var h = (video && video.clientHeight) || canvas.clientHeight || 240;
-    if(w > 0 && (canvas.width !== w || canvas.height !== h)){
-      canvas.width = w; canvas.height = h; rig.cleared = true;
+    var bk = overlayBacking(w, h, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+    rig.cssW = w; rig.cssH = h; rig.dpr = bk.dpr;
+    if(w > 0 && (canvas.width !== bk.w || canvas.height !== bk.h)){
+      canvas.width = bk.w; canvas.height = bk.h; rig.cleared = true;
     }
     rig.contentMap = contentMapFor(rig);
   }
   if(!rig.contentMap) rig.contentMap = contentMapFor(rig);
   if(!rig.ctx){ rig.ctx = canvas.getContext('2d'); if(!rig.ctx) return; }
   var ctx = rig.ctx;
+  if(ctx.setTransform) ctx.setTransform(rig.dpr || 1, 0, 0, rig.dpr || 1, 0, 0);
   var map = rig.contentMap;
   /* v3.33.0: paint the live video frame UNDER the rig. The overlay
    * canvas is transparent and the design trusted the <video> element
@@ -1033,19 +1056,19 @@ function paintRig(rig){
    * exactly. Painted even before pose locks on, so he sees himself
    * to get into frame. No video / video not ready: no frame, bones
    * still draw (honest fallback, no crash). */
-  var hasFrame = !!(video && video.readyState >= 2);
+  var hasFrame = !!(video && video.readyState >= 2) && needsFramePaint();
   function paintFrame(){
     ctx.drawImage(video, map.bx, map.by, map.mx, map.my);
   }
   if(!rig.hasTarget){
     if(hasFrame){ paintFrame(); rig.cleared = false; }
-    else if(!rig.cleared){ ctx.clearRect(0, 0, canvas.width, canvas.height); rig.cleared = true; }
+    else if(!rig.cleared){ ctx.clearRect(0, 0, rig.cssW || canvas.width, rig.cssH || canvas.height); rig.cleared = true; }
     return;
   }
   rig.cleared = false;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.clearRect(0, 0, rig.cssW || canvas.width, rig.cssH || canvas.height);
   if(hasFrame) paintFrame();
-  var cw = canvas.width, ch = canvas.height;
+  var cw = rig.cssW || canvas.width, ch = rig.cssH || canvas.height;
   function MX(x){ return x * map.mx + map.bx; }
   function MY(y){ return y * map.my + map.by; }
   var i, a, b, x1, y1, x2, y2;
@@ -1244,7 +1267,7 @@ function frame(ts){
    * so the rig draws at most 60/sec; interpolation uses wall-clock time
    * so skipping frames never makes the rig jump. */
   var minInterval = 1000 / rigFpsMode;
-  if(lastDrawT && ts - lastDrawT < minInterval) return;
+  if(lastDrawT && ts - lastDrawT < minInterval - 1) return; /* tolerance: 144Hz PC */
   var drawDt = lastDrawT ? (ts - lastDrawT) : dt;
   lastDrawT = ts;
   lastDrawWallT = Date.now(); /* v3.0.0: wall-clock of the last drawn frame (fps honesty) */
@@ -1253,9 +1276,28 @@ function frame(ts){
    * at up to 120Hz on ProMotion instead of jumping pose to pose. */
   if(drawDt > 0) drawEma = drawEma ? drawEma * 0.95 + (1000 / drawDt) * 0.05 : 1000 / drawDt;
   for(var i = 0; i < rigs.length; i++){
-    advanceRigInterp(rigs[i]);
-    paintRig(rigs[i]);
+    try{ advanceRigInterp(rigs[i]); paintRig(rigs[i]); }catch(e){ /* one rig never blocks others */ }
   }
+}
+function watchRigSize(rig){
+  if(!rig || rig._sizeWatched) return; rig._sizeWatched = true;
+  var mark = function(){ rig.sizeDirty = true; rig.contentMap = null; };
+  try{
+    if(typeof ResizeObserver !== 'undefined' && rig.canvas){
+      rig._ro = new ResizeObserver(mark); rig._ro.observe(rig.canvas);
+      if(rig.video && rig.video !== rig.canvas) rig._ro.observe(rig.video);
+    }
+  }catch(e){}
+  try{
+    if(typeof window !== 'undefined' && window.addEventListener){
+      window.addEventListener('resize', mark);
+      document.addEventListener('fullscreenchange', mark);
+    }
+    if(rig.video && rig.video.addEventListener){
+      rig.video.addEventListener('loadedmetadata', mark);
+      rig.video.addEventListener('resize', mark);
+    }
+  }catch(e){}
 }
 function ensureDrawLoop(){
   if(!rafId) { lastRafT = 0; rafId = requestAnimationFrame(frame); }
@@ -1631,10 +1673,10 @@ window.TrackRig = {
   registerDraw: function(canvas, video, opts){
     if(!canvas) return null;
     var existing = findRigByCanvas(canvas);
-    if(existing){ existing.video = video || existing.video; return existing; }
+    if(existing){ if(video&&video!==existing.video){existing.video=video;existing._sizeWatched=false;watchRigSize(existing);} existing.sizeDirty=true; existing.contentMap=null; return existing; }
     var rig = new Rig({ canvas: canvas, video: video || null, mode: 'draw',
       onStatus: (opts && opts.onStatus) || null });
-    rigs.push(rig);
+    rigs.push(rig); watchRigSize(rig);
     ensureDrawLoop();
     return rig;
   },
@@ -1642,13 +1684,14 @@ window.TrackRig = {
     if(!key || !video || !canvas) return null;
     var existing = rigByKey[key];
     if(existing){
-      existing.video = video; existing.canvas = canvas;
+      if(canvas!==existing.canvas){ existing.canvas=canvas; existing.ctx=null; existing.cssW=0; existing.cssH=0; existing._sizeWatched=false; }
+      existing.video = video; existing.sizeDirty=true; existing.contentMap=null; watchRigSize(existing);
       if(opts && opts.onStatus) existing.onStatus = opts.onStatus;
       return existing;
     }
     var rig = new Rig({ key: key, canvas: canvas, video: video, mode: 'infer',
       onStatus: (opts && opts.onStatus) || null });
-    rigs.push(rig);
+    rigs.push(rig); watchRigSize(rig);
     rigByKey[key] = rig;
     ensureDrawLoop();
     if(!inferTimer) scheduleInfer();
@@ -1702,6 +1745,8 @@ window.TrackRig = {
     clearPoseStore(rig.poseDisplay);
     clearHandStore(rig.handDisplay[0]); clearHandStore(rig.handDisplay[1]);
     rig.gesture = { count: -1, frontal: false, handSeen: false, faceSeen: false };
+    rig.cleared = false; /* next paint clears — no frozen skeleton */
+    if(rig.canvas && rig.ctx){ try{ rig.ctx.clearRect(0, 0, rig.cssW || rig.canvas.width, rig.cssH || rig.canvas.height); rig.cleared = true; }catch(e){} }
   },
   getGesture: function(key){
     var rig = rigByKey[key];
@@ -1766,7 +1811,7 @@ window.TrackRig = {
     stepPoseStore: stepPoseStore,
     stepHandStore: stepHandStore,
     advanceRig: advanceRig,
-    paintRig: paintRig,
+    paintRig: paintRig, overlayBacking: overlayBacking, needsFramePaint: needsFramePaint, contentMapFor: contentMapFor,
     headMarkerFromPoints: headMarkerFromPoints,
     landmarkOK: landmarkOK,
     jointAngleDeg: jointAngleDeg,

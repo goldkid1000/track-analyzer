@@ -836,8 +836,16 @@ function jointLabelsFor(scored, lm){
 }
 function renderJointLabels(labels){
   var box=$('aiJointLabels'); if(!box) return;
+  /* Map through the letterboxed video rect, same as the rig —
+   * raw % put chips off the athlete on 16:9-in-4/3. */
+  var v=$('aiVideo'), ox=0, oy=0, sx=1, sy=1;
+  if(v&&v.videoWidth>0&&v.clientWidth>0){
+    var sc=Math.min(v.clientWidth/v.videoWidth, v.clientHeight/v.videoHeight);
+    sx=(v.videoWidth*sc)/v.clientWidth; sy=(v.videoHeight*sc)/v.clientHeight;
+    ox=(1-sx)/2; oy=(1-sy)/2;
+  }
   box.innerHTML=(labels||[]).map(function(l){
-    var x=Math.max(14,Math.min(86,l.x*100)), y=Math.max(10,Math.min(96,l.y*100));
+    var x=Math.max(14,Math.min(86,(ox+l.x*sx)*100)), y=Math.max(10,Math.min(96,(oy+l.y*sy)*100));
     return '<span class="ai-joint-chip'+(l.kind==='needs'?' needs':'')+'" style="left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'%">'+escHtml(l.text)+'</span>';
   }).join('');
 }
@@ -930,8 +938,10 @@ function jumpToMeasuredFrame(which){
   if(!cv||target.t===null) return;
   var frames=AI.detectedFrames||[], bestI=-1,bestD=1e9;
   frames.forEach(function(f,i){var d=Math.abs(f.t-target.t); if(d<bestD){bestD=d;bestI=i;}});
-  seekClip(cv,target.t).then(function(){
-    if(bestI>=0&&frames[bestI].lm){ drawLiveSkeleton(frames[bestI].lm);
+  cv.pause();
+  seekClip(cv,target.t).then(function(ok){
+    if(!ok) return;
+    if(bestI>=0&&bestD<0.25&&frames[bestI].lm){ drawLiveSkeleton(frames[bestI].lm);
       renderJointLabels(frames[bestI].labels||[]);
       var s=$('aiDetectedSlider'); if(s&&!s.hidden)s.value=bestI; }
     setText('aiSeeing',(which==='worst'?'Worst':'Best')+' measured frame · '+target.t.toFixed(1)+'s · '+target.score+'%');
@@ -999,13 +1009,26 @@ function scanProgress(done,total,t,dur,found){
   setText('aiSeeing','Scanning clip frame by frame — '+done+'/'+total);
 }
 function seekClip(cv,t){
+  /* v4.9.0 frame-exact: resolve true only when the seek LANDED on t
+   * (seeked event + currentTime check, one retry). Timeout resolves
+   * false so pose never runs on the previous frame labelled as t.
+   * A newer seek supersedes older ones. */
+  var token=(AI.seekToken=(AI.seekToken||0)+1);
   return new Promise(function(res){
-    var done=false,timer=null;
-    function fin(){ if(done)return; done=true; cv.removeEventListener('seeked',fin);
-      if(timer)clearTimeout(timer); res(); }
-    cv.addEventListener('seeked',fin);
-    try{ cv.currentTime=t; }catch(e){ fin(); return; }
-    timer=setTimeout(fin,1200); /* v4.7.0: timeout also removes listener */
+    var done=false,timer=null,retried=false;
+    function fin(ok){ if(done)return; done=true; cv.removeEventListener('seeked',onSeeked);
+      if(timer)clearTimeout(timer); res(!!ok && token===AI.seekToken); }
+    function landed(){ return Math.abs((cv.currentTime||0)-t)<0.04 && !cv.seeking; }
+    function onSeeked(){ if(landed()) fin(true); }
+    cv.addEventListener('seeked',onSeeked);
+    try{ cv.currentTime=t; }catch(e){ fin(false); return; }
+    if(landed()){ fin(true); return; }
+    timer=setTimeout(function(){
+      if(landed()){ fin(true); return; }
+      if(!retried){ retried=true; try{ cv.currentTime=t; }catch(e){}
+        timer=setTimeout(function(){ fin(landed()); },1200); return; }
+      fin(false);
+    },1200);
   });
 }
 function showDetectedSlider(cv){
@@ -1015,7 +1038,9 @@ function showDetectedSlider(cv){
   s.max=frames.length-1; s.value=0; s.hidden=false;
   s.oninput=function(){
     var f=frames[Number(s.value)]; if(!f) return;
-    seekClip(cv,f.t).then(function(){
+    cv.pause();
+    seekClip(cv,f.t).then(function(ok){
+      if(!ok) return;
       drawLiveSkeleton(f.lm); renderJointLabels(f.labels||[]);
       setText('aiSeeing','Detected frame '+(Number(s.value)+1)+' of '+frames.length+' · '+f.t.toFixed(1)+'s'+
         (typeof f.score==='number'?' · measured '+f.score+'%':''));
@@ -1025,7 +1050,7 @@ function showDetectedSlider(cv){
 function runFrameScan(cv){
   if(AI.frameScan) return;
   var dur=cv.duration;
-  if(!isFinite(dur)||dur<=0){ stopAndAnalyze(); return; }
+  if(!isFinite(dur)||dur<=0){ setText('aiSeeing','Could not read this clip on this device — try MP4 (H.264). No score was made.'); AI.frameScan=false; stopAI(); return; }
   AI.frameScan=true; AI.scanFound=0; AI.lostStreak=0; AI.detectedFrames=[];
   var runId=(AI.scanRunId=(AI.scanRunId||0)+1); /* v4.7.0 stale-scan guard */
   var total=Math.max(1,Math.min(240,Math.round(dur*30)));
@@ -1036,21 +1061,24 @@ function runFrameScan(cv){
     if(runId!==AI.scanRunId) return; /* a newer clip owns the scan now */
     if(!AI.running||!AI.clipMode){ AI.frameScan=false; return; }
     if(i>=total){
-      AI.frameScan=false;
+      AI.frameScan=false; AI.scanFinishing=true; /* timer must not rescore */
       scanProgress(total,total,dur,dur,AI.scanFound);
       showDetectedSlider(cv);
       renderMeasuredBreakdown();
-      var finish=function(){ stopAndAnalyze(); };
+      var finish=function(){ if(runId===AI.scanRunId) stopAndAnalyze(); };
       if(AI.labelBest && AI.labelBest.lm){
-        seekClip(cv,AI.labelBest.t).then(function(){
-          drawLiveSkeleton(AI.labelBest.lm); renderJointLabels(AI.labelBest.labels); finish();
+        seekClip(cv,AI.labelBest.t).then(function(ok){
+          if(runId!==AI.scanRunId) return;
+          if(ok){ drawLiveSkeleton(AI.labelBest.lm); renderJointLabels(AI.labelBest.labels); }
+          finish();
         });
       } else finish();
       return;
     }
     var t=Math.min(dur-0.01,i*step); i++;
-    seekClip(cv,t).then(function(){
+    seekClip(cv,t).then(function(ok){
       if(runId!==AI.scanRunId) return;
+      if(!ok){ AI.scanSeekFails=(AI.scanSeekFails||0)+1; return null; }
       if(!AI.running||!AI.clipMode){ AI.frameScan=false; return; }
       scanProgress(i,total,t,dur,AI.scanFound);
       var foundHere=false;
@@ -1058,7 +1086,7 @@ function runFrameScan(cv){
         var lf=AI.lastFrameScore;
         (AI.detectedFrames=AI.detectedFrames||[]).push({t:t,lm:AI.lastRawLm||g,
           score:(lf&&Math.abs(lf.t-t)<0.05)?lf.score:null,
-          labels:(AI.labelBest&&Math.abs(AI.labelBest.t-t)<0.05)?AI.labelBest.labels:(AI.lastJointLabels||[])}); } }
+          labels:(AI.lastFrameScore&&Math.abs(AI.lastFrameScore.t-t)<0.02)?(AI.lastJointLabels||[]):[]}); } }
       return sendAnalyzerPose(cv).then(function(gated){
         noteFound(gated); if(foundHere) return null;
         /* Small athlete: same frame again as crop-zoom (the crop
@@ -1118,7 +1146,13 @@ function updateConfidence(){
 /* Clear ONLY the live score surface (athlete lost / camera switch):
  * the previous score must not stay on screen with nobody there. */
 function clearLiveScore(){
-  setText('aiScore', '—'); setText('aiGood', '—'); setText('aiFix', '—');
+  /* v4.9.0: labels die with the athlete — no chips floating on an
+   * empty track. In a clip the measured median stands (it is from
+   * frames really measured); only live score clears. */
+  renderJointLabels([]); AI.lastJointLabels=[];
+  if(AI.clipMode){ var med=measuredMedianScore(); setText('aiScore', med!==null?med+'%':'—'); }
+  else setText('aiScore', '—');
+  setText('aiGood', '—'); setText('aiFix', '—');
   AI.lastClassic = null; AI.lastTripped = null;
   AI.lastRawLm = null; AI.lastLandmarks1 = null;
   renderClassicMetrics(null);
@@ -1130,8 +1164,8 @@ function clearAnalyzerResults(label){
   resetScanTracking();
   AI.quality = { sampled:0, detected:0, accepted:0, rejected:0, scored:0, jointsSeen:0 };
   AI.deepReport = null; AI.lastSession = null;
-  AI.measuredScores=[]; AI.measuredFrames=[]; AI.measuredChecks={}; AI.measuredFaults={}; AI.lastFrameScore=null; AI.lastJointLabels=[]; AI.scanRunId=(AI.scanRunId||0)+1; renderMeasuredBreakdown(); AI.labelBest=null; AI.frameScan=false; AI.scanFound=0; AI.scanTotal=0; AI.lostStreak=0; AI.roiSendCount=0; AI.detectedFrames=[]; AI.tapPoint=null;
-  var ds=$('aiDetectedSlider'); if(ds) ds.hidden=true;
+  AI.sessionId=(AI.sessionId||0)+1; AI.poseQueue=[]; AI.poseWaiters=[]; AI.poseTransforms=[]; AI.scanFinishing=false; AI.measuredScores=[]; AI.measuredFrames=[]; AI.measuredChecks={}; AI.measuredFaults={}; AI.lastFrameScore=null; AI.lastJointLabels=[]; AI.scanRunId=(AI.scanRunId||0)+1; renderMeasuredBreakdown(); AI.labelBest=null; AI.frameScan=false; AI.scanFound=0; AI.scanTotal=0; AI.lostStreak=0; AI.roiSendCount=0; AI.detectedFrames=[]; AI.tapPoint=null;
+  var ds=$('aiDetectedSlider'); if(ds){ ds.hidden=true; ds.oninput=null; ds.value=0; }
   showEl($('aiScanProgress'),false); renderJointLabels([]);
   clearLiveScore();
   setText('aiRepCount', '0'); setText('aiCantSee', '—');
@@ -3513,7 +3547,19 @@ function loadHands(){
  * Crop transforms are FIFO-matched to sends; a gated-out frame
  * clears the live score/skeleton inputs immediately (no stale %). */
 function handlePoseAResult(res, coaching){
-  var transform = AI.poseTransforms.length ? AI.poseTransforms.shift() : null;
+  /* v4.9.0 frame-exact queue: every send carries session + capture
+   * time. A late/stale/other-clip result is consumed and DISCARDED —
+   * never drawn, never scored, never resolves the next frame. */
+  var entry=(AI.poseQueue&&AI.poseQueue.length)?AI.poseQueue.shift():null;
+  if(!entry || entry.timedOut || entry.session!==(AI.sessionId||0)){
+    if(entry && entry.resolve) entry.resolve(null);
+    return null;
+  }
+  var v=$('aiVideo');
+  if(AI.clipMode && entry.t!==null && v && !v.paused && Math.abs((v.currentTime||0)-entry.t)>0.12){
+    entry.resolve(null); return null; /* stale vs playing frame */
+  }
+  var transform=entry.transform;
   var lm = res && res.poseLandmarks;
   var sampler = null;
   if(transform && lm && window.TrackRig && window.TrackRig.remapCropLandmarks){
@@ -3527,32 +3573,25 @@ function handlePoseAResult(res, coaching){
     AI.lastLandmarks1 = simplifyLm(gated); AI.lastFrontal = isFrontal(gated); AI.lastRawLm = gated;
   } else {
     AI.lastRawLm = null; AI.lastLandmarks1 = null;
+    renderJointLabels([]); AI.lastJointLabels=[];
     if(coaching && AI.running) clearLiveScore();
   }
-  drawLiveSkeleton(gated ? (AI.displayLm || gated) : null);
-  if(coaching && AI.running)
+  /* Clip/paused: draw the RAW measured landmarks of THIS frame.
+   * EMA display landmarks lag a paused frame (skeleton behind). */
+  drawLiveSkeleton(gated ? ((AI.clipMode||(v&&v.paused)) ? gated : (AI.displayLm || gated)) : null);
+  if(coaching && AI.running && !AI.scanFinishing)
     onFrame(gated ? extractAI(gated) : { missing: ['full body'] }, 1, frameNowMs());
-  if(AI.poseWaiters && AI.poseWaiters.length) AI.poseWaiters.shift()(gated);
+  entry.resolve(gated);
   return gated;
 }
-/* v4.0.2 small-athlete crop send: when gatePose has an ROI (athlete
- * under half the frame tall), crop+upscale that region to 640px wide
- * so the model measures the athlete, not the whole track. Full-frame
- * otherwise. The transform rides the FIFO so results remap exactly. */
 function sendAnalyzerPose(v, forceRoi){
   if(!AI.poseA || !v || v.readyState < 2) return Promise.resolve(null);
-  var waiter=new Promise(function(res){
-    (AI.poseWaiters=AI.poseWaiters||[]).push(res);
-    setTimeout(function(){ var i=AI.poseWaiters.indexOf(res); if(i>=0){AI.poseWaiters.splice(i,1);res(null);} },1800);
-  });
+  var entry={session:AI.sessionId||0, transform:null, timedOut:false,
+    t:(typeof v.currentTime==='number'?v.currentTime:null), resolve:null};
+  var waiter=new Promise(function(res){ entry.resolve=res; });
+  (AI.poseQueue=AI.poseQueue||[]).push(entry);
+  setTimeout(function(){ if(!entry.settled){ entry.timedOut=true; entry.resolve(null); } },1800);
   var roi = forceRoi || AI.roi;
-  /* v4.4.0 follow-lock zoom: while locked, the crop shifts with the
-   * athlete's predicted movement so the zoom stays synced on them
-   * as they sprint across the frame. The old every-5th full-frame
-   * send broke that sync mid-rep; a full-frame sanity look now
-   * happens only when nobody is locked (rescue ROI), so a crop can
-   * never stare at background while the athlete is elsewhere.
-   * A forced tile/tap/expanded ROI is always honoured. */
   AI.roiSendCount = (AI.roiSendCount || 0) + 1;
   if(!forceRoi && roi && !AI.subject && AI.roiSendCount % 5 === 0) roi = null;
   if(!forceRoi && roi && AI.subject && window.TrackRig && window.TrackRig.followRoi){
@@ -3560,22 +3599,17 @@ function sendAnalyzerPose(v, forceRoi){
     roi = window.TrackRig.followRoi(roi, AI.subject.vel, fdt);
   }
   function queue(tr, image){
-    AI.poseTransforms.push(tr);
+    entry.transform=tr;
+    function fail(){ var i=(AI.poseQueue||[]).indexOf(entry);
+      if(i>=0) AI.poseQueue.splice(i,1); entry.settled=true; entry.resolve(null); }
     try{
       var pr = AI.poseA.send({ image: image });
-      if(pr && pr.catch) pr.catch(function(){
-        var i = AI.poseTransforms.indexOf(tr);
-        if(i >= 0) AI.poseTransforms.splice(i, 1);
-      });
-    }catch(e){
-      var i2 = AI.poseTransforms.indexOf(tr);
-      if(i2 >= 0) AI.poseTransforms.splice(i2, 1);
-    }
+      if(pr && pr.catch) pr.catch(fail);
+    }catch(e){ fail(); }
   }
   if(roi && v.videoWidth > 0 && v.videoHeight > 0 && typeof document !== 'undefined'){
     try{
       if(!AI.roiCanvas) AI.roiCanvas = document.createElement('canvas');
-      /* Zoom harder when the athlete is very small in frame. */
       var cw = (roi.athleteH && roi.athleteH < 0.35) ? 960 : 640;
       var ch = Math.max(160, Math.min(960,
         Math.round(cw * (roi.h * v.videoHeight) / Math.max(1, roi.w * v.videoWidth))));
@@ -3588,7 +3622,7 @@ function sendAnalyzerPose(v, forceRoi){
         queue(roi, AI.roiCanvas);
         return waiter;
       }
-    }catch(e){ /* fall through to full frame */ }
+    }catch(e){ }
   }
   queue(null, v);
   return waiter;
@@ -5416,8 +5450,10 @@ function stopAndAnalyze(){
    * AI moments). v3.31.0: a live recording is kept the same way —
    * the solo recorder (startSoloRecording) has a clip to keep now. */
   AI.keepClip = AI.clipMode || !!AI.recorder;
+  var deepSession=AI.sessionId||0;
   stopAI();
   runDeepAnalysis().then(function(){
+    if(deepSession!==(AI.sessionId||0)-1 && AI.running) return; /* newer clip owns screen */
     /* v3.50.0: no clear rep this session — the Guide video panel
      * goes back to its idle prompt instead of sitting on "Finding
      * the best video…" forever. */
@@ -5937,7 +5973,7 @@ function setupReplayRig(){
   });
   v.addEventListener('pause', function(){
     if(AI.replayRigTimer){ clearInterval(AI.replayRigTimer); AI.replayRigTimer = null; }
-    clearLiveSkeleton();
+    clearLiveSkeleton(); renderJointLabels([]);
   });
   v.addEventListener('ended', function(){
     if(AI.replayRigTimer){ clearInterval(AI.replayRigTimer); AI.replayRigTimer = null; }
@@ -6001,6 +6037,7 @@ function startAI(reuseStream, opts){
   showEl($('aiSummary'), false);
   showEl($('aiSoloDoubleCheck'), false);
   showEl($('aiStartBtn'), false);
+  var stopB=$('aiStopBtn'); if(stopB) stopB.textContent=AI.clipMode?'Stop scan':'Stop recording';
   showEl($('aiStopBtn'), true);
   showEl($('aiEndSessionBtn'), true);
   showEl($('aiCamOff'), false); // recording/clip — no off overlay
@@ -6026,6 +6063,7 @@ function startAI(reuseStream, opts){
       if(cv){
         cv.srcObject = null;
         cv.src = AI.clipUrl;
+        cv.controls = false; cv.playbackRate = 1; /* no scrubbing mid-scan */
         cv.muted = true;
         cv.setAttribute('playsinline', '');
         /* v2.7.1: iOS often rejects play() after the file picker (no user
@@ -6048,7 +6086,7 @@ function startAI(reuseStream, opts){
         };
         cv.onplaying = function(){ AI.clipPlaying = true; hidePlayBtn(); };
         cv.onended = function(){ if(AI.running && !AI.frameScan) stopAndAnalyze(); };
-        cv.onerror = function(){ if(AI.running) stopAndAnalyze(); };
+        cv.onerror = function(){ if(AI.running){ setText('aiSeeing','Could not play this clip format here — try MP4 (H.264). No score was made.'); stopAI(); } };
         cv.onloadedmetadata = function(){
           /* v3.2.0: the preview card takes the CLIP's own shape. The
            * fixed 4/3 card letterboxed a 16:9 clip into a giant black
@@ -6109,7 +6147,7 @@ function startAI(reuseStream, opts){
     var v1 = $('aiVideo'), v2 = $('aiVideo2');
     AI.timer = setInterval(function(){
       if(!AI.running) return;
-      if(v1 && v1.readyState >= 2 && AI.poseA && !AI.frameScan) sendAnalyzerPose(v1);
+      if(v1 && v1.readyState >= 2 && AI.poseA && !AI.frameScan && !AI.scanFinishing) sendAnalyzerPose(v1);
       if(useDual && v2 && v2.readyState >= 2 && AI.poseB) AI.poseB.send({ image: v2 }).catch(function(){});
       /* v3.0.0 auto slow-mo at capture: a stretch that moved too fast
        * to track plays at 0.25x, giving the pose engine ~4x more
@@ -6145,6 +6183,9 @@ function startAI(reuseStream, opts){
 }
 
 function stopAI(){
+  AI.scanRunId=(AI.scanRunId||0)+1; AI.frameScan=false; AI.scanFinishing=false;
+  AI.sessionId=(AI.sessionId||0)+1; AI.poseQueue=[];
+  renderJointLabels([]); AI.lastJointLabels=[];
   AI.running = false; AI.mode = 'idle';
   clearInterval(AI.timer); AI.timer = null;
   clearInterval(AI.gesture.timer); AI.gesture.timer = null;
@@ -6187,7 +6228,7 @@ function stopAI(){
   setGestureStatus(keptClip ? 'clipDone' : 'off');
   /* v2.1.8: stopping ends the camera too — sync the toggle so it
    * tells the truth (one tap turns it back on). */
-  AI.camOff = true;
+  if(!AI.clipMode) AI.camOff = true;
   var camBtn = $('aiCamToggleBtn');
   if(camBtn){ camBtn.setAttribute('aria-pressed', 'false'); camBtn.textContent = 'Camera: off'; }
   showEl($('aiCamOff'), !keptClip);
@@ -6534,7 +6575,7 @@ window.TrackAI = { setLiftMode: setLiftMode, getLift: function(){return AI.lift|
   getFormHistory: loadFormHistory,
   getFocus: loadFocus,
   /* v2.2.0 test hooks (smoke tests only). */
-  _test: { tileRois: tileRois, tapRoi: tapRoi, measuredMedianScore: measuredMedianScore, jointLabelsFor: jointLabelsFor, recordMeasuredFrame: recordMeasuredFrame, measuredBreakdown: measuredBreakdown, measuredReportText: measuredReportText, renderMeasuredBreakdown: renderMeasuredBreakdown, quartileOf: quartileOf, resetMeasured: function(){AI.measuredFrames=[];AI.measuredChecks={};AI.measuredFaults={};AI.measuredScores=[];AI.scanFound=0;AI.scanTotal=0;AI.gateInfo=null;}, setMeasuredScores: function(a,total,found){ AI.measuredScores=a; AI.scanTotal=total||0; AI.scanFound=found||0; }, classify: classify, scoreFrame: scoreFrame, notifyScanDone: notifyScanDone,
+  _test: { seedPoseEntry: function(){ (AI.poseQueue=AI.poseQueue||[]).push({session:AI.sessionId||0,transform:null,timedOut:false,t:null,resolve:function(){}}); }, tileRois: tileRois, tapRoi: tapRoi, measuredMedianScore: measuredMedianScore, jointLabelsFor: jointLabelsFor, recordMeasuredFrame: recordMeasuredFrame, measuredBreakdown: measuredBreakdown, measuredReportText: measuredReportText, renderMeasuredBreakdown: renderMeasuredBreakdown, quartileOf: quartileOf, resetMeasured: function(){AI.measuredFrames=[];AI.measuredChecks={};AI.measuredFaults={};AI.measuredScores=[];AI.scanFound=0;AI.scanTotal=0;AI.gateInfo=null;}, setMeasuredScores: function(a,total,found){ AI.measuredScores=a; AI.scanTotal=total||0; AI.scanFound=found||0; }, classify: classify, scoreFrame: scoreFrame, notifyScanDone: notifyScanDone,
     /* v3.50.0 */ setGuideVideoState: setGuideVideoState, updateGuideVideo: updateGuideVideo,
     /* v3.50.0 */ feedbackFor: feedbackFor, analyzePhoto: analyzePhoto, wicketSteps: wicketSteps, stepPeaks: stepPeaks,
     /* v2.9.0 */ storeLastSessionRecord: storeLastSessionRecord, loadLastSessions: loadLastSessions,

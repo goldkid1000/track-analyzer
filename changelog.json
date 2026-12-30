@@ -1,5 +1,15 @@
 [
  {
+  "version": "4.9.0",
+  "date": "2026-12-30",
+  "notes": [
+   "Analyzer rig sync fixed: the skeleton now lands on the frame it measured instead of lagging behind you. Late or old-clip results are thrown away, seeks must really land before a frame is scored, and labels vanish the moment no athlete is seen \u2014 no chips floating on an empty track.",
+   "PC glitches fixed: no duplicate empty black panel beside the video, skeleton stays sharp and lined up when you resize or go full screen, and Stop says Stop scan for clips.",
+   "A clip format this device cannot read now says so instead of pretending analysis finished. No score without a clear athlete. Verified marks stay 116; no stopwatch."
+  ],
+  "notify": true
+ },
+ {
   "version": "4.8.0",
   "date": "2026-12-30",
   "notes": [
