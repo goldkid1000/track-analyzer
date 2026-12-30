@@ -2068,6 +2068,25 @@ body[data-active-view="plan"] .v4-hero{display:flex}
 .today-badge{display:inline-block;background:var(--accent-deep);color:var(--ink);border:1px solid var(--accent);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800;letter-spacing:.04em;vertical-align:middle;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.whole-plan-today,.whole-plan-row.is-today{transition:none}}
 
+/* ===== v4.9.2 perf: scroll + paint =====
+ * 672 workout/lift cards live in the DOM. content-visibility lets
+ * the browser skip layout/paint for offscreen cards entirely;
+ * contain-intrinsic-size:auto remembers each card's real height
+ * after first render so the scrollbar stays honest. Browsers
+ * without support ignore both and render as before. */
+.workout-card,.cue,.ai-kb-card{content-visibility:auto;contain-intrinsic-size:auto 340px}
+/* The topbar sits in normal flow above the scrolling page (nothing
+ * passes under it), so its backdrop blur bought no look and cost a
+ * full-width blur pass on every scroll frame. Same for the tabbar /
+ * sidebar, already neutralized above — this closes the topbar hole
+ * the v4.0.0 block reopened. */
+.app-topbar{backdrop-filter:none;-webkit-backdrop-filter:none}
+/* Short-lived: only while the 130ms view fade runs. */
+.page.view-leaving{will-change:opacity,transform}
+/* Compare stage geometry is fixed by aspect-ratio; containment
+ * keeps its repaints from invalidating the rest of the page. */
+.compare-stage{contain:layout paint}
+
 </style>
 </head>
 <body data-active-view="plan">
@@ -14702,6 +14721,13 @@ window.TrackCam = {
  * 'poseFail' = skeleton couldn't load, 'handsFail' = pose works but
  * hand tracking didn't load (no hand signs), 'ok' = running normally.
  * ('smooth' is an old stepped-down report — treated as 'ok'.)
+ * v4.9.2 perf: the draw loop STOPS when no rig needs a frame (idle
+ * camera-off / other tab / cleared skeleton used to spin rAF at up to
+ * 120Hz forever, reading offsetParent every frame). Offscreen rigs
+ * pause via IntersectionObserver, identical settled frames are not
+ * repainted, angle labels use a text outline instead of shadowBlur,
+ * and unregister removes every listener/observer the rig added.
+ * Interpolation/extrapolation math is untouched (v4.9.0 sync).
  */
 (function(){
 'use strict';
@@ -15227,6 +15253,8 @@ function Rig(opts){
   /* v2.1.7 gesture smoothing: a new finger count must appear in 2
    * consecutive inferences before it is accepted (kills flicker), and a
    * dropped frame keeps the last count for 500ms instead of resetting. */
+  this.paintGen = 0; this._paintedGen = -1; this._lastAlpha = 1;
+  this.visible = true; this._io = null; this._loopPaint = false;
   this.gesturePending = -1;
   this.gesturePendingStreak = 0;
   this.gestureMissingSince = 0;
@@ -15361,6 +15389,7 @@ function setTargetOnRig(rig, poseDict, hands, faultJoints){
     if(nearWrist && fillHandFromArray(rig.handTarget[h], hand)) handAny = true;
   }
   rig.faultJoints = faultJoints || [];
+  rig.paintGen++; ensureDrawLoop();
   rig.hasTarget = poseAny || handAny;
   if(rig.hasTarget){ rig.everLocked = true; rig.lastTargetT = Date.now(); rig.targetT = rig.lastTargetT; }
   // Gesture info from this frame: frontal face + best hand count.
@@ -15524,6 +15553,7 @@ function advanceRigInterp(rig, nowMs){
     clearHandStore(rig.handDisplay[0]);
     clearHandStore(rig.handDisplay[1]);
     rig.prevT = 0;
+    rig.paintGen++;
     return;
   }
   var span = rig.targetT - rig.prevT;
@@ -15538,6 +15568,7 @@ function advanceRigInterp(rig, nowMs){
     if(alpha > 1.75) alpha = 1.75;
     if(alpha <= 1) alpha = alpha * alpha * (3 - 2 * alpha);
   }
+  rig._lastAlpha = alpha;
   interpPoseStore(rig.poseDisplay, rig.posePrev, rig.poseTarget, alpha);
   interpHandStore(rig.handDisplay[0], rig.handPrev[0], rig.handTarget[0], alpha);
   interpHandStore(rig.handDisplay[1], rig.handPrev[1], rig.handTarget[1], alpha);
@@ -15576,24 +15607,53 @@ function overlayBacking(cssW, cssH, dpr){
   var d = Math.max(1, Math.min(2, Number(dpr) || 1));
   return { w: Math.max(1, Math.round(cssW * d)), h: Math.max(1, Math.round(cssH * d)), dpr: d };
 }
+var _framePaintCache = null;
 function needsFramePaint(nav){
+  var explicit = !!nav;
   nav = nav || (typeof navigator !== 'undefined' ? navigator : null);
   if(!nav) return true;
   var ua = String(nav.userAgent || '');
+  if(!explicit && _framePaintCache && _framePaintCache.ua === ua &&
+     _framePaintCache.touch === (nav.maxTouchPoints || 0)) return _framePaintCache.out;
   /* iOS Safari can leave the <video> black under a transparent canvas;
    * desktop browsers composite it fine, so repainting every frame there
-   * only duplicated work and made PC playback stutter. */
-  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (nav.maxTouchPoints || 0) > 1);
+   * only duplicated work and made PC playback stutter. The UA never
+   * changes mid-session, so the default answer is cached instead of
+   * running two regexes per rig per frame. */
+  var out = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (nav.maxTouchPoints || 0) > 1);
+  if(!explicit) _framePaintCache = { ua: ua, touch: nav.maxTouchPoints || 0, out: out };
+  return out;
 }
-function contentMapFor(rig){
+/* v4.9.2 perf: does this rig need the rAF loop alive at all? A target
+ * (interp/fade/stale-clear), a pending clear, or an iOS frame-paint
+ * over a playing video. Idle/cleared/offscreen rigs need nothing —
+ * setTarget, IO re-entry, video play and visibilitychange restart it. */
+function rigNeedsLoop(rig){
+  if(!rig) return false;
+  if(rig._io && rig.visible === false) return false;
+  if(rig.hasTarget || !rig.cleared) return true;
+  var v = rig.video;
+  return !!(v && v.readyState >= 2 && !v.paused && needsFramePaint());
+}
+function anyRigNeedsLoop(){
+  for(var i = 0; i < rigs.length; i++) if(rigNeedsLoop(rigs[i])) return true;
+  return false;
+}
+function contentMapFor(rig, refreshFit){
   var canvas = rig.canvas, video = rig.video;
   var cw = rig.cssW || canvas.clientWidth || canvas.width, ch = rig.cssH || canvas.clientHeight || canvas.height;
   var vw = (video && video.videoWidth) || 0, vh = (video && video.videoHeight) || 0;
   if(!vw || !vh) return { mx: cw, bx: 0, my: ch, by: 0 };
-  var fit = 'contain';
-  try{
-    if(typeof getComputedStyle !== 'undefined' && video) fit = getComputedStyle(video).objectFit || 'contain';
-  }catch(e){}
+  /* v4.9.2 perf: object-fit is a stylesheet fact, not a per-poll one.
+   * getComputedStyle forced a style recalc twice a second per rig;
+   * read it on size changes only and cache it on the rig. */
+  var fit = rig._objectFit || 'contain';
+  if(refreshFit || !rig._objectFit){
+    try{
+      if(typeof getComputedStyle !== 'undefined' && video) fit = getComputedStyle(video).objectFit || 'contain';
+    }catch(e){}
+    rig._objectFit = fit;
+  }
   if(fit === 'cover'){
     var s = Math.max(cw / vw, ch / vh);
     return { mx: vw * s, bx: -(vw - cw / s) / 2 * s, my: vh * s, by: -(vh - ch / s) / 2 * s };
@@ -15606,10 +15666,26 @@ function contentMapFor(rig){
 function paintRig(rig){
   var canvas = rig.canvas;
   if(!canvas) return;
-  // Hidden panel (e.g. the other role's dual panel): skip the work.
-  if(typeof canvas.offsetParent !== 'undefined' && canvas.offsetParent === null) return;
+  /* Hidden/offscreen panel: skip the work. IntersectionObserver is
+   * the source of truth when present (no layout read per frame);
+   * offsetParent is only the no-IO fallback and is throttled to
+   * 4x/sec instead of forcing layout every frame. */
+  if(rig._io){ if(rig.visible === false) return; }
+  else if(typeof canvas.offsetParent !== 'undefined'){
+    var nowMs = Date.now();
+    if(!rig._hiddenCheckedAt || nowMs - rig._hiddenCheckedAt > 250){
+      rig._hiddenCheckedAt = nowMs;
+      rig._hiddenCached = canvas.offsetParent === null;
+    }
+    if(rig._hiddenCached) return;
+  }
   var video = rig.video;
   if(video && video.readyState < 2 && !rig.hasTarget) return;
+  /* v4.9.2 perf (loop paints only; direct paintRig calls always
+   * paint): nothing to draw — no target, already cleared, and no
+   * iOS frame to composite — is a no-op, not a full repaint. */
+  var framePaint = !!(video && video.readyState >= 2) && needsFramePaint();
+  if(rig._loopPaint && !rig.hasTarget && rig.cleared && !framePaint) return;
   var n = Date.now();
   /* ResizeObserver/fullscreen marks sizeDirty, so a PC window drag or
    * fullscreen switch remaps THIS frame — the old 500ms poll left the
@@ -15623,7 +15699,7 @@ function paintRig(rig){
     if(w > 0 && (canvas.width !== bk.w || canvas.height !== bk.h)){
       canvas.width = bk.w; canvas.height = bk.h; rig.cleared = true;
     }
-    rig.contentMap = contentMapFor(rig);
+    rig.contentMap = contentMapFor(rig, true);
   }
   if(!rig.contentMap) rig.contentMap = contentMapFor(rig);
   if(!rig.ctx){ rig.ctx = canvas.getContext('2d'); if(!rig.ctx) return; }
@@ -15642,7 +15718,19 @@ function paintRig(rig){
    * exactly. Painted even before pose locks on, so he sees himself
    * to get into frame. No video / video not ready: no frame, bones
    * still draw (honest fallback, no crash). */
-  var hasFrame = !!(video && video.readyState >= 2) && needsFramePaint();
+  var hasFrame = framePaint;
+  /* v4.9.2 perf (loop only): the settled extrapolated pose is pixel-
+   * identical until the next inference lands (alpha capped at 1.75,
+   * or snapped with no prev). Repainting it at 60-120Hz over a
+   * transparent desktop overlay was pure waste. Any new target,
+   * fade, resize or iOS frame-paint repaints immediately. */
+  if(rig._loopPaint && rig.hasTarget && !hasFrame && !rig.sizeDirty &&
+     rig._paintedGen === rig.paintGen &&
+     (rig._lastAlpha >= 1.75 || !rig.prevT)){
+    var fading = false;
+    for(var fi = 0; fi < 33; fi++) if(rig.poseDisplay.unseen[fi]){ fading = true; break; }
+    if(!fading) return;
+  }
   function paintFrame(){
     ctx.drawImage(video, map.bx, map.by, map.mx, map.my);
   }
@@ -15752,11 +15840,12 @@ function paintRig(rig){
     ctx.font = 'bold 11px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(0,0,0,0.8)';
-    ctx.shadowBlur = 3;
+    /* Outline, not shadowBlur: a blur pass per label per frame was
+     * one of the priciest canvas ops in the loop. */
+    ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3;
+    ctx.strokeText(m.deg + '°', tx, ty);
     ctx.fillStyle = '#ffffff';
     ctx.fillText(m.deg + '°', tx, ty);
-    ctx.shadowBlur = 0;
     ctx.globalAlpha = 1;
   }
   drawAngleArc(angleAt(11, 23, 25));
@@ -15776,11 +15865,10 @@ function paintRig(rig){
       ctx.font = 'bold 11px system-ui, sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.shadowColor = 'rgba(0,0,0,0.8)';
-      ctx.shadowBlur = 3;
+      ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3;
+      ctx.strokeText('lean ' + lean + '°', (shx + hpx) / 2 + 14, (shy + hpy) / 2);
       ctx.fillStyle = '#ffffff';
       ctx.fillText('lean ' + lean + '°', (shx + hpx) / 2 + 14, (shy + hpy) / 2);
-      ctx.shadowBlur = 0;
     }
   }
   // v3.51.0: side key in the corner — which colour is left, which right.
@@ -15802,10 +15890,13 @@ function paintRig(rig){
   }
   // One small head marker from the visible face joints (nose, eyes,
   // ears). No marker at all when the face is not seen (back view).
-  var facePts = [];
-  [0, 2, 5, 7, 8].forEach(function(fi){
-    if(rig.poseDisplay.has[fi]) facePts.push({ x: rig.poseDisplay.x[fi], y: rig.poseDisplay.y[fi] });
-  });
+  var facePts = rig._facePts || (rig._facePts = []);
+  facePts.length = 0;
+  var faceIdx = [0, 2, 5, 7, 8];
+  for(var fii = 0; fii < faceIdx.length; fii++){
+    var fi2 = faceIdx[fii];
+    if(rig.poseDisplay.has[fi2]) facePts.push({ x: rig.poseDisplay.x[fi2], y: rig.poseDisplay.y[fi2] });
+  }
   var marker = headMarkerFromPoints(facePts);
   if(marker){
     var hr = Math.max(6, Math.min(24, marker.r * Math.min(map.mx, map.my)));
@@ -15842,9 +15933,14 @@ function paintRig(rig){
       ctx.fill();
     }
   }
+  rig._paintedGen = rig.paintGen;
 }
 function frame(ts){
-  rafId = requestAnimationFrame(frame);
+  rafId = 0;
+  /* Hidden tab: rAF normally pauses on its own; in webviews that
+   * keep firing it, stop instead of painting nobody. The
+   * visibilitychange hook in ensureDrawLoop restarts on return. */
+  if(typeof document !== 'undefined' && document.hidden) return;
   var dt = lastRafT ? (ts - lastRafT) : 16;
   lastRafT = ts;
   if(dt < 0) dt = 16;
@@ -15853,7 +15949,10 @@ function frame(ts){
    * so the rig draws at most 60/sec; interpolation uses wall-clock time
    * so skipping frames never makes the rig jump. */
   var minInterval = 1000 / rigFpsMode;
-  if(lastDrawT && ts - lastDrawT < minInterval - 1) return; /* tolerance: 144Hz PC */
+  if(lastDrawT && ts - lastDrawT < minInterval - 1){ /* tolerance: 144Hz PC */
+    if(anyRigNeedsLoop()) rafId = requestAnimationFrame(frame);
+    return;
+  }
   var drawDt = lastDrawT ? (ts - lastDrawT) : dt;
   lastDrawT = ts;
   lastDrawWallT = Date.now(); /* v3.0.0: wall-clock of the last drawn frame (fps honesty) */
@@ -15862,31 +15961,84 @@ function frame(ts){
    * at up to 120Hz on ProMotion instead of jumping pose to pose. */
   if(drawDt > 0) drawEma = drawEma ? drawEma * 0.95 + (1000 / drawDt) * 0.05 : 1000 / drawDt;
   for(var i = 0; i < rigs.length; i++){
+    rigs[i]._loopPaint = true;
     try{ advanceRigInterp(rigs[i]); paintRig(rigs[i]); }catch(e){ /* one rig never blocks others */ }
+    rigs[i]._loopPaint = false;
   }
+  /* v4.9.2 perf: keep the loop alive only while a rig needs frames.
+   * Idle (camera off, other tab, cleared) used to spin rAF forever. */
+  if(anyRigNeedsLoop()) rafId = requestAnimationFrame(frame);
+  else lastDrawT = 0;
 }
 function watchRigSize(rig){
   if(!rig || rig._sizeWatched) return; rig._sizeWatched = true;
-  var mark = function(){ rig.sizeDirty = true; rig.contentMap = null; };
+  var mark = function(){ rig.sizeDirty = true; rig.contentMap = null; ensureDrawLoop(); };
+  rig._markSize = mark;
+  rig._playMark = function(){ ensureDrawLoop(); };
   try{
     if(typeof ResizeObserver !== 'undefined' && rig.canvas){
       rig._ro = new ResizeObserver(mark); rig._ro.observe(rig.canvas);
       if(rig.video && rig.video !== rig.canvas) rig._ro.observe(rig.video);
     }
   }catch(e){}
+  /* v4.9.2 perf: offscreen/hidden-view rigs pause painting and drop
+   * out of the rAF loop; scrolling back restarts + remaps. */
+  try{
+    if(typeof IntersectionObserver !== 'undefined' && rig.canvas){
+      rig._io = new IntersectionObserver(function(entries){
+        for(var i = 0; i < entries.length; i++){
+          rig.visible = !!entries[i].isIntersecting;
+          if(rig.visible){ rig.sizeDirty = true; rig.contentMap = null; ensureDrawLoop(); }
+        }
+      });
+      rig._io.observe(rig.canvas);
+    }
+  }catch(e){ rig._io = null; }
   try{
     if(typeof window !== 'undefined' && window.addEventListener){
-      window.addEventListener('resize', mark);
+      window.addEventListener('resize', mark, { passive: true });
       document.addEventListener('fullscreenchange', mark);
     }
     if(rig.video && rig.video.addEventListener){
       rig.video.addEventListener('loadedmetadata', mark);
       rig.video.addEventListener('resize', mark);
+      /* iOS frame-paint rigs: a video starting to play must wake a
+       * stopped loop even before the first pose lands. */
+      rig.video.addEventListener('playing', rig._playMark);
     }
   }catch(e){}
 }
+/* v4.9.2 perf/leak: every listener/observer watchRigSize added is
+ * removed here. Before, each register/unregister cycle left window
+ * resize + fullscreen handlers (and the rig they close over) behind
+ * forever. */
+function unwatchRigSize(rig){
+  if(!rig) return;
+  try{ if(rig._ro) rig._ro.disconnect(); }catch(e){}
+  try{ if(rig._io) rig._io.disconnect(); }catch(e){}
+  rig._ro = null; rig._io = null; rig.visible = true;
+  try{
+    if(typeof window !== 'undefined' && window.removeEventListener && rig._markSize){
+      window.removeEventListener('resize', rig._markSize);
+      document.removeEventListener('fullscreenchange', rig._markSize);
+    }
+    if(rig.video && rig.video.removeEventListener && rig._markSize){
+      rig.video.removeEventListener('loadedmetadata', rig._markSize);
+      rig.video.removeEventListener('resize', rig._markSize);
+      if(rig._playMark) rig.video.removeEventListener('playing', rig._playMark);
+    }
+  }catch(e){}
+  rig._markSize = null; rig._playMark = null; rig._sizeWatched = false;
+}
+var _visHooked = false;
 function ensureDrawLoop(){
-  if(!rafId) { lastRafT = 0; rafId = requestAnimationFrame(frame); }
+  if(!_visHooked && typeof document !== 'undefined' && document.addEventListener){
+    _visHooked = true;
+    document.addEventListener('visibilitychange', function(){
+      if(!document.hidden && anyRigNeedsLoop()) ensureDrawLoop();
+    });
+  }
+  if(!rafId && typeof requestAnimationFrame === 'function') { lastRafT = 0; rafId = requestAnimationFrame(frame); }
 }
 function stopLoopsIfIdle(){
   if(!rigs.length){
@@ -16139,6 +16291,7 @@ function runInference(rig){
       clearHandStore(rig.handTarget[0]); clearHandStore(rig.handTarget[1]);
       clearHandStore(rig.handDisplay[0]); clearHandStore(rig.handDisplay[1]);
       rig.hasTarget = false;
+      rig.paintGen++; ensureDrawLoop();
       return null;
     }
     return ensureHands().then(function(){
@@ -16183,6 +16336,7 @@ function runInference(rig){
       }
       rig.hasTarget = poseAny || handAny;
       if(rig.hasTarget){ rig.everLocked = true; rig.lastTargetT = Date.now(); rig.targetT = rig.lastTargetT; }
+      rig.paintGen++; ensureDrawLoop();
       /* v2.2.0: inference rate for the fps readout. */
       inferTimes.push(Date.now());
       while(inferTimes.length && Date.now() - inferTimes[0] > 1000) inferTimes.shift();
@@ -16259,7 +16413,7 @@ window.TrackRig = {
   registerDraw: function(canvas, video, opts){
     if(!canvas) return null;
     var existing = findRigByCanvas(canvas);
-    if(existing){ if(video&&video!==existing.video){existing.video=video;existing._sizeWatched=false;watchRigSize(existing);} existing.sizeDirty=true; existing.contentMap=null; return existing; }
+    if(existing){ if(video&&video!==existing.video){unwatchRigSize(existing);existing.video=video;watchRigSize(existing);} existing.sizeDirty=true; existing.contentMap=null; ensureDrawLoop(); return existing; }
     var rig = new Rig({ canvas: canvas, video: video || null, mode: 'draw',
       onStatus: (opts && opts.onStatus) || null });
     rigs.push(rig); watchRigSize(rig);
@@ -16270,7 +16424,7 @@ window.TrackRig = {
     if(!key || !video || !canvas) return null;
     var existing = rigByKey[key];
     if(existing){
-      if(canvas!==existing.canvas){ existing.canvas=canvas; existing.ctx=null; existing.cssW=0; existing.cssH=0; existing._sizeWatched=false; }
+      if(canvas!==existing.canvas){ unwatchRigSize(existing); existing.canvas=canvas; existing.ctx=null; existing.cssW=0; existing.cssH=0; }
       existing.video = video; existing.sizeDirty=true; existing.contentMap=null; watchRigSize(existing);
       if(opts && opts.onStatus) existing.onStatus = opts.onStatus;
       return existing;
@@ -16291,6 +16445,7 @@ window.TrackRig = {
     for(var i = 0; i < rigs.length; i++){
       if(rigs[i] === rig){ rigs.splice(i, 1); break; }
     }
+    unwatchRigSize(rig);
     stopLoopsIfIdle();
   },
   setTarget: function(canvas, poseDict, hands, faultJoints){
@@ -16314,6 +16469,7 @@ window.TrackRig = {
     if(rig.hasTarget){ rig.lastTargetT = Date.now(); rig.targetT = rig.lastTargetT; }
     rig.gesture.count = bestHandCount(handsArr);
     rig.gesture.handSeen = handsArr.length > 0;
+    rig.paintGen++; ensureDrawLoop();
   },
   clearTarget: function(canvas){
     var rig = findRigByCanvas(canvas);
@@ -16332,6 +16488,7 @@ window.TrackRig = {
     clearHandStore(rig.handDisplay[0]); clearHandStore(rig.handDisplay[1]);
     rig.gesture = { count: -1, frontal: false, handSeen: false, faceSeen: false };
     rig.cleared = false; /* next paint clears — no frozen skeleton */
+    rig.paintGen++; ensureDrawLoop();
     if(rig.canvas && rig.ctx){ try{ rig.ctx.clearRect(0, 0, rig.cssW || rig.canvas.width, rig.cssH || rig.canvas.height); rig.cleared = true; }catch(e){} }
   },
   getGesture: function(key){
@@ -16398,6 +16555,7 @@ window.TrackRig = {
     stepHandStore: stepHandStore,
     advanceRig: advanceRig,
     paintRig: paintRig, overlayBacking: overlayBacking, needsFramePaint: needsFramePaint, contentMapFor: contentMapFor,
+    rigNeedsLoop: rigNeedsLoop, unwatchRigSize: unwatchRigSize,
     headMarkerFromPoints: headMarkerFromPoints,
     landmarkOK: landmarkOK,
     jointAngleDeg: jointAngleDeg,
@@ -17468,15 +17626,16 @@ function activateView(view){
   setTimeout(function(){
     document.body.dataset.activeView = view;
     page.classList.remove('view-leaving');
-    /* v3.48.0: the pageEnter slide-in is retired (see app.css), so the
-     * view-entering class is gone too — the view now appears without
-     * the translate/opacity entrance. The 340 ms beat stays so rapid
-     * taps still settle one switch at a time. */
-    setTimeout(function(){
-      viewSwitching = false;
-      if(pendingView && pendingView !== document.body.dataset.activeView){ var pv = pendingView; pendingView = null; activateView(pv); }
-      else pendingView = null;
-    }, 340);
+    /* v4.9.2 perf: scroll reset rides the swap, not the tap — the
+     * old code jumped the OLD view to the top instantly, then faded
+     * it, which read as a glitch. The extra 340ms lock after the
+     * swap is also gone: it only made rapid tab taps feel laggy
+     * (470ms per switch). Rapid taps still settle one at a time
+     * through pendingView. */
+    page.scrollTop = 0;
+    viewSwitching = false;
+    if(pendingView && pendingView !== document.body.dataset.activeView){ var pv = pendingView; pendingView = null; activateView(pv); }
+    else pendingView = null;
   }, 130);
   document.getElementById('screenTitle').textContent = screenCopy[view][0];
   document.getElementById('screenSubtitle').textContent = screenCopy[view][1];
@@ -17491,7 +17650,6 @@ function activateView(view){
    * when the next analysis finishes. */
   if(view === 'ai-photo' && window.TrackNotify) window.TrackNotify.clear('photo');
   if(view === 'guide' && window.TrackNotify) window.TrackNotify.clear('guide');
-  document.querySelector('.page').scrollTop = 0;
 }
 /* v3.49.0 phase 1: HS / D1 / D2 / D3 level switcher inside each event
  * tab. One switcher per .ev-wrap; the choice is per tab (each tab keeps
@@ -17793,7 +17951,9 @@ bindChrome();
 (function(){
 'use strict';
 function $(id){ return document.getElementById(id); }
-function setText(id, t){ var el = $(id); if(el) el.textContent = t; }
+/* v4.9.2 perf: skip identical text writes (gesture/fps ticks rewrite
+ * the same status lines many times a second). */
+function setText(id, t){ var el = $(id); if(el && el.textContent !== t) el.textContent = t; }
 function showEl(el, on){ if(el) el.hidden = !on; }
 function clamp(v, min, max){ return Math.max(min, Math.min(max, v)); }
 
@@ -19421,9 +19581,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '4.9.1';
+var VERSION = '4.9.2';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "4.9.2", date: "2026-12-30", notes: ["Updates land properly now: the app clears its own old files when a new version arrives, instead of the phone or PC holding onto the old copy and still showing the old version number.", "Your workouts, plan progress, settings and clips are not touched — only old app files are cleared. If an update is ready while you are using the app, it asks you to reload instead of reloading on its own.", "Smoother everywhere: the skeleton stops redrawing when nothing changed, offscreen work pauses, scrolling skips offscreen workout cards, tab switches no longer jump or wait, and Compare no longer glitches when you scrub or switch apps. Same skeleton sync, same scores.", "Includes the v4.9.1 update-check fix and the v4.9.0 analyzer rig sync fix. No score without a clear athlete. Verified marks stay 116; no stopwatch."] },
   { version: "4.9.1", date: "2026-12-30", notes: ["Check for updates fixed: it now asks three places and trusts the newest version any of them reports, so a slow server copy can no longer hide a real update and say you are on the latest when you are not. Tapping Check shows Checking, then the result with the time it checked.", "Includes the v4.9.0 analyzer rig sync fix: skeleton lands on the frame it measured, labels vanish when no athlete is seen, no duplicate black panel on PC, Stop scan for clips.", "No score without a clear athlete. Verified marks stay 116; no stopwatch."] },
   { version: "4.9.0", date: "2026-12-30", notes: ["Analyzer rig sync fixed: the skeleton now lands on the frame it measured instead of lagging behind you. Late or old-clip results are thrown away, seeks must really land before a frame is scored, and labels vanish the moment no athlete is seen \u2014 no chips floating on an empty track.", "PC glitches fixed: no duplicate empty black panel beside the video, skeleton stays sharp and lined up when you resize or go full screen, and Stop says Stop scan for clips.", "A clip format this device cannot read now says so instead of pretending analysis finished. No score without a clear athlete. Verified marks stay 116; no stopwatch."] },
   { version: "4.8.0", date: "2026-12-30", notes: ["My Whole Plan now finds today for you. The day that matches your phone date gets a green TODAY mark, and a box at the top says what today is, which day of the plan it is, and how many days are left. Tap Jump to today to go straight to it.", "Days that already went by are faded and counted as passed \u2014 not done. The app does not know if you did them, so it does not pretend. If today is before the plan or after it ends, the box says that plainly instead of marking the wrong day.", "No workout changed. Coach Willy's days, guide times, effort and shoes are exactly as they were. Verified marks stay 116; no stopwatch \u2014 use your own."] },
@@ -19798,6 +19959,76 @@ function fetchRemoteVersion(fetchFn){
     return best;
   });
 }
+/* v4.9.2: service worker + stale-shell cleanup. Until now there was no
+ * worker and no Cache Storage use, so a stale cached index.html kept
+ * loading its own stale ?v= assets and the old version number stuck
+ * after a push. sw.js (same folder) is network-first for the page,
+ * never caches version.json/changelog.json, and on activate deletes
+ * ONLY track-analyzer-shell-* caches that are not current — other
+ * apps share this github.io origin, so their caches are untouched.
+ * User data never lives in Cache Storage (localStorage + IndexedDB
+ * 'track-analyzer'/'blockstarts'), and nothing here touches those. */
+var SHELL_CACHE_PREFIX = 'track-analyzer-shell-';
+function shellCacheName(v){ return SHELL_CACHE_PREFIX + 'v' + (v || VERSION); }
+function isStaleShellCache(name, keepVersion){
+  return typeof name === 'string' &&
+    name.indexOf(SHELL_CACHE_PREFIX) === 0 &&
+    name !== shellCacheName(keepVersion);
+}
+/* Delete stale app-shell caches only. Resolves the names deleted;
+ * resolves [] where Cache Storage is unavailable. Never rejects. */
+function clearStaleShellCaches(keepVersion, cachesObj){
+  var c = cachesObj || (typeof caches !== 'undefined' ? caches : null);
+  if(!c || !c.keys || !c.delete) return Promise.resolve([]);
+  return c.keys().then(function(names){
+    var stale = names.filter(function(n){ return isStaleShellCache(n, keepVersion); });
+    return Promise.all(stale.map(function(n){
+      return c.delete(n).then(function(){ return n; }, function(){ return null; });
+    })).then(function(done){ return done.filter(Boolean); });
+  }).catch(function(){ return []; });
+}
+var swRegistration = null;
+var swReloadPrompted = false;
+function promptReloadForUpdate(){
+  if(swReloadPrompted) return;
+  swReloadPrompted = true;
+  /* Controlled prompt, never a force-reload mid-clip: reuse the update
+   * banner; Update now runs the normal loading screen + reload. */
+  if(!pendingUpdateVersion) pendingUpdateVersion = VERSION;
+  var bt = $('updateBannerText');
+  if(bt) bt.textContent = 'Update ready. Tap Update now to reload into the newest version — your workouts, plan progress, settings and clips stay saved:';
+  var notesEl = $('updateBannerNotes');
+  if(notesEl) notesEl.innerHTML = '';
+  showEl($('updateBanner'), true);
+}
+function registerServiceWorker(nav, loc){
+  nav = nav || (typeof navigator !== 'undefined' ? navigator : null);
+  loc = loc || (typeof location !== 'undefined' ? location : null);
+  if(!nav || !('serviceWorker' in nav) || !nav.serviceWorker ||
+     !nav.serviceWorker.register) return Promise.resolve(null);
+  var secure = loc && (loc.protocol === 'https:' ||
+    loc.hostname === 'localhost' || loc.hostname === '127.0.0.1');
+  if(!secure) return Promise.resolve(null);
+  var hadController = !!nav.serviceWorker.controller;
+  if(nav.serviceWorker.addEventListener){
+    nav.serviceWorker.addEventListener('controllerchange', function(){
+      /* First install claiming the page is not an update; a later
+       * controller swap means a new worker (new shell) took over. */
+      if(hadController) promptReloadForUpdate();
+      hadController = true;
+    });
+  }
+  /* updateViaCache 'none': the worker script itself is never served
+   * from HTTP cache, so a new sw.js is seen on the next visit/Check
+   * even while Pages CDN still holds the old one. A missing sw.js
+   * (single-file host) rejects quietly — the app runs as before. */
+  return nav.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+    .then(function(reg){
+      swRegistration = reg;
+      if(reg && reg.update) reg.update().catch(function(){});
+      return reg;
+    }).catch(function(){ return null; });
+}
 var checkInFlight = false;
 function checkForUpdates(manual, opts){
   opts = opts || {};
@@ -19806,6 +20037,9 @@ function checkForUpdates(manual, opts){
   var status = $('updateCheckStatus');
   var checkBtn = $('checkUpdatesBtn');
   function note(msg){ if(status) status.textContent = msg; }
+  if(manual && swRegistration && swRegistration.update){
+    swRegistration.update().catch(function(){});
+  }
   if(manual){
     note('Checking for updates\u2026');
     if(checkBtn){ checkBtn.disabled = true; checkBtn.textContent = 'Checking\u2026'; }
@@ -19931,6 +20165,10 @@ function startUpdateFlow(opts){
       });
     });
   }
+  chain = chain.then(function(){
+    setUpdateProgress(70, 'Clearing old app files\u2026 your workouts and settings stay saved.');
+    return clearStaleShellCaches(version, opts.cachesObj);
+  });
   return chain.then(function(){
     setUpdateProgress(80, 'New files checked. Giving you a moment to read what changed…');
     return wait(minMs - (Date.now() - started));
@@ -19986,6 +20224,8 @@ function initUpdates(){
     markSeen(pendingUpdateVersion);
     hideBanner();
   });
+  registerServiceWorker();
+  clearStaleShellCaches(VERSION);
   // One quiet auto-check per visit. Silent unless a newer version exists.
   checkForUpdates(false);
 }
@@ -19997,6 +20237,11 @@ window.TrackUpdate = { isSeen: isSeen, markSeen: markSeen, seenKey: seenKey,
   /* v3.92.0 test hooks */ showUpdateOverlay: showUpdateOverlay,
   startUpdateFlow: startUpdateFlow, setUpdateProgress: setUpdateProgress,
   getUpdateState: function(){ return updateFlowState; },
+  /* v4.9.2 test hooks */ shellCacheName: shellCacheName,
+  isStaleShellCache: isStaleShellCache,
+  clearStaleShellCaches: clearStaleShellCaches,
+  registerServiceWorker: registerServiceWorker,
+  promptReloadForUpdate: promptReloadForUpdate,
   updateMinMs: UPDATE_MIN_MS };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initUpdates);
 else initUpdates();
@@ -26722,7 +26967,10 @@ if(document.readyState === 'loading') document.addEventListener('DOMContentLoade
 (function(){
 'use strict';
 function $(id){ return document.getElementById(id); }
-function setText(id, t){ var el = $(id); if(el) el.textContent = t; }
+/* v4.9.2 perf: identical text writes still invalidate style/layout.
+ * Pose/gesture ticks rewrite the same status lines many times a
+ * second; only a real change touches the DOM now. */
+function setText(id, t){ var el = $(id); if(el && el.textContent !== t) el.textContent = t; }
 function showEl(el, on){ if(el) el.hidden = !on; }
 function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
 /* v3.2.0: every displayed percent/angle passes through these — a
@@ -27499,20 +27747,30 @@ function jointLabelsFor(scored, lm){
   }
   return out;
 }
+var _jointLabelCache={at:0,vw:0,vh:0,ox:0,oy:0,sx:1,sy:1,html:null};
 function renderJointLabels(labels){
   var box=$('aiJointLabels'); if(!box) return;
   /* Map through the letterboxed video rect, same as the rig —
-   * raw % put chips off the athlete on 16:9-in-4/3. */
-  var v=$('aiVideo'), ox=0, oy=0, sx=1, sy=1;
-  if(v&&v.videoWidth>0&&v.clientWidth>0){
-    var sc=Math.min(v.clientWidth/v.videoWidth, v.clientHeight/v.videoHeight);
-    sx=(v.videoWidth*sc)/v.clientWidth; sy=(v.videoHeight*sc)/v.clientHeight;
-    ox=(1-sx)/2; oy=(1-sy)/2;
+   * raw % put chips off the athlete on 16:9-in-4/3.
+   * v4.9.2 perf: clientWidth/Height reads forced layout on every
+   * call (right after DOM writes elsewhere). The fractions only
+   * change on resize/clip change, so cache them for 250ms and
+   * skip the innerHTML rebuild when the chips are identical. */
+  var v=$('aiVideo'), c=_jointLabelCache, now=Date.now();
+  if(v&&v.videoWidth>0&&(now-c.at>250||c.vw!==v.videoWidth||c.vh!==v.videoHeight)){
+    c.at=now; c.vw=v.videoWidth; c.vh=v.videoHeight;
+    c.ox=0; c.oy=0; c.sx=1; c.sy=1;
+    if(v.clientWidth>0){
+      var sc=Math.min(v.clientWidth/v.videoWidth, v.clientHeight/v.videoHeight);
+      c.sx=(v.videoWidth*sc)/v.clientWidth; c.sy=(v.videoHeight*sc)/v.clientHeight;
+      c.ox=(1-c.sx)/2; c.oy=(1-c.sy)/2;
+    }
   }
-  box.innerHTML=(labels||[]).map(function(l){
-    var x=Math.max(14,Math.min(86,(ox+l.x*sx)*100)), y=Math.max(10,Math.min(96,(oy+l.y*sy)*100));
+  var html=(labels||[]).map(function(l){
+    var x=Math.max(14,Math.min(86,(c.ox+l.x*c.sx)*100)), y=Math.max(10,Math.min(96,(c.oy+l.y*c.sy)*100));
     return '<span class="ai-joint-chip'+(l.kind==='needs'?' needs':'')+'" style="left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'%">'+escHtml(l.text)+'</span>';
   }).join('');
+  if(html!==c.html){ c.html=html; box.innerHTML=html; }
 }
 function measuredMedianScore(){
   /* v4.5.0: a measured 0% frame is a real measurement and counts.
@@ -29812,6 +30070,10 @@ function runwayTick(ts){
   var dt = runway.lastT ? Math.min(50, now - runway.lastT) : 16;
   runway.lastT = now;
   runway.phase += dt * 0.006;
+  /* v4.9.2 perf: no canvas work for a hidden tab / offscreen demo. */
+  if(typeof document !== 'undefined' && document.hidden) return;
+  var rc = $('runwayCanvas');
+  if(rc && typeof rc.offsetParent !== 'undefined' && rc.offsetParent === null) return;
   try{ runwayDraw(); }catch(e){ /* a bad frame never kills the run */ }
 }
 function runwayStart(){
@@ -30165,11 +30427,14 @@ function setGestureStatus(kind){
     handSeen: 'I see your hand — hold 1 finger to start recording.',
     handSeenStop: 'I see your hand — hold 2 fingers to stop recording.'
   };
-  el.textContent = msgs[kind] || msgs.off;
+  var msg = msgs[kind] || msgs.off;
+  if(el.textContent !== msg) el.textContent = msg;
 }
 function setHoldBar(frac){
   var bar = $('gestureHoldBar');
-  if(bar) bar.style.width = Math.round(clamp(frac, 0, 1) * 100) + '%';
+  if(!bar) return;
+  var w = Math.round(clamp(frac, 0, 1) * 100) + '%';
+  if(bar.style.width !== w) bar.style.width = w;
 }
 function loadHands(){
   var g = AI.gesture;
@@ -30186,6 +30451,7 @@ function loadHands(){
       // gesture counting picks the hand showing 1 or 2 fingers.
       h.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
       h.onResults(function(res){
+        g.handsBusyAt = 0;
         var hands = (res && res.multiHandLandmarks) || [];
         g.lastHands = hands;
         g.handSeen = hands.length > 0;
@@ -30193,7 +30459,7 @@ function loadHands(){
         // Feed the live rig so the hands draw with the pose, same frame.
         if(window.TrackRig) window.TrackRig.setHands($('aiSkelOverlay'), hands);
       });
-      g.hands = h;
+      g.hands = h; g.handsBusyAt = 0;
     }catch(e){ fail(); }
   }
   if(window.Hands){ boot(); return; }
@@ -30216,6 +30482,7 @@ function handlePoseAResult(res, coaching){
    * time. A late/stale/other-clip result is consumed and DISCARDED —
    * never drawn, never scored, never resolves the next frame. */
   var entry=(AI.poseQueue&&AI.poseQueue.length)?AI.poseQueue.shift():null;
+  if(entry) entry.settled = true;
   if(!entry || entry.timedOut || entry.session!==(AI.sessionId||0)){
     if(entry && entry.resolve) entry.resolve(null);
     return null;
@@ -30251,6 +30518,16 @@ function handlePoseAResult(res, coaching){
 }
 function sendAnalyzerPose(v, forceRoi){
   if(!AI.poseA || !v || v.readyState < 2) return Promise.resolve(null);
+  /* v4.9.2 perf: cap in-flight pose sends at 2 (one running, one
+   * queued). The 120-150ms timers kept sending while inference ran
+   * slower than that on a phone, so MediaPipe's internal queue —
+   * and the skeleton's lag behind the athlete — grew without bound.
+   * Frame scan awaits each send, so it never sees the cap; timed-out
+   * entries stay queued only to consume their late result (v4.9.0
+   * frame-exact rule) and do not count against the cap. */
+  var live = 0, q = AI.poseQueue || [];
+  for(var qi = 0; qi < q.length; qi++) if(!q[qi].timedOut && !q[qi].settled) live++;
+  if(live >= 2) return Promise.resolve(null);
   var entry={session:AI.sessionId||0, transform:null, timedOut:false,
     t:(typeof v.currentTime==='number'?v.currentTime:null), resolve:null};
   var waiter=new Promise(function(res){ entry.resolve=res; });
@@ -30295,11 +30572,19 @@ function sendAnalyzerPose(v, forceRoi){
 function gestureTick(){
   var v = $('aiVideo');
   var g = AI.gesture;
-  if(AI.mode === 'watching' && AI.poseA && v && v.readyState >= 2){
+  if(AI.mode === 'watching' && AI.poseA && v && v.readyState >= 2 &&
+     !(typeof document !== 'undefined' && document.hidden)){
     sendAnalyzerPose(v);
   }
-  if(g.hands && v && v.readyState >= 2){
-    g.hands.send({ image: v }).catch(function(){});
+  /* v4.9.2 perf: never queue a second hands inference behind one
+   * still running — MediaPipe queues sends, so a slow phone built
+   * an ever-growing backlog and the rig lagged further every second.
+   * A result that never lands frees the slot after 700ms. */
+  if(g.hands && v && v.readyState >= 2 && !(typeof document !== 'undefined' && document.hidden) &&
+     (!g.handsBusyAt || Date.now() - g.handsBusyAt > 700)){
+    g.handsBusyAt = Date.now();
+    try{ g.hands.send({ image: v }).catch(function(){ g.handsBusyAt = 0; }); }
+    catch(e){ g.handsBusyAt = 0; }
   }
   var want = '';
   /* v2.1.8: the finger sign IS the trigger — any extended finger
@@ -32633,6 +32918,7 @@ function setupReplayRig(){
     if(AI.replayRigTimer) clearInterval(AI.replayRigTimer);
     AI.replayRigTimer = setInterval(function(){
       if(!AI.poseA || v.paused || v.ended) return;
+      if(typeof document !== 'undefined' && document.hidden) return;
       try{ sendAnalyzerPose(v); }catch(e){}
     }, 150);
   });
@@ -32812,6 +33098,7 @@ function startAI(reuseStream, opts){
     var v1 = $('aiVideo'), v2 = $('aiVideo2');
     AI.timer = setInterval(function(){
       if(!AI.running) return;
+      if(typeof document !== 'undefined' && document.hidden) return;
       if(v1 && v1.readyState >= 2 && AI.poseA && !AI.frameScan && !AI.scanFinishing) sendAnalyzerPose(v1);
       if(useDual && v2 && v2.readyState >= 2 && AI.poseB) AI.poseB.send({ image: v2 }).catch(function(){});
       /* v3.0.0 auto slow-mo at capture: a stretch that moved too fast
@@ -33354,6 +33641,13 @@ initAI();
  * Visual compare only — this tool never scores form and never
  * invents a matching percent. Clips are object URLs on this
  * device only; nothing uploads.
+ *
+ * v4.9.2 perf: the rAF tick still corrects drift every frame, but
+ * DOM time/scrub writes only land when the displayed tenth/scrub
+ * step actually changes; scrub seeks coalesce to one per frame
+ * (a seek storm on both videos read as glitching); hiding the tab
+ * pauses both clips instead of letting the wall clock jump them
+ * to the end on return.
  */
 (function(){
 'use strict';
@@ -33492,20 +33786,25 @@ function applyTime(){
   });
   paintTimes();
 }
+/* Write only on change: textContent/value writes every rAF forced
+ * style/layout work 60x/sec for text that changes 10x/sec. */
+function setTextIfChanged(el, text){
+  if(el && el.textContent !== text) el.textContent = text;
+}
 function paintTimes(){
   var d = durations();
-  var oldEl = $('compareOldTime'), newEl = $('compareNewTime');
-  if(oldEl) oldEl.textContent = 'Old ' +
-    fmtTime(clipTimeAt(state.time, d[0], 0)) + ' / ' + fmtTime(d[0]);
-  if(newEl) newEl.textContent = 'New ' +
-    fmtTime(clipTimeAt(state.time, d[1], state.offsetNew)) + ' / ' + fmtTime(d[1]);
+  setTextIfChanged($('compareOldTime'), 'Old ' +
+    fmtTime(clipTimeAt(state.time, d[0], 0)) + ' / ' + fmtTime(d[0]));
+  setTextIfChanged($('compareNewTime'), 'New ' +
+    fmtTime(clipTimeAt(state.time, d[1], state.offsetNew)) + ' / ' + fmtTime(d[1]));
   var scrub = $('compareScrub');
   if(scrub && document.activeElement !== scrub){
-    scrub.value = String(Math.round(
+    var sv = String(Math.round(
       scrubAtTime(state.time, d[0], d[1], state.offsetNew) * 1000));
+    if(scrub.value !== sv) scrub.value = sv;
   }
-  var off = $('compareOffsetLabel');
-  if(off) off.textContent = 'Start line-up: ' + fmtOffset(state.offsetNew);
+  setTextIfChanged($('compareOffsetLabel'),
+    'Start line-up: ' + fmtOffset(state.offsetNew));
 }
 function paintStatus(){
   var el = $('compareStatus');
@@ -33643,10 +33942,10 @@ function setMode(mode){
 }
 function applyOpacity(){
   var top = video('new');
-  if(top) top.style.opacity = state.mode === 'overlay' ? String(state.opacity) : '1';
-  var label = $('compareGhostLabel');
-  if(label) label.textContent = 'New form on top — see-through ' +
-    Math.round((1 - state.opacity) * 100) + '%';
+  var op = state.mode === 'overlay' ? String(state.opacity) : '1';
+  if(top && top.style.opacity !== op) top.style.opacity = op;
+  setTextIfChanged($('compareGhostLabel'), 'New form on top — see-through ' +
+    Math.round((1 - state.opacity) * 100) + '%');
 }
 
 /* ---- fullscreen: stage + controls together ---- */
@@ -33787,14 +34086,33 @@ function init(){
 
   var scrub = $('compareScrub');
   if(scrub){
+    /* Coalesce seeks to one per animation frame: 'input' can fire
+     * far faster than two videos can seek, and every extra seek
+     * stalled both decoders. The playhead state updates instantly;
+     * only the seek is coalesced, so sync math is unchanged. */
+    var scrubRaf = null;
     scrub.addEventListener('input', function(){
       var d = durations();
       state.time = timeAtScrub(Number(scrub.value) / 1000, d[0], d[1], state.offsetNew);
       if(state.playing) clockAnchor = { wall: Date.now(), time: state.time };
-      applyTime();
-      if(state.playing) playActiveClips();
+      paintTimes();
+      if(scrubRaf !== null) return;
+      var apply = function(){
+        scrubRaf = null;
+        if(state.playing) clockAnchor = { wall: Date.now(), time: state.time };
+        applyTime();
+        if(state.playing) playActiveClips();
+      };
+      if(window.requestAnimationFrame) scrubRaf = requestAnimationFrame(apply);
+      else apply();
     });
   }
+  /* Hidden tab: rAF stops but the videos + wall clock do not, so on
+   * return the shared time jumped (often straight to the end).
+   * Pause both at the same shared time instead. */
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden && state.playing) setPlaying(false);
+  });
   var back = $('compareStepBack'), fwd = $('compareStepFwd');
   function step(dir){
     setPlaying(false);
