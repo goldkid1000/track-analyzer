@@ -1,10 +1,10 @@
 {
- "version": "4.7.0",
- "updated": "2026-12-29",
+ "version": "4.8.0",
+ "updated": "2026-12-30",
  "notify": true,
  "notes": [
-  "Analyzer breakdown is now measured and plain: after a clip scan you see score, measured frames, athlete found, frame-score range and middle-half spread, joints seen, athlete size in frame, and film-better tips only when those measured numbers are weak.",
-  "Every check now shows its middle value and how many frames really measured it, weakest first. Hidden checks add nothing and show a lower count \u2014 never filled in. Faults show count and percent of measured frames. Best frame, Worst frame and Copy measured report buttons jump to the real measured moments.",
-  "Bug fixes: a measured 0% best frame keeps its labels, scrubbing detected frames keeps skeleton labels and measured score in sync, old scans cannot write into a new clip, and seek listeners clean up. Rule-based only \u2014 no fake learned model, no score without a clear athlete. Verified marks stay 116; no stopwatch."
+  "My Whole Plan now finds today for you. The day that matches your phone date gets a green TODAY mark, and a box at the top says what today is, which day of the plan it is, and how many days are left. Tap Jump to today to go straight to it.",
+  "Days that already went by are faded and counted as passed \u2014 not done. The app does not know if you did them, so it does not pretend. If today is before the plan or after it ends, the box says that plainly instead of marking the wrong day.",
+  "No workout changed. Coach Willy's days, guide times, effort and shoes are exactly as they were. Verified marks stay 116; no stopwatch \u2014 use your own."
  ]
 }

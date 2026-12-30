@@ -2053,6 +2053,16 @@ body[data-active-view="plan"] .v4-hero{display:flex}
 .ai-measured-checks li{display:flex;gap:10px;align-items:baseline;justify-content:space-between;padding:8px 10px;border:1px solid var(--hairline);border-radius:10px}
 .ai-measured-checks span{flex:1}.ai-measured-checks small{opacity:.75}.ai-measured-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 
+/* ---- v4.8.0: Today in My Whole Plan (emerald + black, 390px safe) ---- */
+.whole-plan-today{border:1px solid var(--emerald-hairline);border-radius:var(--radius-md);padding:10px 12px;margin:8px 0 12px;min-width:0;overflow-wrap:break-word}
+.whole-plan-today-line{margin:0;color:var(--ink);font-size:16px;line-height:1.5;overflow-wrap:break-word}
+.whole-plan-today-sub{margin:4px 0 8px;color:var(--muted);font-size:14px;line-height:1.5;overflow-wrap:break-word}
+.whole-plan-jump{max-width:100%;min-height:44px}
+.whole-plan-row.is-today{border:1px solid var(--accent);border-radius:var(--radius-md);padding:10px;background:var(--accent-a12,transparent)}
+.whole-plan-row.is-past{opacity:.62}
+.today-badge{display:inline-block;background:var(--accent-deep);color:var(--ink);border:1px solid var(--accent);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800;letter-spacing:.04em;vertical-align:middle;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.whole-plan-today,.whole-plan-row.is-today{transition:none}}
+
 </style>
 </head>
 <body data-active-view="plan">
@@ -12964,6 +12974,7 @@ body[data-active-view="plan"] .v4-hero{display:flex}
           <div class="panel coach-break-head">
             <p class="ev-kicker">Break · My Whole Plan</p>
             <h2>My Whole Plan — Fri Dec 11 to Sun Jan 10</h2>
+            <div class="whole-plan-today" id="wholePlanToday" hidden></div>
             <div class="easy-words"><p class="easy-lead"><strong>Easy words — read this first</strong></p><ul class="easy-steps easy-defs"><li><strong>Monday:</strong> run fast. <strong>Tuesday:</strong> easy moves. <strong>Wednesday:</strong> easy runs + throw a ball. <strong>Thursday:</strong> run fast. <strong>Friday:</strong> easy moves. <strong>Saturday:</strong> easy long runs. <strong>Sunday:</strong> OFF. Rest all day.</li><li><strong>Tempo:</strong> easy run. Relaxed. Not fast. Finish feeling good.</li><li><strong>Redbird:</strong> Coach Willy’s easy day. Move and stretch. Do not get tired.</li><li><strong>Fast run:</strong> 90 to 95% effort. Fast, but relaxed. Do not strain.</li><li><strong>Float:</strong> stay tall. Relax. Keep moving. Do not jog. Do not brake.</li><li><strong>FEF:</strong> 20m fast, 20m float, 20m fast. <strong>EFE:</strong> 20m float, 20m fast, 20m float. <strong>EFEFE:</strong> 20m float, 20m fast, 20m float, 20m fast, 20m float.</li><li><strong>Pogos:</strong> small fast hops on both feet. Bounce from your ankles. Knees almost straight. Low hops, not high jumps.</li><li><strong>General strength:</strong> bodyweight moves, like push-ups and squats.</li><li><strong>Rest 1:6:</strong> rest 6 times as long as the run took. Run 48 seconds = rest about 4 minutes 48 seconds.</li><li><strong>Guide time:</strong> time to try to hit with your own stopwatch. It is not a race. How it feels matters more.</li></ul><p class="easy-lead"><strong>Rules for every day</strong></p><ol class="easy-steps"><li>Do the steps in order.</li><li>Rest means walk and breathe. Do not rush.</li><li>Fast day: if a rep feels slow, stop. You are done.</li><li>Easy day: finish loose, not tired.</li><li>Icy ground: skip hops. Make runs shorter.</li><li>Below 40 degrees: do the fast runs only. Skip drills and ball throws.</li><li>Wear layers, gloves, and a hat when it is cold.</li><li>Miss a day? Do not do 2 hard days to catch up. Do the next day next.</li></ol></div>
             <p class="coach-break-note"><strong>Where you are:</strong> Wednesday Dec 9 workout done (tempo). Thursday Dec 10 missed because you were going home — that day is gone, and this plan does not pretend it happened. Friday Dec 11 you already trained blocks and tempo with Coach Willy’s approval. Do not double up a hard day to make Thursday up.</p>
             <p class="coach-break-note"><strong>Coach Willy’s winter program is the backbone.</strong> His sheet “Greatest winter ever 2026/2027” runs: Monday speed, Tuesday Redbird, Wednesday grass tempo and medicine-ball tosses, Thursday speed, Friday Redbird, Saturday 200m + 100m tempo, Sunday OFF. His Week 1 is Mon Dec 14 to Sun Dec 20, Week 2 is Dec 21 to Dec 27, Week 3 is Dec 28 to Jan 3, and Week 4 is Jan 4 to Jan 10, your return week. Fri Dec 11 to Sun Dec 13 is the lead-in. His Week 5 starts Mon Jan 11, after you return to campus, so it is not in this plan — Coach Willy will run it there. Week 5 as written: Monday 4 x 30m, 3 x 35m fast (changed because unclear — coach wrote 35BL; we do not know what BL means, so do 35m fast instead and ask him Jan 11) and 3 sets of 4 x 60m; Wednesday 6 sets of 2 x 100m grass at 75% and 6 x chest pass tosses (changed from UHB); Thursday 3 x 20m, 3 x 30m and 2 sets of 3 x 60m EFE/FEF; Saturday 5 x 200m + 100m tempo.</p>
@@ -19360,9 +19371,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '4.7.0';
+var VERSION = '4.8.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "4.8.0", date: "2026-12-30", notes: ["My Whole Plan now finds today for you. The day that matches your phone date gets a green TODAY mark, and a box at the top says what today is, which day of the plan it is, and how many days are left. Tap Jump to today to go straight to it.", "Days that already went by are faded and counted as passed \u2014 not done. The app does not know if you did them, so it does not pretend. If today is before the plan or after it ends, the box says that plainly instead of marking the wrong day.", "No workout changed. Coach Willy's days, guide times, effort and shoes are exactly as they were. Verified marks stay 116; no stopwatch \u2014 use your own."] },
   { version: "4.7.0", date: "2026-12-29", notes: ["Analyzer breakdown is now measured and plain: after a clip scan you see score, measured frames, athlete found, frame-score range and middle-half spread, joints seen, athlete size in frame, and film-better tips only when those measured numbers are weak.", "Every check now shows its middle value and how many frames really measured it, weakest first. Hidden checks add nothing and show a lower count \u2014 never filled in. Faults show count and percent of measured frames. Best frame, Worst frame and Copy measured report buttons jump to the real measured moments.", "Bug fixes: a measured 0% best frame keeps its labels, scrubbing detected frames keeps skeleton labels and measured score in sync, old scans cannot write into a new clip, and seek listeners clean up. Rule-based only \u2014 no fake learned model, no score without a clear athlete. Verified marks stay 116; no stopwatch."] },
   { version: "4.6.2", date: "2026-12-29", notes: ["Compare fixed: old vs new now plays at normal speed. Before, clips lined up by percent of their length, so a shorter clip got sped up. Now both clips play at the same real speed, lined up at the start.", "If one clip is shorter, it ends and holds its last frame while the longer clip keeps playing \u2014 nothing stretches. New -0.1s / +0.1s buttons line up the same moment, and Loop only repeats if you turn it on.", "New Full screen button in Compare: side by side and overlay (ghost) go full screen with the controls still showing. Compare is still visual only \u2014 no score. Verified marks stay 116; no stopwatch."] },
   { version: "4.6.1", date: "2026-12-29", notes: ["Overlay (ghost) fixed: the new clip on top was sitting on a solid black box, so it covered your old clip instead of letting it show through. Now your old clip really shows through the new one.", "Ghost slider now works the way it reads: slide right for more see-through, slide left for more solid. Play both also restarts from the beginning after the clips finish.", "Compare is still visual only — no score and no matching percent. Verified marks stay 116; no stopwatch."] },
@@ -26315,6 +26327,79 @@ var COACH_BREAK = {
  "card-break-winter-24": "Coach Willy’s winter sheet (“Greatest winter ever 2026/2027”) — Week 4, Monday, as written.",
  "card-break-winter-23": "Made in Coach Willy’s style — not from the winter sheet. His Week 1 has not started yet, and tempo was done Fri Dec 11, so this lead-in Saturday is an easy general strength circuit, not tempo again."
 };
+
+/* v4.8.0: Today in My Whole Plan. Rows already carry data-date
+ * (2026-12-11 .. 2027-01-10). This only reads the phone's local
+ * date and marks the matching row — it never changes a workout,
+ * never claims a day was done, and says so plainly when today is
+ * before the plan starts or after it ends. Past days are labelled
+ * "passed", not "done": the app does not know if they happened. */
+function localISODate(d){
+  var m = d.getMonth() + 1, day = d.getDate();
+  return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+}
+function wholePlanStatus(dates, todayISO){
+  var clean = (dates || []).filter(function(x){ return /^\d{4}-\d{2}-\d{2}$/.test(x || ''); });
+  if(!clean.length || !/^\d{4}-\d{2}-\d{2}$/.test(todayISO || '')) return null;
+  var idx = clean.indexOf(todayISO);
+  var passed = clean.filter(function(x){ return x < todayISO; }).length;
+  return { state: idx >= 0 ? 'today' : (todayISO < clean[0] ? 'before' : 'after'),
+    todayIndex: idx, todayISO: todayISO, first: clean[0], last: clean[clean.length - 1],
+    total: clean.length, passed: passed,
+    left: clean.length - passed - (idx >= 0 ? 1 : 0) };
+}
+function markWholePlanToday(now){
+  var box = document.getElementById('wholePlanToday');
+  var rows = document.querySelectorAll ? document.querySelectorAll('#myWholePlan .whole-plan-row[data-date]') : [];
+  var list = [];
+  for(var i = 0; i < rows.length; i++) list.push(rows[i]);
+  if(!list.length) return null;
+  var todayISO = localISODate(now || new Date());
+  var st = wholePlanStatus(list.map(function(r){ return r.getAttribute('data-date'); }), todayISO);
+  if(!st) return null;
+  list.forEach(function(r){
+    var d = r.getAttribute('data-date');
+    if(r.classList){
+      r.classList.toggle('is-today', d === todayISO);
+      r.classList.toggle('is-past', d < todayISO);
+    }
+    if(d === todayISO && !r.querySelector('.today-badge')){
+      var head = r.querySelector('.whole-plan-day strong');
+      if(head && head.innerHTML.indexOf('today-badge') === -1)
+        head.innerHTML = head.innerHTML + ' <span class="today-badge">TODAY</span>';
+      r.setAttribute('aria-current', 'date');
+    }
+  });
+  if(box){
+    if(st.state === 'today'){
+      var row = list[st.todayIndex];
+      var titleEl = row.querySelector('.whole-plan-day span');
+      var title = titleEl ? titleEl.textContent : '';
+      box.innerHTML = '<p class="whole-plan-today-line"><strong>Today:</strong> ' +
+        esc(title || 'see the marked day below') + '</p>' +
+        '<p class="whole-plan-today-sub">Day ' + (st.todayIndex + 1) + ' of ' + st.total +
+        ' in this plan. ' + st.passed + ' day' + (st.passed === 1 ? '' : 's') +
+        ' passed — passed does not mean done. ' + st.left + ' day' +
+        (st.left === 1 ? '' : 's') + ' left after today.</p>' +
+        '<button type="button" class="tm-btn tm-ghost whole-plan-jump" id="wholePlanJumpToday">Jump to today</button>';
+      var btn = document.getElementById('wholePlanJumpToday');
+      if(btn) btn.addEventListener('click', function(){
+        var reduce = false;
+        try{ reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){}
+        if(row.scrollIntoView) row.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      });
+    } else if(st.state === 'before'){
+      box.innerHTML = '<p class="whole-plan-today-line"><strong>Today is before this plan.</strong> ' +
+        'It starts Fri Dec 11. Nothing is marked today yet.</p>';
+    } else {
+      box.innerHTML = '<p class="whole-plan-today-line"><strong>This plan has ended.</strong> ' +
+        'It ran Fri Dec 11 to Sun Jan 10. Coach Willy runs training from Mon Jan 11 — ' +
+        'this app does not invent those days.</p>';
+    }
+    box.hidden = false;
+  }
+  return st;
+}
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function dayHtml(dayName, day){
   if(!day) return '';
@@ -26469,12 +26554,13 @@ function init(){
   }
   render();
   renderBreak();
+  markWholePlanToday();
 }
 window.TrackPlan = { PLANS: PLANS, BREAK_PLANS: BREAK_PLANS, COACH_BREAK: COACH_BREAK, BREAK_META: BREAK_PLANS.meta, BREAK_WEEKS: BREAK_WEEKS, EVENTS: EVENTS, LEVELS: LEVELS,
   setPlan: function(event, level){ if(PLANS[event] && PLANS[event][level]){ curEvent = event; curLevel = level; render(); return true; } return false; },
   getPlan: function(){ return { event: curEvent, level: curLevel }; },
   jumpToCard: jumpToCard,
-  _test: { dayHtml: dayHtml, weekHtml: weekHtml, breakWeekHtml: breakWeekHtml, renderBreak: renderBreak, summaryText: summaryText, countTypes: countTypes, REST_TEXT: REST_TEXT, COLLEGE_NOTE: COLLEGE_NOTE } };
+  _test: { localISODate: localISODate, wholePlanStatus: wholePlanStatus, markWholePlanToday: markWholePlanToday, dayHtml: dayHtml, weekHtml: weekHtml, breakWeekHtml: breakWeekHtml, renderBreak: renderBreak, summaryText: summaryText, countTypes: countTypes, REST_TEXT: REST_TEXT, COLLEGE_NOTE: COLLEGE_NOTE } };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
