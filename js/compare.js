@@ -23,6 +23,13 @@
  * Visual compare only — this tool never scores form and never
  * invents a matching percent. Clips are object URLs on this
  * device only; nothing uploads.
+ *
+ * v4.9.2 perf: the rAF tick still corrects drift every frame, but
+ * DOM time/scrub writes only land when the displayed tenth/scrub
+ * step actually changes; scrub seeks coalesce to one per frame
+ * (a seek storm on both videos read as glitching); hiding the tab
+ * pauses both clips instead of letting the wall clock jump them
+ * to the end on return.
  */
 (function(){
 'use strict';
@@ -161,20 +168,25 @@ function applyTime(){
   });
   paintTimes();
 }
+/* Write only on change: textContent/value writes every rAF forced
+ * style/layout work 60x/sec for text that changes 10x/sec. */
+function setTextIfChanged(el, text){
+  if(el && el.textContent !== text) el.textContent = text;
+}
 function paintTimes(){
   var d = durations();
-  var oldEl = $('compareOldTime'), newEl = $('compareNewTime');
-  if(oldEl) oldEl.textContent = 'Old ' +
-    fmtTime(clipTimeAt(state.time, d[0], 0)) + ' / ' + fmtTime(d[0]);
-  if(newEl) newEl.textContent = 'New ' +
-    fmtTime(clipTimeAt(state.time, d[1], state.offsetNew)) + ' / ' + fmtTime(d[1]);
+  setTextIfChanged($('compareOldTime'), 'Old ' +
+    fmtTime(clipTimeAt(state.time, d[0], 0)) + ' / ' + fmtTime(d[0]));
+  setTextIfChanged($('compareNewTime'), 'New ' +
+    fmtTime(clipTimeAt(state.time, d[1], state.offsetNew)) + ' / ' + fmtTime(d[1]));
   var scrub = $('compareScrub');
   if(scrub && document.activeElement !== scrub){
-    scrub.value = String(Math.round(
+    var sv = String(Math.round(
       scrubAtTime(state.time, d[0], d[1], state.offsetNew) * 1000));
+    if(scrub.value !== sv) scrub.value = sv;
   }
-  var off = $('compareOffsetLabel');
-  if(off) off.textContent = 'Start line-up: ' + fmtOffset(state.offsetNew);
+  setTextIfChanged($('compareOffsetLabel'),
+    'Start line-up: ' + fmtOffset(state.offsetNew));
 }
 function paintStatus(){
   var el = $('compareStatus');
@@ -312,10 +324,10 @@ function setMode(mode){
 }
 function applyOpacity(){
   var top = video('new');
-  if(top) top.style.opacity = state.mode === 'overlay' ? String(state.opacity) : '1';
-  var label = $('compareGhostLabel');
-  if(label) label.textContent = 'New form on top — see-through ' +
-    Math.round((1 - state.opacity) * 100) + '%';
+  var op = state.mode === 'overlay' ? String(state.opacity) : '1';
+  if(top && top.style.opacity !== op) top.style.opacity = op;
+  setTextIfChanged($('compareGhostLabel'), 'New form on top — see-through ' +
+    Math.round((1 - state.opacity) * 100) + '%');
 }
 
 /* ---- fullscreen: stage + controls together ---- */
@@ -456,14 +468,33 @@ function init(){
 
   var scrub = $('compareScrub');
   if(scrub){
+    /* Coalesce seeks to one per animation frame: 'input' can fire
+     * far faster than two videos can seek, and every extra seek
+     * stalled both decoders. The playhead state updates instantly;
+     * only the seek is coalesced, so sync math is unchanged. */
+    var scrubRaf = null;
     scrub.addEventListener('input', function(){
       var d = durations();
       state.time = timeAtScrub(Number(scrub.value) / 1000, d[0], d[1], state.offsetNew);
       if(state.playing) clockAnchor = { wall: Date.now(), time: state.time };
-      applyTime();
-      if(state.playing) playActiveClips();
+      paintTimes();
+      if(scrubRaf !== null) return;
+      var apply = function(){
+        scrubRaf = null;
+        if(state.playing) clockAnchor = { wall: Date.now(), time: state.time };
+        applyTime();
+        if(state.playing) playActiveClips();
+      };
+      if(window.requestAnimationFrame) scrubRaf = requestAnimationFrame(apply);
+      else apply();
     });
   }
+  /* Hidden tab: rAF stops but the videos + wall clock do not, so on
+   * return the shared time jumped (often straight to the end).
+   * Pause both at the same shared time instead. */
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden && state.playing) setPlaying(false);
+  });
   var back = $('compareStepBack'), fwd = $('compareStepFwd');
   function step(dir){
     setPlaying(false);

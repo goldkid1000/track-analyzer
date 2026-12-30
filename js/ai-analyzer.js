@@ -57,7 +57,10 @@
 (function(){
 'use strict';
 function $(id){ return document.getElementById(id); }
-function setText(id, t){ var el = $(id); if(el) el.textContent = t; }
+/* v4.9.2 perf: identical text writes still invalidate style/layout.
+ * Pose/gesture ticks rewrite the same status lines many times a
+ * second; only a real change touches the DOM now. */
+function setText(id, t){ var el = $(id); if(el && el.textContent !== t) el.textContent = t; }
 function showEl(el, on){ if(el) el.hidden = !on; }
 function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
 /* v3.2.0: every displayed percent/angle passes through these — a
@@ -834,20 +837,30 @@ function jointLabelsFor(scored, lm){
   }
   return out;
 }
+var _jointLabelCache={at:0,vw:0,vh:0,ox:0,oy:0,sx:1,sy:1,html:null};
 function renderJointLabels(labels){
   var box=$('aiJointLabels'); if(!box) return;
   /* Map through the letterboxed video rect, same as the rig —
-   * raw % put chips off the athlete on 16:9-in-4/3. */
-  var v=$('aiVideo'), ox=0, oy=0, sx=1, sy=1;
-  if(v&&v.videoWidth>0&&v.clientWidth>0){
-    var sc=Math.min(v.clientWidth/v.videoWidth, v.clientHeight/v.videoHeight);
-    sx=(v.videoWidth*sc)/v.clientWidth; sy=(v.videoHeight*sc)/v.clientHeight;
-    ox=(1-sx)/2; oy=(1-sy)/2;
+   * raw % put chips off the athlete on 16:9-in-4/3.
+   * v4.9.2 perf: clientWidth/Height reads forced layout on every
+   * call (right after DOM writes elsewhere). The fractions only
+   * change on resize/clip change, so cache them for 250ms and
+   * skip the innerHTML rebuild when the chips are identical. */
+  var v=$('aiVideo'), c=_jointLabelCache, now=Date.now();
+  if(v&&v.videoWidth>0&&(now-c.at>250||c.vw!==v.videoWidth||c.vh!==v.videoHeight)){
+    c.at=now; c.vw=v.videoWidth; c.vh=v.videoHeight;
+    c.ox=0; c.oy=0; c.sx=1; c.sy=1;
+    if(v.clientWidth>0){
+      var sc=Math.min(v.clientWidth/v.videoWidth, v.clientHeight/v.videoHeight);
+      c.sx=(v.videoWidth*sc)/v.clientWidth; c.sy=(v.videoHeight*sc)/v.clientHeight;
+      c.ox=(1-c.sx)/2; c.oy=(1-c.sy)/2;
+    }
   }
-  box.innerHTML=(labels||[]).map(function(l){
-    var x=Math.max(14,Math.min(86,(ox+l.x*sx)*100)), y=Math.max(10,Math.min(96,(oy+l.y*sy)*100));
+  var html=(labels||[]).map(function(l){
+    var x=Math.max(14,Math.min(86,(c.ox+l.x*c.sx)*100)), y=Math.max(10,Math.min(96,(c.oy+l.y*c.sy)*100));
     return '<span class="ai-joint-chip'+(l.kind==='needs'?' needs':'')+'" style="left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'%">'+escHtml(l.text)+'</span>';
   }).join('');
+  if(html!==c.html){ c.html=html; box.innerHTML=html; }
 }
 function measuredMedianScore(){
   /* v4.5.0: a measured 0% frame is a real measurement and counts.
@@ -3147,6 +3160,10 @@ function runwayTick(ts){
   var dt = runway.lastT ? Math.min(50, now - runway.lastT) : 16;
   runway.lastT = now;
   runway.phase += dt * 0.006;
+  /* v4.9.2 perf: no canvas work for a hidden tab / offscreen demo. */
+  if(typeof document !== 'undefined' && document.hidden) return;
+  var rc = $('runwayCanvas');
+  if(rc && typeof rc.offsetParent !== 'undefined' && rc.offsetParent === null) return;
   try{ runwayDraw(); }catch(e){ /* a bad frame never kills the run */ }
 }
 function runwayStart(){
@@ -3500,11 +3517,14 @@ function setGestureStatus(kind){
     handSeen: 'I see your hand — hold 1 finger to start recording.',
     handSeenStop: 'I see your hand — hold 2 fingers to stop recording.'
   };
-  el.textContent = msgs[kind] || msgs.off;
+  var msg = msgs[kind] || msgs.off;
+  if(el.textContent !== msg) el.textContent = msg;
 }
 function setHoldBar(frac){
   var bar = $('gestureHoldBar');
-  if(bar) bar.style.width = Math.round(clamp(frac, 0, 1) * 100) + '%';
+  if(!bar) return;
+  var w = Math.round(clamp(frac, 0, 1) * 100) + '%';
+  if(bar.style.width !== w) bar.style.width = w;
 }
 function loadHands(){
   var g = AI.gesture;
@@ -3521,6 +3541,7 @@ function loadHands(){
       // gesture counting picks the hand showing 1 or 2 fingers.
       h.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
       h.onResults(function(res){
+        g.handsBusyAt = 0;
         var hands = (res && res.multiHandLandmarks) || [];
         g.lastHands = hands;
         g.handSeen = hands.length > 0;
@@ -3528,7 +3549,7 @@ function loadHands(){
         // Feed the live rig so the hands draw with the pose, same frame.
         if(window.TrackRig) window.TrackRig.setHands($('aiSkelOverlay'), hands);
       });
-      g.hands = h;
+      g.hands = h; g.handsBusyAt = 0;
     }catch(e){ fail(); }
   }
   if(window.Hands){ boot(); return; }
@@ -3551,6 +3572,7 @@ function handlePoseAResult(res, coaching){
    * time. A late/stale/other-clip result is consumed and DISCARDED —
    * never drawn, never scored, never resolves the next frame. */
   var entry=(AI.poseQueue&&AI.poseQueue.length)?AI.poseQueue.shift():null;
+  if(entry) entry.settled = true;
   if(!entry || entry.timedOut || entry.session!==(AI.sessionId||0)){
     if(entry && entry.resolve) entry.resolve(null);
     return null;
@@ -3586,6 +3608,16 @@ function handlePoseAResult(res, coaching){
 }
 function sendAnalyzerPose(v, forceRoi){
   if(!AI.poseA || !v || v.readyState < 2) return Promise.resolve(null);
+  /* v4.9.2 perf: cap in-flight pose sends at 2 (one running, one
+   * queued). The 120-150ms timers kept sending while inference ran
+   * slower than that on a phone, so MediaPipe's internal queue —
+   * and the skeleton's lag behind the athlete — grew without bound.
+   * Frame scan awaits each send, so it never sees the cap; timed-out
+   * entries stay queued only to consume their late result (v4.9.0
+   * frame-exact rule) and do not count against the cap. */
+  var live = 0, q = AI.poseQueue || [];
+  for(var qi = 0; qi < q.length; qi++) if(!q[qi].timedOut && !q[qi].settled) live++;
+  if(live >= 2) return Promise.resolve(null);
   var entry={session:AI.sessionId||0, transform:null, timedOut:false,
     t:(typeof v.currentTime==='number'?v.currentTime:null), resolve:null};
   var waiter=new Promise(function(res){ entry.resolve=res; });
@@ -3630,11 +3662,19 @@ function sendAnalyzerPose(v, forceRoi){
 function gestureTick(){
   var v = $('aiVideo');
   var g = AI.gesture;
-  if(AI.mode === 'watching' && AI.poseA && v && v.readyState >= 2){
+  if(AI.mode === 'watching' && AI.poseA && v && v.readyState >= 2 &&
+     !(typeof document !== 'undefined' && document.hidden)){
     sendAnalyzerPose(v);
   }
-  if(g.hands && v && v.readyState >= 2){
-    g.hands.send({ image: v }).catch(function(){});
+  /* v4.9.2 perf: never queue a second hands inference behind one
+   * still running — MediaPipe queues sends, so a slow phone built
+   * an ever-growing backlog and the rig lagged further every second.
+   * A result that never lands frees the slot after 700ms. */
+  if(g.hands && v && v.readyState >= 2 && !(typeof document !== 'undefined' && document.hidden) &&
+     (!g.handsBusyAt || Date.now() - g.handsBusyAt > 700)){
+    g.handsBusyAt = Date.now();
+    try{ g.hands.send({ image: v }).catch(function(){ g.handsBusyAt = 0; }); }
+    catch(e){ g.handsBusyAt = 0; }
   }
   var want = '';
   /* v2.1.8: the finger sign IS the trigger — any extended finger
@@ -5968,6 +6008,7 @@ function setupReplayRig(){
     if(AI.replayRigTimer) clearInterval(AI.replayRigTimer);
     AI.replayRigTimer = setInterval(function(){
       if(!AI.poseA || v.paused || v.ended) return;
+      if(typeof document !== 'undefined' && document.hidden) return;
       try{ sendAnalyzerPose(v); }catch(e){}
     }, 150);
   });
@@ -6147,6 +6188,7 @@ function startAI(reuseStream, opts){
     var v1 = $('aiVideo'), v2 = $('aiVideo2');
     AI.timer = setInterval(function(){
       if(!AI.running) return;
+      if(typeof document !== 'undefined' && document.hidden) return;
       if(v1 && v1.readyState >= 2 && AI.poseA && !AI.frameScan && !AI.scanFinishing) sendAnalyzerPose(v1);
       if(useDual && v2 && v2.readyState >= 2 && AI.poseB) AI.poseB.send({ image: v2 }).catch(function(){});
       /* v3.0.0 auto slow-mo at capture: a stretch that moved too fast

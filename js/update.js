@@ -47,9 +47,10 @@
  */
 (function(){
 'use strict';
-var VERSION = '4.9.1';
+var VERSION = '4.9.2';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "4.9.2", date: "2026-12-30", notes: ["Updates land properly now: the app clears its own old files when a new version arrives, instead of the phone or PC holding onto the old copy and still showing the old version number.", "Your workouts, plan progress, settings and clips are not touched — only old app files are cleared. If an update is ready while you are using the app, it asks you to reload instead of reloading on its own.", "Smoother everywhere: the skeleton stops redrawing when nothing changed, offscreen work pauses, scrolling skips offscreen workout cards, tab switches no longer jump or wait, and Compare no longer glitches when you scrub or switch apps. Same skeleton sync, same scores.", "Includes the v4.9.1 update-check fix and the v4.9.0 analyzer rig sync fix. No score without a clear athlete. Verified marks stay 116; no stopwatch."] },
   { version: "4.9.1", date: "2026-12-30", notes: ["Check for updates fixed: it now asks three places and trusts the newest version any of them reports, so a slow server copy can no longer hide a real update and say you are on the latest when you are not. Tapping Check shows Checking, then the result with the time it checked.", "Includes the v4.9.0 analyzer rig sync fix: skeleton lands on the frame it measured, labels vanish when no athlete is seen, no duplicate black panel on PC, Stop scan for clips.", "No score without a clear athlete. Verified marks stay 116; no stopwatch."] },
   { version: "4.9.0", date: "2026-12-30", notes: ["Analyzer rig sync fixed: the skeleton now lands on the frame it measured instead of lagging behind you. Late or old-clip results are thrown away, seeks must really land before a frame is scored, and labels vanish the moment no athlete is seen \u2014 no chips floating on an empty track.", "PC glitches fixed: no duplicate empty black panel beside the video, skeleton stays sharp and lined up when you resize or go full screen, and Stop says Stop scan for clips.", "A clip format this device cannot read now says so instead of pretending analysis finished. No score without a clear athlete. Verified marks stay 116; no stopwatch."] },
   { version: "4.8.0", date: "2026-12-30", notes: ["My Whole Plan now finds today for you. The day that matches your phone date gets a green TODAY mark, and a box at the top says what today is, which day of the plan it is, and how many days are left. Tap Jump to today to go straight to it.", "Days that already went by are faded and counted as passed \u2014 not done. The app does not know if you did them, so it does not pretend. If today is before the plan or after it ends, the box says that plainly instead of marking the wrong day.", "No workout changed. Coach Willy's days, guide times, effort and shoes are exactly as they were. Verified marks stay 116; no stopwatch \u2014 use your own."] },
@@ -424,6 +425,76 @@ function fetchRemoteVersion(fetchFn){
     return best;
   });
 }
+/* v4.9.2: service worker + stale-shell cleanup. Until now there was no
+ * worker and no Cache Storage use, so a stale cached index.html kept
+ * loading its own stale ?v= assets and the old version number stuck
+ * after a push. sw.js (same folder) is network-first for the page,
+ * never caches version.json/changelog.json, and on activate deletes
+ * ONLY track-analyzer-shell-* caches that are not current — other
+ * apps share this github.io origin, so their caches are untouched.
+ * User data never lives in Cache Storage (localStorage + IndexedDB
+ * 'track-analyzer'/'blockstarts'), and nothing here touches those. */
+var SHELL_CACHE_PREFIX = 'track-analyzer-shell-';
+function shellCacheName(v){ return SHELL_CACHE_PREFIX + 'v' + (v || VERSION); }
+function isStaleShellCache(name, keepVersion){
+  return typeof name === 'string' &&
+    name.indexOf(SHELL_CACHE_PREFIX) === 0 &&
+    name !== shellCacheName(keepVersion);
+}
+/* Delete stale app-shell caches only. Resolves the names deleted;
+ * resolves [] where Cache Storage is unavailable. Never rejects. */
+function clearStaleShellCaches(keepVersion, cachesObj){
+  var c = cachesObj || (typeof caches !== 'undefined' ? caches : null);
+  if(!c || !c.keys || !c.delete) return Promise.resolve([]);
+  return c.keys().then(function(names){
+    var stale = names.filter(function(n){ return isStaleShellCache(n, keepVersion); });
+    return Promise.all(stale.map(function(n){
+      return c.delete(n).then(function(){ return n; }, function(){ return null; });
+    })).then(function(done){ return done.filter(Boolean); });
+  }).catch(function(){ return []; });
+}
+var swRegistration = null;
+var swReloadPrompted = false;
+function promptReloadForUpdate(){
+  if(swReloadPrompted) return;
+  swReloadPrompted = true;
+  /* Controlled prompt, never a force-reload mid-clip: reuse the update
+   * banner; Update now runs the normal loading screen + reload. */
+  if(!pendingUpdateVersion) pendingUpdateVersion = VERSION;
+  var bt = $('updateBannerText');
+  if(bt) bt.textContent = 'Update ready. Tap Update now to reload into the newest version — your workouts, plan progress, settings and clips stay saved:';
+  var notesEl = $('updateBannerNotes');
+  if(notesEl) notesEl.innerHTML = '';
+  showEl($('updateBanner'), true);
+}
+function registerServiceWorker(nav, loc){
+  nav = nav || (typeof navigator !== 'undefined' ? navigator : null);
+  loc = loc || (typeof location !== 'undefined' ? location : null);
+  if(!nav || !('serviceWorker' in nav) || !nav.serviceWorker ||
+     !nav.serviceWorker.register) return Promise.resolve(null);
+  var secure = loc && (loc.protocol === 'https:' ||
+    loc.hostname === 'localhost' || loc.hostname === '127.0.0.1');
+  if(!secure) return Promise.resolve(null);
+  var hadController = !!nav.serviceWorker.controller;
+  if(nav.serviceWorker.addEventListener){
+    nav.serviceWorker.addEventListener('controllerchange', function(){
+      /* First install claiming the page is not an update; a later
+       * controller swap means a new worker (new shell) took over. */
+      if(hadController) promptReloadForUpdate();
+      hadController = true;
+    });
+  }
+  /* updateViaCache 'none': the worker script itself is never served
+   * from HTTP cache, so a new sw.js is seen on the next visit/Check
+   * even while Pages CDN still holds the old one. A missing sw.js
+   * (single-file host) rejects quietly — the app runs as before. */
+  return nav.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+    .then(function(reg){
+      swRegistration = reg;
+      if(reg && reg.update) reg.update().catch(function(){});
+      return reg;
+    }).catch(function(){ return null; });
+}
 var checkInFlight = false;
 function checkForUpdates(manual, opts){
   opts = opts || {};
@@ -432,6 +503,9 @@ function checkForUpdates(manual, opts){
   var status = $('updateCheckStatus');
   var checkBtn = $('checkUpdatesBtn');
   function note(msg){ if(status) status.textContent = msg; }
+  if(manual && swRegistration && swRegistration.update){
+    swRegistration.update().catch(function(){});
+  }
   if(manual){
     note('Checking for updates\u2026');
     if(checkBtn){ checkBtn.disabled = true; checkBtn.textContent = 'Checking\u2026'; }
@@ -557,6 +631,10 @@ function startUpdateFlow(opts){
       });
     });
   }
+  chain = chain.then(function(){
+    setUpdateProgress(70, 'Clearing old app files\u2026 your workouts and settings stay saved.');
+    return clearStaleShellCaches(version, opts.cachesObj);
+  });
   return chain.then(function(){
     setUpdateProgress(80, 'New files checked. Giving you a moment to read what changed…');
     return wait(minMs - (Date.now() - started));
@@ -612,6 +690,8 @@ function initUpdates(){
     markSeen(pendingUpdateVersion);
     hideBanner();
   });
+  registerServiceWorker();
+  clearStaleShellCaches(VERSION);
   // One quiet auto-check per visit. Silent unless a newer version exists.
   checkForUpdates(false);
 }
@@ -623,6 +703,11 @@ window.TrackUpdate = { isSeen: isSeen, markSeen: markSeen, seenKey: seenKey,
   /* v3.92.0 test hooks */ showUpdateOverlay: showUpdateOverlay,
   startUpdateFlow: startUpdateFlow, setUpdateProgress: setUpdateProgress,
   getUpdateState: function(){ return updateFlowState; },
+  /* v4.9.2 test hooks */ shellCacheName: shellCacheName,
+  isStaleShellCache: isStaleShellCache,
+  clearStaleShellCaches: clearStaleShellCaches,
+  registerServiceWorker: registerServiceWorker,
+  promptReloadForUpdate: promptReloadForUpdate,
   updateMinMs: UPDATE_MIN_MS };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initUpdates);
 else initUpdates();

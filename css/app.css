@@ -2050,3 +2050,22 @@ body[data-active-view="plan"] .v4-hero{display:flex}
 .whole-plan-row.is-past{opacity:.62}
 .today-badge{display:inline-block;background:var(--accent-deep);color:var(--ink);border:1px solid var(--accent);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800;letter-spacing:.04em;vertical-align:middle;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.whole-plan-today,.whole-plan-row.is-today{transition:none}}
+
+/* ===== v4.9.2 perf: scroll + paint =====
+ * 672 workout/lift cards live in the DOM. content-visibility lets
+ * the browser skip layout/paint for offscreen cards entirely;
+ * contain-intrinsic-size:auto remembers each card's real height
+ * after first render so the scrollbar stays honest. Browsers
+ * without support ignore both and render as before. */
+.workout-card,.cue,.ai-kb-card{content-visibility:auto;contain-intrinsic-size:auto 340px}
+/* The topbar sits in normal flow above the scrolling page (nothing
+ * passes under it), so its backdrop blur bought no look and cost a
+ * full-width blur pass on every scroll frame. Same for the tabbar /
+ * sidebar, already neutralized above — this closes the topbar hole
+ * the v4.0.0 block reopened. */
+.app-topbar{backdrop-filter:none;-webkit-backdrop-filter:none}
+/* Short-lived: only while the 130ms view fade runs. */
+.page.view-leaving{will-change:opacity,transform}
+/* Compare stage geometry is fixed by aspect-ratio; containment
+ * keeps its repaints from invalidating the rest of the page. */
+.compare-stage{contain:layout paint}

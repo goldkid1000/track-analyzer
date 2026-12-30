@@ -64,7 +64,9 @@
 (function(){
 'use strict';
 function $(id){ return document.getElementById(id); }
-function setText(id, t){ var el = $(id); if(el) el.textContent = t; }
+/* v4.9.2 perf: skip identical text writes (gesture/fps ticks rewrite
+ * the same status lines many times a second). */
+function setText(id, t){ var el = $(id); if(el && el.textContent !== t) el.textContent = t; }
 function showEl(el, on){ if(el) el.hidden = !on; }
 function clamp(v, min, max){ return Math.max(min, Math.min(max, v)); }
 

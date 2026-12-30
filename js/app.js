@@ -1035,15 +1035,16 @@ function activateView(view){
   setTimeout(function(){
     document.body.dataset.activeView = view;
     page.classList.remove('view-leaving');
-    /* v3.48.0: the pageEnter slide-in is retired (see app.css), so the
-     * view-entering class is gone too — the view now appears without
-     * the translate/opacity entrance. The 340 ms beat stays so rapid
-     * taps still settle one switch at a time. */
-    setTimeout(function(){
-      viewSwitching = false;
-      if(pendingView && pendingView !== document.body.dataset.activeView){ var pv = pendingView; pendingView = null; activateView(pv); }
-      else pendingView = null;
-    }, 340);
+    /* v4.9.2 perf: scroll reset rides the swap, not the tap — the
+     * old code jumped the OLD view to the top instantly, then faded
+     * it, which read as a glitch. The extra 340ms lock after the
+     * swap is also gone: it only made rapid tab taps feel laggy
+     * (470ms per switch). Rapid taps still settle one at a time
+     * through pendingView. */
+    page.scrollTop = 0;
+    viewSwitching = false;
+    if(pendingView && pendingView !== document.body.dataset.activeView){ var pv = pendingView; pendingView = null; activateView(pv); }
+    else pendingView = null;
   }, 130);
   document.getElementById('screenTitle').textContent = screenCopy[view][0];
   document.getElementById('screenSubtitle').textContent = screenCopy[view][1];
@@ -1058,7 +1059,6 @@ function activateView(view){
    * when the next analysis finishes. */
   if(view === 'ai-photo' && window.TrackNotify) window.TrackNotify.clear('photo');
   if(view === 'guide' && window.TrackNotify) window.TrackNotify.clear('guide');
-  document.querySelector('.page').scrollTop = 0;
 }
 /* v3.49.0 phase 1: HS / D1 / D2 / D3 level switcher inside each event
  * tab. One switcher per .ev-wrap; the choice is per tab (each tab keeps

@@ -1,5 +1,16 @@
 [
  {
+  "version": "4.9.2",
+  "date": "2026-12-30",
+  "notes": [
+   "Updates land properly now: the app clears its own old files when a new version arrives, instead of the phone or PC holding onto the old copy and still showing the old version number.",
+   "Your workouts, plan progress, settings and clips are not touched — only old app files are cleared. If an update is ready while you are using the app, it asks you to reload instead of reloading on its own.",
+   "Smoother everywhere: the skeleton stops redrawing when nothing changed, offscreen work pauses, scrolling skips offscreen workout cards, tab switches no longer jump or wait, and Compare no longer glitches when you scrub or switch apps. Same skeleton sync, same scores.",
+   "Includes the v4.9.1 update-check fix and the v4.9.0 analyzer rig sync fix. No score without a clear athlete. Verified marks stay 116; no stopwatch."
+  ],
+  "notify": true
+ },
+ {
   "version": "4.9.1",
   "date": "2026-12-30",
   "notes": [
