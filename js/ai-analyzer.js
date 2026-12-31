@@ -1972,7 +1972,9 @@ function scoreFrame(activity, f){
       maxHand === null ? null : floorS(maxHand, 0.15, 0.6)];
     labels = ['Elbow angle', 'Hands on own side', 'Hand height'];
   } else {
-    return { score: 0, metrics: [], labels: [], tripped: null };
+    /* v4.10.0: an activity with no checks has no score — null, not 0.
+     * 0% says terrible form; nothing was measured at all. */
+    return { score: null, metrics: [], labels: [], tripped: null, metricsMeasured: 0, metricsTotal: 0 };
   }
   var tripped = null;
   /* v2.2.0: arm-swing trips take priority — the generic chain below
@@ -2038,7 +2040,12 @@ function scoreFrame(activity, f){
   /* v2.9.0: average only the metrics that were actually measured — a
    * null metric (can't be judged from this angle) never counts. */
   var avail = metrics.filter(function(v){ return typeof v === 'number' && isFinite(v); });
-  var score = avail.length ? Math.round(avail.reduce(function(s, v){ return s + v; }, 0) / avail.length) : 0;
+  /* v4.10.0: no check measured = no score (null), never 0. A bench
+   * frame with both wrists and elbows hidden measured nothing, yet
+   * its default 0 could crown it the Worst frame and count as a
+   * measured frame. A real measured 0 (checks seen, all scoring
+   * zero) is still 0 — avail.length is what tells them apart. */
+  var score = avail.length ? Math.round(avail.reduce(function(s, v){ return s + v; }, 0) / avail.length) : null;
   return { score: score, metrics: metrics, labels: labels, tripped: tripped, metricsMeasured: avail.length, metricsTotal: metrics.length }; /* v3.91 confidence */
 }
 /* v3.2.0: label stabilization. The raw classifier re-decides every
@@ -2432,13 +2439,15 @@ function onFrame(f, angle, nowMs){
   }
   if(!f){ AI.deep.worstStreak = 0; AI.deep.bestStreak = 0; return; }
   setText('aiCantSee', AI.lift ? (LIFT_CUES[AI.lift.mode].cam+'. Stop if anything hurts.'+(AI.lift.mode==='bench'?' Spotter or safeties for heavy sets.':'')) : 'All key joints visible ✓');
-  if(AI.quality) AI.quality.scored++;
   var scored = scoreFrame(activity, f);
   /* v4.5.0: record every frame with at least one measured metric,
-   * including a measured 0. A frame with nothing measured
-   * (metricsMeasured 0, score 0 by default) still records nothing,
-   * so no-athlete frames never enter the clip score. */
-  if(scored.metricsMeasured>0){ (AI.measuredScores=AI.measuredScores||[]).push(scored.score);
+   * including a measured 0. A frame with nothing measured records
+   * nothing, so no-athlete frames never enter the clip score.
+   * v4.10.0: the quality counter moves inside the same gate — it
+   * used to count every frame with a body shape as "measured" in
+   * the analysis-quality line, even when no check was measured. */
+  if(scored.metricsMeasured>0){ if(AI.quality) AI.quality.scored++;
+    (AI.measuredScores=AI.measuredScores||[]).push(scored.score);
     if(AI.clipMode) recordMeasuredFrame(scored, $('aiVideo')?$('aiVideo').currentTime:null, activity); }
   var medScore = AI.clipMode ? measuredMedianScore() : null;
   setText('aiScore', AI.clipMode ? (medScore!==null ? medScore + '%' : '—') : (scored.metricsMeasured>0 ? scored.score + '%' : '—')); /* v4.5.0: measured 0% shows 0%, not — */
@@ -2530,10 +2539,13 @@ function onFrame(f, angle, nowMs){
   // produced a Best frame either (the onFrame gate is the only place
   // that filters; maybeCaptureBest itself takes any activity).
   // v3.36.0: sit-ups capture too — a good curl can be a Best frame.
-  if(scored.score >= 70 && (activity === 'sprint' || activity === 'block-start' || activity === 'squat' || activity === 'arm-swing' || activity === 'bench' || activity === 'sit-up' || activity === 'wicket-run' || activity === 'askip')){
+  if(scored.metricsMeasured>0 && scored.score >= 70 && (activity === 'sprint' || activity === 'block-start' || activity === 'squat' || activity === 'arm-swing' || activity === 'bench' || activity === 'sit-up' || activity === 'wicket-run' || activity === 'askip')){
     maybeCaptureBest(scored.score, activity, AI.lastLandmarks1);
   }
-  if(activity === 'sprint' || activity === 'block-start' || activity === 'squat' || activity === 'drill' || activity === 'hinge' || activity === 'bench' || activity === 'arm-swing' || activity === 'sit-up' || activity === 'wicket-run' || activity === 'askip'){
+  /* v4.10.0: a nothing-measured frame can never be the Worst frame.
+   * Its old default 0 beat every real score after two such frames.
+   * A measured 0 still can — that fault was really seen. */
+  if(scored.metricsMeasured>0 && (activity === 'sprint' || activity === 'block-start' || activity === 'squat' || activity === 'drill' || activity === 'hinge' || activity === 'bench' || activity === 'arm-swing' || activity === 'sit-up' || activity === 'wicket-run' || activity === 'askip')){
     maybeCaptureWorst(scored.score, activity, AI.lastLandmarks1, scored.tripped);
   }
   /* v3.33.0: set-position capture — every still set frame refreshes
@@ -3824,8 +3836,13 @@ function absorbFrame(state, fr){
     state.cur = cur; state.reps.push(cur);
   }
   cur.endT = fr.t; cur.frames++;
-  if(fr.score > cur.best) cur.best = fr.score;
-  if(fr.score < cur.worst) cur.worst = fr.score;
+  /* v4.10.0: only a real measured score moves best/worst. A
+   * nothing-measured frame carries score null; null < 101 used to
+   * set worst to the old default 0 for the whole rep. */
+  if(typeof fr.score === 'number' && isFinite(fr.score)){
+    if(fr.score > cur.best) cur.best = fr.score;
+    if(fr.score < cur.worst) cur.worst = fr.score;
+  }
   if(fr.tripped) cur.tripCounts[fr.tripped] = (cur.tripCounts[fr.tripped] || 0) + 1;
   /* v3.23.0: samples carry their own time (fr.t is clip time for
    * uploads, wall time live) so the deep report can count stride
