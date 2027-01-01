@@ -1,10 +1,11 @@
 {
- "version": "4.11.2",
+ "version": "4.11.3",
  "updated": "2026-12-31",
  "notify": true,
  "notes": [
-  "Two cameras is visible again at the top of Analyze. Pick Solo for one phone, or Two cameras for phone + iPad with QR / code, both sides of the body. Scanning the QR now switches Camera 2 into Two cameras mode and opens the Join panel with the code filled in.",
-  "Starter voice activation is now a real ON/OFF toggle switch. Turn it ON and say start into your phone mic — no AirPods needed (AirPods mic works too if connected); listening pauses while the starter runs so it never hears its own commands, then comes back ON for the next rep until you turn it OFF. If the browser has no voice recognition or the mic is blocked, the toggle turns itself back OFF plainly and tap Starter still always works.",
-  "No workout changed. Verified marks stay 116; no stopwatch \u2014 use your own. Two views, not 3D. No score without a clear athlete."
+  "Camera 1 portrait fixed: the two-camera preview now takes your phone's real shape instead of a wide box with black sides, and the skeleton lines sit in that same frame. If the skeleton model fails to load, it now retries automatically instead of staying dead.",
+  "Update loop fixed: if GitHub already has a newer version but the app host (GitHub Pages) is still serving the old one, the app now says the update is still publishing instead of offering Update now, reloading into the old version, and offering it again forever.",
+  "Before reloading, Update now checks that the host really serves the new version file and the new app page. If either is still old, it stops, does not reload, and tells you to tap Check again later. A failed update attempt also will not re-show the banner on its own for 30 minutes.",
+  "Your workouts, plan progress, settings and clips stay saved. Only old app-shell files are cleared, and the current shell is kept until the new version really boots. No workout changed. Verified marks stay 116; no stopwatch \u2014 use your own."
  ]
 }
