@@ -516,9 +516,11 @@ body[data-active-view="nutrition"] .view-nutrition{display:block}
   border-radius:16px;padding:14px 10px;margin:10px 0;
 }
 .dual-wait{color:var(--muted);font-size:13px;margin:0 0 14px}
-.dual-previews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.dual-previews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px;align-items:start} /* v4.11.5: cards hug their own video — grid stretch made Camera 1 a strip over black */
 .dual-preview-card{position:relative;background:var(--black);border:1px solid var(--hairline);border-radius:14px;overflow:hidden}
-.dual-video-stage{position:relative;background:var(--black);width:min(100%,calc(72vh * var(--ar,1.3333)));aspect-ratio:var(--ar,4/3);margin:0 auto;overflow:hidden}
+.dual-video-stage{position:relative;background:var(--black);width:min(100%,calc(56vh * var(--ar,1.3333)));aspect-ratio:var(--ar,4/3);margin:0 auto;overflow:hidden}
+.dual-steps{margin:0 0 12px;padding-left:22px;line-height:1.7;font-size:15px}
+.dual-say{display:block;text-align:center;font-family:"Barlow Condensed",sans-serif;font-size:clamp(26px,5vw,38px);font-weight:800;letter-spacing:.04em;color:var(--volt);background:var(--surface-raised);border:1px solid var(--hairline);border-radius:14px;padding:12px;margin:0 0 12px}
 .dual-preview-card canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .dual-preview-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:var(--surface-raised);font-size:13px;font-weight:700;flex-wrap:wrap}
 .dual-head-btns{display:flex;gap:6px;flex-wrap:wrap}
@@ -546,7 +548,7 @@ body[data-active-view="nutrition"] .view-nutrition{display:block}
   width:100%;background:var(--surface-raised);color:var(--ink);border:1px solid var(--hairline);
   border-radius:10px;padding:10px;font:inherit;font-size:12px;word-break:break-all;resize:vertical;
 }
-.dual-replay-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0}
+.dual-replay-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0;align-items:start}
 .dual-replay-slot{position:relative;background:var(--black);border:1px solid var(--hairline);border-radius:14px;overflow:hidden}
 .dual-replay-slot video{display:block;width:min(100%,calc(60vh * var(--ar,1.3333)));aspect-ratio:var(--ar,4/3);margin:0 auto;background:var(--black);object-fit:contain}
 .dual-replay-tag{position:absolute;top:10px;left:10px;background:var(--black-a65);padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800}
@@ -2162,7 +2164,7 @@ body[data-active-view="plan"] .v4-hero{display:flex}
     <div class="app-main">
       <header class="app-topbar">
         <div class="screen-title"><h1 id="screenTitle">Today</h1><p id="screenSubtitle">Your plan for today &mdash; tap a day to open the workout or lift</p></div>
-        <div class="topbar-status" id="topbarVersion">v4.11.4</div>
+        <div class="topbar-status" id="topbarVersion">v4.11.5</div>
       </header>
       <div class="search-sheet" id="searchSheet">
         <div class="search-bar" id="searchBar">
@@ -2425,14 +2427,21 @@ body[data-active-view="plan"] .v4-hero{display:flex}
 
         <div class="panel dual-panel" id="dualStarterPanel">
           <h3>Starter commands</h3>
-          <p class="ai-note">Works like solo, with both cameras filming: 1) Connect Camera 2. 2) Turn Voice activation ON and say “record” — that is the auto-record command: both cameras start recording by themselves first, then the starter runs and you get 5 seconds to get in your blocks: “On your marks”, 1–2 seconds to settle, “Set”, random 1.5–2.5 second hold, gun. Tapping Starter does the same auto-record + starter. Recording keeps rolling after the gun — when you leave both cameras it stops and analyzes by itself, or tap Stop video / hold 2 fingers. Voice + gun from Camera 1, loud — turn the volume up and silent switch off; AirPods work too. Practice starter only — it does not measure reaction time.</p>
+          <span class="dual-say">SAY “RECORD” OR “START”</span>
+          <ol class="dual-steps">
+            <li>Connect Camera 2 (code / QR below).</li>
+            <li>Turn <b>Voice activation ON</b>.</li>
+            <li>Say <b>“record”</b> or <b>“start”</b> — both cameras record by themselves, then: 5s to get in blocks → “On your marks” → “Set” → gun.</li>
+            <li>Run out of both cameras — it stops and analyzes by itself.</li>
+          </ol>
+          <p class="ai-note">No voice? Tap Starter — same thing. Volume up, silent switch off. AirPods work too, phone mic is fine. Practice starter only — reaction time is not measured.</p>
           <div class="bs-actions">
             <button class="primary" id="starterGoBtn" type="button">▶ Starter: 5s, marks, set, gun</button>
             <button class="ghost-control starter-voice-toggle" id="starterVoiceBtn" type="button" role="switch" aria-checked="false" aria-label="Voice activation"><span class="starter-voice-track" aria-hidden="true"><span class="starter-voice-knob"></span></span><span id="starterVoiceLabel">🎙 Voice activation: OFF</span></button>
             <button class="ghost-control" id="starterSampleBtn" type="button">Hear voice + gun sample</button>
             <button class="ghost-control" id="starterStopBtn" type="button" hidden>Stop starter</button>
           </div>
-          <p class="ai-note">Turn Voice activation ON, then say “record” into your phone mic — no AirPods needed (AirPods mic works too if connected); the browser picks the mic, the app cannot. Listening pauses while the starter runs so it never hears its own commands, then comes back ON for the next rep until you turn it OFF. Some browsers have no voice recognition (then the toggle turns itself back OFF and you tap Starter — that always works), and some send the audio to their own service to transcribe it.</p>
+          <p class="ai-note">Voice stays ON for the next rep until you turn it OFF. If this browser cannot listen, the toggle turns itself OFF — tap Starter instead.</p>
           <p class="ai-note" id="starterStatus" role="status" aria-live="polite"></p>
         </div>
 
@@ -15380,6 +15389,7 @@ function setRigFpsMode(m){
 }
 function getRigFpsMode(){ return rigFpsMode; }
 var inferTimes = [];
+var lastInferAt = 0; /* v4.11.5: last COMPLETED inference, pose or empty */
 /* v3.0.0: pure fps snapshot against an explicit clock — the logic the
  * honesty tests exercise. infer counts only timestamps inside the last
  * second; draw is the EMA while frames are actually landing, else 0. */
@@ -16379,7 +16389,15 @@ function runInference(rig){
     return sendPose(offscreen).then(function(first){
       var firstLm = first && first.lm;
       var firstGate = gateOf(first);
-      if(firstLm && firstGate.ok && !poseWeak(firstLm) && !needsRoiCrop(firstLm, ih)) return first;
+      /* v4.11.5: a gate-ok first pose is accepted as-is. The old code
+       * re-ran 640px + crop whenever the pose was "weak" (athlete
+       * close/cropped — exactly block starts), tripling inference
+       * time per feed and starving both skeletons. Crop only for a
+       * genuinely small athlete. */
+      if(firstLm && firstGate.ok){
+        if(needsRoiCrop(firstLm, ih) && poseStrength(firstLm).height < 0.35) return cropPass(firstLm, first);
+        return first;
+      }
       var in2=inferInputSize(vw, vh, 640), iw2=in2.w, ih2=in2.h;
       if(offscreen.width!==iw2) offscreen.width=iw2;
       if(offscreen.height!==ih2) offscreen.height=ih2;
@@ -16406,11 +16424,20 @@ function runInference(rig){
     trackingStep(rig.trackState, finalGate);
     if(poseLm && !(finalGate && finalGate.ok)) poseLm = null;
     if(poseLm){
+      rig.missStreak = 0;
       poseLm = emaSmoothLandmarks(rig.emaLm, poseLm, 0.5);
       rig.emaLm = poseLm;
       poseGotResult = true;
     }
     if(!poseLm){
+      /* v4.11.5: hold the last pose through brief misses instead of
+       * erasing the skeleton on ONE empty inference (the flicker in
+       * the Dec 31 video). Freshness for auto-stop still expires via
+       * lastTargetT, so holding the drawing never fakes presence. */
+      rig.missStreak = (rig.missStreak || 0) + 1;
+      if(rig.hasTarget && rig.missStreak <= 2 && Date.now() - rig.lastTargetT < 900){
+        return null;
+      }
       rig.emaLm = null;
       snapshotPrev(rig); clearPoseStore(rig.poseTarget);
       clearPoseStore(rig.poseDisplay);
@@ -16424,7 +16451,8 @@ function runInference(rig){
       rig.paintGen++; ensureDrawLoop();
       return null;
     }
-    if(rig.wantsHands === false) return { poseLm: poseLm, handsOut: null };
+    rig.inferCount = (rig.inferCount || 0) + 1;
+    if(rig.wantsHands === false || rig.inferCount % 2 === 0) return { poseLm: poseLm, handsOut: null };
     return ensureHands().then(function(){
       /* Hands on a bigger frame (640px) — see HANDS_INPUT_WIDTH. */
       if(!handsOffscreen){
@@ -16468,9 +16496,6 @@ function runInference(rig){
       rig.hasTarget = poseAny || handAny;
       if(rig.hasTarget){ rig.everLocked = true; rig.lastTargetT = Date.now(); rig.targetT = rig.lastTargetT; }
       rig.paintGen++; ensureDrawLoop();
-      /* v2.2.0: inference rate for the fps readout. */
-      inferTimes.push(Date.now());
-      while(inferTimes.length && Date.now() - inferTimes[0] > 1000) inferTimes.shift();
       var faceSeen = rig.poseTarget.has[0] === 1;
       var frontal = isFrontalPose(out.poseLm);
       /* v2.1.7 gesture smoothing: a new finger count must appear in 2
@@ -16507,6 +16532,13 @@ function runInference(rig){
       if(!anyFreshTarget()) notifyAll('poseFail');
     }
   }).then(function(){
+    /* v4.11.5: count EVERY completed inference, including empty
+     * frames. Before, only pose-found frames counted, so fps.infer
+     * hit 0 exactly when the athlete left — auto-stop read that as
+     * "model stalled" and its countdown reset forever. */
+    lastInferAt = Date.now();
+    inferTimes.push(lastInferAt);
+    while(inferTimes.length && lastInferAt - inferTimes[0] > 1000) inferTimes.shift();
     /* v3.68.0: time this inference and let the cadence follow the
      * device — fast phones measure more often, slow ones back off. */
     if(quality.adaptive) noteInferDuration(Date.now() - inferStartedAt);
@@ -16660,6 +16692,7 @@ window.TrackRig = {
    * now computed against the wall clock at read time: stale inference
    * timestamps never count, and the draw rate reads 0 once no frame
    * has been drawn for half a second. */
+  getLastInferAt: function(){ return lastInferAt; },
   getFps: function(){
     var now = Date.now();
     while(inferTimes.length && now - inferTimes[0] > 1000) inferTimes.shift();
@@ -18883,7 +18916,15 @@ function autoStopStep(st, seenEither, inferAlive, now, recStartedAt){
     return '';
   }
   if(!st.armed) return '';
-  if(!inferAlive){ st.missingSince = 0; st.counting = false; return ''; }
+  /* v4.11.5: a stalled model must never freeze the countdown. Before,
+   * inferAlive went false the moment the athlete left (empty frames
+   * were not counted as inferences), missingSince reset every tick,
+   * and recording never stopped. Now: keep counting; if inference
+   * stays dead 4s into the countdown, stop + analyze anyway — the
+   * clip is saved either way, a stuck recording helps nobody. */
+  if(!inferAlive && st.missingSince && now - st.missingSince >= 4000 &&
+     now - recStartedAt >= AUTO_STOP_MIN_REC_MS) return 'stop';
+  if(!inferAlive && !st.missingSince){ st.missingSince = now; st.counting = true; return 'counting'; }
   if(!st.missingSince){ st.missingSince = now; st.counting = true; return 'counting'; }
   st.counting = true;
   if(now - st.missingSince >= AUTO_STOP_MISSING_MS && now - recStartedAt >= AUTO_STOP_MIN_REC_MS) return 'stop';
@@ -18894,7 +18935,11 @@ function autoStopTick(){
   var seen = athleteSeenIn(window.TrackRig.getPoseLandmarks('dual-cam1')) ||
              athleteSeenIn(window.TrackRig.getPoseLandmarks('dual-cam2'));
   var inferAlive = false;
-  try{ var fps = window.TrackRig.getFps(); inferAlive = !!(fps && fps.infer > 0); }catch(e){}
+  try{
+    var fps = window.TrackRig.getFps();
+    var lastInfer = window.TrackRig.getLastInferAt ? window.TrackRig.getLastInferAt() : 0;
+    inferAlive = !!((fps && fps.infer > 0) || (lastInfer && Date.now() - lastInfer < 3000));
+  }catch(e){}
   var wasCounting = D.autoStop.counting;
   var verdict = autoStopStep(D.autoStop, seen, inferAlive, Date.now(), D.recStartedAt);
   if(verdict === 'stop'){
@@ -19443,28 +19488,50 @@ function dualMoments(mode, samples, analysis){
   out.sort(function(a, b){ return a.t - b.t; });
   return out;
 }
-function runLocalAnalysis(){
-  resetDualFacing(); // v3.11.0: facing memory is per clip, never carried over
-  if(!D.localBlob || !window.Pose){ D.localAnalysis = { label: D.localLabel, score: null, metrics: [0, 0, 0], issue: 'unavailable', headline: 'Check unavailable on this clip', fix: DUAL_FIX.unavailable, frames: 0, activity: 'none', moments: [] }; finishLocalAnalysis(); return; }
-  var url = URL.createObjectURL(D.localBlob);
-  var v = document.createElement('video');
-  v.src = url; v.muted = true; v.setAttribute('playsinline', '');
-  /* v2.6.0: iOS Safari often refuses to decode a video that was never added
-   * to the DOM, so v.play() rejects and the clip scores "unavailable".
-   * Attach it hidden; finish() removes it. */
-  v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
-  v.setAttribute('aria-hidden', 'true');
-  try{ document.body.appendChild(v); }catch(e){}
-  var feats = [], samples = [], timer = null, done = false;
-  var pose;
-  try{
-    pose = new Pose({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f; } });
-    pose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
-    /* v4.0.2: hysteresis gate + EMA + confidence counts. No gate
-     * pass = frame set aside; low measured yield = no score. */
-    var track = { locked:false, misses:0, lastOkT:0 }, ema = null;
-    var conf = { sampled:0, measured:0, jointsSeen:0 };
-    D._localConf = conf;
+/* v4.11.5 deep two-camera analysis, same quality path as an uploaded
+ * clip: paused frame-by-frame seek scan (30fps, cap 240 frames, seek
+ * must land) instead of playing at speed and sampling every 150ms,
+ * then an automatic second pass offset half a step with stricter
+ * pose confidence. Both cameras run this on their own clip; the
+ * verdict carries the double-check result. Disagreement is said
+ * plainly — never averaged away. */
+function dualScanPlan(dur){
+  if(!isFinite(dur) || dur <= 0) return null;
+  var total = Math.max(1, Math.min(240, Math.round(dur * 30)));
+  return { total: total, step: dur / total };
+}
+function dualCheckVerdict(a, b){
+  var as = (a && a.score !== null && a.score !== undefined) ? a.score : null;
+  var bs = (b && b.score !== null && b.score !== undefined) ? b.score : null;
+  if(as === null && bs === null) return { status:'agree-none', text:'Double-checked frame by frame — both passes couldn\u2019t score this angle. Retake with full body in frame.' };
+  if(as === null || bs === null) return { status:'disagree', text:'Double-check disagrees — one pass couldn\u2019t score this angle, so don\u2019t trust a single fix from it. Retake side-on, full body in frame.' };
+  if(Math.abs(as - bs) <= 5 && a.issue === b.issue)
+    return { status:'agree', text:'Double-checked frame by frame \u2713 — second stricter pass agrees: ' + as + '% vs ' + bs + '%, same clearest fix.' };
+  if(Math.abs(as - bs) <= 5)
+    return { status:'close', text:'Double-checked frame by frame — scores agree (' + as + '% vs ' + bs + '%), clearest fix differs between passes, so treat the fix as a maybe.' };
+  return { status:'disagree', text:'Double-check disagrees (' + as + '% vs ' + bs + '%) — too close to call from this angle. Retake side-on, full body in frame.' };
+}
+function dualSeek(v, t){
+  return new Promise(function(res){
+    var done = false;
+    function fin(ok){ if(done) return; done = true; v.removeEventListener('seeked', on); clearTimeout(tm); res(ok); }
+    function on(){ fin(Math.abs((v.currentTime || 0) - t) < 0.04 && !v.seeking); }
+    var tm = setTimeout(function(){ fin(false); }, 2500);
+    v.addEventListener('seeked', on);
+    try{ v.currentTime = t; }catch(e){ fin(false); }
+  });
+}
+function dualScanPass(v, dur, pass){
+  return new Promise(function(resolve){
+    var plan = dualScanPlan(dur);
+    var feats = [], samples = [], conf = { sampled:0, measured:0, jointsSeen:0, seekFails:0 };
+    var pose, waiter = null;
+    try{
+      pose = new Pose({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f; } });
+      pose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true,
+        minDetectionConfidence: pass === 2 ? 0.7 : 0.6, minTrackingConfidence: pass === 2 ? 0.7 : 0.6 });
+    }catch(e){ resolve({ feats:feats, samples:samples, conf:conf }); return; }
+    var track = { locked:false, misses:0, lastOkT:0 };
     pose.onResults(function(res){
       conf.sampled++;
       var lm = res && res.poseLandmarks;
@@ -19474,43 +19541,84 @@ function runLocalAnalysis(){
       if(gate && typeof gate.jointsSeen === 'number') conf.jointsSeen = Math.max(conf.jointsSeen, gate.jointsSeen);
       if(window.TrackRig && window.TrackRig.trackingStep)
         window.TrackRig.trackingStep(track, gate && gate.ok ? gate : null);
-      if(!gate || !gate.ok){ if(!track.locked) ema = null; return; }
-      ema = lm; /* EMA is display-only (rig); measurement stays raw */
-      var f = extractDualFeatures(lm);
-      samples.push({ t: v.currentTime || 0, f: f });
-      if(f){ feats.push(f); conf.measured++; }
+      if(gate && gate.ok){
+        var f = extractDualFeatures(lm);
+        samples.push({ t: v.currentTime || 0, f: f });
+        if(f){ feats.push(f); conf.measured++; }
+      }
+      if(waiter){ var w = waiter; waiter = null; w(); }
     });
-  }catch(e){ try{ if(v.parentNode) v.parentNode.removeChild(v); }catch(_){} URL.revokeObjectURL(url); D.localAnalysis = { label: D.localLabel, score: null, metrics: [0, 0, 0], issue: 'unavailable', headline: 'Analyzer didn\u2019t start for this clip', fix: DUAL_FIX.unavailable, frames: 0, activity: 'none', moments: [] }; finishLocalAnalysis(); return; }
-  function finish(){
-    if(done) return; done = true;
-    clearInterval(timer);
-    try{ v.pause(); }catch(e){}
-    try{ if(v.parentNode) v.parentNode.removeChild(v); }catch(e){}
-    URL.revokeObjectURL(url);
-    D.localAnalysis = summarizeDual(currentMode(), feats);
-    var conf2 = D._localConf || { sampled:0, measured:feats.length, jointsSeen:0 };
-    var pctMeas = conf2.sampled ? Math.round(100 * conf2.measured / conf2.sampled) : 0;
-    D.localAnalysis.confidence = 'Confidence: measured ' + conf2.measured + ' of ' + conf2.sampled +
-      ' frames (' + pctMeas + '%) · joints seen up to ' + conf2.jointsSeen + '/33.';
-    if(conf2.sampled >= 20 && conf2.measured / conf2.sampled < 0.25 && D.localAnalysis.score !== null){
-      D.localAnalysis.score = null;
-      D.localAnalysis.headline = 'Low confidence — too few frames measured clearly to score this clip';
+    var i = 0, offset = pass === 2 ? plan.step / 2 : 0;
+    function next(){
+      if(i >= plan.total){ resolve({ feats:feats, samples:samples, conf:conf }); return; }
+      var t = Math.min(dur - 0.01, offset + i * plan.step); i++;
+      setText('dualRecState', 'Analyzing ' + D.localLabel + ' frame by frame — pass ' + pass + ' of 2, frame ' + i + ' of ' + plan.total + '\u2026');
+      dualSeek(v, t).then(function(ok){
+        if(!ok){ conf.seekFails++; next(); return; }
+        var sent = new Promise(function(r){ waiter = r; setTimeout(function(){ if(waiter === r) waiter = null; r(); }, 3000); });
+        pose.send({ image: v }).catch(function(){ if(waiter){ var w = waiter; waiter = null; w(); } });
+        sent.then(next);
+      });
     }
-    /* v2.2.0: replay moments (worst/best frames) ride on the analysis,
-     * so the host can render marker buttons that seek the replay. */
-    D.localAnalysis.moments = dualMoments(D.localAnalysis.activity || currentMode(), samples, D.localAnalysis);
-    if(D.doubleChecking){
-      D.doubleChecking = false;
-      renderDoubleCheck(D.checkA, D.localAnalysis);
-    }
+    next();
+  });
+}
+function summarizeScan(scan){
+  var a = summarizeDual(currentMode(), scan.feats);
+  var c = scan.conf, pct = c.sampled ? Math.round(100 * c.measured / c.sampled) : 0;
+  a.confidence = 'Confidence: measured ' + c.measured + ' of ' + c.sampled + ' frames (' + pct + '%) \u00b7 joints seen up to ' + c.jointsSeen + '/33.';
+  if(c.sampled >= 20 && c.measured / c.sampled < 0.25 && a.score !== null){
+    a.score = null;
+    a.headline = 'Low confidence — too few frames measured clearly to score this clip';
+  }
+  a.moments = dualMoments(a.activity || currentMode(), scan.samples, a);
+  return a;
+}
+function runLocalAnalysis(){
+  resetDualFacing();
+  if(!D.localBlob || !window.Pose){ D.localAnalysis = { label: D.localLabel, score: null, metrics: [0, 0, 0], issue: 'unavailable', headline: 'Check unavailable on this clip', fix: DUAL_FIX.unavailable, frames: 0, activity: 'none', moments: [] }; finishLocalAnalysis(); return; }
+  var url = URL.createObjectURL(D.localBlob);
+  var v = document.createElement('video');
+  v.src = url; v.muted = true; v.setAttribute('playsinline', '');
+  v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+  v.setAttribute('aria-hidden', 'true');
+  try{ document.body.appendChild(v); }catch(e){}
+  var done = false;
+  function cleanup(){ try{ v.pause(); }catch(e){} try{ if(v.parentNode) v.parentNode.removeChild(v); }catch(e){} URL.revokeObjectURL(url); }
+  function finish(a){
+    if(done) return; done = true; cleanup();
+    D.localAnalysis = a;
+    if(D.doubleChecking){ D.doubleChecking = false; renderDoubleCheck(D.checkA, D.localAnalysis); }
     finishLocalAnalysis();
   }
-  v.addEventListener('play', function(){
-    timer = setInterval(function(){ if(v.readyState >= 2 && !v.paused) pose.send({ image: v }).catch(function(){}); }, 150);
+  function unavailable(){ finish({ label: D.localLabel, score: null, metrics: [0, 0, 0], issue: 'unavailable', headline: 'Analyzer didn\u2019t start for this clip', fix: DUAL_FIX.unavailable, frames: 0, activity: 'none', moments: [] }); }
+  function begin(){
+    var dur = v.duration;
+    if(!isFinite(dur) || dur <= 0){ unavailable(); return; }
+    v.pause();
+    dualScanPass(v, dur, 1).then(function(scan1){
+      var a = summarizeScan(scan1);
+      return dualScanPass(v, dur, 2).then(function(scan2){
+        var b = summarizeScan(scan2);
+        var check = dualCheckVerdict(a, b);
+        a.check = check.text; a.checkStatus = check.status;
+        if(check.status === 'disagree' && a.score !== null)
+          a.headline = 'Too close to call — ' + a.headline;
+        finish(a);
+      });
+    }).catch(unavailable);
+  }
+  /* MediaRecorder WebM often reports Infinity duration until seeked
+   * to the end once; do that, then scan for real. */
+  v.addEventListener('loadedmetadata', function(){
+    if(isFinite(v.duration) && v.duration > 0){ begin(); return; }
+    var onDur = function(){ v.removeEventListener('durationchange', onDur); try{ v.currentTime = 0; }catch(e){} begin(); };
+    v.addEventListener('durationchange', onDur);
+    try{ v.currentTime = 1e7; }catch(e){ begin(); }
+    setTimeout(function(){ if(!done && isFinite(v.duration)) begin(); }, 3000);
   });
-  v.addEventListener('ended', finish);
-  v.play().catch(function(){ finish(); });
-  setTimeout(finish, 30000); // safety: never hang the verdict
+  v.addEventListener('error', unavailable);
+  setTimeout(function(){ if(!done) unavailable(); }, 180000);
 }
 function finishLocalAnalysis(){
   if(D.role === 'join'){
@@ -19569,6 +19677,7 @@ function renderVerdict(list, note){
       return '<div class="dual-card"><h4>' + s.label + ' camera \u00b7 ' + dualScoreText(s) + '</h4>' +
         '<p>' + s.headline + '</p>' +
         (s.confidence ? '<p>' + s.confidence + '</p>' : '') +
+        (s.check ? '<p>' + s.check + '</p>' : '') +
         '<p class="dual-card-fix"><strong>One fix:</strong> ' + s.fix.cue + ' — ' + s.fix.drill + '</p></div>';
     }).join('');
   }
@@ -19917,7 +20026,7 @@ window.TrackDual = {
   setCamera: setDualCamera, switchCamera: switchDualCamera,
   startSkeleton: startDualRig, stopSkeleton: stopDualRig,
   _test: { gestureTick: dualGestureTick, setRigStatus: setDualRigStatus, setGestureStatus: setDualGestureStatus, setRole: function(r){ D.role = r; },
-    summarizeDual: summarizeDual, extractDualFeatures: extractDualFeatures, resetDualFacing: resetDualFacing, dualSampleScore: dualSampleScore, dualMoments: dualMoments, dualScoreText: dualScoreText, joinUrl: joinUrl, parseJoinCode: parseJoinCode, syncSample: syncSample, syncEstimate: syncEstimate, syncStatusText: syncStatusText, dSustainedPeak: dSustainedPeak, dSustainedMin: dSustainedMin, dSustainedRange: dSustainedRange, autoStopStep: autoStopStep, athleteSeenIn: athleteSeenIn },
+    summarizeDual: summarizeDual, extractDualFeatures: extractDualFeatures, resetDualFacing: resetDualFacing, dualSampleScore: dualSampleScore, dualMoments: dualMoments, dualScoreText: dualScoreText, joinUrl: joinUrl, parseJoinCode: parseJoinCode, syncSample: syncSample, syncEstimate: syncEstimate, syncStatusText: syncStatusText, dSustainedPeak: dSustainedPeak, dSustainedMin: dSustainedMin, dSustainedRange: dSustainedRange, autoStopStep: autoStopStep, athleteSeenIn: athleteSeenIn, dualScanPlan: dualScanPlan, dualCheckVerdict: dualCheckVerdict },
   isCamOff: function(){ return D.camOff; }
 };
 })();
@@ -19973,9 +20082,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '4.11.4';
+var VERSION = '4.11.5';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "4.11.5", date: "2026-12-31", notes: ["Two-camera analysis now works like an uploaded clip: when recording stops, each camera scans its own clip paused frame by frame (up to 240 frames, every seek must land), then automatically double-checks with a second stricter pass offset half a frame-step. The verdict shows both angles with their double-check result; if the passes disagree it says too close to call instead of pretending. Takes longer than the old quick scan — that is the frame-by-frame work.", "Say record OR start: both words now trigger auto-record + starter. Before only record worked, so saying start did nothing. The Starter panel now shows big clear steps: connect Camera 2, voice ON, say record or start, run out of both cameras.", "Auto-stop fixed: leaving both cameras now really stops and analyzes. Before, empty frames were not counted as skeleton checks, so the app thought the skeleton had stalled exactly when you left and the countdown reset forever.", "Skeleton steadier: one missed frame no longer erases the rig, and each camera does fewer heavy passes so both skeletons keep up instead of flickering.", "Camera 1 black bars fixed: each preview card now hugs its own video shape instead of stretching to match the taller Camera 2 card.", "No workout changed. Verified marks stay 116; no stopwatch — use your own. Two views, not 3D. No score without a clear athlete."] },
   { version: "4.11.4", date: "2026-12-31", notes: ["Starter voice fixed: On your marks and Set are now recorded voice clips built into the app and played loud through the same audio as the gun (phone speaker or AirPods), unlocked the moment you tap Starter, Sample, or turn Voice activation ON. Before, the phone's text-to-speech could be silently swallowed on iPhone when the command came seconds after the tap, so you heard no voice. If you still hear nothing, turn the volume up and check the silent switch is off.", "Two-camera skeleton fixed: the rig now actually draws on both feeds. Hand tracking runs only on Camera 1 (where hand signs are read) so both cameras pose at full rate, portrait phone video is measured at portrait size instead of an oversized frame, the rig holds between fresh poses instead of vanishing, and a bent-over set position close to the camera is accepted when the person mask confirms it. If the skeleton cannot see you it now says searching instead of claiming it is on.", "Camera fit fixed on both views: Camera 2 portrait fills its frame with no black sides and Camera 1 landscape has no black bars \u2014 each preview takes its stream's real shape and keeps checking until it does.", "Starter commands moved into Two cameras: pick Two cameras at the top of Analyze and the Starter panel is right there under Connect a second camera / Join — Starter button, voice activation toggle, sample and Stop, all visible without hunting through Solo. Auto-record command: connect Camera 2, turn Voice activation ON and say record (or tap Starter) — both cameras start recording by themselves first, then the starter runs like solo: 5 seconds to get in your blocks, On your marks, settle, Set, random hold, gun, and recording keeps rolling after the gun until you leave both cameras (it then stops and analyzes by itself) or you tap Stop video / hold 2 fingers.", "Auto-stop + analyze: in Two cameras, once the skeleton has clearly seen you and then you are gone from BOTH cameras for a full 2 seconds, both recordings stop by themselves and the analysis runs — no walking back to tap Stop. Stepping back into either camera cancels it, an empty start never auto-stops, and if the skeleton model stalls it does not count as you leaving. Manual Stop video and the 2-finger hold still work.", "No workout changed. Verified marks stay 116; no stopwatch — use your own. Two views, not 3D. No score without a clear athlete."] },
   { version: "4.11.3", date: "2026-12-31", notes: ["Camera 1 portrait fixed: the two-camera preview now takes your phone's real shape instead of a wide box with black sides, and the skeleton lines sit in that same frame. If the skeleton model fails to load, it now retries automatically instead of staying dead.", "Update loop fixed: if GitHub already has a newer version but the app host (GitHub Pages) is still serving the old one, the app now says the update is still publishing instead of offering Update now, reloading into the old version, and offering it again forever.", "Before reloading, Update now checks that the host really serves the new version file and the new app page. If either is still old, it stops, does not reload, and tells you to tap Check again later. A failed update attempt also will not re-show the banner on its own for 30 minutes.", "Your workouts, plan progress, settings and clips stay saved. Only old app-shell files are cleared, and the current shell is kept until the new version really boots. No workout changed. Verified marks stay 116; no stopwatch — use your own."] },
   { version: "4.11.2", date: "2026-12-31", notes: ["Two cameras is visible again at the top of Analyze. Pick Solo for one phone, or Two cameras for phone + iPad with QR / code, both sides of the body. Scanning the QR now switches Camera 2 into Two cameras mode and opens the Join panel with the code filled in.", "Starter voice activation is now a real ON/OFF toggle switch. Turn it ON and say start into your phone mic — no AirPods needed (AirPods mic works too if connected); listening pauses while the starter runs so it never hears its own commands, then comes back ON for the next rep until you turn it OFF. If the browser has no voice recognition or the mic is blocked, the toggle turns itself back OFF plainly and tap Starter still always works.", "No workout changed. Verified marks stay 116; no stopwatch — use your own. Two views, not 3D. No score without a clear athlete."] },
@@ -37689,7 +37799,7 @@ function starterDone(text){
    * so it never hears its own commands. */
   if(starterVoiceOn && !starterListening){
     if(armStarterVoiceListening(true)){
-      if(text) starterStatus(text + ' Voice activation ON — listening for “record”.');
+      if(text) starterStatus(text + ' Voice activation ON — listening — say “record” or “start”.');
     }
   }
   starterVoiceBtnState();
@@ -37704,7 +37814,9 @@ function starterDone(text){
  * audio to their own service to transcribe it; both are said plainly
  * in the UI. The tap Starter button always stays as the fallback. */
 function starterHeardRecord(transcript){
-  return /\brecord\b/i.test(String(transcript || ''));
+  /* v4.11.5: BOTH words work. The user naturally said "start" (the
+   * old command) and nothing happened — never trap them on one word. */
+  return /\b(record|start)\b/i.test(String(transcript || ''));
 }
 function starterVoiceCtor(){
   if(typeof window === 'undefined') return null;
@@ -37724,7 +37836,7 @@ function starterVoiceBtnState(){
     if(btn.classList) btn.classList.toggle('is-on', starterVoiceOn);
     var label = $('starterVoiceLabel');
     var text = !starterVoiceOn ? '🎙 Voice activation: OFF'
-      : starterListening ? '🎙 Voice activation: ON — listening, say “record”'
+      : starterListening ? '🎙 Voice activation: ON — listening, say “record” or “start”'
       : starterRunning ? '🎙 Voice activation: ON — paused while starter runs'
       : '🎙 Voice activation: ON';
     if(label) label.textContent = text; else btn.textContent = text;
@@ -37773,7 +37885,7 @@ function armStarterVoiceListening(quiet){
       for(var j = 0; j < alts.length; j++){
         if(alts[j] && starterHeardRecord(alts[j].transcript)){
           stopStarterVoiceListening(); /* toggle stays ON for next rep */
-          starterStatus('Heard “record” — auto-recording both cameras, then starter.');
+          starterStatus('Heard you — auto-recording both cameras, then starter.');
           runStarter(false);
           return;
         }
@@ -37805,20 +37917,20 @@ function armStarterVoiceListening(quiet){
     return false;
   }
   starterVoiceBtnState();
-  if(!quiet) starterStatus('Voice activation ON. Listening on your phone mic — no AirPods needed (AirPods mic works too if connected). Say “record” when you are ready — both cameras auto-record, then the starter runs — or tap Starter.');
+  if(!quiet) starterStatus('Voice activation ON. Listening on your phone mic — no AirPods needed (AirPods mic works too if connected). Say “record” or “start” when you are ready — both cameras auto-record, then the starter runs — or tap Starter.');
   return true;
 }
 function toggleStarterVoice(){
   if(starterVoiceOn){
     disarmStarterVoice();
-    starterStatus('Voice activation OFF. Tap Starter, or turn voice activation ON and say “record”.');
+    starterStatus('Voice activation OFF. Tap Starter, or turn voice activation ON and say “record” or “start”.');
     return false;
   }
   starterVoiceOn = true;
   starterUnlockAudio(); /* tap unlocks voice+gun for later commands */
   starterVoiceBtnState();
   if(starterRunning){
-    starterStatus('Voice activation ON — it will listen for “record” after this starter finishes.');
+    starterStatus('Voice activation ON — it will listen for “record” or “start” after this starter finishes.');
     return true;
   }
   return armStarterVoiceListening(false);
@@ -37935,11 +38047,11 @@ function runStarter(sampleOnly){
   if(gate === 'solo'){ starterSequenceNow(false, false); return; }
   stopStarterVoiceListening(); /* never listen to our own commands */
   if(gate === 'connect-first'){
-    starterDone('Connect Camera 2 first — the starter waits so both cameras film the rep. Then turn Voice activation ON and say “record”.');
+    starterDone('Connect Camera 2 first — the starter waits so both cameras film the rep. Then turn Voice activation ON and say “record” or “start”.');
     return;
   }
   if(gate === 'camera1-only'){
-    starterDone('Starter runs on Camera 1 — turn Voice activation ON there and say “record”, so both cameras auto-record together.');
+    starterDone('Starter runs on Camera 1 — turn Voice activation ON there and say “record” or “start”, so both cameras auto-record together.');
     return;
   }
   if(gate === 'rolling'){ starterSequenceNow(false, true); return; }
@@ -37947,7 +38059,7 @@ function runStarter(sampleOnly){
   var started = false;
   try{ started = !!(window.TrackDual && window.TrackDual.recordBoth && window.TrackDual.recordBoth()); }catch(e){}
   if(!started){
-    starterDone('Both cameras could not start recording — no starter, no gun. Check both cameras are on, then say “record” again.');
+    starterDone('Both cameras could not start recording — no starter, no gun. Check both cameras are on, then say “record” or “start” again.');
     return;
   }
   starterRunning = true;
@@ -37973,7 +38085,7 @@ function runStarter(sampleOnly){
     }
     if((st && !st.recordPending && waitedMs >= 600) || waitedMs >= 6000){
       clearInterval(starterDualWaitTimer); starterDualWaitTimer = null;
-      starterDone('Both cameras did not start recording — no starter, no gun. Check Camera 2, then say “record” again.');
+      starterDone('Both cameras did not start recording — no starter, no gun. Check Camera 2, then say “record” or “start” again.');
     }
   }, 150);
 }
