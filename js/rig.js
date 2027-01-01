@@ -287,12 +287,32 @@ function humanPoseGate(lm, maskSample, opts){
   if(Math.max(vis(23),vis(24)) <= coreMin) return fail('hip-confidence');
   if(visible < 10) return fail('too-few-visible-joints');
   var bw=maxX-minX, bh=maxY-minY;
-  if(bh < 0.15 || bh > 1.10 || bw < 0.03 || bw > 0.90) return fail('not-person-sized');
   function mid(a,b){ return { x:(pt(a).x+pt(b).x)/2, y:(pt(a).y+pt(b).y)/2 }; }
   var sh=mid(11,12), hip=mid(23,24);
   var torso=Math.hypot(sh.x-hip.x, sh.y-hip.y);
-  if(torso < 0.05 || torso > 0.55) return fail('torso-size');
-  if(torso/bh < 0.10 || torso/bh > 0.70) return fail('torso-proportion');
+  /* v4.11.4 set-position close-up: in the blocks, bent over and close
+   * to the camera, a real athlete breaks the upright proportions
+   * (torso most of the bbox height, bbox nearly frame-wide) and the
+   * gate rejected them whole — status said skeleton on, nothing drew.
+   * When MediaPipe's own person mask confirms the core joints sit
+   * inside a segmented person, those proportion bars relax; without
+   * mask confirmation (background object, no mask) nothing changes. */
+  var maskStrong=false;
+  if(typeof maskSample === 'function'){
+    var probe0=[11,12,23,24,13,14,25,26,15,16,27,28], in0=0, n0=0;
+    for(var m0=0;m0<probe0.length;m0++){
+      if(vis(probe0[m0]) <= 0.50) continue;
+      var pv0=maskSample(pt(probe0[m0]).x, pt(probe0[m0]).y);
+      if(pv0 === null || pv0 === undefined || !isFinite(pv0)) continue;
+      n0++; if(pv0 > 0.35) in0++;
+    }
+    var hipIn0=maskSample(hip.x,hip.y);
+    maskStrong = n0 >= 4 && in0/n0 >= 0.75 &&
+      hipIn0 !== null && hipIn0 !== undefined && isFinite(hipIn0) && hipIn0 > 0.35;
+  }
+  if(bh < 0.15 || bh > 1.10 || bw < 0.03 || bw > (maskStrong ? 1.05 : 0.90)) return fail('not-person-sized');
+  if(torso < 0.05 || torso > (maskStrong ? 0.65 : 0.55)) return fail('torso-size');
+  if(torso/bh < 0.10 || torso/bh > (maskStrong ? 0.85 : 0.70)) return fail('torso-proportion');
   if(dist(11,12) > 1.35*torso || dist(23,24) > 1.10*torso) return fail('torso-width');
   function chain(a,b,c2){ return Math.min(vis(a),vis(b),vis(c2)); }
   var legL=chain(23,25,27), legR=chain(24,26,28);
@@ -307,7 +327,7 @@ function humanPoseGate(lm, maskSample, opts){
     if(pt(a).x < -0.15 || pt(a).x > 1.15 || pt(a).y < -0.15 || pt(a).y > 1.15 || pt(b).x < -0.15 || pt(b).x > 1.15 || pt(b).y < -0.15 || pt(b).y > 1.15) continue;
     checked++;
     var r=dist(a,b)/torso;
-    if(r >= 0.18 && r <= 1.85) plausible++;
+    if(r >= 0.18 && r <= (maskStrong ? 2.20 : 1.85)) plausible++;
   }
   if(checked < 3 || plausible < checked) return fail('limb-proportions');
   if(typeof maskSample === 'function'){
@@ -618,6 +638,12 @@ function Rig(opts){
   this.video = opts.video || null;
   this.mode = opts.mode || 'draw'; // 'draw' (external inference) | 'infer' (engine runs Pose+Hands)
   this.onStatus = opts.onStatus || null;
+  /* v4.11.4: hands only where hand signs are read (host Camera 1).
+   * Running Hands on both dual feeds doubled inference time and the
+   * rig starved. staleMs: how long a drawn pose may hold waiting for
+   * the next inference before it clears (dual feeds cycle slower). */
+  this.wantsHands = opts.wantsHands !== false;
+  this.staleMs = (typeof opts.staleMs === 'number' && opts.staleMs > 0) ? opts.staleMs : 600;
   this.poseTarget = poseStore(); this.poseDisplay = poseStore();
   /* v2.2.0 interpolation: the draw loop runs at the display refresh
    * rate (up to 120Hz on ProMotion) and interpolates between the last
@@ -942,8 +968,9 @@ var RIG_FADE_MS = 220; /* v3.0.0: dropout fade window (see below) */
 function advanceRigInterp(rig, nowMs){
   if(!rig.hasTarget) return;
   var now = nowMs === undefined ? Date.now() : nowMs;
-  if(rig.lastTargetT > 0 && now - rig.lastTargetT > 600 && !(rig.video && rig.video.paused)){
+  if(rig.lastTargetT > 0 && now - rig.lastTargetT > (rig.staleMs || 600) && !(rig.video && rig.video.paused)){
     rig.hasTarget = false;
+    if(rig.setStatus) rig.setStatus(rig.everLocked ? 'lost' : 'searching');
     clearPoseStore(rig.poseDisplay);
     clearHandStore(rig.handDisplay[0]);
     clearHandStore(rig.handDisplay[1]);
@@ -1127,7 +1154,9 @@ function paintRig(rig){
     if(!fading) return;
   }
   function paintFrame(){
-    ctx.drawImage(video, map.bx, map.by, map.mx, map.my);
+    /* A frame that cannot be drawn (remote stream mid-renegotiation)
+     * must never kill the bones with it. */
+    try{ ctx.drawImage(video, map.bx, map.by, map.mx, map.my); }catch(e){}
   }
   if(!rig.hasTarget){
     if(hasFrame){ paintFrame(); rig.cleared = false; }
@@ -1607,6 +1636,15 @@ function poseStrength(lm){
   return {visible:vis,height:h,score:vis+Math.min(10,h*10)};
 }
 function poseWeak(lm){var st=poseStrength(lm); return !lm||st.visible<12||st.height<0.45;}
+/* v4.11.4: inference input keeps the LONG side at base px. The old
+ * fixed-width sizing fed portrait phone video at 320x569 — nearly
+ * double the pixels of landscape for the same model — so the
+ * portrait feed's inference crawled and its rig kept going stale. */
+function inferInputSize(vw, vh, base){
+  vw = Math.max(1, vw || 320); vh = Math.max(1, vh || 240); base = base || 320;
+  var s = base / Math.max(vw, vh);
+  return { w: Math.max(1, Math.round(vw * s)), h: Math.max(1, Math.round(vh * s)) };
+}
 function runInference(rig){
   if(inferBusy) return Promise.resolve();
   if(!rig.video || rig.video.readyState < 2) return Promise.resolve();
@@ -1630,8 +1668,8 @@ function runInference(rig){
     }
     var vw = rig.video.videoWidth || rig.video.clientWidth || 320;
     var vh = rig.video.videoHeight || rig.video.clientHeight || 240;
-    var iw = quality.inputWidth;
-    var ih = Math.max(1, Math.round(iw * vh / Math.max(1, vw)));
+    var inSize = inferInputSize(vw, vh, quality.inputWidth);
+    var iw = inSize.w, ih = inSize.h;
     if(offscreen.width !== iw) offscreen.width = iw;
     if(offscreen.height !== ih) offscreen.height = ih;
     if(offCtx) offCtx.drawImage(rig.video, 0, 0, iw, ih);
@@ -1670,7 +1708,7 @@ function runInference(rig){
       var firstLm = first && first.lm;
       var firstGate = gateOf(first);
       if(firstLm && firstGate.ok && !poseWeak(firstLm) && !needsRoiCrop(firstLm, ih)) return first;
-      var iw2=640, ih2=Math.max(1,Math.round(iw2*vh/Math.max(1,vw)));
+      var in2=inferInputSize(vw, vh, 640), iw2=in2.w, ih2=in2.h;
       if(offscreen.width!==iw2) offscreen.width=iw2;
       if(offscreen.height!==ih2) offscreen.height=ih2;
       if(offCtx) offCtx.drawImage(rig.video,0,0,iw2,ih2);
@@ -1707,9 +1745,14 @@ function runInference(rig){
       clearHandStore(rig.handTarget[0]); clearHandStore(rig.handTarget[1]);
       clearHandStore(rig.handDisplay[0]); clearHandStore(rig.handDisplay[1]);
       rig.hasTarget = false;
+      /* v4.11.4: 'ok' must not latch. The line said "rig follows you
+       * on both cameras" while nothing drew, because a lost pose
+       * never reported back. Searching/lost is the truth. */
+      rig.setStatus(rig.everLocked ? 'lost' : 'searching');
       rig.paintGen++; ensureDrawLoop();
       return null;
     }
+    if(rig.wantsHands === false) return { poseLm: poseLm, handsOut: null };
     return ensureHands().then(function(){
       /* Hands on a bigger frame (640px) — see HANDS_INPUT_WIDTH. */
       if(!handsOffscreen){
@@ -1718,8 +1761,8 @@ function runInference(rig){
       }
       var vw2 = rig.video.videoWidth || rig.video.clientWidth || 320;
       var vh2 = rig.video.videoHeight || rig.video.clientHeight || 240;
-      var hw = HANDS_INPUT_WIDTH;
-      var hh = Math.max(1, Math.round(hw * vh2 / Math.max(1, vw2)));
+      var hSize = inferInputSize(vw2, vh2, HANDS_INPUT_WIDTH);
+      var hw = hSize.w, hh = hSize.h;
       if(handsOffscreen.width !== hw) handsOffscreen.width = hw;
       if(handsOffscreen.height !== hh) handsOffscreen.height = hh;
       if(handsOffCtx) handsOffCtx.drawImage(rig.video, 0, 0, hw, hh);
@@ -1847,9 +1890,13 @@ window.TrackRig = {
       if(canvas!==existing.canvas){ unwatchRigSize(existing); existing.canvas=canvas; existing.ctx=null; existing.cssW=0; existing.cssH=0; }
       existing.video = video; existing.sizeDirty=true; existing.contentMap=null; watchRigSize(existing);
       if(opts && opts.onStatus) existing.onStatus = opts.onStatus;
+      if(opts && typeof opts.wantsHands !== 'undefined') existing.wantsHands = opts.wantsHands !== false;
+      if(opts && typeof opts.staleMs === 'number' && opts.staleMs > 0) existing.staleMs = opts.staleMs;
       return existing;
     }
     var rig = new Rig({ key: key, canvas: canvas, video: video, mode: 'infer',
+      wantsHands: !opts || opts.wantsHands !== false,
+      staleMs: (opts && opts.staleMs) || 600,
       onStatus: (opts && opts.onStatus) || null });
     rigs.push(rig); watchRigSize(rig);
     rigByKey[key] = rig;
@@ -1993,7 +2040,7 @@ window.TrackRig = {
     lockStateFor: lockStateFor,
     /* v3.75.0 leg swap guard */
     guardLegSwaps: guardLegSwaps,
-    poseWeak: poseWeak, poseStrength: poseStrength, humanPoseGate: humanPoseGate, isHumanPose: isHumanPose, maskSampler: maskSampler,
+    poseWeak: poseWeak, poseStrength: poseStrength, inferInputSize: inferInputSize, humanPoseGate: humanPoseGate, isHumanPose: isHumanPose, maskSampler: maskSampler,
     emaSmoothLandmarks: emaSmoothLandmarks, trackingStep: trackingStep, poseRoi: poseRoi,
     needsRoiCrop: needsRoiCrop, remapCropLandmarks: remapCropLandmarks, cropMaskSampler: cropMaskSampler,
   followRoi: followRoi, expandRoi: expandRoi, adaptiveAlpha: adaptiveAlpha,

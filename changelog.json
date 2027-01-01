@@ -1,5 +1,18 @@
 [
  {
+  "version": "4.11.4",
+  "date": "2026-12-31",
+  "notes": [
+   "Starter voice fixed: On your marks and Set are now recorded voice clips built into the app and played loud through the same audio as the gun (phone speaker or AirPods), unlocked the moment you tap Starter, Sample, or turn Voice activation ON. Before, the phone's text-to-speech could be silently swallowed on iPhone when the command came seconds after the tap, so you heard no voice. If you still hear nothing, turn the volume up and check the silent switch is off.",
+   "Two-camera skeleton fixed: the rig now actually draws on both feeds. Hand tracking runs only on Camera 1 (where hand signs are read) so both cameras pose at full rate, portrait phone video is measured at portrait size instead of an oversized frame, the rig holds between fresh poses instead of vanishing, and a bent-over set position close to the camera is accepted when the person mask confirms it. If the skeleton cannot see you it now says searching instead of claiming it is on.",
+   "Camera fit fixed on both views: Camera 2 portrait fills its frame with no black sides and Camera 1 landscape has no black bars \u2014 each preview takes its stream's real shape and keeps checking until it does.",
+   "Starter commands moved into Two cameras: pick Two cameras at the top of Analyze and the Starter panel is right there under Connect a second camera / Join \u2014 Starter button, voice activation toggle, sample and Stop, all visible without hunting through Solo. Auto-record command: connect Camera 2, turn Voice activation ON and say record (or tap Starter) \u2014 both cameras start recording by themselves first, then the starter runs like solo: 5 seconds to get in your blocks, On your marks, settle, Set, random hold, gun, and recording keeps rolling after the gun until you leave both cameras (it then stops and analyzes by itself) or you tap Stop video / hold 2 fingers.",
+   "Auto-stop + analyze: in Two cameras, once the skeleton has clearly seen you and then you are gone from BOTH cameras for a full 2 seconds, both recordings stop by themselves and the analysis runs \u2014 no walking back to tap Stop. Stepping back into either camera cancels it, an empty start never auto-stops, and if the skeleton model stalls it does not count as you leaving. Manual Stop video and the 2-finger hold still work.",
+   "No workout changed. Verified marks stay 116; no stopwatch \u2014 use your own. Two views, not 3D. No score without a clear athlete."
+  ],
+  "notify": true
+ },
+ {
   "version": "4.11.3",
   "date": "2026-12-31",
   "notes": [

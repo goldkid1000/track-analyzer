@@ -29,7 +29,10 @@
  *    nothing in AI Photo, no stop control):
  *    - NO clip-length cap, NO auto-stop when the pose leaves the frame.
  *      Recording runs until the host taps Stop video, holds 2 fingers,
- *      turns a camera off, or disconnects.
+ *      turns a camera off, or disconnects. (Superseded Dec 31, 2026:
+ *      user asked for auto-stop — now armed-after-seen + 2s gone from
+ *      BOTH feeds + inference alive, then stop + analyze. See
+ *      autoStopTick. Still no clip-length cap.)
  *    - Stop-sync: host Stop sends 'stop' + retries until the joiner
  *      answers 'stopped'; the host sends a heartbeat while recording
  *      and the joiner stops itself if it goes quiet; a closing
@@ -178,8 +181,14 @@ var D = {
   gestureMissCount: 0,
   gestureHoldCam: '',
   recorder: null, chunks: [], localBlob: null, remoteBlob: null,
-  recording: false, recStartedAt: 0,
+  recording: false, recordPending: false, recStartedAt: 0,
   watchPose: null, watchTimer: null, poseSeen: false, poseMissingSince: 0,
+  /* Auto-stop (user Dec 31): once the athlete has been clearly seen
+   * during a two-camera recording and then is gone from BOTH feeds
+   * for a full 2s, the host stops both cameras and analysis runs.
+   * seenPolls/armed stop an empty start auto-stopping; missingSince
+   * is the continuous both-feeds-empty clock. */
+  autoStop: { seenPolls: 0, armed: false, missingSince: 0, counting: false },
   calib: null, calibPending: false,
   localAnalysis: null, remoteAnalysis: null,
   /* v3.11.0: two-camera facing memory — the last nose-confirmed
@@ -531,7 +540,7 @@ function onMessage(msg){
   else if(msg.type === 'rec-started'){
     if(D.role === 'host' && D.syncOffsetMs !== null && D.recStartedAt){
       D.recOffsetMs = (msg.at - D.syncOffsetMs) - D.recStartedAt;
-      setText('dualRecState', 'Recording both — Camera 2 started ' + Math.abs(Math.round(D.recOffsetMs)) + 'ms ' + (D.recOffsetMs >= 0 ? 'after' : 'before') + ' Camera 1. Replay lines that up.');
+      setText('dualRecState', 'Recording both — Camera 2 started ' + Math.abs(Math.round(D.recOffsetMs)) + 'ms ' + (D.recOffsetMs >= 0 ? 'after' : 'before') + ' Camera 1. Stops by itself when you leave both cameras, then analyzes.');
     }
   }
   else if(msg.type === 'start'){
@@ -540,8 +549,8 @@ function onMessage(msg){
         D.syncOffsetMs = msg.offsetMs;
         var delay = Math.max(0, (msg.startAtHost + msg.offsetMs) - Date.now());
         setText('dualJoinSyncStatus', 'Starting both cameras together in ' + (delay / 1000).toFixed(1) + 's\u2026');
-        clearTimeout(D.startTimer);
-        D.startTimer = setTimeout(function(){ startRecording(); }, delay);
+        clearTimeout(D.startTimer); D.recordPending = true;
+        D.startTimer = setTimeout(function(){ D.recordPending = false; startRecording(); }, delay);
       } else startRecording();
     }
   }
@@ -688,26 +697,29 @@ function pickMime(){
   return '';
 }
 function hostRecord(){
+  if(D.recording || D.recordPending) return true; /* already rolling / scheduled */
   // Recording waits for any camera that is off — never a black feed.
-  if(D.camOff || !D.localStream){ dualStatus('Turn Camera 1 on first — recording waits until it is back on.'); return; }
-  if(D.remoteCamOff){ dualStatus('Camera 2 is off — recording waits until it is back on.'); return; }
-  /* v2.2.0: NO clip-length cap. Recording runs until the host taps
-   * Stop video, holds 2 fingers, turns a camera off, or disconnects.
-   * The old 10s cap cut reps short and the duration picker is gone. */
+  if(D.camOff || !D.localStream){ dualStatus('Turn Camera 1 on first — recording waits until it is back on.'); return false; }
+  if(D.remoteCamOff){ dualStatus('Camera 2 is off — recording waits until it is back on.'); return false; }
+  /* No clip-length cap. Recording runs until the athlete leaves
+   * both cameras (auto-stop, armed after being seen), the host taps
+   * Stop video, holds 2 fingers, turns a camera off, or disconnects. */
   D.recOffsetMs = null;
   if(D.syncOffsetMs !== null){
     var startAtHost = Date.now() + 2000;
     sendMsg({ type: 'start', startAtHost: startAtHost, offsetMs: D.syncOffsetMs });
     setText('dualRecState', 'Starting both cameras together in 2.0s\u2026');
     var rb0 = $('dualRecordBtn'); if(rb0) rb0.disabled = true;
-    clearTimeout(D.startTimer);
-    D.startTimer = setTimeout(function(){ startRecording(); }, 2000);
+    clearTimeout(D.startTimer); D.recordPending = true;
+    D.startTimer = setTimeout(function(){ D.recordPending = false; startRecording(); }, 2000);
   } else {
     sendMsg({ type: 'start' });
     startRecording();
   }
+  return D.recording || D.recordPending;
 }
 function startRecording(){
+  D.recordPending = false;
   if(D.recording || !D.localStream) return;
   var mime = pickMime();
   D.chunks = []; D.localBlob = null; D.localAnalysis = null; D.remoteAnalysis = null;
@@ -742,9 +754,12 @@ function startRecording(){
       if(D.recording && Date.now() - D.lastAlive > 6000) stopRecording('lost contact with Camera 1');
     }, 2000);
   }
+  D.autoStop = { seenPolls: 0, armed: false, missingSince: 0, counting: false };
   startPoseWatch();
   announceDual('Recording has started.');
-  setText('dualRecState', 'Recording… tap Stop video or hold 2 fingers to stop.');
+  setText('dualRecState', D.role === 'host'
+    ? 'Recording… stops by itself when you leave both cameras, then analyzes. Or tap Stop video / hold 2 fingers.'
+    : 'Recording… Camera 1 stops both when you leave both cameras, then it analyzes.');
   showEl($('dualStopBtn'), true);
   var rb = $('dualRecordBtn'); if(rb) rb.disabled = true;
 }
@@ -789,22 +804,24 @@ function onLocalStopped(){
   }
 }
 function startPoseWatch(){
-  // Calibration watch: tracks presence for the Line-up-frame calibration.
-  // It never stops a recording (v2.2.0 — manual Stop only).
+  // Calibration watch + (host only) auto-stop watch. The rig's own
+  // inference feeds both, so this runs even before window.Pose loads.
   D.poseSeen = false; D.poseMissingSince = 0;
-  if(!window.Pose) return;
-  try{
-    if(!D.watchPose){
-      D.watchPose = new Pose({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f; } });
-      D.watchPose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
-      D.watchPose.onResults(function(res){
-        handlePresencePose(res && res.poseLandmarks, res && res.segmentationMask);
-      });
-    }
-  }catch(e){ return; }
+  if(window.Pose){
+    try{
+      if(!D.watchPose){
+        D.watchPose = new Pose({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f; } });
+        D.watchPose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
+        D.watchPose.onResults(function(res){
+          handlePresencePose(res && res.poseLandmarks, res && res.segmentationMask);
+        });
+      }
+    }catch(e){ /* rig feed below still drives presence + auto-stop */ }
+  }
   clearInterval(D.watchTimer);
   D.watchTimer = setInterval(function(){
     if(!D.recording && !D.calibPending) return;
+    if(D.recording) autoStopTick();
     // Prefer the rig's already-running pose — one inference feeds the
     // rig, the gestures, AND the presence watch (no second pipeline).
     var rigLm = window.TrackRig ? window.TrackRig.getPoseLandmarks(dualOwnKey()) : null;
@@ -812,6 +829,57 @@ function startPoseWatch(){
     var v = D.role === 'host' ? $('dualLocalVideo') : $('dualJoinLocalVideo');
     if(v && v.readyState >= 2 && D.watchPose){ D.watchPose.send({ image: v }).catch(function(){}); }
   }, 150);
+}
+/* ---------- Auto-stop: athlete leaves BOTH cameras -> stop + analyze ----------
+ * User Dec 31: "once the athlete is no longer visible on the camera
+ * it can stop recording and analyze." Host decides (it sees both
+ * rigs); the existing stop-sync stops Camera 2 and each side's
+ * onLocalStopped runs its analysis, then the combined verdict.
+ * Guards so a dropped frame can never end a rep (the old v2.2.0
+ * complaint): the athlete must be clearly seen on 3 polls first
+ * (armed), then gone from BOTH feeds continuously for 2s, the clip
+ * must be at least 3s long, and pose inference must actually be
+ * running — a stalled model reads as "unknown", never as "gone".
+ * Reappearing on either camera cancels the countdown. */
+var AUTO_STOP_ARM_POLLS = 3, AUTO_STOP_MISSING_MS = 2000, AUTO_STOP_MIN_REC_MS = 3000;
+function athleteSeenIn(lm){
+  if(!lm) return false;
+  function vis(i){ var pt = lm[i]; if(!pt) return 0; return pt.visibility === undefined ? 1 : pt.visibility; }
+  return vis(0) > 0.5 || vis(11) > 0.5 || vis(12) > 0.5 || vis(23) > 0.5 || vis(24) > 0.5;
+}
+/* Pure step over the auto-stop state — smoke test drives it with a
+ * fake clock. Returns 'stop' exactly once when every guard passes. */
+function autoStopStep(st, seenEither, inferAlive, now, recStartedAt){
+  if(seenEither){
+    st.seenPolls++;
+    if(st.seenPolls >= AUTO_STOP_ARM_POLLS) st.armed = true;
+    st.missingSince = 0; st.counting = false;
+    return '';
+  }
+  if(!st.armed) return '';
+  if(!inferAlive){ st.missingSince = 0; st.counting = false; return ''; }
+  if(!st.missingSince){ st.missingSince = now; st.counting = true; return 'counting'; }
+  st.counting = true;
+  if(now - st.missingSince >= AUTO_STOP_MISSING_MS && now - recStartedAt >= AUTO_STOP_MIN_REC_MS) return 'stop';
+  return 'counting';
+}
+function autoStopTick(){
+  if(D.role !== 'host' || !D.recording || !window.TrackRig) return;
+  var seen = athleteSeenIn(window.TrackRig.getPoseLandmarks('dual-cam1')) ||
+             athleteSeenIn(window.TrackRig.getPoseLandmarks('dual-cam2'));
+  var inferAlive = false;
+  try{ var fps = window.TrackRig.getFps(); inferAlive = !!(fps && fps.infer > 0); }catch(e){}
+  var wasCounting = D.autoStop.counting;
+  var verdict = autoStopStep(D.autoStop, seen, inferAlive, Date.now(), D.recStartedAt);
+  if(verdict === 'stop'){
+    setText('dualRecState', 'You left both cameras — stopping and analyzing…');
+    stopRecording('athlete left both cameras');
+  } else if(verdict === 'counting'){
+    var left = Math.max(1, Math.ceil((AUTO_STOP_MISSING_MS - (Date.now() - D.autoStop.missingSince)) / 1000));
+    setText('dualRecState', 'Out of both cameras — stopping in ' + left + 's and analyzing. Step back in to keep recording.');
+  } else if(wasCounting && seen){
+    setText('dualRecState', 'Recording… stops by itself when you leave both cameras, then analyzes. Or tap Stop video / hold 2 fingers.');
+  }
 }
 /* Presence handler shared by the pose watch and the rig feed: a person
  * counts as seen when a visible landmark is present (rig landmarks
@@ -832,11 +900,10 @@ function handlePresencePose(lm, mask){
   }
   if(seen){ D.poseSeen = true; D.poseMissingSince = 0; }
   else if(D.poseSeen && !D.poseMissingSince){ D.poseMissingSince = now; }
-  /* v2.2.0: NO auto-stop when the athlete leaves the frame. The old
-   * watch stopped the recording 1.5s after the pose vanished — a
-   * dropped frame or a step out of view ended the rep early. Only the
-   * host's Stop video, 2-finger hold, camera-off, or disconnect stops
-   * a recording now. The watch still feeds calibration. */
+  /* Presence here feeds calibration only. Auto-stop is the separate
+   * both-feeds watch above (autoStopTick): armed only after the
+   * athlete is clearly seen, 2s gone from BOTH cameras, inference
+   * alive — never one dropped frame on one feed. */
 }
 function stopPoseWatch(){ clearInterval(D.watchTimer); D.watchTimer = null; }
 
@@ -869,14 +936,28 @@ function stopPoseWatch(){ clearInterval(D.watchTimer); D.watchTimer = null; }
 function syncDualAspect(video){
   if(!video || !video.videoWidth || !video.videoHeight) return;
   var ar = video.videoWidth / video.videoHeight;
+  if(video._dualAr === ar) return;
+  video._dualAr = ar;
   var stage = video.parentElement;
   if(stage) stage.style.setProperty('--ar', String(ar));
   video.style.setProperty('--ar', String(ar));
 }
+/* v4.11.4 fit backstop: loadedmetadata can fire before the rig
+ * registers (stream attached while the panel was hidden), leaving
+ * the stage at the default 4:3 — portrait Camera 2 with black
+ * sides, landscape Camera 1 with black bars. Poll every preview
+ * video on the existing 500ms fps tick; sync is a no-op once the
+ * shape matches. */
+function syncAllDualAspects(){
+  ['dualLocalVideo','dualRemoteVideo','dualJoinLocalVideo','dualJoinRemoteVideo',
+   'dualReplayA','dualReplayB'].forEach(function(id){
+    var v = $(id); if(v) syncDualAspect(v);
+  });
+}
 function watchDualAspect(video){
   if(!video || video._dualAspectWatched) return;
   video._dualAspectWatched = true;
-  ['loadedmetadata','resize','playing'].forEach(function(ev){
+  ['loadedmetadata','resize','playing','canplay','timeupdate'].forEach(function(ev){
     video.addEventListener(ev, function(){ syncDualAspect(video); });
   });
   syncDualAspect(video);
@@ -918,6 +999,9 @@ function setDualRigStatus(kind, key){
   var msg = '';
   if(okFeeds.length === 2) msg = 'Skeleton on — rig follows you on both cameras.';
   else if(okFeeds.length === 1) msg = 'Skeleton on — rig follows you on ' + camLabel(okFeeds[0]) + '.';
+  else if(okFeeds.length === 0 && (D.rigStatusByKey['dual-cam1'] === 'lost' || D.rigStatusByKey['dual-cam2'] === 'lost' ||
+      D.rigStatusByKey['dual-cam1'] === 'searching' || D.rigStatusByKey['dual-cam2'] === 'searching'))
+    msg = 'Skeleton searching — step back so your whole body is in frame on both cameras.';
   else if(anyPoseFail) msg = "Skeleton couldn't load yet — retrying automatically. Check your connection if it stays.";
   else if(anyHandsFail) msg = "Hand tracking didn't load — hand signs won't work. Check your connection and reload.";
   else if(anyStarting) msg = 'Starting skeleton…';
@@ -947,7 +1031,16 @@ function registerDualFeed(key){
   var canvas = isOwn ? dualOwnCanvas() : dualRemoteCanvas();
   if(!video || !canvas) return;
   watchDualAspect(video);
-  window.TrackRig.registerFeed(key, video, canvas, { onStatus: dualRigStatusCb });
+  /* v4.11.4: hand signs are read on the host's Camera 1 only, so
+   * Hands runs there only — both feeds pose at full rate instead
+   * of starving behind two pose+hands pipelines. The stale window
+   * covers the two-feed inference cycle so the rig holds between
+   * fresh poses instead of vanishing. */
+  window.TrackRig.registerFeed(key, video, canvas, {
+    onStatus: dualRigStatusCb,
+    wantsHands: D.role === 'host' && key === 'dual-cam1',
+    staleMs: 1400
+  });
 }
 function unregisterDualFeed(key){
   if(window.TrackRig) window.TrackRig.unregisterFeed(key);
@@ -1667,6 +1760,7 @@ function maybeAutoSendPhoto(){
   sendBestFrameToPhoto(); /* sets D.photoSent on success */
 }
 function updateDualFps(){
+  syncAllDualAspects();
   if(!window.TrackRig || !window.TrackRig.getFps) return;
   var fps = window.TrackRig.getFps();
   if(!fps || !fps.draw) return;
@@ -1711,7 +1805,7 @@ function dualTeardown(){
   stopDualGestures();
   // Fresh state for the next session: cameras back on, placeholders away.
   D.role = null; D.syncOffsetMs = null; D.syncRttMs = null; D.syncSamples = []; D.recOffsetMs = null;
-  clearInterval(D.syncTimer); D.syncTimer = null; clearTimeout(D.startTimer); D.startTimer = null;
+  clearInterval(D.syncTimer); D.syncTimer = null; clearTimeout(D.startTimer); D.startTimer = null; D.recordPending = false;
   showEl($('dualWaitLine'), true); // next session waits for Camera 2 again
   D.camOff = false; D.remoteCamOff = false;
   ['dualCamToggleBtn', 'dualJoinCamToggleBtn'].forEach(function(id){
@@ -1788,12 +1882,16 @@ window.TrackDual = {
   stopNow: function(){ if(D.recording) stopRecording('mode switch', true); },
   getState: function(){
     var connected = !!((D.conn && D.conn.open) || (D.dc && D.dc.readyState === 'open'));
-    return { connected: connected, role: D.role, localStream: D.localStream, remoteStream: D.remoteStream, localLabel: D.localLabel, remoteLabel: D.remoteLabel, camOff: D.camOff, remoteCamOff: D.remoteCamOff };
+    return { connected: connected, role: D.role, localStream: D.localStream, remoteStream: D.remoteStream, localLabel: D.localLabel, remoteLabel: D.remoteLabel, camOff: D.camOff, remoteCamOff: D.remoteCamOff, recording: D.recording, recordPending: D.recordPending };
   },
+  /* Starter sequence (v4.11.4): Camera 1 starts BOTH recordings, the
+   * starter waits until they are really rolling, then marks/set/gun
+   * runs exactly like solo. Joiner never starts recording itself. */
+  recordBoth: function(){ if(D.role !== 'host') return false; return hostRecord(); },
   setCamera: setDualCamera, switchCamera: switchDualCamera,
   startSkeleton: startDualRig, stopSkeleton: stopDualRig,
   _test: { gestureTick: dualGestureTick, setRigStatus: setDualRigStatus, setGestureStatus: setDualGestureStatus, setRole: function(r){ D.role = r; },
-    summarizeDual: summarizeDual, extractDualFeatures: extractDualFeatures, resetDualFacing: resetDualFacing, dualSampleScore: dualSampleScore, dualMoments: dualMoments, dualScoreText: dualScoreText, joinUrl: joinUrl, parseJoinCode: parseJoinCode, syncSample: syncSample, syncEstimate: syncEstimate, syncStatusText: syncStatusText, dSustainedPeak: dSustainedPeak, dSustainedMin: dSustainedMin, dSustainedRange: dSustainedRange },
+    summarizeDual: summarizeDual, extractDualFeatures: extractDualFeatures, resetDualFacing: resetDualFacing, dualSampleScore: dualSampleScore, dualMoments: dualMoments, dualScoreText: dualScoreText, joinUrl: joinUrl, parseJoinCode: parseJoinCode, syncSample: syncSample, syncEstimate: syncEstimate, syncStatusText: syncStatusText, dSustainedPeak: dSustainedPeak, dSustainedMin: dSustainedMin, dSustainedRange: dSustainedRange, autoStopStep: autoStopStep, athleteSeenIn: athleteSeenIn },
   isCamOff: function(){ return D.camOff; }
 };
 })();
