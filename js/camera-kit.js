@@ -241,3 +241,30 @@ window.TrackCam = {
   }
 };
 })();
+
+/* v4.11.10: phone recordings can report Infinity or only a first-fragment
+ * length. Seek past the end to learn the real one; fall back to the seekable
+ * end, then the measured recording time. Resolves 0 if nothing is known. */
+window.TrackCam.clipDuration = function(v, expected){
+  expected = expected > 0 ? expected : 0;
+  function good(){ var d = v.duration; return isFinite(d) && d > 0 && d >= expected * 0.5; }
+  return new Promise(function(res){
+    if(good()){ res(v.duration); return; }
+    var events = ['durationchange', 'seeked', 'timeupdate'], timer = null;
+    function done(d){
+      clearTimeout(timer);
+      events.forEach(function(e){ v.removeEventListener(e, check); });
+      try{ v.currentTime = 0; }catch(e){}
+      res(d);
+    }
+    function check(){ if(good()) done(v.duration); }
+    events.forEach(function(e){ v.addEventListener(e, check); });
+    timer = setTimeout(function(){
+      var end = 0;
+      try{ end = v.seekable.end(v.seekable.length - 1); }catch(e){}
+      var d = isFinite(v.duration) && v.duration > 0 ? v.duration : (isFinite(end) ? end : 0);
+      done(Math.max(d, expected));
+    }, 3000);
+    try{ v.currentTime = 1e7; }catch(e){}
+  });
+};

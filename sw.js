@@ -32,7 +32,7 @@
  *   force-reloading mid-clip (see js/update.js).
  */
 'use strict';
-var SW_VERSION = '4.11.9';
+var SW_VERSION = '4.11.10';
 var SHELL_CACHE_PREFIX = 'track-analyzer-shell-';
 var SHELL_CACHE = SHELL_CACHE_PREFIX + 'v' + SW_VERSION;
 var SHELL_FILES = [

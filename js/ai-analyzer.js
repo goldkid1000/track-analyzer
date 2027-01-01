@@ -1062,7 +1062,7 @@ function showDetectedSlider(cv){
 }
 function runFrameScan(cv){
   if(AI.frameScan) return;
-  var dur=cv.duration;
+  var dur=AI.clipSecs||cv.duration;
   if(!isFinite(dur)||dur<=0){
     /* v4.11.9: a recorded clip that will not read must not throw the
      * rep away — fall back to the live measurements from recording. */
@@ -6095,6 +6095,7 @@ function stopSoloRecording(){
   var rec = AI.recorder;
   AI.recorder = null;
   if(!rec) return;
+  AI.recordedSecs = AI.soloRecStartedAt ? (Date.now() - AI.soloRecStartedAt) / 1000 : 0;
   try{ if(rec.state === 'recording' || rec.state === 'paused') rec.stop(); }catch(e){}
 }
 function attachRecordedClip(mime){
@@ -6310,6 +6311,7 @@ function startAI(reuseStream, opts){
         cv.onerror = function(){ if(AI.running){
           if(restoreLiveFallback()){ setText('aiSeeing','Recorded clip could not be re-read — showing the live analysis instead.'); stopAndAnalyze(); return; }
           setText('aiSeeing','Could not play this clip format here — try MP4 (H.264). No score was made.'); stopAI(); } };
+        AI.clipSecs = 0;
         cv.onloadedmetadata = function(){
           /* v3.2.0: the preview card takes the CLIP's own shape. The
            * fixed 4/3 card letterboxed a 16:9 clip into a giant black
@@ -6322,16 +6324,14 @@ function startAI(reuseStream, opts){
            * v4.11.6: a just-recorded WebM can report Infinity duration
            * until seeked to the end once — do that, then scan. */
           hidePlayBtn(); AI.clipPlaying = true;
-          if(isFinite(cv.duration) && cv.duration > 0){ runFrameScan(cv); return; }
-          var onDur = function(){ cv.removeEventListener('durationchange', onDur);
-            try{ cv.currentTime = 0; }catch(e){}
-            if(AI.running && AI.clipMode && !AI.frameScan) runFrameScan(cv); };
-          cv.addEventListener('durationchange', onDur);
-          try{ cv.currentTime = 1e7; }catch(e){ onDur(); }
-          setTimeout(function(){ if(AI.running && AI.clipMode && !AI.frameScan && isFinite(cv.duration)) runFrameScan(cv); }, 3000);
+          window.TrackCam.clipDuration(cv, AI.recordedClipScan ? AI.recordedSecs : 0).then(function(secs){
+            if(cv.src !== srcNow || !AI.running || !AI.clipMode || AI.frameScan) return;
+            AI.clipSecs = secs; runFrameScan(cv);
+          });
+          var srcNow = cv.src;
         };
         if(playBtn) playBtn.onclick = function(){ hidePlayBtn(); runFrameScan(cv); };
-        if(cv.readyState>=1 && isFinite(cv.duration) && cv.duration>0){ hidePlayBtn(); AI.clipPlaying=true; runFrameScan(cv); }
+        if(!AI.recordedClipScan && cv.readyState>=1 && isFinite(cv.duration) && cv.duration>0){ hidePlayBtn(); AI.clipPlaying=true; runFrameScan(cv); }
         // Same pipeline as a live recording: pose on every frame, deep
         // check at the end.
       }

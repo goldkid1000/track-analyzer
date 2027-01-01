@@ -1005,6 +1005,7 @@ function stopRecording(reason, silent){
   }
 }
 function onLocalStopped(){
+  D.recSecs = D.recStartedAt ? (Date.now() - D.recStartedAt) / 1000 : 0;
   if(window.TrackVoiceCue) window.TrackVoiceCue('Analyzing');
   D.localBlob = new Blob(D.chunks, { type: (D.recorder && D.recorder.mimeType) || 'video/mp4' });
   setText('dualRecState', 'Clip saved \u2014 checking this camera\u2026');
@@ -1995,12 +1996,12 @@ function runLocalAnalysis(){
     finishLocalAnalysis();
   }
   function unavailable(){ finish({ label: D.localLabel, score: null, metrics: [0, 0, 0], issue: 'unavailable', headline: 'Analyzer didn\u2019t start for this clip', fix: DUAL_FIX.unavailable, frames: 0, activity: 'none', moments: [] }); }
-  var begun = false;
+  var begun = false, clipSecs = 0;
   function begin(){
     if(begun || done) return; begun = true; /* metadata+timeout must not double-scan */
     var stage = $('dualScanStage');
     if(stage){ showEl(stage, true); try{ stage.scrollIntoView({ behavior: 'smooth', block: 'center' }); }catch(e){} }
-    var dur = v.duration;
+    var dur = clipSecs;
     if(!isFinite(dur) || dur <= 0){ unavailable(); return; }
     v.pause();
     dualScanPass(v, dur, 1).then(function(scan1){
@@ -2015,15 +2016,9 @@ function runLocalAnalysis(){
       });
     }).catch(unavailable);
   }
-  /* MediaRecorder WebM often reports Infinity duration until seeked
-   * to the end once; do that, then scan for real. */
   v.addEventListener('loadedmetadata', function(){
-    if(isFinite(v.duration) && v.duration > 0){ begin(); return; }
-    var onDur = function(){ v.removeEventListener('durationchange', onDur); try{ v.currentTime = 0; }catch(e){} begin(); };
-    v.addEventListener('durationchange', onDur);
-    try{ v.currentTime = 1e7; }catch(e){ begin(); }
-    setTimeout(function(){ if(!done && isFinite(v.duration)) begin(); }, 3000);
-  });
+    window.TrackCam.clipDuration(v, D.recSecs).then(function(secs){ clipSecs = secs; begin(); });
+  }, { once: true });
   v.addEventListener('error', unavailable);
   setTimeout(function(){ if(!done) unavailable(); }, 180000);
 }
@@ -2201,6 +2196,8 @@ function showReplay(blobA, blobB){
   revokeBlobSrc(va); revokeBlobSrc(vb);
   if(va){ va.src = URL.createObjectURL(blobA); va.muted = true; va.setAttribute('playsinline', ''); }
   D.splitHasB = !!blobB;
+  /* v4.11.10: without a real length the shared slider cannot seek. */
+  [va, vb].forEach(function(v){ if(v) v.onloadedmetadata = function(){ window.TrackCam.clipDuration(v); }; });
   showEl($('dualSplitTagB'), !!blobB);
   if(vb && blobB){ vb.src = URL.createObjectURL(blobB); vb.muted = true; vb.setAttribute('playsinline', ''); }
   else if(vb){ vb.src = ''; }
