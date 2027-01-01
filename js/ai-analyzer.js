@@ -3615,6 +3615,10 @@ function handlePoseAResult(res, coaching){
   drawLiveSkeleton(gated ? ((AI.clipMode||(v&&v.paused)) ? gated : (AI.displayLm || gated)) : null);
   if(coaching && AI.running && !AI.scanFinishing)
     onFrame(gated ? extractAI(gated) : { missing: ['full body'] }, 1, frameNowMs());
+  /* v4.11.6 solo starter auto-stop: every completed pose check counts,
+   * empty frames too — that is how leaving the camera is seen. */
+  if(coaching && AI.running && !AI.clipMode && AI.soloAutoStopEnabled)
+    soloAutoStopTick(!!gated);
   entry.resolve(gated);
   return gated;
 }
@@ -5503,12 +5507,35 @@ function stopAndAnalyze(){
   if(!AI.running && AI.mode !== 'coaching') return;
   announce(AI.clipMode ? 'Clip analysis finished.' : 'Recording has ended.');
   AI.lastSession = AI.session;
+  /* v4.11.6 solo starter recording: hand the recorded clip to the
+   * uploaded-clip frame-by-frame scan instead of scoring only the
+   * live 150ms samples. No recorder (unsupported browser) falls
+   * through to the live analysis below, plainly. */
+  var soloFrame = !!(AI.soloFrameAnalyze && !AI.clipMode && AI.recorder);
+  AI.soloFrameAnalyze = false;
+  AI.soloAutoStopEnabled = false;
+  if(soloFrame){
+    /* Manual stop before the gun cancels the starter — no late gun
+     * into a finished recording. After the gun the starter is done
+     * and the voice toggle stays ON for the next rep. */
+    try{ if(window.TrackBlockStarts && window.TrackBlockStarts.starterRunning &&
+             window.TrackBlockStarts.starterRunning())
+           window.TrackBlockStarts.stopStarter('Starter stopped — recording stopped before the gun.'); }catch(e){}
+    AI.pendingSoloFrameScan = true;
+    AI.keepClip = true;
+    stopAI();
+    setText('aiSeeing', 'Recording stopped — analyzing frame by frame, then double-checking…');
+    return;
+  }
   /* v2.2.0: keep an uploaded clip playable after analysis (replay +
    * AI moments). v3.31.0: a live recording is kept the same way —
    * the solo recorder (startSoloRecording) has a clip to keep now. */
   AI.keepClip = AI.clipMode || !!AI.recorder;
   var deepSession=AI.sessionId||0;
   stopAI();
+  finishLiveAnalysis(deepSession);
+}
+function finishLiveAnalysis(deepSession){
   runDeepAnalysis().then(function(){
     if(deepSession!==(AI.sessionId||0)-1 && AI.running) return; /* newer clip owns screen */
     /* v3.50.0: no clear rep this session — the Guide video panel
@@ -5936,6 +5963,72 @@ function renderLastSession(skipLatest){
   body.innerHTML = html;
 }
 
+/* v4.11.6: Solo starter, same as Two cameras. Saying "record"/"start"
+ * (or tapping Starter) auto-records first, then the starter runs; after
+ * the gun, leaving the camera for a full 2s stops the recording and the
+ * recorded clip is analyzed frame by frame like an uploaded clip, with
+ * the automatic double-check. Auto-stop arms only after the gun, so
+ * walking to the blocks during "get ready" can never cut the rep. */
+var SOLO_AUTO_STOP_ARM_POLLS = 3, SOLO_AUTO_STOP_MISSING_MS = 2000, SOLO_AUTO_STOP_MIN_REC_MS = 3000;
+function soloAutoStopStep(st, seen, now, recStartedAt){
+  if(seen){
+    st.seenPolls++;
+    if(st.seenPolls >= SOLO_AUTO_STOP_ARM_POLLS) st.armed = true;
+    st.missingSince = 0; st.counting = false;
+    return '';
+  }
+  if(!st.armed || !st.exitArmed) return '';
+  if(!st.missingSince){ st.missingSince = now; st.counting = true; return 'counting'; }
+  st.counting = true;
+  if(now - st.missingSince >= SOLO_AUTO_STOP_MISSING_MS &&
+     now - recStartedAt >= SOLO_AUTO_STOP_MIN_REC_MS) return 'stop';
+  return 'counting';
+}
+function soloAutoStopTick(seen){
+  var st = AI.soloAutoStop;
+  if(!st) return;
+  var wasCounting = st.counting;
+  var verdict = soloAutoStopStep(st, seen, Date.now(), AI.soloRecStartedAt || 0);
+  if(verdict === 'stop'){
+    AI.soloAutoStopEnabled = false;
+    setText('aiSeeing', 'You left the camera — stopping and analyzing frame by frame…');
+    stopAndAnalyze();
+  } else if(verdict === 'counting'){
+    var left = Math.max(1, Math.ceil((SOLO_AUTO_STOP_MISSING_MS - (Date.now() - st.missingSince)) / 1000));
+    setText('aiSeeing', 'Out of the camera — stopping in ' + left + 's and analyzing. Step back in to keep recording.');
+  } else if(wasCounting && seen){
+    setText('aiSeeing', 'Recording… stops by itself when you leave the camera, then analyzes frame by frame. Or tap Stop recording.');
+  }
+}
+function soloRecordState(){
+  return { running: !!AI.running, mode: AI.mode, camOff: !!AI.camOff, clipMode: !!AI.clipMode,
+    recording: !!(AI.running && !AI.clipMode && AI.recorder && AI.recorder.state === 'recording') };
+}
+function startSoloForStarter(){
+  /* Idempotent: the starter polls this while the camera opens. */
+  AI.soloAutoStopEnabled = true;
+  AI.soloFrameAnalyze = true;
+  if(AI.running && !AI.clipMode) return true;
+  if(AI.clipMode) return false;
+  if(AI.camOff){
+    if(!AI.soloStarterCamAsked){ AI.soloStarterCamAsked = true; setSingleCamera(true); }
+    return false;
+  }
+  if(AI.mode === 'watching' || AI.mode === 'idle'){
+    startAI(AI.mode === 'watching', { announce: false });
+    return !!(AI.running && !AI.clipMode);
+  }
+  return false;
+}
+function armSoloExitAutoStop(){
+  if(AI.soloAutoStop) AI.soloAutoStop.exitArmed = true;
+}
+function disarmSoloExitAutoStop(){
+  /* Record-only armed exit; when the starter then runs, exit must wait
+   * for the gun again so walking to the blocks cannot cut the rep. */
+  if(AI.soloAutoStop){ AI.soloAutoStop.exitArmed = false; AI.soloAutoStop.missingSince = 0; AI.soloAutoStop.counting = false; }
+}
+
 /* v3.31.0: solo-camera recording. Only the two-camera flow had a
  * MediaRecorder, so after Stop on a solo recording there was no clip
  * to replay — the preview went to the "Camera off" overlay on a black
@@ -5972,7 +6065,10 @@ function stopSoloRecording(){
 }
 function attachRecordedClip(mime){
   if(AI.recordedAttached) return;
-  if(!AI.recChunks.length) return;
+  if(!AI.recChunks.length){
+    if(AI.pendingSoloFrameScan){ AI.pendingSoloFrameScan = false; finishLiveAnalysis(AI.sessionId || 0); }
+    return;
+  }
   if(AI.lastSession && AI.lastSession !== AI.recSession) return;
   var blob = null;
   try{ blob = new Blob(AI.recChunks, { type: mime || 'video/webm' }); }catch(e){ return; }
@@ -5982,6 +6078,17 @@ function attachRecordedClip(mime){
   if(!url) return;
   AI.recordedUrl = url;
   AI.recordedAttached = true;
+  /* v4.11.6 solo starter: analyze the recorded clip exactly like an
+   * uploaded clip — paused frame-by-frame scan, then the automatic
+   * double-check in stopAndAnalyze. keepRecording preserves the chunks
+   * so "Save this video" still works after the scan. */
+  if(AI.pendingSoloFrameScan){
+    AI.pendingSoloFrameScan = false;
+    AI.clipUrl = url;
+    setText('aiSeeing', 'Analyzing your recorded clip frame by frame…');
+    startAI(false, { clipUrl: url, announce: false, keepRecording: true });
+    return;
+  }
   AI.lastSession = AI.recSession;
   var v = $('aiVideo');
   if(!v) return;
@@ -6043,7 +6150,7 @@ function startAI(reuseStream, opts){
   opts = opts || {};
   if(AI.camOff && !opts.clipUrl){ setText('aiSeeing', 'Camera is off — turn it on to record.'); return; }
   /* v2.2.0: release a previous kept clip before replacing it. */
-  if(AI.clipUrl){ try{ URL.revokeObjectURL(AI.clipUrl); }catch(e){} AI.clipUrl = null; }
+  if(AI.clipUrl && AI.clipUrl !== (opts && opts.clipUrl)){ try{ URL.revokeObjectURL(AI.clipUrl); }catch(e){} AI.clipUrl = null; }
   AI.keepClip = false;
   AI.clipMode = !!(opts && opts.clipUrl);
   if(!AI.clipMode){ var pc = $('aiVideo') && $('aiVideo').closest ? $('aiVideo').closest('.ai-preview-card') : null; if(pc) pc.style.aspectRatio = ''; }
@@ -6069,7 +6176,12 @@ function startAI(reuseStream, opts){
   /* v3.31.0: a new session starts with no recorder and no replay.
    * The previous recorded clip's URL was released by the clipUrl
    * revoke above, so the video element cannot keep showing it. */
-  AI.recorder = null; AI.recChunks = []; AI.recSession = null;
+  AI.recorder = null;
+  if(!(opts && opts.keepRecording)) AI.recChunks = [];
+  AI.recSession = null;
+  AI.soloAutoStop = { seenPolls: 0, armed: false, exitArmed: false, missingSince: 0, counting: false };
+  AI.soloRecStartedAt = Date.now();
+  AI.soloStarterCamAsked = false;
   AI.recordedUrl = null; AI.recordedAttached = false; AI.replayClip = false;
   if(AI.replayRigTimer){ clearInterval(AI.replayRigTimer); AI.replayRigTimer = null; }
   AI.replayRigBound = false;
@@ -6153,9 +6265,17 @@ function startAI(reuseStream, opts){
           var card = cv.closest ? cv.closest('.ai-preview-card') : null;
           if(card && cv.videoWidth > 0 && cv.videoHeight > 0)
             card.style.aspectRatio = cv.videoWidth + ' / ' + cv.videoHeight;
-          /* v4.2.0: paused frame-by-frame scan of the whole clip. */
+          /* v4.2.0: paused frame-by-frame scan of the whole clip.
+           * v4.11.6: a just-recorded WebM can report Infinity duration
+           * until seeked to the end once — do that, then scan. */
           hidePlayBtn(); AI.clipPlaying = true;
-          runFrameScan(cv);
+          if(isFinite(cv.duration) && cv.duration > 0){ runFrameScan(cv); return; }
+          var onDur = function(){ cv.removeEventListener('durationchange', onDur);
+            try{ cv.currentTime = 0; }catch(e){}
+            if(AI.running && AI.clipMode && !AI.frameScan) runFrameScan(cv); };
+          cv.addEventListener('durationchange', onDur);
+          try{ cv.currentTime = 1e7; }catch(e){ onDur(); }
+          setTimeout(function(){ if(AI.running && AI.clipMode && !AI.frameScan && isFinite(cv.duration)) runFrameScan(cv); }, 3000);
         };
         if(playBtn) playBtn.onclick = function(){ hidePlayBtn(); runFrameScan(cv); };
         if(cv.readyState>=1 && isFinite(cv.duration) && cv.duration>0){ hidePlayBtn(); AI.clipPlaying=true; runFrameScan(cv); }
@@ -6613,6 +6733,9 @@ window.TrackAI = { setLiftMode: setLiftMode, getLift: function(){return AI.lift|
   analyzePhoto: analyzePhoto,
   getLastClassic: function(){ return AI.lastClassic; }, announce: announce,
   stopNow: function(){ if(AI.running) stopAI(); },
+  /* v4.11.6 solo starter sequence (blockstarts.js) */
+  soloRecordState: soloRecordState, startSoloForStarter: startSoloForStarter,
+  armSoloExitAutoStop: armSoloExitAutoStop, disarmSoloExitAutoStop: disarmSoloExitAutoStop,
   setCamera: setSingleCamera, switchCamera: switchSingleCamera,
   isCamOff: function(){ return AI.camOff; },
   startClip: function(url){ startAI(false, { clipUrl: url, announce: false }); },
@@ -6652,6 +6775,7 @@ window.TrackAI = { setLiftMode: setLiftMode, getLift: function(){return AI.lift|
     resetBest: function(){ AI.session = { startedAt: Date.now(), reps: {}, faultCounts: {}, fixes: [], bestFrames: [] };
       AI.deep.bestStreak = 0; AI.deep.bestStreakAct = null; },
     renderClipMarkers: renderClipMarkers, getDeep: function(){ return AI.deep; },
+    soloAutoStopStep: soloAutoStopStep,
     resetDeep: function(){ AI.deep = { frames1: [], frames2: [], worst: null, worstStreak: 0, worstStreakAct: null, bestStreak: 0, bestStreakAct: null,
       /* v3.33.0: set-position capture (see the AI.deep literal above). */ setCandidate: null, setFrames: [], setCanvas: null }; },
     setStartLocked: function(v){ AI.startLocked = !!v; }, setState: function(v){ AI.state = v; },

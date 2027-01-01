@@ -941,6 +941,40 @@ function interpPoseStore(display, prev, target, alpha){
     display.v[i] = target.v[i]; display.has[i] = 1;
   }
 }
+/* v4.11.6 display smoothing (uploaded-clip feel, live): inference
+ * lands in steps (~7-30/sec), so drawing each extrapolated pose
+ * raw made the rig judder between steps. The extrapolated pose is
+ * now the GOAL and the drawn pose eases toward it every display
+ * frame with a speed-adaptive time constant (One-Euro style):
+ * still/slow joints get tau 60ms (jitter melts), fast joints tau
+ * 16ms (a sprint step is tracked, not lagged). A teleport
+ * (>0.35 frame) or a first sighting snaps — never a slide across
+ * the screen. Pure over stores + dt, so tests drive it directly.
+ * Measurement never reads the display store; scores unchanged. */
+function smoothDisplayStore(display, goal, dtMs, count){
+  var dt = (typeof dtMs === 'number' && isFinite(dtMs)) ? dtMs : 16;
+  if(dt < 0) dt = 0;
+  if(dt > 250) dt = 250;
+  for(var i = 0; i < count; i++){
+    if(!goal.has[i]){ display.has[i] = 0; continue; }
+    if(!display.has[i] || dt >= 250){
+      display.x[i] = goal.x[i]; display.y[i] = goal.y[i];
+    } else {
+      var dx = goal.x[i] - display.x[i], dy = goal.y[i] - display.y[i];
+      var dist = Math.hypot(dx, dy);
+      if(dist > 0.35){ display.x[i] = goal.x[i]; display.y[i] = goal.y[i]; }
+      else if(dist > 0.00001){
+        var tau = dist >= 0.08 ? 16 : (dist <= 0.01 ? 60 :
+          60 - (dist - 0.01) / 0.07 * 44);
+        var k = 1 - Math.exp(-dt / tau);
+        display.x[i] += dx * k;
+        display.y[i] += dy * k;
+      }
+    }
+    if(goal.v) display.v[i] = goal.v[i];
+    display.has[i] = 1;
+  }
+}
 function interpHandStore(display, prev, target, alpha){
   var maxDelta = 0;
   for(var i = 0; i < 21; i++){
@@ -975,7 +1009,7 @@ function advanceRigInterp(rig, nowMs){
     clearPoseStore(rig.poseDisplay);
     clearHandStore(rig.handDisplay[0]);
     clearHandStore(rig.handDisplay[1]);
-    rig.prevT = 0;
+    rig.prevT = 0; rig._lastAdvanceT = 0;
     rig.paintGen++;
     return;
   }
@@ -992,9 +1026,18 @@ function advanceRigInterp(rig, nowMs){
     if(alpha <= 1) alpha = alpha * alpha * (3 - 2 * alpha);
   }
   rig._lastAlpha = alpha;
-  interpPoseStore(rig.poseDisplay, rig.posePrev, rig.poseTarget, alpha);
-  interpHandStore(rig.handDisplay[0], rig.handPrev[0], rig.handTarget[0], alpha);
-  interpHandStore(rig.handDisplay[1], rig.handPrev[1], rig.handTarget[1], alpha);
+  /* v4.11.6: extrapolate into GOAL stores, then ease the drawn
+   * pose toward the goal (smoothDisplayStore) so the rig glides
+   * at display rate instead of stepping at inference rate. */
+  if(!rig.poseGoal){ rig.poseGoal = poseStore(); rig.handGoal = [handStore(), handStore()]; }
+  interpPoseStore(rig.poseGoal, rig.posePrev, rig.poseTarget, alpha);
+  interpHandStore(rig.handGoal[0], rig.handPrev[0], rig.handTarget[0], alpha);
+  interpHandStore(rig.handGoal[1], rig.handPrev[1], rig.handTarget[1], alpha);
+  var dtMs = rig._lastAdvanceT ? (now - rig._lastAdvanceT) : 250;
+  rig._lastAdvanceT = now;
+  smoothDisplayStore(rig.poseDisplay, rig.poseGoal, dtMs, 33);
+  smoothDisplayStore(rig.handDisplay[0], rig.handGoal[0], dtMs, 21);
+  smoothDisplayStore(rig.handDisplay[1], rig.handGoal[1], dtMs, 21);
   /* v3.0.0: dropout fade. A joint the newest inference lost (occluded
    * for a frame or two) used to vanish the same frame — the rig popped.
    * It now holds its last interpolated position for up to RIG_FADE_MS
@@ -1199,43 +1242,77 @@ function paintRig(rig){
     return 3;
   }
   // Pose bones (face bones skipped — the face is one head marker, below).
-  // v3.51.0: each bone draws in its side colour (left blue, right
-  // orange, torso white) so the two legs stay apart in a side view.
-  ctx.lineCap = 'round';
-  for(i = 0; i < POSE_BONES.length; i++){
-    a = POSE_BONES[i][0]; b = POSE_BONES[i][1];
-    if(a < 11 && b < 11) continue;
-    if(rig.poseDisplay.has[a] && rig.poseDisplay.has[b]){
-      ctx.strokeStyle = boneColor(a, b);
+  // v4.11.6: same skeleton as an uploaded clip (drawSkeleton) —
+  // thick white bones with a dark halo so they read on any
+  // background, green joints, red fault joints. A thin side-colour
+  // centre line (left blue, right orange) keeps the legs apart in
+  // a side view without the old thin coloured stick look.
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  function bonePath(a2, b2){
+    ctx.beginPath();
+    ctx.moveTo(MX(rig.poseDisplay.x[a2]), MY(rig.poseDisplay.y[a2]));
+    ctx.lineTo(MX(rig.poseDisplay.x[b2]), MY(rig.poseDisplay.y[b2]));
+  }
+  for(var pass = 0; pass < 3; pass++){
+    for(i = 0; i < POSE_BONES.length; i++){
+      a = POSE_BONES[i][0]; b = POSE_BONES[i][1];
+      if(a < 11 && b < 11) continue;
+      if(!(rig.poseDisplay.has[a] && rig.poseDisplay.has[b])) continue;
+      var bw2 = (boneWidth(a, b) + 0.75) * wf;
       ctx.globalAlpha = Math.min(jointAlpha(a), jointAlpha(b));
-      ctx.lineWidth = boneWidth(a, b) * wf;
-      ctx.beginPath();
-      ctx.moveTo(MX(rig.poseDisplay.x[a]), MY(rig.poseDisplay.y[a]));
-      ctx.lineTo(MX(rig.poseDisplay.x[b]), MY(rig.poseDisplay.y[b]));
-      ctx.stroke();
+      if(pass === 0){ ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = bw2 + 3 * wf; }
+      else if(pass === 1){ ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = bw2; }
+      else {
+        if(boneSide(a, b) === 'C') continue;
+        ctx.strokeStyle = boneColor(a, b); ctx.lineWidth = Math.max(1.25, bw2 * 0.34);
+      }
+      bonePath(a, b); ctx.stroke();
     }
   }
   ctx.globalAlpha = 1;
-  // Pose joints: red = joint to fix, green = looked good.
+  // Pose joints: red = joint to fix, green = looked good (uploaded
+  // clip style, white ring so the dot reads on skin/clothes).
   // Face joints (0-10) get NO dots — they bunch into a blob.
   for(i = 11; i < 33; i++){
     if(!rig.poseDisplay.has[i]) continue;
     x1 = MX(rig.poseDisplay.x[i]); y1 = MY(rig.poseDisplay.y[i]);
     var isFault = rig.faultJoints.indexOf(i) !== -1;
-    var jr = isFault ? 9 : ((i === 27 || i === 28 || i === 15 || i === 16) ? 4 : 5);
+    var jr = (isFault ? 9 : ((i === 27 || i === 28 || i === 15 || i === 16) ? 4.5 : 5.5)) * wf;
     ctx.globalAlpha = jointAlpha(i);
     ctx.beginPath();
     ctx.arc(x1, y1, jr, 0, Math.PI * 2);
-    ctx.fillStyle = isFault ? '#ff5c5c' : jointColor(i);
+    ctx.fillStyle = isFault ? '#ff5c5c' : COLOR_JOINT_OK;
     ctx.fill();
-    if(isFault){ ctx.strokeStyle = '#ffd23d'; ctx.lineWidth = 2; ctx.stroke(); }
-    else { ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.25; ctx.stroke(); }
+    ctx.strokeStyle = isFault ? '#ffd23d' : 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = isFault ? 2.25 : 1.5;
+    ctx.stroke();
   }
   ctx.globalAlpha = 1;
   // v3.51.0: live joint angles on the rig — hip and knee on both legs,
   // plus trunk lean. Angles come from the drawn landmarks in screen
   // space, so they match what you see. An angle only draws when all
   // three of its landmarks are actually seen.
+  /* v4.11.6 label pill: dark rounded backing + white bold text,
+   * clamped inside the canvas so a label at the frame edge is
+   * never cut off. No shadowBlur (priciest canvas op in loop). */
+  function drawLabelPill(text, tx, ty){
+    ctx.font = 'bold 11px system-ui, sans-serif';
+    var tw = ctx.measureText ? ctx.measureText(text).width : text.length * 7;
+    var pw = tw + 10, ph = 17;
+    var px = Math.max(2, Math.min(cw - pw - 2, tx - pw / 2));
+    var py = Math.max(2, Math.min(ch - ph - 2, ty - ph / 2));
+    ctx.globalAlpha = 0.82;
+    ctx.fillStyle = 'rgba(0,0,0,0.82)';
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(px, py, pw, ph, 8);
+    else ctx.rect(px, py, pw, ph);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, px + pw / 2, py + ph / 2 + 0.5);
+  }
   function angleAt(a, b, c){
     if(!rig.poseDisplay.has[a] || !rig.poseDisplay.has[b] || !rig.poseDisplay.has[c]) return null;
     var deg = jointAngleDeg(MX(rig.poseDisplay.x[a]), MY(rig.poseDisplay.y[a]),
@@ -1254,23 +1331,15 @@ function paintRig(rig){
     var d = a2 - a1;
     while(d > Math.PI) d -= 2 * Math.PI;
     while(d < -Math.PI) d += 2 * Math.PI;
-    ctx.globalAlpha = 0.9;
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.5;
+    ctx.globalAlpha = 0.95;
+    ctx.strokeStyle = COLOR_JOINT_OK;
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(m.bx, m.by, 16, a1, a1 + d, d < 0);
     ctx.stroke();
     var mid = a1 + d / 2;
-    var tx = m.bx + Math.cos(mid) * 30, ty = m.by + Math.sin(mid) * 30;
-    ctx.font = 'bold 11px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    /* Outline, not shadowBlur: a blur pass per label per frame was
-     * one of the priciest canvas ops in the loop. */
-    ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3;
-    ctx.strokeText(m.deg + '°', tx, ty);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(m.deg + '°', tx, ty);
+    var tx = m.bx + Math.cos(mid) * 32, ty = m.by + Math.sin(mid) * 32;
+    drawLabelPill(m.deg + '°', tx, ty);
     ctx.globalAlpha = 1;
   }
   drawAngleArc(angleAt(11, 23, 25));
@@ -1287,13 +1356,7 @@ function paintRig(rig){
     var hpy = (MY(rig.poseDisplay.y[23]) + MY(rig.poseDisplay.y[24])) / 2;
     var lean = jointAngleDeg(hpx, hpy - 100, hpx, hpy, shx, shy);
     if(lean !== null){
-      ctx.font = 'bold 11px system-ui, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3;
-      ctx.strokeText('lean ' + lean + '°', (shx + hpx) / 2 + 14, (shy + hpy) / 2);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText('lean ' + lean + '°', (shx + hpx) / 2 + 14, (shy + hpy) / 2);
+      drawLabelPill('lean ' + lean + '°', (shx + hpx) / 2 + 34, (shy + hpy) / 2);
     }
   }
   // v3.51.0: side key in the corner — which colour is left, which right.
@@ -1327,7 +1390,10 @@ function paintRig(rig){
     var hr = Math.max(6, Math.min(24, marker.r * Math.min(map.mx, map.my)));
     ctx.beginPath();
     ctx.arc(MX(marker.x), MY(marker.y), hr, 0, Math.PI * 2);
-    ctx.strokeStyle = '#3ddc97'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(MX(marker.x), MY(marker.y), hr, 0, Math.PI * 2);
+    ctx.strokeStyle = COLOR_JOINT_OK; ctx.lineWidth = 2.25; ctx.stroke();
   }
   // Hands: small dots + thin lines (they are small features — body-size
   // dots made 21 joints cram into clumps and spiderwebs).
@@ -1340,7 +1406,8 @@ function paintRig(rig){
   if(poseDrawn)
   for(var h = 0; h < 2; h++){
     var hd = rig.handDisplay[h];
-    ctx.strokeStyle = 'rgba(53,208,255,0.9)'; ctx.lineWidth = 1.25; ctx.lineCap = 'round';
+    ctx.globalAlpha = 0.75;
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.25; ctx.lineCap = 'round';
     for(i = 0; i < HAND_BONES.length; i++){
       a = HAND_BONES[i][0]; b = HAND_BONES[i][1];
       if(hd.has[a] && hd.has[b]){
@@ -1350,7 +1417,7 @@ function paintRig(rig){
         ctx.stroke();
       }
     }
-    ctx.fillStyle = '#ffd23d';
+    ctx.fillStyle = COLOR_JOINT_OK;
     for(i = 0; i < 21; i++){
       if(!hd.has[i]) continue;
       ctx.beginPath();
@@ -1358,6 +1425,7 @@ function paintRig(rig){
       ctx.fill();
     }
   }
+  ctx.globalAlpha = 1;
   rig._paintedGen = rig.paintGen;
 }
 function frame(ts){
@@ -2038,6 +2106,7 @@ window.TrackRig = {
     advanceRigInterp: advanceRigInterp,
     interpPoseStore: interpPoseStore,
     interpHandStore: interpHandStore,
+    smoothDisplayStore: smoothDisplayStore,
     snapshotPrev: snapshotPrev,
     lerpStep: lerpStep,
     newPoseStore: poseStore,

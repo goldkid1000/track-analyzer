@@ -404,32 +404,41 @@ function starterDone(text){
   starterRunning = false;
   var go = $('starterGoBtn'); if(go) go.disabled = false;
   var sample = $('starterSampleBtn'); if(sample) sample.disabled = false;
-  var voice = $('starterVoiceBtn'); if(voice) voice.disabled = false;
+  ['starterRecordVoiceBtn','starterStartVoiceBtn'].forEach(function(id){ var v = $(id); if(v) v.disabled = false; });
   var stop = $('starterStopBtn'); if(stop) stop.hidden = !starterListening;
   if(text) starterStatus(text);
-  /* Voice activation is a toggle: if it is still ON, listening
-   * comes back for the next rep. It was paused during the starter
-   * so it never hears its own commands. */
-  if(starterVoiceOn && !starterListening){
+  /* The toggles stay as set: listening comes back for the next rep.
+   * It was paused during the starter so it never hears its own commands. */
+  if(starterAnyVoiceOn() && !starterListening){
     if(armStarterVoiceListening(true)){
-      if(text) starterStatus(text + ' Voice activation ON — listening — say “record” or “start”.');
+      if(text) starterStatus(text + ' Listening — ' + starterEnabledWordsText() + '.');
     }
   }
   starterVoiceBtnState();
 }
-/* ---------- Voice activator: say "record" ----------
- * The command word is "record": hearing it auto-records BOTH
- * cameras first (dual mode), then runs the starter sequence.
+/* ---------- Voice commands: "record" and "start", separate ----------
+ * Two independent toggles (v4.11.6): Record command ON = saying
+ * "record" starts recording ONLY (solo camera, or both cameras).
+ * Start command ON = saying "start" runs the starter commands
+ * (recording first if needed, then marks/set/gun). A word whose
+ * toggle is OFF is ignored. One recognizer listens for both.
  * Uses the browser's speech recognition on the system default mic —
  * with AirPods connected that is normally the AirPods mic, but the
  * web API cannot pick a mic itself. Some browsers (notably iPhone
  * Safari) offer no speech recognition at all, and some send the
  * audio to their own service to transcribe it; both are said plainly
  * in the UI. The tap Starter button always stays as the fallback. */
-function starterHeardRecord(transcript){
-  /* v4.11.5: BOTH words work. The user naturally said "start" (the
-   * old command) and nothing happened — never trap them on one word. */
-  return /\b(record|start)\b/i.test(String(transcript || ''));
+function starterHeardCommand(transcript, recordOn, startOn){
+  /* First enabled command word in the transcript wins; a word whose
+   * toggle is OFF never triggers. "recording"/"started" do not count. */
+  if(recordOn === undefined) recordOn = starterRecordVoiceOn;
+  if(startOn === undefined) startOn = starterStartVoiceOn;
+  var words = String(transcript || '').toLowerCase().match(/\b(record|start)\b/g) || [];
+  for(var i = 0; i < words.length; i++){
+    if(words[i] === 'record' && recordOn) return 'record';
+    if(words[i] === 'start' && startOn) return 'start';
+  }
+  return null;
 }
 function starterVoiceCtor(){
   if(typeof window === 'undefined') return null;
@@ -441,19 +450,27 @@ var starterRec = null, starterListening = false, starterRecRestarts = 0;
  * runs, then re-arms in starterDone) until the user turns it OFF,
  * the mic is blocked, or the browser cannot do voice recognition —
  * then it flips back OFF plainly instead of pretending to listen. */
-var starterVoiceOn = false;
+var starterRecordVoiceOn = false, starterStartVoiceOn = false;
+function starterAnyVoiceOn(){ return starterRecordVoiceOn || starterStartVoiceOn; }
+function starterEnabledWordsText(){
+  var parts = [];
+  if(starterRecordVoiceOn) parts.push('say “record” to film only');
+  if(starterStartVoiceOn) parts.push('say “start” for starter commands');
+  return parts.join(' · ') || 'no voice command is ON';
+}
 function starterVoiceBtnState(){
-  var btn = $('starterVoiceBtn');
-  if(btn){
-    btn.setAttribute('aria-checked', starterVoiceOn ? 'true' : 'false');
-    if(btn.classList) btn.classList.toggle('is-on', starterVoiceOn);
-    var label = $('starterVoiceLabel');
-    var text = !starterVoiceOn ? '🎙 Voice activation: OFF'
-      : starterListening ? '🎙 Voice activation: ON — listening, say “record” or “start”'
-      : starterRunning ? '🎙 Voice activation: ON — paused while starter runs'
-      : '🎙 Voice activation: ON';
+  [['starterRecordVoiceBtn','starterRecordVoiceLabel',starterRecordVoiceOn,'Record command','record'],
+   ['starterStartVoiceBtn','starterStartVoiceLabel',starterStartVoiceOn,'Start command','start']].forEach(function(row){
+    var btn = $(row[0]); if(!btn) return;
+    btn.setAttribute('aria-checked', row[2] ? 'true' : 'false');
+    if(btn.classList) btn.classList.toggle('is-on', row[2]);
+    var text = !row[2] ? '🎙 ' + row[3] + ': OFF'
+      : starterListening ? '🎙 ' + row[3] + ': ON — listening, say “' + row[4] + '”'
+      : starterRunning ? '🎙 ' + row[3] + ': ON — paused while starter runs'
+      : '🎙 ' + row[3] + ': ON';
+    var label = $(row[1]);
     if(label) label.textContent = text; else btn.textContent = text;
-  }
+  });
   var stop = $('starterStopBtn');
   if(stop && starterListening) stop.hidden = false;
 }
@@ -466,7 +483,8 @@ function stopStarterVoiceListening(){
   starterVoiceBtnState();
 }
 function disarmStarterVoice(){
-  starterVoiceOn = false;
+  starterRecordVoiceOn = false;
+  starterStartVoiceOn = false;
   stopStarterVoiceListening();
 }
 function armStarterVoiceListening(quiet){
@@ -474,13 +492,13 @@ function armStarterVoiceListening(quiet){
   var SR = starterVoiceCtor();
   if(!SR){
     disarmStarterVoice();
-    starterStatus('Voice activation turned OFF — voice record is not available in this browser. Tap Starter instead. The voice and gun still play on your phone speaker (or AirPods if connected).');
+    starterStatus('Voice commands turned OFF — voice recognition is not available in this browser. Tap Starter instead. The voice and gun still play on your phone speaker (or AirPods if connected).');
     return false;
   }
   var rec;
   try{ rec = new SR(); }catch(e){
     disarmStarterVoice();
-    starterStatus('Voice activation turned OFF — voice record could not open. Tap Starter instead.');
+    starterStatus('Voice commands turned OFF — voice recognition could not open. Tap Starter instead.');
     return false;
   }
   rec.lang = 'en-US';
@@ -496,10 +514,16 @@ function armStarterVoiceListening(quiet){
     for(var i = (ev && ev.resultIndex) || 0; i < results.length; i++){
       var alts = results[i] || [];
       for(var j = 0; j < alts.length; j++){
-        if(alts[j] && starterHeardRecord(alts[j].transcript)){
-          stopStarterVoiceListening(); /* toggle stays ON for next rep */
-          starterStatus('Heard you — auto-recording both cameras, then starter.');
-          runStarter(false);
+        var cmd = alts[j] && starterHeardCommand(alts[j].transcript);
+        if(cmd){
+          stopStarterVoiceListening(); /* toggles stay ON for next rep */
+          if(cmd === 'record'){
+            starterStatus('Heard “record” — recording only, no starter commands.');
+            runRecordOnly();
+          } else {
+            starterStatus('Heard “start” — starter commands.');
+            runStarter(false);
+          }
           return;
         }
       }
@@ -509,7 +533,7 @@ function armStarterVoiceListening(quiet){
     var err = ev && ev.error;
     if(err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture'){
       disarmStarterVoice();
-      starterStatus('Voice activation turned OFF — mic was blocked or not found. Allow your phone mic (no AirPods needed) or tap Starter instead.');
+      starterStatus('Voice commands turned OFF — mic was blocked or not found. Allow your phone mic (no AirPods needed) or tap Starter instead.');
     }
     /* no-speech / aborted: onend restarts while still ON. */
   };
@@ -517,7 +541,7 @@ function armStarterVoiceListening(quiet){
     if(!starterListening || starterRec !== rec) return;
     if(++starterRecRestarts > 20){
       disarmStarterVoice();
-      starterStatus('Voice activation turned OFF — listening stopped. Turn it ON to listen again, or tap Starter.');
+      starterStatus('Voice commands turned OFF — listening stopped. Turn a toggle ON to listen again, or tap Starter.');
       return;
     }
     setTimeout(function(){
@@ -526,35 +550,41 @@ function armStarterVoiceListening(quiet){
   };
   try{ rec.start(); }catch(e){
     disarmStarterVoice();
-    starterStatus('Voice activation turned OFF — voice record could not open. Tap Starter instead.');
+    starterStatus('Voice commands turned OFF — voice recognition could not open. Tap Starter instead.');
     return false;
   }
   starterVoiceBtnState();
-  if(!quiet) starterStatus('Voice activation ON. Listening on your phone mic — no AirPods needed (AirPods mic works too if connected). Say “record” or “start” when you are ready — both cameras auto-record, then the starter runs — or tap Starter.');
+  if(!quiet) starterStatus('Listening on your phone mic — no AirPods needed (AirPods mic works too if connected). ' + starterEnabledWordsText() + '.');
   return true;
 }
-function toggleStarterVoice(){
-  if(starterVoiceOn){
-    disarmStarterVoice();
-    starterStatus('Voice activation OFF. Tap Starter, or turn voice activation ON and say “record” or “start”.');
+function toggleStarterVoice(which){
+  var isRecord = which !== 'start';
+  var name = isRecord ? 'Record command' : 'Start command';
+  if(isRecord ? starterRecordVoiceOn : starterStartVoiceOn){
+    if(isRecord) starterRecordVoiceOn = false; else starterStartVoiceOn = false;
+    if(!starterAnyVoiceOn()) stopStarterVoiceListening(); else starterVoiceBtnState();
+    starterStatus(name + ' OFF.' + (starterAnyVoiceOn() ? ' Listening — ' + starterEnabledWordsText() + '.' : ''));
     return false;
   }
-  starterVoiceOn = true;
+  if(isRecord) starterRecordVoiceOn = true; else starterStartVoiceOn = true;
   starterUnlockAudio(); /* tap unlocks voice+gun for later commands */
   starterVoiceBtnState();
   if(starterRunning){
-    starterStatus('Voice activation ON — it will listen for “record” or “start” after this starter finishes.');
+    starterStatus(name + ' ON — it will listen after this starter finishes.');
+    return true;
+  }
+  if(starterListening){
+    starterStatus(name + ' ON. Listening — ' + starterEnabledWordsText() + '.');
     return true;
   }
   return armStarterVoiceListening(false);
 }
-function armStarterVoice(){ return toggleStarterVoice(); }
 var starterDualWaitTimer = null;
 function stopStarter(reason){
   if(starterDualWaitTimer){ clearInterval(starterDualWaitTimer); starterDualWaitTimer = null; }
   if(starterListening && !starterRunning){
     disarmStarterVoice();
-    starterDone(reason || 'Voice activation OFF. No gun.');
+    starterDone(reason || 'Voice commands OFF. No gun.');
     return;
   }
   if(!starterRunning) return;
@@ -571,7 +601,7 @@ function starterSequenceNow(sampleOnly, dualRolling){
   var runId = ++starterRunId;
   var go = $('starterGoBtn'); if(go) go.disabled = true;
   var sample = $('starterSampleBtn'); if(sample) sample.disabled = true;
-  var voice = $('starterVoiceBtn'); if(voice) voice.disabled = false; /* toggle can turn OFF mid-run */
+  ['starterRecordVoiceBtn','starterStartVoiceBtn'].forEach(function(id){ var v = $(id); if(v) v.disabled = false; }); /* toggles can turn OFF mid-run */
   starterVoiceBtnState();
   var stop = $('starterStopBtn'); if(stop) stop.hidden = false;
   /* Unlock WebAudio inside the tap, not at gun time: iOS can leave a
@@ -590,6 +620,7 @@ function starterSequenceNow(sampleOnly, dualRolling){
     });
     return;
   }
+  if(window.TrackAI && window.TrackAI.disarmSoloExitAutoStop) window.TrackAI.disarmSoloExitAutoStop();
   var blockBtn = $('blockStartsToggle');
   if(blockBtn && blockBtn.getAttribute('aria-pressed') !== 'true') blockBtn.click();
   var plan = starterPlan();
@@ -610,10 +641,14 @@ function starterSequenceNow(sampleOnly, dualRolling){
             if(typeof navigator !== 'undefined' && navigator.vibrate){
               try{ navigator.vibrate(120); }catch(e){}
             }
+            if(dualRolling === 'solo' && window.TrackAI && window.TrackAI.armSoloExitAutoStop)
+              window.TrackAI.armSoloExitAutoStop();
             starterDone((fired ? 'GO! ' : 'GO! Gun sound unavailable. ') +
               'Measured Set hold: ' + (measuredHold / 1000).toFixed(2) +
               's (random 1.50–2.50s). Reaction time was not measured.' +
-              (dualRolling ? ' Both cameras are still recording — leave both cameras and it stops + analyzes, or tap Stop video / hold 2 fingers.' : ''));
+              (dualRolling === 'dual' ? ' Both cameras are still recording — leave both cameras and it stops + analyzes, or tap Stop video / hold 2 fingers.'
+                : dualRolling === 'solo' ? ' Still recording — leave the camera and it stops + analyzes frame by frame, or tap Stop recording.'
+                : dualRolling ? ' Both cameras are still recording — leave both cameras and it stops + analyzes, or tap Stop video / hold 2 fingers.' : ''));
           }, runId);
         });
       }, runId);
@@ -625,8 +660,8 @@ function starterSequenceNow(sampleOnly, dualRolling){
 /* ---------- Two cameras + starter sequence (v4.11.4) ----------
  * Same starter as solo, sequenced with Record both cameras:
  *   1. Connect Camera 2 (Camera 1 hosts).
- *   2. Turn Voice activation ON and say "record" — or tap Starter.
- *      "Record" is the auto-record command.
+ *   2. Turn Start command ON and say "start" — or tap Starter.
+ *      "Record" is separate: recording only, no starter.
  *      (Tapping Record both cameras first also works.)
  *   3. Both cameras start recording FIRST; the starter waits until
  *      they are really rolling (scheduled sync start included).
@@ -652,22 +687,107 @@ function starterCamMode(){
   try{ if(window.TrackCamMode && window.TrackCamMode.getMode) return window.TrackCamMode.getMode(); }catch(e){}
   return 'solo';
 }
+/* v4.11.6 Solo starter, same sequence as Two cameras: recording
+ * starts FIRST (camera turns on if needed), the starter waits until
+ * it is really rolling, then marks/set/gun. After the gun the solo
+ * auto-stop arms: leave the camera 2s and it stops + analyzes the
+ * recorded clip frame by frame with the double-check. If the camera
+ * cannot record, there is no starter and no gun. */
+function starterSoloState(){
+  try{ if(window.TrackAI && window.TrackAI.soloRecordState) return window.TrackAI.soloRecordState(); }catch(e){}
+  return null;
+}
+function runSoloStarter(){
+  stopStarterVoiceListening(); /* never listen to our own commands */
+  var st = starterSoloState();
+  if(st && st.clipMode){
+    starterDone('Still analyzing frame by frame — say “record” or “start” again when your results show.');
+    return;
+  }
+  if(st && st.recording){
+    try{ window.TrackAI.startSoloForStarter(); }catch(e){} /* arm auto-stop + frame analyze */
+    starterSequenceNow(false, 'solo');
+    return;
+  }
+  var started = false;
+  try{ started = !!(window.TrackAI && window.TrackAI.startSoloForStarter && window.TrackAI.startSoloForStarter()); }catch(e){}
+  starterRunning = true;
+  var waitId = ++starterRunId;
+  var go = $('starterGoBtn'); if(go) go.disabled = true;
+  var sample = $('starterSampleBtn'); if(sample) sample.disabled = true;
+  starterVoiceBtnState();
+  var stop = $('starterStopBtn'); if(stop) stop.hidden = false;
+  starterAudio();
+  starterStatus('Starting the camera recording… then 5 seconds to get in your blocks.');
+  var waitedMs = 0;
+  starterDualWaitTimer = setInterval(function(){
+    if(waitId !== starterRunId || !starterRunning){
+      clearInterval(starterDualWaitTimer); starterDualWaitTimer = null; return;
+    }
+    waitedMs += 200;
+    try{ window.TrackAI.startSoloForStarter(); }catch(e){}
+    var s2 = starterSoloState();
+    if(s2 && (s2.recording || (s2.running && !s2.clipMode && waitedMs >= 1500))){
+      /* recording = clip really rolling; running without a recorder
+       * (unsupported browser) still gets the starter + live analysis. */
+      clearInterval(starterDualWaitTimer); starterDualWaitTimer = null;
+      starterRunning = false;
+      starterSequenceNow(false, 'solo');
+      return;
+    }
+    if(waitedMs >= 10000){
+      clearInterval(starterDualWaitTimer); starterDualWaitTimer = null;
+      starterDone('The camera did not start recording — no starter, no gun. Check the camera is allowed, then say “record” or “start” again.');
+    }
+  }, 200);
+}
+/* "record": filming ONLY, no starter commands. Solo or both cameras.
+ * Listening re-arms after, so "start" can still be said next (if its
+ * toggle is ON) and the starter runs on the rolling recording. */
+function runRecordOnly(){
+  if(starterRunning) return;
+  var gate = starterDualGate(starterDualState(), starterCamMode());
+  var done = function(text){
+    starterStatus(text);
+    if(starterAnyVoiceOn() && !starterListening) armStarterVoiceListening(true);
+    starterVoiceBtnState();
+  };
+  if(gate === 'solo'){
+    var st = starterSoloState();
+    if(st && st.clipMode){ done('Still analyzing frame by frame — say “record” again when your results show.'); return; }
+    if(st && st.recording){ done('Already recording. ' + (starterStartVoiceOn ? 'Say “start” for starter commands, or run out of the camera to stop + analyze.' : 'Run out of the camera to stop + analyze, or tap Stop recording.')); return; }
+    var started = false;
+    try{ started = !!(window.TrackAI && window.TrackAI.startSoloForStarter && window.TrackAI.startSoloForStarter()); }catch(e){}
+    /* Record-only: leaving the camera stops + analyzes (no gun to wait for). */
+    try{ if(window.TrackAI && window.TrackAI.armSoloExitAutoStop) window.TrackAI.armSoloExitAutoStop(); }catch(e){}
+    done(started ? 'Recording — filming only, no starter commands. ' + (starterStartVoiceOn ? 'Say “start” when you want the starter, or run out of the camera to stop + analyze.' : 'Run out of the camera to stop + analyze, or tap Stop recording.')
+      : 'Camera is opening — recording starts by itself. Run out of the camera to stop + analyze.');
+    return;
+  }
+  if(gate === 'connect-first'){ done('Connect Camera 2 first — then say “record” and both cameras film together.'); return; }
+  if(gate === 'camera1-only'){ done('Record runs on Camera 1 — turn the Record command ON there and say “record”, so both cameras film together.'); return; }
+  if(gate === 'rolling'){ done('Both cameras already recording. ' + (starterStartVoiceOn ? 'Say “start” for starter commands, or leave both cameras to stop + analyze.' : 'Leave both cameras to stop + analyze, or tap Stop video.')); return; }
+  var ok = false;
+  try{ ok = !!(window.TrackDual && window.TrackDual.recordBoth && window.TrackDual.recordBoth()); }catch(e){}
+  done(ok ? 'Both cameras recording — filming only, no starter commands. ' + (starterStartVoiceOn ? 'Say “start” when you want the starter, or leave both cameras to stop + analyze.' : 'Leave both cameras to stop + analyze, or tap Stop video.')
+    : 'Both cameras could not start recording. Check both cameras are on, then say “record” again.');
+}
 function runStarter(sampleOnly){
   starterUnlockAudio(); /* synchronous in the tap / recognition handoff */
   if(starterRunning) return;
   if(sampleOnly){ starterSequenceNow(true, false); return; }
   var gate = starterDualGate(starterDualState(), starterCamMode());
-  if(gate === 'solo'){ starterSequenceNow(false, false); return; }
+  if(gate === 'solo'){ runSoloStarter(); return; }
   stopStarterVoiceListening(); /* never listen to our own commands */
   if(gate === 'connect-first'){
-    starterDone('Connect Camera 2 first — the starter waits so both cameras film the rep. Then turn Voice activation ON and say “record” or “start”.');
+    starterDone('Connect Camera 2 first — the starter waits so both cameras film the rep. Then turn the Start command ON and say “start”.');
     return;
   }
   if(gate === 'camera1-only'){
-    starterDone('Starter runs on Camera 1 — turn Voice activation ON there and say “record” or “start”, so both cameras auto-record together.');
+    starterDone('Starter runs on Camera 1 — turn the Start command ON there and say “start”, so both cameras record together.');
     return;
   }
-  if(gate === 'rolling'){ starterSequenceNow(false, true); return; }
+  if(gate === 'rolling'){ starterSequenceNow(false, 'dual'); return; }
   /* record-first: start both cameras, wait until really rolling. */
   var started = false;
   try{ started = !!(window.TrackDual && window.TrackDual.recordBoth && window.TrackDual.recordBoth()); }catch(e){}
@@ -693,7 +813,7 @@ function runStarter(sampleOnly){
     if(st && st.recording){
       clearInterval(starterDualWaitTimer); starterDualWaitTimer = null;
       starterRunning = false; /* sequence-now takes over from here */
-      starterSequenceNow(false, true);
+      starterSequenceNow(false, 'dual');
       return;
     }
     if((st && !st.recordPending && waitedMs >= 600) || waitedMs >= 6000){
@@ -850,8 +970,10 @@ function init(){
   if(starterGo && starterGo.addEventListener) starterGo.addEventListener('click', function(){ runStarter(false); });
   var starterSample = $('starterSampleBtn');
   if(starterSample && starterSample.addEventListener) starterSample.addEventListener('click', function(){ runStarter(true); });
-  var starterVoice = $('starterVoiceBtn');
-  if(starterVoice && starterVoice.addEventListener) starterVoice.addEventListener('click', function(){ toggleStarterVoice(); });
+  var recVoice = $('starterRecordVoiceBtn');
+  if(recVoice && recVoice.addEventListener) recVoice.addEventListener('click', function(){ toggleStarterVoice('record'); });
+  var startVoice = $('starterStartVoiceBtn');
+  if(startVoice && startVoice.addEventListener) startVoice.addEventListener('click', function(){ toggleStarterVoice('start'); });
   starterVoiceBtnState();
   var starterStop = $('starterStopBtn');
   if(starterStop && starterStop.addEventListener) starterStop.addEventListener('click', function(){ stopStarter(); });
@@ -860,7 +982,7 @@ function init(){
       stopStarter('Starter stopped because the app was hidden. No late gun.');
     } else if(document.hidden && starterListening){
       disarmStarterVoice();
-      starterStatus('Voice activation OFF because the app was hidden.');
+      starterStatus('Voice commands OFF because the app was hidden.');
     }
   });
   var saveBtn = $('bsSaveBtn');
@@ -920,6 +1042,7 @@ function init(){
 }
 
 window.TrackBlockStarts = {
+  stopStarter: stopStarter, starterRunning: function(){ return starterRunning; },
   save: saveRec, list: listRecs, remove: removeRec, get: getRec,
   pickForCompare: pickForCompare, storageInfo: storageInfo,
   saveRecorded: saveRecorded, saveFile: saveFile, refresh: refresh,
@@ -930,10 +1053,11 @@ window.TrackBlockStarts = {
     getItems: function(){ return items; }, getCompareIds: function(){ return compareIds; },
     setCompareIds: function(ids){ compareIds = ids || []; },
     /* v3.68.0 */ frameSeekSecs: frameSeekSecs, frameReadout: frameReadout,
-    starterPlan: starterPlan, starterHeardRecord: starterHeardRecord, starterDualGate: starterDualGate,
+    starterPlan: starterPlan, starterDualGate: starterDualGate,
     starterVoiceClips: STARTER_VOICE_CLIPS, starterUnlockAudio: starterUnlockAudio,
     starterVoiceSupported: function(){ return !!starterVoiceCtor(); },
-    starterVoiceState: function(){ return { on: starterVoiceOn, listening: starterListening }; },
+    starterVoiceState: function(){ return { recordOn: starterRecordVoiceOn, startOn: starterStartVoiceOn, listening: starterListening }; },
+    starterHeardCommand: starterHeardCommand, toggleStarterVoice: toggleStarterVoice, runRecordOnly: runRecordOnly,
     getFrameStep: function(){ return frameStep; }, setFrameStep: function(s){ frameStep = s || { rec: null, idx: 0 }; } }
 };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

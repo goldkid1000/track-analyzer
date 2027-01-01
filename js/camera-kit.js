@@ -3,9 +3,12 @@
  * Shared camera helpers for the single camera (js/ai-analyzer.js) and the
  * two cameras (js/dualcam.js). One set of rules everywhere:
  *
- * - openCamera(): fallback chain — the chosen device / facing first, then
- *   ANY available camera. A PC/laptop with only a front webcam still gets
- *   a camera: the request never fails just because there is no back camera.
+ * - openCamera(): asks for 60 fps first (exact, then ideal, on the chosen
+ *   device / facing), then ANY available camera. A PC/laptop with only a
+ *   front webcam, or a camera that cannot do 60, still gets a camera:
+ *   the request never fails just because 60 fps is unavailable. The
+ *   browser/device decides the real rate — actualFps() reports what the
+ *   track says it gave, never the requested number.
  * - listCameras(): the device's real video inputs via enumerateDevices.
  * - nextCamera(): the next real camera after the current one (cycles).
  * - cameraErrorText(): a specific plain-language error for each failure —
@@ -53,10 +56,25 @@ window.TrackCam = {
         return;
       }
       var tries = [];
-      if(pref && pref.deviceId) tries.push({ audio: false, video: { deviceId: { exact: pref.deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } } });
-      if(pref && pref.facing) tries.push({ audio: false, video: { facingMode: { ideal: pref.facing }, width: { ideal: 1280 }, height: { ideal: 720 } } });
-      // Fallback: any camera at all — this is what makes a PC webcam work.
-      tries.push({ audio: false, video: { width: { ideal: 1280 }, height: { ideal: 720 } } });
+      function vid(extra, fps){
+        var v = { width: { ideal: 1280 }, height: { ideal: 720 } };
+        for(var k in extra) v[k] = extra[k];
+        if(fps) v.frameRate = fps;
+        return { audio: false, video: v };
+      }
+      /* 60 fps for sprint filming: exact 60 on the chosen camera first,
+       * then ideal 60 on that same camera (device may give 30 — honest
+       * fallback, same camera), then any camera at ideal 60, then any
+       * camera at all. Never fail just because 60 is unavailable. */
+      var chosen = null;
+      if(pref && pref.deviceId) chosen = { deviceId: { exact: pref.deviceId } };
+      else if(pref && pref.facing) chosen = { facingMode: { ideal: pref.facing } };
+      if(chosen){
+        tries.push(vid(chosen, { exact: 60 }));
+        tries.push(vid(chosen, { ideal: 60, max: 60 }));
+      }
+      tries.push(vid({}, { ideal: 60, max: 60 }));
+      tries.push(vid({}, null));
       tries.push({ audio: false, video: true });
       (function next(i){
         if(i >= tries.length){ reject(wrapErr(new Error('No camera opened.'), 'unknown')); return; }
@@ -78,6 +96,18 @@ window.TrackCam = {
     if(kind === 'unsupported') return 'Camera is not supported in this browser — try Safari or Chrome.';
     if(kind === 'off') return 'Camera is off — turn it on first.';
     return 'Camera didn\u2019t start — tap to try again.';
+  },
+  /* What frame rate the track actually reports (getSettings), rounded,
+   * or 0 when the browser does not report one. This is the camera's
+   * own number — the honest fallback when presented frames cannot be
+   * measured. Never returns the requested 60 by assumption. */
+  actualFps: function(stream){
+    try{
+      var t = stream && stream.getVideoTracks && stream.getVideoTracks()[0];
+      var st = t && t.getSettings && t.getSettings();
+      var f = st && st.frameRate;
+      return (f && isFinite(f) && f > 0) ? Math.round(f) : 0;
+    }catch(e){ return 0; }
   },
   currentDeviceId: function(stream){
     try{

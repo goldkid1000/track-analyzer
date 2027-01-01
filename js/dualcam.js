@@ -352,7 +352,7 @@ function openLocalCamera(){
       return;
     }
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ reject(new Error('Camera not supported here.')); return; }
-    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } })
+    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60, max: 60 } } })
       .then(function(stream){
         D.localStream = stream;
         attachStream($('dualLocalVideo'), stream);
@@ -374,6 +374,30 @@ function stopLocalCamera(){
   var a = $('dualLocalVideo'); if(a) a.srcObject = null;
   var b = $('dualJoinLocalVideo'); if(b) b.srcObject = null;
 }
+/* Ask the WebRTC sender to keep up to 60 fps (the camera request is
+ * only half of it — the encoder can cap lower). Best-effort: browsers
+ * that reject setParameters keep their default, and the fps line
+ * shows what actually arrived, never this requested number. */
+function tuneSender60(pc){
+  try{
+    if(!pc || !pc.getSenders) return;
+    pc.getSenders().forEach(function(sender){
+      try{
+        if(!sender.track || sender.track.kind !== 'video' || !sender.getParameters || !sender.setParameters) return;
+        var params = sender.getParameters();
+        if(!params.encodings || !params.encodings.length) params.encodings = [{}];
+        params.encodings.forEach(function(enc){ enc.maxFramerate = 60; });
+        try{ params.degradationPreference = 'maintain-framerate'; }catch(e){}
+        var r = sender.setParameters(params);
+        if(r && r.catch) r.catch(function(){});
+      }catch(e){}
+    });
+  }catch(e){}
+}
+function tuneAllSenders60(){
+  try{ if(D.call && D.call.peerConnection) tuneSender60(D.call.peerConnection); }catch(e){}
+  try{ if(D.pc) tuneSender60(D.pc); }catch(e){}
+}
 /* Push this device's new camera track into the live connection, so a
  * switch or a turn-back-on reaches the other side without reconnecting. */
 function replaceLocalTracks(){
@@ -385,13 +409,14 @@ function replaceLocalTracks(){
   try{ if(D.call && D.call.peerConnection) pcs.push(D.call.peerConnection); }catch(e){}
   try{ if(D.pc) pcs.push(D.pc); }catch(e){}
   pcs.forEach(function(pc){
+    tuneSender60(pc);
     try{ pc.getSenders().forEach(function(s){ if(s.track && s.track.kind === 'video') s.replaceTrack(track); }); }catch(e){}
   });
   if(!pcs.length && D.peer && D.mode === 'peerjs'){
     try{
       var target = D.role === 'host' ? 'track-' + D.code + '-2' : 'track-' + D.code;
       var call = D.peer.call(target, stream);
-      if(call){ D.call = call; call.on('stream', onRemoteStream); }
+      if(call){ D.call = call; call.on('stream', onRemoteStream); setTimeout(tuneAllSenders60, 500); }
     }catch(e){}
   }
 }
@@ -467,6 +492,7 @@ function onRemoteStream(stream){
   showEl($('dualWaitLine'), false); // the "Waiting for Camera 2…" line is done once Camera 2 is here
   showEl($('dualRecordRow'), true);
   showEl($('dualJoinRecordNote'), true);
+  tuneAllSenders60();
   startDualRig(); startDualGestures(); // remote feed just arrived — its rig starts now (either role)
 }
 function loadPeerJS(){
@@ -493,7 +519,7 @@ function setupPeerConn(conn){
     sendMsg({ type: 'hello', role: D.role, label: D.role === 'host' ? D.localLabel : D.localLabel });
     if(D.role === 'join' && D.localStream && D.peer){
       // Joiner calls the host with its camera stream.
-      try{ D.call = D.peer.call('track-' + D.code, D.localStream); D.call.on('stream', onRemoteStream); }catch(e){}
+      try{ D.call = D.peer.call('track-' + D.code, D.localStream); D.call.on('stream', onRemoteStream); setTimeout(tuneAllSenders60, 500); }catch(e){}
     }
   });
   conn.on('data', onMessage);
@@ -650,7 +676,7 @@ function manualHostStart(){
   startLocalCamera().then(function(){
     startDualRig(); startDualGestures(); // own Camera 1 rig starts now
     D.pc = makePC();
-    D.localStream.getTracks().forEach(function(t){ D.pc.addTrack(t, D.localStream); });
+    D.localStream.getTracks().forEach(function(t){ D.pc.addTrack(t, D.localStream); }); tuneSender60(D.pc);
     var dc = D.pc.createDataChannel('control');
     setupManualDC(dc);
     return D.pc.createOffer().then(function(o){ return D.pc.setLocalDescription(o); }).then(function(){ return waitIce(D.pc); }).then(function(){
@@ -676,7 +702,7 @@ function manualJoinAccept(){
   startLocalCamera().then(function(){
     startDualRig(); startDualGestures(); // this device IS Camera 2 — its rig runs on its own feed
     D.pc = makePC();
-    D.localStream.getTracks().forEach(function(t){ D.pc.addTrack(t, D.localStream); });
+    D.localStream.getTracks().forEach(function(t){ D.pc.addTrack(t, D.localStream); }); tuneSender60(D.pc);
     D.pc.ondatachannel = function(e){ setupManualDC(e.channel); };
     return D.pc.setRemoteDescription(offer).then(function(){ return D.pc.createAnswer(); })
       .then(function(a){ return D.pc.setLocalDescription(a); })
@@ -1835,12 +1861,57 @@ function maybeAutoSendPhoto(){
   if(!window.TrackPhoto || !window.TrackPhoto.receiveFrame) return;
   sendBestFrameToPhoto(); /* sets D.photoSent on success */
 }
+/* Actual camera fps, measured from presented frames
+ * (requestVideoFrameCallback) on each feed — the number the device
+ * and browser really gave, not the 60 we asked for. Falls back to
+ * the track's own reported rate, then says so plainly. */
+function watchVideoFps(video){
+  if(!video || video._fpsWatching) return;
+  if(!video.requestVideoFrameCallback) return;
+  video._fpsWatching = true;
+  video._fpsTimes = [];
+  var streamId = video.srcObject && video.srcObject.id;
+  function tick(now){
+    if(video.srcObject && video.srcObject.id !== streamId){ streamId = video.srcObject.id; video._fpsTimes = []; }
+    var times = video._fpsTimes;
+    times.push(now);
+    while(times.length && now - times[0] > 2000) times.shift();
+    try{ video.requestVideoFrameCallback(tick); }catch(e){ video._fpsWatching = false; }
+  }
+  try{ video.requestVideoFrameCallback(tick); }catch(e){ video._fpsWatching = false; }
+}
+function measuredVideoFps(video){
+  if(!video || !video._fpsTimes || video._fpsTimes.length < 10) return 0;
+  var times = video._fpsTimes;
+  var span = (times[times.length - 1] - times[0]) / 1000;
+  if(!(span > 0.25)) return 0;
+  return Math.round((times.length - 1) / span);
+}
+function camFpsText(label, video, stream){
+  watchVideoFps(video);
+  var measured = measuredVideoFps(video);
+  if(measured) return label + ' ~' + measured + ' fps';
+  var reported = (window.TrackCam && window.TrackCam.actualFps) ? window.TrackCam.actualFps(stream) : 0;
+  if(reported) return label + ' ~' + reported + ' fps (camera reports)';
+  if(stream) return label + ' fps measuring\u2026';
+  return label + ' fps \u2014';
+}
+function dualCamFpsLine(){
+  var ownLabel = D.role === 'join' ? 'Camera 2' : 'Camera 1';
+  var remoteLabel = D.role === 'join' ? 'Camera 1' : 'Camera 2';
+  var own = camFpsText(ownLabel, dualOwnVideo(), D.localStream);
+  var remote = camFpsText(remoteLabel, dualRemoteVideoEl(), D.remoteStream);
+  var first = D.role === 'join' ? remote : own;
+  var second = D.role === 'join' ? own : remote;
+  return first + ' \u00b7 ' + second + ' (asked for 60 \u2014 device/browser decides)';
+}
 function updateDualFps(){
   syncAllDualAspects();
-  if(!window.TrackRig || !window.TrackRig.getFps) return;
-  var fps = window.TrackRig.getFps();
-  if(!fps || !fps.draw) return;
-  var text = 'Rig drawing ~' + fps.draw + ' fps · pose ~' + fps.infer + '/sec';
+  var text = dualCamFpsLine();
+  if(window.TrackRig && window.TrackRig.getFps){
+    var fps = window.TrackRig.getFps();
+    if(fps && fps.draw) text += ' \u00b7 Rig drawing ~' + fps.draw + ' fps \u00b7 pose ~' + fps.infer + '/sec';
+  }
   setText('dualRigFps', text);
   setText('dualJoinRigFps', text);
 }
@@ -1967,7 +2038,7 @@ window.TrackDual = {
   setCamera: setDualCamera, switchCamera: switchDualCamera,
   startSkeleton: startDualRig, stopSkeleton: stopDualRig,
   _test: { gestureTick: dualGestureTick, setRigStatus: setDualRigStatus, setGestureStatus: setDualGestureStatus, setRole: function(r){ D.role = r; },
-    summarizeDual: summarizeDual, extractDualFeatures: extractDualFeatures, resetDualFacing: resetDualFacing, dualSampleScore: dualSampleScore, dualMoments: dualMoments, dualScoreText: dualScoreText, joinUrl: joinUrl, parseJoinCode: parseJoinCode, syncSample: syncSample, syncEstimate: syncEstimate, syncStatusText: syncStatusText, dSustainedPeak: dSustainedPeak, dSustainedMin: dSustainedMin, dSustainedRange: dSustainedRange, autoStopStep: autoStopStep, athleteSeenIn: athleteSeenIn, dualScanPlan: dualScanPlan, dualCheckVerdict: dualCheckVerdict },
+    summarizeDual: summarizeDual, extractDualFeatures: extractDualFeatures, resetDualFacing: resetDualFacing, dualSampleScore: dualSampleScore, dualMoments: dualMoments, dualScoreText: dualScoreText, joinUrl: joinUrl, parseJoinCode: parseJoinCode, syncSample: syncSample, syncEstimate: syncEstimate, syncStatusText: syncStatusText, dSustainedPeak: dSustainedPeak, dSustainedMin: dSustainedMin, dSustainedRange: dSustainedRange, autoStopStep: autoStopStep, athleteSeenIn: athleteSeenIn, dualScanPlan: dualScanPlan, dualCheckVerdict: dualCheckVerdict, measuredVideoFps: measuredVideoFps, camFpsText: camFpsText, tuneSender60: tuneSender60 },
   isCamOff: function(){ return D.camOff; }
 };
 })();

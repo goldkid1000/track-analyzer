@@ -1,5 +1,20 @@
 [
  {
+  "version": "4.11.6",
+  "date": "2026-12-31",
+  "notes": [
+   "Live skeleton now matches the uploaded clip skeleton and moves smooth: thick white bones with a dark outline, green joints, red joint to fix, and hip/knee angle + lean labels in readable pills, on Solo and both Two-camera feeds. The drawn rig eases toward each new measurement at screen rate (calm when you are still, tight when you sprint) instead of stepping and flickering at camera-check rate. Same measured joints and scores — only the drawing is smoother.",
+   "Both cameras ask for 60 fps now (Solo too): exact 60 first, then ideal 60 on the same camera, then any camera — a camera that cannot do 60 still opens at its real rate. The line under the feeds shows each camera's actual measured fps (Camera 1 and Camera 2), never the requested number: if your device or browser gives 30, it says ~30.",
+   "Camera cards hug their video now: Camera 1 no longer sits over a tall black box and portrait Camera 2 no longer has black sides — each card shrink-wraps its own feed shape, in preview and replay.",
+   "Record and Start are separate voice toggles now, in Solo and Two cameras: Record command ON and say record = filming only, no starter commands. Start command ON and say start = starter commands (records first if needed, then On your marks, Set, gun). Turn on either one or both — a word whose toggle is OFF does nothing.",
+   "Solo camera now works the same as Two cameras: the Starter commands panel is right under the camera-mode picker in both modes. Turn Voice activation ON and say record or start (or tap Starter) — the camera turns on and starts recording by itself first, then 5 seconds to get in your blocks, On your marks, Set, random hold, gun. If the camera cannot record, there is no starter and no gun.",
+   "Solo auto-stop: after the gun, once the skeleton has clearly seen you and then you are gone from the camera for a full 2 seconds, recording stops by itself and the analysis runs. Stepping back in cancels it, walking to the blocks before the gun never cuts the rep, and Stop recording still works any time.",
+   "Solo analysis is now like an uploaded clip: the recorded clip is scanned paused frame by frame (up to 240 frames, every seek must land), then the automatic double-check runs and says too close to call instead of pretending when the passes disagree. Takes longer than the old live-only scan — that is the frame-by-frame work.",
+   "No workout changed. Verified marks stay 116; no stopwatch — use your own. No score without a clear athlete."
+  ],
+  "notify": true
+ },
+ {
   "version": "4.11.5",
   "date": "2026-12-31",
   "notes": [
