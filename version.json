@@ -1,8 +1,9 @@
 {
- "version": "4.11.9",
+ "version": "4.11.10",
  "updated": "2026-12-31",
  "notify": true,
  "notes": [
+  "Recorded clips (Solo and Two cameras) now work out their real length before the frame-by-frame scan and the combined replay. Not yet tested on a phone or iPad.",
   "Two cameras after recording now works like your uploaded-clip example: you watch the scan happen — the clip frame by frame with the skeleton and labels (Looks good / Needs work, lean, elbow) on the athlete and a progress bar (frame, pass 1 of 2 then the stricter double-check pass, athlete found count). When it finishes, each camera gets a measured breakdown with bars, Best/Worst moments you can tap to jump the split replay, and Best frame / Worst frame pictures — then the one split frame with both angles together below.",
   "Offline two-camera connect (no Wi-Fi, no internet): in Two cameras, tap “No Wi-Fi / no internet? Connect offline (QR)” on both devices. The cameras still need a radio link between them — turn ON Personal Hotspot on the iPhone (Settings → Personal Hotspot, works with no internet) and join the iPad to it, or put both on the same Wi-Fi. Camera 1 shows an offer QR, Camera 2 scans it (or paste the code), Camera 2 shows an answer QR, Camera 1 scans/pastes it and taps Connect. No internet server is used at all in this mode. With no link at all they cannot connect — a web app on iPhone/iPad cannot use Bluetooth for this. QR scanning inside the app depends on the browser; paste always works.",
   "After analyzing, the two-camera replay is now ONE combined split frame instead of separate Camera 1 and Camera 2 cards: Camera 1 on the left and Camera 2 on the right in a single frame, lined up on the same moment with the measured sync offset. One Play button, one slider, frame-step and speed move both angles together, tapping the frame plays or pauses, and the ⛶ button opens the split frame full screen. With only one clip it fills the whole frame.",
