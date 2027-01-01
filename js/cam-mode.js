@@ -54,6 +54,7 @@ function init(){
   applyMode(getMode(), false);
 }
 
+window.TrackCamMode = { setMode: setMode, getMode: getMode };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
 else init();
 })();

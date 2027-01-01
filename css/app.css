@@ -2090,3 +2090,27 @@ body[data-active-view="plan"] .v4-hero{display:flex}
   .v4-hub{flex-wrap:wrap;overflow-x:visible;padding-left:clamp(16px,3vw,30px);padding-right:clamp(16px,3vw,30px);padding-bottom:10px}
   .search-results{margin-left:clamp(16px,3vw,30px);margin-right:clamp(16px,3vw,30px)}
 }
+
+
+/* ===== v4.11.2 Two cameras visible + starter voice toggle =====
+ * Root cause user could not find Two cameras: the v4.1.0 simple-
+ * analyzer rule above hid .cam-mode-picker and #dualSection with
+ * !important, so the picker/panel existed but never showed. The
+ * picker is back at the very top of Analyze; the dual panel shows
+ * only in Two cameras mode ([hidden] still wins). */
+.view-ai .cam-mode-picker{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px;padding:14px}
+.view-ai #dualSection:not([hidden]){display:block!important}
+.view-ai #dualSection[hidden]{display:none!important}
+.cam-mode-head{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.cam-mode-head strong{font-size:17px}
+.cam-mode-head span{color:var(--muted);font-size:13px;line-height:1.4}
+.view-ai .cam-mode-btn{min-height:82px}
+.view-ai #camModeDual{border-color:var(--accent)}
+.starter-voice-toggle{display:inline-flex;align-items:center;gap:10px;min-height:52px;text-align:left}
+.starter-voice-track{position:relative;flex:0 0 auto;width:52px;height:30px;border-radius:999px;background:var(--surface-pressed);border:1px solid var(--hairline);transition:background .18s}
+.starter-voice-knob{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--muted);transition:transform .18s,background .18s}
+.starter-voice-toggle[aria-checked="true"]{border-color:var(--accent);color:var(--ink)}
+.starter-voice-toggle[aria-checked="true"] .starter-voice-track{background:var(--accent)}
+.starter-voice-toggle[aria-checked="true"] .starter-voice-knob{transform:translateX(22px);background:var(--ink)}
+.starter-voice-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.starter-voice-track,.starter-voice-knob{transition:none}}

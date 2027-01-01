@@ -308,8 +308,17 @@ function starterDone(text){
   var go = $('starterGoBtn'); if(go) go.disabled = false;
   var sample = $('starterSampleBtn'); if(sample) sample.disabled = false;
   var voice = $('starterVoiceBtn'); if(voice) voice.disabled = false;
-  var stop = $('starterStopBtn'); if(stop) stop.hidden = true;
+  var stop = $('starterStopBtn'); if(stop) stop.hidden = !starterListening;
   if(text) starterStatus(text);
+  /* Voice activation is a toggle: if it is still ON, listening
+   * comes back for the next rep. It was paused during the starter
+   * so it never hears its own commands. */
+  if(starterVoiceOn && !starterListening){
+    if(armStarterVoiceListening(true)){
+      if(text) starterStatus(text + ' Voice activation ON — listening for “start”.');
+    }
+  }
+  starterVoiceBtnState();
 }
 /* ---------- Voice activator: say "start" ----------
  * Uses the browser's speech recognition on the system default mic —
@@ -326,15 +335,28 @@ function starterVoiceCtor(){
   return window.SpeechRecognition || window.webkitSpeechRecognition || null;
 }
 var starterRec = null, starterListening = false, starterRecRestarts = 0;
+/* Toggle intent, separate from whether the recognizer is live right
+ * now: ON stays ON across reps (listening pauses while the starter
+ * runs, then re-arms in starterDone) until the user turns it OFF,
+ * the mic is blocked, or the browser cannot do voice recognition —
+ * then it flips back OFF plainly instead of pretending to listen. */
+var starterVoiceOn = false;
 function starterVoiceBtnState(){
   var btn = $('starterVoiceBtn');
-  if(btn) btn.textContent = starterListening
-    ? '🎙 Listening… say “start” (tap to cancel)'
-    : '🎙 Say “start” to begin (AirPods mic)';
+  if(btn){
+    btn.setAttribute('aria-checked', starterVoiceOn ? 'true' : 'false');
+    if(btn.classList) btn.classList.toggle('is-on', starterVoiceOn);
+    var label = $('starterVoiceLabel');
+    var text = !starterVoiceOn ? '🎙 Voice activation: OFF'
+      : starterListening ? '🎙 Voice activation: ON — listening, say “start”'
+      : starterRunning ? '🎙 Voice activation: ON — paused while starter runs'
+      : '🎙 Voice activation: ON';
+    if(label) label.textContent = text; else btn.textContent = text;
+  }
   var stop = $('starterStopBtn');
   if(stop && starterListening) stop.hidden = false;
 }
-function disarmStarterVoice(){
+function stopStarterVoiceListening(){
   starterListening = false;
   if(starterRec){
     var rec = starterRec; starterRec = null;
@@ -342,17 +364,22 @@ function disarmStarterVoice(){
   }
   starterVoiceBtnState();
 }
-function armStarterVoice(){
-  if(starterRunning) return false;
-  if(starterListening){ disarmStarterVoice(); starterStatus('Voice start cancelled. Tap Starter instead.'); return false; }
+function disarmStarterVoice(){
+  starterVoiceOn = false;
+  stopStarterVoiceListening();
+}
+function armStarterVoiceListening(quiet){
+  if(starterRunning || starterListening) return starterListening;
   var SR = starterVoiceCtor();
   if(!SR){
-    starterStatus('Voice start is not available in this browser — tap Starter instead. AirPods still play the voice and gun.');
+    disarmStarterVoice();
+    starterStatus('Voice activation turned OFF — voice start is not available in this browser. Tap Starter instead. The voice and gun still play on your phone speaker (or AirPods if connected).');
     return false;
   }
   var rec;
   try{ rec = new SR(); }catch(e){
-    starterStatus('Voice start could not open — tap Starter instead.');
+    disarmStarterVoice();
+    starterStatus('Voice activation turned OFF — voice start could not open. Tap Starter instead.');
     return false;
   }
   rec.lang = 'en-US';
@@ -369,7 +396,7 @@ function armStarterVoice(){
       var alts = results[i] || [];
       for(var j = 0; j < alts.length; j++){
         if(alts[j] && starterHeardStart(alts[j].transcript)){
-          disarmStarterVoice();
+          stopStarterVoiceListening(); /* toggle stays ON for next rep */
           starterStatus('Heard “start”.');
           runStarter(false);
           return;
@@ -381,15 +408,15 @@ function armStarterVoice(){
     var err = ev && ev.error;
     if(err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture'){
       disarmStarterVoice();
-      starterStatus('Mic was blocked or not found — allow the mic (AirPods connected?) or tap Starter instead.');
+      starterStatus('Voice activation turned OFF — mic was blocked or not found. Allow your phone mic (no AirPods needed) or tap Starter instead.');
     }
-    /* no-speech / aborted: onend restarts while still armed. */
+    /* no-speech / aborted: onend restarts while still ON. */
   };
   rec.onend = function(){
     if(!starterListening || starterRec !== rec) return;
     if(++starterRecRestarts > 20){
       disarmStarterVoice();
-      starterStatus('Voice listening stopped — tap “Say start” to listen again, or tap Starter.');
+      starterStatus('Voice activation turned OFF — listening stopped. Turn it ON to listen again, or tap Starter.');
       return;
     }
     setTimeout(function(){
@@ -398,17 +425,32 @@ function armStarterVoice(){
   };
   try{ rec.start(); }catch(e){
     disarmStarterVoice();
-    starterStatus('Voice start could not open — tap Starter instead.');
+    starterStatus('Voice activation turned OFF — voice start could not open. Tap Starter instead.');
     return false;
   }
   starterVoiceBtnState();
-  starterStatus('Listening on the default mic (AirPods if connected). Say “start” when you are ready — or tap Starter.');
+  if(!quiet) starterStatus('Voice activation ON. Listening on your phone mic — no AirPods needed (AirPods mic works too if connected). Say “start” when you are ready — or tap Starter.');
   return true;
 }
+function toggleStarterVoice(){
+  if(starterVoiceOn){
+    disarmStarterVoice();
+    starterStatus('Voice activation OFF. Tap Starter, or turn voice activation ON and say “start”.');
+    return false;
+  }
+  starterVoiceOn = true;
+  starterVoiceBtnState();
+  if(starterRunning){
+    starterStatus('Voice activation ON — it will listen for “start” after this starter finishes.');
+    return true;
+  }
+  return armStarterVoiceListening(false);
+}
+function armStarterVoice(){ return toggleStarterVoice(); }
 function stopStarter(reason){
   if(starterListening && !starterRunning){
     disarmStarterVoice();
-    starterDone(reason || 'Voice listening stopped. No gun.');
+    starterDone(reason || 'Voice activation OFF. No gun.');
     return;
   }
   if(!starterRunning) return;
@@ -420,12 +462,13 @@ function stopStarter(reason){
 }
 function runStarter(sampleOnly){
   if(starterRunning) return;
-  disarmStarterVoice(); /* never listen to our own commands */
+  stopStarterVoiceListening(); /* never listen to our own commands; toggle stays as set */
   starterRunning = true;
   var runId = ++starterRunId;
   var go = $('starterGoBtn'); if(go) go.disabled = true;
   var sample = $('starterSampleBtn'); if(sample) sample.disabled = true;
-  var voice = $('starterVoiceBtn'); if(voice) voice.disabled = true;
+  var voice = $('starterVoiceBtn'); if(voice) voice.disabled = false; /* toggle can turn OFF mid-run */
+  starterVoiceBtnState();
   var stop = $('starterStopBtn'); if(stop) stop.hidden = false;
   /* Unlock WebAudio inside the tap, not at gun time: iOS can leave a
    * context created later suspended, which would silence/delay it. */
@@ -620,12 +663,16 @@ function init(){
   var starterSample = $('starterSampleBtn');
   if(starterSample && starterSample.addEventListener) starterSample.addEventListener('click', function(){ runStarter(true); });
   var starterVoice = $('starterVoiceBtn');
-  if(starterVoice && starterVoice.addEventListener) starterVoice.addEventListener('click', function(){ armStarterVoice(); });
+  if(starterVoice && starterVoice.addEventListener) starterVoice.addEventListener('click', function(){ toggleStarterVoice(); });
+  starterVoiceBtnState();
   var starterStop = $('starterStopBtn');
   if(starterStop && starterStop.addEventListener) starterStop.addEventListener('click', function(){ stopStarter(); });
   if(document.addEventListener) document.addEventListener('visibilitychange', function(){
     if(document.hidden && starterRunning){
       stopStarter('Starter stopped because the app was hidden. No late gun.');
+    } else if(document.hidden && starterListening){
+      disarmStarterVoice();
+      starterStatus('Voice activation OFF because the app was hidden.');
     }
   });
   var saveBtn = $('bsSaveBtn');
@@ -697,6 +744,7 @@ window.TrackBlockStarts = {
     /* v3.68.0 */ frameSeekSecs: frameSeekSecs, frameReadout: frameReadout,
     starterPlan: starterPlan, starterHeardStart: starterHeardStart,
     starterVoiceSupported: function(){ return !!starterVoiceCtor(); },
+    starterVoiceState: function(){ return { on: starterVoiceOn, listening: starterListening }; },
     getFrameStep: function(){ return frameStep; }, setFrameStep: function(s){ frameStep = s || { rec: null, idx: 0 }; } }
 };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

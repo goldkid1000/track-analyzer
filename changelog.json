@@ -1,5 +1,15 @@
 [
  {
+  "version": "4.11.2",
+  "date": "2026-12-31",
+  "notes": [
+   "Two cameras is visible again at the top of Analyze. Pick Solo for one phone, or Two cameras for phone + iPad with QR / code, both sides of the body. Scanning the QR now switches Camera 2 into Two cameras mode and opens the Join panel with the code filled in.",
+   "Starter voice activation is now a real ON/OFF toggle switch. Turn it ON and say start into your phone mic — no AirPods needed (AirPods mic works too if connected); listening pauses while the starter runs so it never hears its own commands, then comes back ON for the next rep until you turn it OFF. If the browser has no voice recognition or the mic is blocked, the toggle turns itself back OFF plainly and tap Starter still always works.",
+   "No workout changed. Verified marks stay 116; no stopwatch \u2014 use your own. Two views, not 3D. No score without a clear athlete."
+  ],
+  "notify": true
+ },
+ {
   "version": "4.11.1",
   "date": "2026-12-31",
   "notes": [

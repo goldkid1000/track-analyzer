@@ -1658,11 +1658,17 @@ function updateDualFps(){
 /* ---------- View switching / teardown ---------- */
 function showDual(){
   // Two cameras live INSIDE the AI Analyzer now — no separate tab.
-  // Just bring the Two cameras section into view.
+  // Switch the top Camera mode picker to Two cameras first (the QR
+  // join lands here while Solo may still be selected), then bring
+  // the section into view. Panels are only forced once a role is
+  // known, so the QR join panel is never hidden again by this call.
+  try{ if(window.TrackCamMode && window.TrackCamMode.setMode) window.TrackCamMode.setMode('dual'); }catch(e){}
   var sec = $('dualSection');
-  if(sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  showEl($('dualHostPanel'), D.role === 'host');
-  showEl($('dualJoinPanel'), D.role === 'join');
+  if(sec){ sec.hidden = false; sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  if(D.role){
+    showEl($('dualHostPanel'), D.role === 'host');
+    showEl($('dualJoinPanel'), D.role === 'join');
+  }
 }
 function dualTeardown(){
   if(D.recording) stopRecording('left the AI Analyzer', true);
@@ -1738,10 +1744,10 @@ function initDual(){
     if(joinCodeParam){
       var nav = document.querySelector('.tab-item[data-view="ai"], .nav-item[data-view="ai"]');
       if(nav && nav.click) nav.click();
+      showDual();
       showEl($('dualHostPanel'), false); showEl($('dualJoinPanel'), true);
       var inp = $('dualJoinCode'); if(inp) inp.value = joinCodeParam;
       dualStatus('Code ' + joinCodeParam + ' filled in from the QR — tap Join to connect as Camera 2.');
-      showDual();
     }
   }catch(e){}
 }
