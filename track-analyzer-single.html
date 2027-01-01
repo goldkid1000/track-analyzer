@@ -2378,6 +2378,9 @@ body[data-active-view="plan"] .v4-hero{display:flex}
           <h3>Camera 1</h3>
           <p>Share this code with Camera 2:</p>
           <div class="dual-code" id="dualCode">······</div>
+          <div id="dualQr" aria-label="QR code to join as Camera 2"></div>
+          <p class="dual-note">Or scan with Camera 2 (iPad/phone) — it opens here with the code filled in. Tap Join there.</p>
+          <p class="dual-status" id="dualSyncStatus" aria-live="polite"></p>
           <p class="dual-wait" id="dualWaitLine">Waiting for Camera 2…</p>
           <div class="dual-previews">
             <div class="dual-preview-card">
@@ -2450,6 +2453,7 @@ body[data-active-view="plan"] .v4-hero{display:flex}
           <p class="dual-status" id="dualJoinRigFps"></p>
           <p class="dual-status" id="dualJoinGestureStatus" aria-live="polite"></p>
           <p class="dual-join-note" id="dualJoinRecordNote" hidden>Camera 1 starts and stops recording for both cameras. Hold this camera steady on your side.</p>
+          <p class="dual-status" id="dualJoinSyncStatus" aria-live="polite"></p>
           <div class="dual-manual">
             <button class="ghost-control small" id="dualManualJoinBtn" type="button">Having trouble? Connect by hand</button>
             <div id="dualManualJoin" hidden>
@@ -2513,6 +2517,16 @@ body[data-active-view="plan"] .v4-hero{display:flex}
           <p id="aiSoloCheckResult" aria-live="polite"></p>
         </div>
         <div class="panel ai-blockstarts" id="aiBlockStartsPanel">
+          <h3>Starter commands</h3>
+          <p class="ai-note">Tap Starter, then you get 5 seconds to get in your blocks. “On your marks”, 1–2 seconds to settle after the command, “Set”, then a random 1.5–2.5 second hold after the command, then the gun. Voice + gun sound from this device — turn the volume up. If filming, tap Record first. Practice starter only — it does not measure reaction time.</p>
+          <div class="bs-actions">
+            <button class="primary" id="starterGoBtn" type="button">▶ Starter: 5s, marks, set, gun</button>
+            <button class="ghost-control" id="starterVoiceBtn" type="button">🎙 Say “start” to begin (AirPods mic)</button>
+            <button class="ghost-control" id="starterSampleBtn" type="button">Hear voice + gun sample</button>
+            <button class="ghost-control" id="starterStopBtn" type="button" hidden>Stop starter</button>
+          </div>
+          <p class="ai-note">Voice start listens on the default mic — your AirPods mic when they are connected; the browser picks the mic, the app cannot. Some browsers have no voice recognition (then tap Starter — that always works), and some send the audio to their own service to transcribe it. Listening stops as soon as the starter runs.</p>
+          <p class="ai-note" id="starterStatus" role="status" aria-live="polite"></p>
           <h3>My block starts</h3>
           <p class="ai-note">Videos stay on this phone only. Nothing uploads. Your phone may delete saved videos if storage runs low &mdash; download the ones you want to keep.</p>
           <p class="ai-note" id="bsStorageInfo">Checking storage&hellip;</p>
@@ -18081,6 +18095,8 @@ var D = {
   stopRetry: null, stopTries: 0, stopAcked: false,
   aliveTimer: null, aliveWatchTimer: null, lastAlive: 0,
   photoSent: false, notified: false,
+  /* v4.11.0 QR + measured clock sync + scheduled start */
+  syncOffsetMs: null, syncRttMs: null, syncSamples: [], syncTimer: null, recOffsetMs: null, startTimer: null,
   fpsTimer: null
 };
 function dualStatus(msg){ setText('dualStatus', msg); setText('dualJoinStatus', msg); }
@@ -18101,6 +18117,87 @@ function makeCode(){
   var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', out = '';
   for(var i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
   return out;
+}
+/* v4.11.0: QR join link + clock-sync math (pure, tested).
+ * offset = joiner clock minus host clock (ms). */
+function joinUrl(code, href){
+  var base = String(href || '').split('#')[0].split('?')[0];
+  return base + '?join=' + encodeURIComponent(String(code || '').toUpperCase());
+}
+function parseJoinCode(search){
+  var m = /[?&]join=([A-Za-z0-9]{4,8})/.exec(String(search || ''));
+  return m ? m[1].toUpperCase() : null;
+}
+function syncSample(t0, t1, t2, t3){
+  var rtt = (t3 - t0) - (t2 - t1);
+  var offset = ((t1 - t0) + (t2 - t3)) / 2;
+  return { rtt: rtt, offset: offset };
+}
+function medianOf(vals){
+  if(!vals.length) return null;
+  var a = vals.slice().sort(function(x, y){ return x - y; });
+  var mid = Math.floor(a.length / 2);
+  return a.length % 2 ? a[mid] : (a[mid - 1] + a[mid]) / 2;
+}
+function syncEstimate(samples){
+  var good = (samples || []).filter(function(s){ return s && isFinite(s.rtt) && isFinite(s.offset) && s.rtt >= 0; });
+  if(!good.length) return null;
+  return { offsetMs: medianOf(good.map(function(s){ return s.offset; })),
+           rttMs: medianOf(good.map(function(s){ return s.rtt; })), n: good.length };
+}
+function syncStatusText(est){
+  if(!est) return 'Sync: not measured yet — recording starts on message, replay may be off a little.';
+  return 'Sync measured: clocks lined up, about \u00b1' + Math.max(1, Math.round(est.rttMs / 2)) +
+    'ms (round trip ' + Math.round(est.rttMs) + 'ms, ' + est.n + ' checks). Both cameras start on the same scheduled moment.';
+}
+function setSyncStatus(){
+  var est = (D.syncOffsetMs === null) ? null : { offsetMs: D.syncOffsetMs, rttMs: D.syncRttMs || 0, n: D.syncSamples.length };
+  setText('dualSyncStatus', syncStatusText(est));
+  setText('dualJoinSyncStatus', syncStatusText(est));
+}
+/* Host measures the clock gap: 10 ping/pong over the data channel. */
+function startClockSync(){
+  if(D.role !== 'host') return;
+  D.syncSamples = []; D.syncOffsetMs = null; D.syncRttMs = null;
+  var sent = 0;
+  clearInterval(D.syncTimer);
+  D.syncTimer = setInterval(function(){
+    if(sent >= 10){ clearInterval(D.syncTimer); D.syncTimer = null; return; }
+    sent++;
+    sendMsg({ type: 'sync-ping', id: sent, t0: Date.now() });
+  }, 100);
+}
+function onSyncPong(msg){
+  var s = syncSample(msg.t0, msg.t1, msg.t2, Date.now());
+  D.syncSamples.push(s);
+  var est = syncEstimate(D.syncSamples);
+  if(est){ D.syncOffsetMs = est.offsetMs; D.syncRttMs = est.rttMs; }
+  setSyncStatus();
+  if(D.syncSamples.length >= 10 && est) sendMsg({ type: 'sync-result', offsetMs: est.offsetMs, rttMs: est.rttMs, n: est.n });
+}
+/* QR of the join link (lazy CDN like PeerJS; link text fallback). */
+function renderJoinQr(code){
+  var box = $('dualQr'); if(!box) return;
+  var url = joinUrl(code, (typeof location !== 'undefined' && location.href) || 'https://goldkid1000.github.io/track-analyzer/');
+  box.innerHTML = '';
+  function fallback(){ box.innerHTML = '<p class="dual-note">Join link: ' + url + '</p>'; }
+  function draw(){
+    try{
+      if(window.QRCode){ new window.QRCode(box, { text: url, width: 180, height: 180 }); }
+      else fallback();
+    }catch(e){ fallback(); }
+  }
+  if(window.QRCode){ draw(); return; }
+  var urls = ['https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
+              'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js'];
+  var tried = 0;
+  (function next(){
+    if(tried >= urls.length){ fallback(); return; }
+    var sc = document.createElement('script');
+    sc.src = urls[tried++]; sc.async = true;
+    sc.onload = draw; sc.onerror = next;
+    document.head.appendChild(sc);
+  })();
 }
 function currentMode(){
   // Follows the single Block Starts toggle (via TrackClassic). Off =
@@ -18305,7 +18402,7 @@ function setupManualDC(dc){
 }
 function onMessage(msg){
   if(!msg || !msg.type) return;
-  if(msg.type === 'hello'){ /* labels are static Camera 1 / Camera 2 now — nothing to update */ }
+  if(msg.type === 'hello'){ if(D.role === 'host') startClockSync(); }
   else if(msg.type === 'label'){ /* Side/Front labels are gone — ignored */ }
   else if(msg.type === 'cam-off'){
     D.remoteCamOff = true;
@@ -18329,7 +18426,26 @@ function onMessage(msg){
    * it was already stopped), so the host knows the stop landed and
    * stops retrying. 'rec-alive' is the host's recording heartbeat —
    * the joiner's watchdog stops its own recorder if it goes quiet. */
-  else if(msg.type === 'start'){ if(D.role === 'join') startRecording(); }
+  else if(msg.type === 'sync-ping'){ sendMsg({ type: 'sync-pong', id: msg.id, t0: msg.t0, t1: Date.now(), t2: Date.now() }); }
+  else if(msg.type === 'sync-pong'){ if(D.role === 'host') onSyncPong(msg); }
+  else if(msg.type === 'sync-result'){ D.syncOffsetMs = msg.offsetMs; D.syncRttMs = msg.rttMs; D.syncSamples = new Array(msg.n || 10); setSyncStatus(); }
+  else if(msg.type === 'rec-started'){
+    if(D.role === 'host' && D.syncOffsetMs !== null && D.recStartedAt){
+      D.recOffsetMs = (msg.at - D.syncOffsetMs) - D.recStartedAt;
+      setText('dualRecState', 'Recording both — Camera 2 started ' + Math.abs(Math.round(D.recOffsetMs)) + 'ms ' + (D.recOffsetMs >= 0 ? 'after' : 'before') + ' Camera 1. Replay lines that up.');
+    }
+  }
+  else if(msg.type === 'start'){
+    if(D.role === 'join'){
+      if(typeof msg.startAtHost === 'number' && typeof msg.offsetMs === 'number'){
+        D.syncOffsetMs = msg.offsetMs;
+        var delay = Math.max(0, (msg.startAtHost + msg.offsetMs) - Date.now());
+        setText('dualJoinSyncStatus', 'Starting both cameras together in ' + (delay / 1000).toFixed(1) + 's\u2026');
+        clearTimeout(D.startTimer);
+        D.startTimer = setTimeout(function(){ startRecording(); }, delay);
+      } else startRecording();
+    }
+  }
   else if(msg.type === 'stop'){ if(D.role === 'join'){ stopRecording('the other camera stopped'); sendMsg({ type: 'stopped' }); } }
   else if(msg.type === 'stopped'){ if(D.role === 'host'){ D.stopAcked = true; clearTimeout(D.stopRetry); D.stopRetry = null; } }
   else if(msg.type === 'rec-alive'){ if(D.role === 'join') D.lastAlive = Date.now(); }
@@ -18345,7 +18461,7 @@ function hostStart(){
   D.role = 'host'; D.mode = 'peerjs'; D.localLabel = 'Camera 1';
   showEl($('dualHostPanel'), true); showEl($('dualJoinPanel'), false);
   D.code = makeCode();
-  setText('dualCode', D.code);
+  setText('dualCode', D.code); renderJoinQr(D.code);
   dualStatus('Starting your camera…');
   startLocalCamera().then(function(){
     // Own Camera 1 rig starts now (while waiting for Camera 2); the
@@ -18365,7 +18481,7 @@ function hostStart(){
       else D.pendingCall = call;
     });
     D.peer.on('error', function(err){
-      if(err && err.type === 'unavailable-id'){ D.code = makeCode(); setText('dualCode', D.code); dualStatus('That code was taken — new code ' + D.code + '. Share it instead.'); }
+      if(err && err.type === 'unavailable-id'){ D.code = makeCode(); setText('dualCode', D.code); renderJoinQr(D.code); dualStatus('That code was taken — new code ' + D.code + '. Share it instead.'); }
       else dualStatus('Couldn\u2019t reach the connection helper \u2014 use Connect by hand below.');
     });
   }).catch(function(err){
@@ -18479,8 +18595,18 @@ function hostRecord(){
   /* v2.2.0: NO clip-length cap. Recording runs until the host taps
    * Stop video, holds 2 fingers, turns a camera off, or disconnects.
    * The old 10s cap cut reps short and the duration picker is gone. */
-  sendMsg({ type: 'start' });
-  startRecording();
+  D.recOffsetMs = null;
+  if(D.syncOffsetMs !== null){
+    var startAtHost = Date.now() + 2000;
+    sendMsg({ type: 'start', startAtHost: startAtHost, offsetMs: D.syncOffsetMs });
+    setText('dualRecState', 'Starting both cameras together in 2.0s\u2026');
+    var rb0 = $('dualRecordBtn'); if(rb0) rb0.disabled = true;
+    clearTimeout(D.startTimer);
+    D.startTimer = setTimeout(function(){ startRecording(); }, 2000);
+  } else {
+    sendMsg({ type: 'start' });
+    startRecording();
+  }
 }
 function startRecording(){
   if(D.recording || !D.localStream) return;
@@ -18498,6 +18624,7 @@ function startRecording(){
   D.recorder.onstop = onLocalStopped;
   D.recorder.start(250);
   D.recording = true; D.recStartedAt = Date.now();
+  if(D.role === 'join') sendMsg({ type: 'rec-started', at: D.recStartedAt });
   /* v2.2.0 stop-sync: fresh state for this recording. The host sends a
    * heartbeat while recording; the joiner stops itself if the heartbeat
    * goes quiet (host tab frozen/crashed) or the connection closes. */
@@ -19266,10 +19393,13 @@ function showReplay(blobA, blobB){
   if(vb && blobB){ vb.src = URL.createObjectURL(blobB); vb.muted = true; vb.setAttribute('playsinline', ''); showEl(vb.closest('.dual-replay-slot'), true); }
   else if(vb){ vb.src = ''; showEl(vb.closest('.dual-replay-slot'), false); }
   var scrub = $('dualScrub');
+  /* v4.11.0: measured start offset lines the same moment up.
+   * B started recOffsetMs after A => same moment is earlier in B. */
+  var offSec = (typeof D.recOffsetMs === 'number' && isFinite(D.recOffsetMs)) ? D.recOffsetMs / 1000 : 0;
   function syncFrom(a, b){
     if(!a.duration || !b.duration) return;
-    var frac = a.currentTime / a.duration;
-    var target = frac * b.duration;
+    var target = (a === va) ? clamp(a.currentTime - offSec, 0, b.duration)
+                            : clamp(a.currentTime + offSec, 0, b.duration);
     if(Math.abs(b.currentTime - target) > 0.12) b.currentTime = target;
   }
   /* v3.0.0: replay auto-slow at the worst-scoring moment (from the
@@ -19303,7 +19433,7 @@ function showReplay(blobA, blobB){
     scrub.oninput = function(){
       var frac = parseInt(scrub.value, 10) / 1000;
       if(va && va.duration) va.currentTime = frac * va.duration;
-      if(vb && vb.duration && blobB) vb.currentTime = frac * vb.duration;
+      if(vb && vb.duration && blobB) vb.currentTime = clamp(frac * (va ? va.duration : vb.duration) - offSec, 0, vb.duration);
     };
   }
   var playBtn = $('dualPlayBtn');
@@ -19329,7 +19459,7 @@ function showReplay(blobA, blobB){
   maybeAutoSendPhoto();
   function stepBoth(dt){
     if(va){ va.pause(); va.currentTime = clamp(va.currentTime + dt, 0, va.duration || 0); }
-    if(vb && blobB){ vb.pause(); vb.currentTime = clamp(vb.currentTime + dt, 0, vb.duration || 0); }
+    if(vb && blobB){ vb.pause(); vb.currentTime = clamp((va ? va.currentTime : vb.currentTime) - offSec, 0, vb.duration || 0); }
     var pb = $('dualPlayBtn'); if(pb) pb.textContent = '▶ Play both';
   }
   setText('dualRecState', 'Replay ready \u2014 one slider moves both clips.');
@@ -19342,7 +19472,7 @@ function fmtDualTime(secs){
 function seekBoth(t){
   var va = $('dualReplayA'), vb = $('dualReplayB');
   if(va){ va.pause(); try{ va.currentTime = t; }catch(e){} }
-  if(vb && vb.src){ vb.pause(); try{ vb.currentTime = t; }catch(e){} }
+  if(vb && vb.src){ vb.pause(); try{ vb.currentTime = clamp(t - ((typeof D.recOffsetMs === 'number') ? D.recOffsetMs / 1000 : 0), 0, vb.duration || t); }catch(e){} }
   var pb = $('dualPlayBtn'); if(pb) pb.textContent = '▶ Play both';
 }
 function renderDualMarkers(){
@@ -19455,7 +19585,8 @@ function dualTeardown(){
   stopDualRig();
   stopDualGestures();
   // Fresh state for the next session: cameras back on, placeholders away.
-  D.role = null;
+  D.role = null; D.syncOffsetMs = null; D.syncRttMs = null; D.syncSamples = []; D.recOffsetMs = null;
+  clearInterval(D.syncTimer); D.syncTimer = null; clearTimeout(D.startTimer); D.startTimer = null;
   showEl($('dualWaitLine'), true); // next session waits for Camera 2 again
   D.camOff = false; D.remoteCamOff = false;
   ['dualCamToggleBtn', 'dualJoinCamToggleBtn'].forEach(function(id){
@@ -19502,6 +19633,18 @@ function initDual(){
   var manualJoinGo = $('dualManualJoinGo'); if(manualJoinGo) manualJoinGo.addEventListener('click', manualJoinAccept);
   var copyOffer = $('dualCopyOffer'); if(copyOffer) copyOffer.addEventListener('click', function(){ var ta = $('dualOfferOut'); if(ta){ ta.select(); document.execCommand('copy'); } });
   var copyAns = $('dualJoinCopyAnswer'); if(copyAns) copyAns.addEventListener('click', function(){ var ta = $('dualJoinAnswerOut'); if(ta){ ta.select(); document.execCommand('copy'); } });
+  /* v4.11.0 QR deep link: ?join=CODE opens Two cameras prefilled. */
+  try{
+    var joinCodeParam = parseJoinCode(typeof location !== 'undefined' ? location.search : '');
+    if(joinCodeParam){
+      var nav = document.querySelector('.tab-item[data-view="ai"], .nav-item[data-view="ai"]');
+      if(nav && nav.click) nav.click();
+      showEl($('dualHostPanel'), false); showEl($('dualJoinPanel'), true);
+      var inp = $('dualJoinCode'); if(inp) inp.value = joinCodeParam;
+      dualStatus('Code ' + joinCodeParam + ' filled in from the QR — tap Join to connect as Camera 2.');
+      showDual();
+    }
+  }catch(e){}
 }
 function startPoseWatchOnce(){
   // One-shot calibration watch without recording.
@@ -19525,7 +19668,7 @@ window.TrackDual = {
   setCamera: setDualCamera, switchCamera: switchDualCamera,
   startSkeleton: startDualRig, stopSkeleton: stopDualRig,
   _test: { gestureTick: dualGestureTick, setRigStatus: setDualRigStatus, setGestureStatus: setDualGestureStatus, setRole: function(r){ D.role = r; },
-    summarizeDual: summarizeDual, extractDualFeatures: extractDualFeatures, resetDualFacing: resetDualFacing, dualSampleScore: dualSampleScore, dualMoments: dualMoments, dualScoreText: dualScoreText, dSustainedPeak: dSustainedPeak, dSustainedMin: dSustainedMin, dSustainedRange: dSustainedRange },
+    summarizeDual: summarizeDual, extractDualFeatures: extractDualFeatures, resetDualFacing: resetDualFacing, dualSampleScore: dualSampleScore, dualMoments: dualMoments, dualScoreText: dualScoreText, joinUrl: joinUrl, parseJoinCode: parseJoinCode, syncSample: syncSample, syncEstimate: syncEstimate, syncStatusText: syncStatusText, dSustainedPeak: dSustainedPeak, dSustainedMin: dSustainedMin, dSustainedRange: dSustainedRange },
   isCamOff: function(){ return D.camOff; }
 };
 })();
@@ -19581,9 +19724,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '4.10.0';
+var VERSION = '4.11.0';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "4.11.0", date: "2026-12-31", notes: ["Two cameras pair by QR now: Camera 1 shows a QR code, Camera 2 (iPad or phone) scans it and lands in the app with the code filled in \u2014 tap Join. Typing the code still works.", "Both cameras now measure their clock gap (10 checks, shown honestly as sync plus-or-minus milliseconds) and start recording on the same scheduled moment. Replay lines up the measured start difference instead of assuming zero.", "Starter commands for block starts: tap Starter and get 5 seconds to get in your blocks, then On your marks, 1 to 2 seconds to settle after the command, Set, a random 1.5 to 2.5 second hold after the command, then a gun sound \u2014 with voice. The measured Set hold shows after the gun; reaction time is not measured. Hear voice + gun sample button included. Or tap Say start and say start into your AirPods mic to begin; if the browser has no voice recognition, tap Starter instead.", "No workout changed. Verified marks stay 116; no stopwatch \u2014 use your own. Two views, not 3D. No score without a clear athlete."] },
   { version: "4.10.0", date: "2026-12-31", notes: ["Analyzer honesty fix: a frame where none of the checks could really be measured used to count as 0 percent, so hidden joints could look like terrible form and even become your Worst frame. Now that frame reads not measured. It adds no score, no Worst frame, and does not count in the measured-frames line.", "A real measured 0 percent still shows as 0 percent. If the checks were really seen and scored zero, the app still says so plainly.", "No workout changed. Verified marks stay 116; no stopwatch — use your own. No score without a clear athlete."] },
   { version: "4.9.2", date: "2026-12-30", notes: ["Updates land properly now: the app clears its own old files when a new version arrives, instead of the phone or PC holding onto the old copy and still showing the old version number.", "Your workouts, plan progress, settings and clips are not touched — only old app files are cleared. If an update is ready while you are using the app, it asks you to reload instead of reloading on its own.", "Smoother everywhere: the skeleton stops redrawing when nothing changed, offscreen work pauses, scrolling skips offscreen workout cards, tab switches no longer jump or wait, and Compare no longer glitches when you scrub or switch apps. Same skeleton sync, same scores.", "Includes the v4.9.1 update-check fix and the v4.9.0 analyzer rig sync fix. No score without a clear athlete. Verified marks stay 116; no stopwatch."] },
   { version: "4.9.1", date: "2026-12-30", notes: ["Check for updates fixed: it now asks three places and trusts the newest version any of them reports, so a slow server copy can no longer hide a real update and say you are on the latest when you are not. Tapping Check shows Checking, then the result with the time it checked.", "Includes the v4.9.0 analyzer rig sync fix: skeleton lands on the frame it measured, labels vanish when no athlete is seen, no duplicate black panel on PC, Stop scan for clips.", "No score without a clear athlete. Verified marks stay 116; no stopwatch."] },
@@ -36998,6 +37142,257 @@ function pickForCompare(a, b){
   return { before: first, after: second };
 }
 
+/* ---------- Starter commands (v4.11.0) ----------
+ * Practice starter timing: 5s to get in the blocks -> "On your
+ * marks" -> 1-2s settle AFTER that command ends -> "Set" -> random
+ * 1.5-2.5s hold AFTER that command ends -> gun. The status reports
+ * the measured Set hold, not just the planned random number. Voice
+ * = speechSynthesis on this device; gun = synthesized WebAudio
+ * crack + thump (no audio file, nothing downloads). This does not
+ * measure reaction time. Sample = voice + gun only, labelled so. */
+function starterPlan(r1, r2){
+  var a = (typeof r1 === 'number' && isFinite(r1)) ? Math.min(1, Math.max(0, r1)) : Math.random();
+  var b = (typeof r2 === 'number' && isFinite(r2)) ? Math.min(1, Math.max(0, r2)) : Math.random();
+  return { readyMs: 5000, settleMs: Math.round(1000 + a * 1000), holdMs: Math.round(1500 + b * 1000) };
+}
+var starterTimers = [], starterCtx = null, starterRunning = false, starterRunId = 0;
+function starterStatus(t){ var el = $('starterStatus'); if(el) el.textContent = t; }
+function starterNow(){
+  return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+}
+function starterLater(ms, fn, runId){
+  var id = setTimeout(function(){
+    starterTimers = starterTimers.filter(function(x){ return x !== id; });
+    if(runId === starterRunId && starterRunning) fn();
+  }, ms);
+  starterTimers.push(id);
+  return id;
+}
+function starterSpeak(text, runId, done){
+  var finished = false;
+  function finish(){
+    if(finished) return;
+    finished = true;
+    if(runId === starterRunId && starterRunning && done) done();
+  }
+  try{
+    if(typeof window !== 'undefined' && window.speechSynthesis &&
+       typeof SpeechSynthesisUtterance !== 'undefined'){
+      var u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.92; u.volume = 1;
+      u.onend = finish;
+      u.onerror = finish;
+      window.speechSynthesis.speak(u);
+      /* Some browsers never fire onend. The fallback is deliberately
+       * longer than these short commands, so the settle/hold clock
+       * does not start while the command is still being spoken. */
+      starterLater(text === 'Set' ? 900 : 1700, finish, runId);
+      return true;
+    }
+  }catch(e){}
+  starterLater(text === 'Set' ? 450 : 900, finish, runId);
+  return false;
+}
+function starterAudio(){
+  try{
+    var AC = (typeof window !== 'undefined') && (window.AudioContext || window.webkitAudioContext);
+    if(!AC) return null;
+    if(!starterCtx) starterCtx = new AC();
+    if(starterCtx.resume) starterCtx.resume();
+    return starterCtx;
+  }catch(e){ return null; }
+}
+function starterGun(){
+  try{
+    var ctx = starterAudio();
+    if(!ctx) return false;
+    var t = ctx.currentTime;
+    var dur = 0.28, buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    var data = buf.getChannelData(0);
+    for(var i = 0; i < data.length; i++){
+      var decay = Math.exp(-i / (ctx.sampleRate * 0.035));
+      data[i] = (Math.random() * 2 - 1) * decay;
+    }
+    var src = ctx.createBufferSource(); src.buffer = buf;
+    var g = ctx.createGain(); g.gain.setValueAtTime(1, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(g); g.connect(ctx.destination); src.start(t);
+    var osc = ctx.createOscillator(), og = ctx.createGain();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(120, t);
+    osc.frequency.exponentialRampToValueAtTime(45, t + 0.18);
+    og.gain.setValueAtTime(0.7, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    osc.connect(og); og.connect(ctx.destination); osc.start(t); osc.stop(t + 0.22);
+    return true;
+  }catch(e){ return false; }
+}
+function starterDone(text){
+  starterRunning = false;
+  var go = $('starterGoBtn'); if(go) go.disabled = false;
+  var sample = $('starterSampleBtn'); if(sample) sample.disabled = false;
+  var voice = $('starterVoiceBtn'); if(voice) voice.disabled = false;
+  var stop = $('starterStopBtn'); if(stop) stop.hidden = true;
+  if(text) starterStatus(text);
+}
+/* ---------- Voice activator: say "start" ----------
+ * Uses the browser's speech recognition on the system default mic —
+ * with AirPods connected that is normally the AirPods mic, but the
+ * web API cannot pick a mic itself. Some browsers (notably iPhone
+ * Safari) offer no speech recognition at all, and some send the
+ * audio to their own service to transcribe it; both are said plainly
+ * in the UI. The tap Starter button always stays as the fallback. */
+function starterHeardStart(transcript){
+  return /\bstart\b/i.test(String(transcript || ''));
+}
+function starterVoiceCtor(){
+  if(typeof window === 'undefined') return null;
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+}
+var starterRec = null, starterListening = false, starterRecRestarts = 0;
+function starterVoiceBtnState(){
+  var btn = $('starterVoiceBtn');
+  if(btn) btn.textContent = starterListening
+    ? '🎙 Listening… say “start” (tap to cancel)'
+    : '🎙 Say “start” to begin (AirPods mic)';
+  var stop = $('starterStopBtn');
+  if(stop && starterListening) stop.hidden = false;
+}
+function disarmStarterVoice(){
+  starterListening = false;
+  if(starterRec){
+    var rec = starterRec; starterRec = null;
+    try{ rec.onresult = rec.onerror = rec.onend = null; rec.stop(); }catch(e){}
+  }
+  starterVoiceBtnState();
+}
+function armStarterVoice(){
+  if(starterRunning) return false;
+  if(starterListening){ disarmStarterVoice(); starterStatus('Voice start cancelled. Tap Starter instead.'); return false; }
+  var SR = starterVoiceCtor();
+  if(!SR){
+    starterStatus('Voice start is not available in this browser — tap Starter instead. AirPods still play the voice and gun.');
+    return false;
+  }
+  var rec;
+  try{ rec = new SR(); }catch(e){
+    starterStatus('Voice start could not open — tap Starter instead.');
+    return false;
+  }
+  rec.lang = 'en-US';
+  rec.interimResults = true;
+  rec.continuous = true;
+  try{ rec.maxAlternatives = 3; }catch(e){}
+  starterRec = rec;
+  starterListening = true;
+  starterRecRestarts = 0;
+  rec.onresult = function(ev){
+    if(!starterListening || starterRec !== rec) return;
+    var results = (ev && ev.results) || [];
+    for(var i = (ev && ev.resultIndex) || 0; i < results.length; i++){
+      var alts = results[i] || [];
+      for(var j = 0; j < alts.length; j++){
+        if(alts[j] && starterHeardStart(alts[j].transcript)){
+          disarmStarterVoice();
+          starterStatus('Heard “start”.');
+          runStarter(false);
+          return;
+        }
+      }
+    }
+  };
+  rec.onerror = function(ev){
+    var err = ev && ev.error;
+    if(err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture'){
+      disarmStarterVoice();
+      starterStatus('Mic was blocked or not found — allow the mic (AirPods connected?) or tap Starter instead.');
+    }
+    /* no-speech / aborted: onend restarts while still armed. */
+  };
+  rec.onend = function(){
+    if(!starterListening || starterRec !== rec) return;
+    if(++starterRecRestarts > 20){
+      disarmStarterVoice();
+      starterStatus('Voice listening stopped — tap “Say start” to listen again, or tap Starter.');
+      return;
+    }
+    setTimeout(function(){
+      if(starterListening && starterRec === rec){ try{ rec.start(); }catch(e){} }
+    }, 250);
+  };
+  try{ rec.start(); }catch(e){
+    disarmStarterVoice();
+    starterStatus('Voice start could not open — tap Starter instead.');
+    return false;
+  }
+  starterVoiceBtnState();
+  starterStatus('Listening on the default mic (AirPods if connected). Say “start” when you are ready — or tap Starter.');
+  return true;
+}
+function stopStarter(reason){
+  if(starterListening && !starterRunning){
+    disarmStarterVoice();
+    starterDone(reason || 'Voice listening stopped. No gun.');
+    return;
+  }
+  if(!starterRunning) return;
+  starterRunId++;
+  starterTimers.forEach(function(id){ clearTimeout(id); });
+  starterTimers = [];
+  try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){}
+  starterDone(reason || 'Starter stopped. No gun.');
+}
+function runStarter(sampleOnly){
+  if(starterRunning) return;
+  disarmStarterVoice(); /* never listen to our own commands */
+  starterRunning = true;
+  var runId = ++starterRunId;
+  var go = $('starterGoBtn'); if(go) go.disabled = true;
+  var sample = $('starterSampleBtn'); if(sample) sample.disabled = true;
+  var voice = $('starterVoiceBtn'); if(voice) voice.disabled = true;
+  var stop = $('starterStopBtn'); if(stop) stop.hidden = false;
+  /* Unlock WebAudio inside the tap, not at gun time: iOS can leave a
+   * context created later suspended, which would silence/delay it. */
+  var audioReady = !!starterAudio();
+  try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){}
+  if(sampleOnly){
+    starterStatus('Sample: voice, then gun.');
+    starterSpeak('Set', runId, function(){
+      starterLater(350, function(){
+        var fired = starterGun();
+        starterDone(fired ? 'Sample done — that is the voice and gun.'
+          : 'Sample voice done — gun sound is not available in this browser.');
+      }, runId);
+    });
+    return;
+  }
+  var blockBtn = $('blockStartsToggle');
+  if(blockBtn && blockBtn.getAttribute('aria-pressed') !== 'true') blockBtn.click();
+  var plan = starterPlan();
+  starterStatus('Get in your blocks — “On your marks” in 5 seconds.' +
+    (audioReady ? '' : ' Gun sound is not available in this browser.'));
+  starterSpeak('Get ready', runId, function(){});
+  starterLater(plan.readyMs, function(){
+    starterStatus('On your marks…');
+    starterSpeak('On your marks', runId, function(){
+      starterStatus('Settle…');
+      starterLater(plan.settleMs, function(){
+        starterStatus('Set… hold still.');
+        starterSpeak('Set', runId, function(){
+          var setEndedAt = starterNow();
+          starterLater(plan.holdMs, function(){
+            var fired = starterGun();
+            var measuredHold = Math.max(0, starterNow() - setEndedAt);
+            if(typeof navigator !== 'undefined' && navigator.vibrate){
+              try{ navigator.vibrate(120); }catch(e){}
+            }
+            starterDone((fired ? 'GO! ' : 'GO! Gun sound unavailable. ') +
+              'Measured Set hold: ' + (measuredHold / 1000).toFixed(2) +
+              's (random 1.50–2.50s). Reaction time was not measured.');
+          }, runId);
+        });
+      }, runId);
+    });
+  }, runId);
+}
+
 /* ---------- UI ---------- */
 var items = []; /* last rendered list, newest first */
 var objUrls = {}; /* id -> blob URL, revoked on re-render */
@@ -37141,6 +37536,19 @@ function downloadRec(rec){
   msg('Downloading — from the download, share it to your camera roll to keep it.');
 }
 function init(){
+  var starterGo = $('starterGoBtn');
+  if(starterGo && starterGo.addEventListener) starterGo.addEventListener('click', function(){ runStarter(false); });
+  var starterSample = $('starterSampleBtn');
+  if(starterSample && starterSample.addEventListener) starterSample.addEventListener('click', function(){ runStarter(true); });
+  var starterVoice = $('starterVoiceBtn');
+  if(starterVoice && starterVoice.addEventListener) starterVoice.addEventListener('click', function(){ armStarterVoice(); });
+  var starterStop = $('starterStopBtn');
+  if(starterStop && starterStop.addEventListener) starterStop.addEventListener('click', function(){ stopStarter(); });
+  if(document.addEventListener) document.addEventListener('visibilitychange', function(){
+    if(document.hidden && starterRunning){
+      stopStarter('Starter stopped because the app was hidden. No late gun.');
+    }
+  });
   var saveBtn = $('bsSaveBtn');
   if(saveBtn && saveBtn.addEventListener) saveBtn.addEventListener('click', function(){ saveRecorded(); });
   /* v3.68.0: frame-stepping buttons — step the saved clip one
@@ -37208,6 +37616,8 @@ window.TrackBlockStarts = {
     getItems: function(){ return items; }, getCompareIds: function(){ return compareIds; },
     setCompareIds: function(ids){ compareIds = ids || []; },
     /* v3.68.0 */ frameSeekSecs: frameSeekSecs, frameReadout: frameReadout,
+    starterPlan: starterPlan, starterHeardStart: starterHeardStart,
+    starterVoiceSupported: function(){ return !!starterVoiceCtor(); },
     getFrameStep: function(){ return frameStep; }, setFrameStep: function(s){ frameStep = s || { rec: null, idx: 0 }; } }
 };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

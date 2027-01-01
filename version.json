@@ -1,10 +1,11 @@
 {
- "version": "4.10.0",
+ "version": "4.11.0",
  "updated": "2026-12-31",
  "notify": true,
  "notes": [
-  "Analyzer honesty fix: a frame where none of the checks could really be measured used to count as 0 percent, so hidden joints could look like terrible form and even become your Worst frame. Now that frame reads not measured. It adds no score, no Worst frame, and does not count in the measured-frames line.",
-  "A real measured 0 percent still shows as 0 percent. If the checks were really seen and scored zero, the app still says so plainly.",
-  "No workout changed. Verified marks stay 116; no stopwatch — use your own. No score without a clear athlete."
+  "Two cameras pair by QR now: Camera 1 shows a QR code, Camera 2 (iPad or phone) scans it and lands in the app with the code filled in \u2014 tap Join. Typing the code still works.",
+  "Both cameras now measure their clock gap (10 checks, shown honestly as sync plus-or-minus milliseconds) and start recording on the same scheduled moment. Replay lines up the measured start difference instead of assuming zero.",
+  "Starter commands for block starts: tap Starter and get 5 seconds to get in your blocks, then On your marks, 1 to 2 seconds to settle after the command, Set, a random 1.5 to 2.5 second hold after the command, then a gun sound \u2014 with voice. The measured Set hold shows after the gun; reaction time is not measured. Hear voice + gun sample button included. Or tap Say start and say start into your AirPods mic to begin; if the browser has no voice recognition, tap Starter instead.",
+  "No workout changed. Verified marks stay 116; no stopwatch \u2014 use your own. Two views, not 3D. No score without a clear athlete."
  ]
 }
