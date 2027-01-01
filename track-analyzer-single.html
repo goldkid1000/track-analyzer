@@ -516,9 +516,10 @@ body[data-active-view="nutrition"] .view-nutrition{display:block}
   border-radius:16px;padding:14px 10px;margin:10px 0;
 }
 .dual-wait{color:var(--muted);font-size:13px;margin:0 0 14px}
-.dual-previews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px;align-items:start} /* v4.11.5: cards hug their own video — grid stretch made Camera 1 a strip over black */
-.dual-preview-card{position:relative;background:var(--black);border:1px solid var(--hairline);border-radius:14px;overflow:hidden}
-.dual-video-stage{position:relative;background:var(--black);width:min(100%,calc(56vh * var(--ar,1.3333)));aspect-ratio:var(--ar,4/3);margin:0 auto;overflow:hidden}
+/* v4.11.6 hug aspect: card shrink-wraps its stage (fit-content + explicit align-self, Safari stretched Camera 1 tall over black; portrait Camera 2 stage sat centred in a wide card with black sides). Stage width from container units so the card can hug it. */
+.dual-previews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px;align-items:start;container-type:inline-size}
+.dual-preview-card{position:relative;background:var(--black);border:1px solid var(--hairline);border-radius:14px;overflow:hidden;width:fit-content;max-width:100%;height:fit-content;align-self:start;justify-self:center}
+.dual-video-stage{position:relative;background:var(--black);width:min(calc(50cqw - 7px),calc(56vh * var(--ar,1.3333)));aspect-ratio:var(--ar,4/3);margin:0 auto;overflow:hidden}
 .dual-steps{margin:0 0 12px;padding-left:22px;line-height:1.7;font-size:15px}
 .dual-say{display:block;text-align:center;font-family:"Barlow Condensed",sans-serif;font-size:clamp(26px,5vw,38px);font-weight:800;letter-spacing:.04em;color:var(--volt);background:var(--surface-raised);border:1px solid var(--hairline);border-radius:14px;padding:12px;margin:0 0 12px}
 .dual-preview-card canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
@@ -548,9 +549,9 @@ body[data-active-view="nutrition"] .view-nutrition{display:block}
   width:100%;background:var(--surface-raised);color:var(--ink);border:1px solid var(--hairline);
   border-radius:10px;padding:10px;font:inherit;font-size:12px;word-break:break-all;resize:vertical;
 }
-.dual-replay-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0;align-items:start}
-.dual-replay-slot{position:relative;background:var(--black);border:1px solid var(--hairline);border-radius:14px;overflow:hidden}
-.dual-replay-slot video{display:block;width:min(100%,calc(60vh * var(--ar,1.3333)));aspect-ratio:var(--ar,4/3);margin:0 auto;background:var(--black);object-fit:contain}
+.dual-replay-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0;align-items:start;container-type:inline-size}
+.dual-replay-slot{position:relative;background:var(--black);border:1px solid var(--hairline);border-radius:14px;overflow:hidden;width:fit-content;max-width:100%;height:fit-content;align-self:start;justify-self:center}
+.dual-replay-slot video{display:block;width:min(calc(50cqw - 7px),calc(60vh * var(--ar,1.3333)));aspect-ratio:var(--ar,4/3);margin:0 auto;background:var(--black);object-fit:contain}
 .dual-replay-tag{position:absolute;top:10px;left:10px;background:var(--black-a65);padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800}
 #dualScrub{width:100%;accent-color:var(--volt);margin:6px 0 12px}
 .dual-replay-controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
@@ -562,6 +563,8 @@ body[data-active-view="nutrition"] .view-nutrition{display:block}
 .dual-disclaimer{display:block;margin-top:10px;color:var(--warn);font-size:12px;line-height:1.5}
 @media (max-width:760px){
   .dual-previews,.dual-replay-grid{grid-template-columns:1fr}
+  .dual-video-stage{width:min(100cqw,calc(72vh * var(--ar,1.3333)))}
+  .dual-replay-slot video{width:min(100cqw,calc(72vh * var(--ar,1.3333)))}
 }
 
 /* ============ Photo access — ask once (v2.1.0) ============ */
@@ -2164,7 +2167,7 @@ body[data-active-view="plan"] .v4-hero{display:flex}
     <div class="app-main">
       <header class="app-topbar">
         <div class="screen-title"><h1 id="screenTitle">Today</h1><p id="screenSubtitle">Your plan for today &mdash; tap a day to open the workout or lift</p></div>
-        <div class="topbar-status" id="topbarVersion">v4.11.5</div>
+        <div class="topbar-status" id="topbarVersion">v4.11.6</div>
       </header>
       <div class="search-sheet" id="searchSheet">
         <div class="search-bar" id="searchBar">
@@ -2212,6 +2215,26 @@ body[data-active-view="plan"] .v4-hero{display:flex}
             <span class="cam-mode-label">Two cameras</span>
             <span class="cam-mode-sub">Phone + iPad · QR / code · both sides</span>
           </button>
+        </div>
+        <div class="panel dual-panel" id="dualStarterPanel">
+          <h3>Starter commands</h3>
+          <span class="dual-say">“RECORD” = FILM ONLY · “START” = STARTER COMMANDS</span>
+          <ol class="dual-steps">
+            <li>Solo: prop the phone side-on. Two cameras: connect Camera 2 (code / QR).</li>
+            <li>Turn ON the command you want — <b>Record command</b>, <b>Start command</b>, or both. They are separate toggles.</li>
+            <li>Say <b>“record”</b> — recording only, no starter commands. Say <b>“start”</b> — starter commands: records first if needed, then 5s to get in blocks → “On your marks” → “Set” → gun.</li>
+            <li>Run out of the camera — it stops and analyzes frame by frame by itself, with the double-check.</li>
+          </ol>
+          <p class="ai-note">No voice? Tap Starter — same thing. Volume up, silent switch off. AirPods work too, phone mic is fine. Practice starter only — reaction time is not measured.</p>
+          <div class="bs-actions">
+            <button class="primary" id="starterGoBtn" type="button">▶ Starter: 5s, marks, set, gun</button>
+            <button class="ghost-control starter-voice-toggle" id="starterRecordVoiceBtn" type="button" role="switch" aria-checked="false" aria-label="Record command"><span class="starter-voice-track" aria-hidden="true"><span class="starter-voice-knob"></span></span><span id="starterRecordVoiceLabel">🎙 Record command: OFF</span></button>
+            <button class="ghost-control starter-voice-toggle" id="starterStartVoiceBtn" type="button" role="switch" aria-checked="false" aria-label="Start command"><span class="starter-voice-track" aria-hidden="true"><span class="starter-voice-knob"></span></span><span id="starterStartVoiceLabel">🎙 Start command: OFF</span></button>
+            <button class="ghost-control" id="starterSampleBtn" type="button">Hear voice + gun sample</button>
+            <button class="ghost-control" id="starterStopBtn" type="button" hidden>Stop starter</button>
+          </div>
+          <p class="ai-note">Each toggle stays ON for the next rep until you turn it OFF. A word whose toggle is OFF does nothing. If this browser cannot listen, both toggles turn themselves OFF — tap Starter instead.</p>
+          <p class="ai-note" id="starterStatus" role="status" aria-live="polite"></p>
         </div>
         <div class="panel ai-focus" id="aiFocusCard" hidden>
           <h2>Your focus</h2>
@@ -2425,25 +2448,6 @@ body[data-active-view="plan"] .v4-hero{display:flex}
           <p class="dual-status" id="dualStatus" aria-live="polite"></p>
         </div>
 
-        <div class="panel dual-panel" id="dualStarterPanel">
-          <h3>Starter commands</h3>
-          <span class="dual-say">SAY “RECORD” OR “START”</span>
-          <ol class="dual-steps">
-            <li>Connect Camera 2 (code / QR below).</li>
-            <li>Turn <b>Voice activation ON</b>.</li>
-            <li>Say <b>“record”</b> or <b>“start”</b> — both cameras record by themselves, then: 5s to get in blocks → “On your marks” → “Set” → gun.</li>
-            <li>Run out of both cameras — it stops and analyzes by itself.</li>
-          </ol>
-          <p class="ai-note">No voice? Tap Starter — same thing. Volume up, silent switch off. AirPods work too, phone mic is fine. Practice starter only — reaction time is not measured.</p>
-          <div class="bs-actions">
-            <button class="primary" id="starterGoBtn" type="button">▶ Starter: 5s, marks, set, gun</button>
-            <button class="ghost-control starter-voice-toggle" id="starterVoiceBtn" type="button" role="switch" aria-checked="false" aria-label="Voice activation"><span class="starter-voice-track" aria-hidden="true"><span class="starter-voice-knob"></span></span><span id="starterVoiceLabel">🎙 Voice activation: OFF</span></button>
-            <button class="ghost-control" id="starterSampleBtn" type="button">Hear voice + gun sample</button>
-            <button class="ghost-control" id="starterStopBtn" type="button" hidden>Stop starter</button>
-          </div>
-          <p class="ai-note">Voice stays ON for the next rep until you turn it OFF. If this browser cannot listen, the toggle turns itself OFF — tap Starter instead.</p>
-          <p class="ai-note" id="starterStatus" role="status" aria-live="polite"></p>
-        </div>
 
         <div class="panel dual-panel" id="dualHostPanel" hidden>
           <h3>Camera 1</h3>
@@ -14556,9 +14560,12 @@ v("drawRectangle",function(a,c,b){b=x(b);a.save();var d=a.canvas;a.beginPath();a
  * Shared camera helpers for the single camera (js/ai-analyzer.js) and the
  * two cameras (js/dualcam.js). One set of rules everywhere:
  *
- * - openCamera(): fallback chain — the chosen device / facing first, then
- *   ANY available camera. A PC/laptop with only a front webcam still gets
- *   a camera: the request never fails just because there is no back camera.
+ * - openCamera(): asks for 60 fps first (exact, then ideal, on the chosen
+ *   device / facing), then ANY available camera. A PC/laptop with only a
+ *   front webcam, or a camera that cannot do 60, still gets a camera:
+ *   the request never fails just because 60 fps is unavailable. The
+ *   browser/device decides the real rate — actualFps() reports what the
+ *   track says it gave, never the requested number.
  * - listCameras(): the device's real video inputs via enumerateDevices.
  * - nextCamera(): the next real camera after the current one (cycles).
  * - cameraErrorText(): a specific plain-language error for each failure —
@@ -14606,10 +14613,25 @@ window.TrackCam = {
         return;
       }
       var tries = [];
-      if(pref && pref.deviceId) tries.push({ audio: false, video: { deviceId: { exact: pref.deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } } });
-      if(pref && pref.facing) tries.push({ audio: false, video: { facingMode: { ideal: pref.facing }, width: { ideal: 1280 }, height: { ideal: 720 } } });
-      // Fallback: any camera at all — this is what makes a PC webcam work.
-      tries.push({ audio: false, video: { width: { ideal: 1280 }, height: { ideal: 720 } } });
+      function vid(extra, fps){
+        var v = { width: { ideal: 1280 }, height: { ideal: 720 } };
+        for(var k in extra) v[k] = extra[k];
+        if(fps) v.frameRate = fps;
+        return { audio: false, video: v };
+      }
+      /* 60 fps for sprint filming: exact 60 on the chosen camera first,
+       * then ideal 60 on that same camera (device may give 30 — honest
+       * fallback, same camera), then any camera at ideal 60, then any
+       * camera at all. Never fail just because 60 is unavailable. */
+      var chosen = null;
+      if(pref && pref.deviceId) chosen = { deviceId: { exact: pref.deviceId } };
+      else if(pref && pref.facing) chosen = { facingMode: { ideal: pref.facing } };
+      if(chosen){
+        tries.push(vid(chosen, { exact: 60 }));
+        tries.push(vid(chosen, { ideal: 60, max: 60 }));
+      }
+      tries.push(vid({}, { ideal: 60, max: 60 }));
+      tries.push(vid({}, null));
       tries.push({ audio: false, video: true });
       (function next(i){
         if(i >= tries.length){ reject(wrapErr(new Error('No camera opened.'), 'unknown')); return; }
@@ -14631,6 +14653,18 @@ window.TrackCam = {
     if(kind === 'unsupported') return 'Camera is not supported in this browser — try Safari or Chrome.';
     if(kind === 'off') return 'Camera is off — turn it on first.';
     return 'Camera didn\u2019t start — tap to try again.';
+  },
+  /* What frame rate the track actually reports (getSettings), rounded,
+   * or 0 when the browser does not report one. This is the camera's
+   * own number — the honest fallback when presented frames cannot be
+   * measured. Never returns the requested 60 by assumption. */
+  actualFps: function(stream){
+    try{
+      var t = stream && stream.getVideoTracks && stream.getVideoTracks()[0];
+      var st = t && t.getSettings && t.getSettings();
+      var f = st && st.frameRate;
+      return (f && isFinite(f) && f > 0) ? Math.round(f) : 0;
+    }catch(e){ return 0; }
   },
   currentDeviceId: function(stream){
     try{
@@ -15622,6 +15656,40 @@ function interpPoseStore(display, prev, target, alpha){
     display.v[i] = target.v[i]; display.has[i] = 1;
   }
 }
+/* v4.11.6 display smoothing (uploaded-clip feel, live): inference
+ * lands in steps (~7-30/sec), so drawing each extrapolated pose
+ * raw made the rig judder between steps. The extrapolated pose is
+ * now the GOAL and the drawn pose eases toward it every display
+ * frame with a speed-adaptive time constant (One-Euro style):
+ * still/slow joints get tau 60ms (jitter melts), fast joints tau
+ * 16ms (a sprint step is tracked, not lagged). A teleport
+ * (>0.35 frame) or a first sighting snaps — never a slide across
+ * the screen. Pure over stores + dt, so tests drive it directly.
+ * Measurement never reads the display store; scores unchanged. */
+function smoothDisplayStore(display, goal, dtMs, count){
+  var dt = (typeof dtMs === 'number' && isFinite(dtMs)) ? dtMs : 16;
+  if(dt < 0) dt = 0;
+  if(dt > 250) dt = 250;
+  for(var i = 0; i < count; i++){
+    if(!goal.has[i]){ display.has[i] = 0; continue; }
+    if(!display.has[i] || dt >= 250){
+      display.x[i] = goal.x[i]; display.y[i] = goal.y[i];
+    } else {
+      var dx = goal.x[i] - display.x[i], dy = goal.y[i] - display.y[i];
+      var dist = Math.hypot(dx, dy);
+      if(dist > 0.35){ display.x[i] = goal.x[i]; display.y[i] = goal.y[i]; }
+      else if(dist > 0.00001){
+        var tau = dist >= 0.08 ? 16 : (dist <= 0.01 ? 60 :
+          60 - (dist - 0.01) / 0.07 * 44);
+        var k = 1 - Math.exp(-dt / tau);
+        display.x[i] += dx * k;
+        display.y[i] += dy * k;
+      }
+    }
+    if(goal.v) display.v[i] = goal.v[i];
+    display.has[i] = 1;
+  }
+}
 function interpHandStore(display, prev, target, alpha){
   var maxDelta = 0;
   for(var i = 0; i < 21; i++){
@@ -15656,7 +15724,7 @@ function advanceRigInterp(rig, nowMs){
     clearPoseStore(rig.poseDisplay);
     clearHandStore(rig.handDisplay[0]);
     clearHandStore(rig.handDisplay[1]);
-    rig.prevT = 0;
+    rig.prevT = 0; rig._lastAdvanceT = 0;
     rig.paintGen++;
     return;
   }
@@ -15673,9 +15741,18 @@ function advanceRigInterp(rig, nowMs){
     if(alpha <= 1) alpha = alpha * alpha * (3 - 2 * alpha);
   }
   rig._lastAlpha = alpha;
-  interpPoseStore(rig.poseDisplay, rig.posePrev, rig.poseTarget, alpha);
-  interpHandStore(rig.handDisplay[0], rig.handPrev[0], rig.handTarget[0], alpha);
-  interpHandStore(rig.handDisplay[1], rig.handPrev[1], rig.handTarget[1], alpha);
+  /* v4.11.6: extrapolate into GOAL stores, then ease the drawn
+   * pose toward the goal (smoothDisplayStore) so the rig glides
+   * at display rate instead of stepping at inference rate. */
+  if(!rig.poseGoal){ rig.poseGoal = poseStore(); rig.handGoal = [handStore(), handStore()]; }
+  interpPoseStore(rig.poseGoal, rig.posePrev, rig.poseTarget, alpha);
+  interpHandStore(rig.handGoal[0], rig.handPrev[0], rig.handTarget[0], alpha);
+  interpHandStore(rig.handGoal[1], rig.handPrev[1], rig.handTarget[1], alpha);
+  var dtMs = rig._lastAdvanceT ? (now - rig._lastAdvanceT) : 250;
+  rig._lastAdvanceT = now;
+  smoothDisplayStore(rig.poseDisplay, rig.poseGoal, dtMs, 33);
+  smoothDisplayStore(rig.handDisplay[0], rig.handGoal[0], dtMs, 21);
+  smoothDisplayStore(rig.handDisplay[1], rig.handGoal[1], dtMs, 21);
   /* v3.0.0: dropout fade. A joint the newest inference lost (occluded
    * for a frame or two) used to vanish the same frame — the rig popped.
    * It now holds its last interpolated position for up to RIG_FADE_MS
@@ -15880,43 +15957,77 @@ function paintRig(rig){
     return 3;
   }
   // Pose bones (face bones skipped — the face is one head marker, below).
-  // v3.51.0: each bone draws in its side colour (left blue, right
-  // orange, torso white) so the two legs stay apart in a side view.
-  ctx.lineCap = 'round';
-  for(i = 0; i < POSE_BONES.length; i++){
-    a = POSE_BONES[i][0]; b = POSE_BONES[i][1];
-    if(a < 11 && b < 11) continue;
-    if(rig.poseDisplay.has[a] && rig.poseDisplay.has[b]){
-      ctx.strokeStyle = boneColor(a, b);
+  // v4.11.6: same skeleton as an uploaded clip (drawSkeleton) —
+  // thick white bones with a dark halo so they read on any
+  // background, green joints, red fault joints. A thin side-colour
+  // centre line (left blue, right orange) keeps the legs apart in
+  // a side view without the old thin coloured stick look.
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  function bonePath(a2, b2){
+    ctx.beginPath();
+    ctx.moveTo(MX(rig.poseDisplay.x[a2]), MY(rig.poseDisplay.y[a2]));
+    ctx.lineTo(MX(rig.poseDisplay.x[b2]), MY(rig.poseDisplay.y[b2]));
+  }
+  for(var pass = 0; pass < 3; pass++){
+    for(i = 0; i < POSE_BONES.length; i++){
+      a = POSE_BONES[i][0]; b = POSE_BONES[i][1];
+      if(a < 11 && b < 11) continue;
+      if(!(rig.poseDisplay.has[a] && rig.poseDisplay.has[b])) continue;
+      var bw2 = (boneWidth(a, b) + 0.75) * wf;
       ctx.globalAlpha = Math.min(jointAlpha(a), jointAlpha(b));
-      ctx.lineWidth = boneWidth(a, b) * wf;
-      ctx.beginPath();
-      ctx.moveTo(MX(rig.poseDisplay.x[a]), MY(rig.poseDisplay.y[a]));
-      ctx.lineTo(MX(rig.poseDisplay.x[b]), MY(rig.poseDisplay.y[b]));
-      ctx.stroke();
+      if(pass === 0){ ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = bw2 + 3 * wf; }
+      else if(pass === 1){ ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = bw2; }
+      else {
+        if(boneSide(a, b) === 'C') continue;
+        ctx.strokeStyle = boneColor(a, b); ctx.lineWidth = Math.max(1.25, bw2 * 0.34);
+      }
+      bonePath(a, b); ctx.stroke();
     }
   }
   ctx.globalAlpha = 1;
-  // Pose joints: red = joint to fix, green = looked good.
+  // Pose joints: red = joint to fix, green = looked good (uploaded
+  // clip style, white ring so the dot reads on skin/clothes).
   // Face joints (0-10) get NO dots — they bunch into a blob.
   for(i = 11; i < 33; i++){
     if(!rig.poseDisplay.has[i]) continue;
     x1 = MX(rig.poseDisplay.x[i]); y1 = MY(rig.poseDisplay.y[i]);
     var isFault = rig.faultJoints.indexOf(i) !== -1;
-    var jr = isFault ? 9 : ((i === 27 || i === 28 || i === 15 || i === 16) ? 4 : 5);
+    var jr = (isFault ? 9 : ((i === 27 || i === 28 || i === 15 || i === 16) ? 4.5 : 5.5)) * wf;
     ctx.globalAlpha = jointAlpha(i);
     ctx.beginPath();
     ctx.arc(x1, y1, jr, 0, Math.PI * 2);
-    ctx.fillStyle = isFault ? '#ff5c5c' : jointColor(i);
+    ctx.fillStyle = isFault ? '#ff5c5c' : COLOR_JOINT_OK;
     ctx.fill();
-    if(isFault){ ctx.strokeStyle = '#ffd23d'; ctx.lineWidth = 2; ctx.stroke(); }
-    else { ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.25; ctx.stroke(); }
+    ctx.strokeStyle = isFault ? '#ffd23d' : 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = isFault ? 2.25 : 1.5;
+    ctx.stroke();
   }
   ctx.globalAlpha = 1;
   // v3.51.0: live joint angles on the rig — hip and knee on both legs,
   // plus trunk lean. Angles come from the drawn landmarks in screen
   // space, so they match what you see. An angle only draws when all
   // three of its landmarks are actually seen.
+  /* v4.11.6 label pill: dark rounded backing + white bold text,
+   * clamped inside the canvas so a label at the frame edge is
+   * never cut off. No shadowBlur (priciest canvas op in loop). */
+  function drawLabelPill(text, tx, ty){
+    ctx.font = 'bold 11px system-ui, sans-serif';
+    var tw = ctx.measureText ? ctx.measureText(text).width : text.length * 7;
+    var pw = tw + 10, ph = 17;
+    var px = Math.max(2, Math.min(cw - pw - 2, tx - pw / 2));
+    var py = Math.max(2, Math.min(ch - ph - 2, ty - ph / 2));
+    ctx.globalAlpha = 0.82;
+    ctx.fillStyle = 'rgba(0,0,0,0.82)';
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(px, py, pw, ph, 8);
+    else ctx.rect(px, py, pw, ph);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, px + pw / 2, py + ph / 2 + 0.5);
+  }
   function angleAt(a, b, c){
     if(!rig.poseDisplay.has[a] || !rig.poseDisplay.has[b] || !rig.poseDisplay.has[c]) return null;
     var deg = jointAngleDeg(MX(rig.poseDisplay.x[a]), MY(rig.poseDisplay.y[a]),
@@ -15935,23 +16046,15 @@ function paintRig(rig){
     var d = a2 - a1;
     while(d > Math.PI) d -= 2 * Math.PI;
     while(d < -Math.PI) d += 2 * Math.PI;
-    ctx.globalAlpha = 0.9;
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.5;
+    ctx.globalAlpha = 0.95;
+    ctx.strokeStyle = COLOR_JOINT_OK;
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(m.bx, m.by, 16, a1, a1 + d, d < 0);
     ctx.stroke();
     var mid = a1 + d / 2;
-    var tx = m.bx + Math.cos(mid) * 30, ty = m.by + Math.sin(mid) * 30;
-    ctx.font = 'bold 11px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    /* Outline, not shadowBlur: a blur pass per label per frame was
-     * one of the priciest canvas ops in the loop. */
-    ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3;
-    ctx.strokeText(m.deg + '°', tx, ty);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(m.deg + '°', tx, ty);
+    var tx = m.bx + Math.cos(mid) * 32, ty = m.by + Math.sin(mid) * 32;
+    drawLabelPill(m.deg + '°', tx, ty);
     ctx.globalAlpha = 1;
   }
   drawAngleArc(angleAt(11, 23, 25));
@@ -15968,13 +16071,7 @@ function paintRig(rig){
     var hpy = (MY(rig.poseDisplay.y[23]) + MY(rig.poseDisplay.y[24])) / 2;
     var lean = jointAngleDeg(hpx, hpy - 100, hpx, hpy, shx, shy);
     if(lean !== null){
-      ctx.font = 'bold 11px system-ui, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3;
-      ctx.strokeText('lean ' + lean + '°', (shx + hpx) / 2 + 14, (shy + hpy) / 2);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText('lean ' + lean + '°', (shx + hpx) / 2 + 14, (shy + hpy) / 2);
+      drawLabelPill('lean ' + lean + '°', (shx + hpx) / 2 + 34, (shy + hpy) / 2);
     }
   }
   // v3.51.0: side key in the corner — which colour is left, which right.
@@ -16008,7 +16105,10 @@ function paintRig(rig){
     var hr = Math.max(6, Math.min(24, marker.r * Math.min(map.mx, map.my)));
     ctx.beginPath();
     ctx.arc(MX(marker.x), MY(marker.y), hr, 0, Math.PI * 2);
-    ctx.strokeStyle = '#3ddc97'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(MX(marker.x), MY(marker.y), hr, 0, Math.PI * 2);
+    ctx.strokeStyle = COLOR_JOINT_OK; ctx.lineWidth = 2.25; ctx.stroke();
   }
   // Hands: small dots + thin lines (they are small features — body-size
   // dots made 21 joints cram into clumps and spiderwebs).
@@ -16021,7 +16121,8 @@ function paintRig(rig){
   if(poseDrawn)
   for(var h = 0; h < 2; h++){
     var hd = rig.handDisplay[h];
-    ctx.strokeStyle = 'rgba(53,208,255,0.9)'; ctx.lineWidth = 1.25; ctx.lineCap = 'round';
+    ctx.globalAlpha = 0.75;
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.25; ctx.lineCap = 'round';
     for(i = 0; i < HAND_BONES.length; i++){
       a = HAND_BONES[i][0]; b = HAND_BONES[i][1];
       if(hd.has[a] && hd.has[b]){
@@ -16031,7 +16132,7 @@ function paintRig(rig){
         ctx.stroke();
       }
     }
-    ctx.fillStyle = '#ffd23d';
+    ctx.fillStyle = COLOR_JOINT_OK;
     for(i = 0; i < 21; i++){
       if(!hd.has[i]) continue;
       ctx.beginPath();
@@ -16039,6 +16140,7 @@ function paintRig(rig){
       ctx.fill();
     }
   }
+  ctx.globalAlpha = 1;
   rig._paintedGen = rig.paintGen;
 }
 function frame(ts){
@@ -16719,6 +16821,7 @@ window.TrackRig = {
     advanceRigInterp: advanceRigInterp,
     interpPoseStore: interpPoseStore,
     interpHandStore: interpHandStore,
+    smoothDisplayStore: smoothDisplayStore,
     snapshotPrev: snapshotPrev,
     lerpStep: lerpStep,
     newPoseStore: poseStore,
@@ -18411,7 +18514,7 @@ function openLocalCamera(){
       return;
     }
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ reject(new Error('Camera not supported here.')); return; }
-    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } })
+    navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60, max: 60 } } })
       .then(function(stream){
         D.localStream = stream;
         attachStream($('dualLocalVideo'), stream);
@@ -18433,6 +18536,30 @@ function stopLocalCamera(){
   var a = $('dualLocalVideo'); if(a) a.srcObject = null;
   var b = $('dualJoinLocalVideo'); if(b) b.srcObject = null;
 }
+/* Ask the WebRTC sender to keep up to 60 fps (the camera request is
+ * only half of it — the encoder can cap lower). Best-effort: browsers
+ * that reject setParameters keep their default, and the fps line
+ * shows what actually arrived, never this requested number. */
+function tuneSender60(pc){
+  try{
+    if(!pc || !pc.getSenders) return;
+    pc.getSenders().forEach(function(sender){
+      try{
+        if(!sender.track || sender.track.kind !== 'video' || !sender.getParameters || !sender.setParameters) return;
+        var params = sender.getParameters();
+        if(!params.encodings || !params.encodings.length) params.encodings = [{}];
+        params.encodings.forEach(function(enc){ enc.maxFramerate = 60; });
+        try{ params.degradationPreference = 'maintain-framerate'; }catch(e){}
+        var r = sender.setParameters(params);
+        if(r && r.catch) r.catch(function(){});
+      }catch(e){}
+    });
+  }catch(e){}
+}
+function tuneAllSenders60(){
+  try{ if(D.call && D.call.peerConnection) tuneSender60(D.call.peerConnection); }catch(e){}
+  try{ if(D.pc) tuneSender60(D.pc); }catch(e){}
+}
 /* Push this device's new camera track into the live connection, so a
  * switch or a turn-back-on reaches the other side without reconnecting. */
 function replaceLocalTracks(){
@@ -18444,13 +18571,14 @@ function replaceLocalTracks(){
   try{ if(D.call && D.call.peerConnection) pcs.push(D.call.peerConnection); }catch(e){}
   try{ if(D.pc) pcs.push(D.pc); }catch(e){}
   pcs.forEach(function(pc){
+    tuneSender60(pc);
     try{ pc.getSenders().forEach(function(s){ if(s.track && s.track.kind === 'video') s.replaceTrack(track); }); }catch(e){}
   });
   if(!pcs.length && D.peer && D.mode === 'peerjs'){
     try{
       var target = D.role === 'host' ? 'track-' + D.code + '-2' : 'track-' + D.code;
       var call = D.peer.call(target, stream);
-      if(call){ D.call = call; call.on('stream', onRemoteStream); }
+      if(call){ D.call = call; call.on('stream', onRemoteStream); setTimeout(tuneAllSenders60, 500); }
     }catch(e){}
   }
 }
@@ -18526,6 +18654,7 @@ function onRemoteStream(stream){
   showEl($('dualWaitLine'), false); // the "Waiting for Camera 2…" line is done once Camera 2 is here
   showEl($('dualRecordRow'), true);
   showEl($('dualJoinRecordNote'), true);
+  tuneAllSenders60();
   startDualRig(); startDualGestures(); // remote feed just arrived — its rig starts now (either role)
 }
 function loadPeerJS(){
@@ -18552,7 +18681,7 @@ function setupPeerConn(conn){
     sendMsg({ type: 'hello', role: D.role, label: D.role === 'host' ? D.localLabel : D.localLabel });
     if(D.role === 'join' && D.localStream && D.peer){
       // Joiner calls the host with its camera stream.
-      try{ D.call = D.peer.call('track-' + D.code, D.localStream); D.call.on('stream', onRemoteStream); }catch(e){}
+      try{ D.call = D.peer.call('track-' + D.code, D.localStream); D.call.on('stream', onRemoteStream); setTimeout(tuneAllSenders60, 500); }catch(e){}
     }
   });
   conn.on('data', onMessage);
@@ -18709,7 +18838,7 @@ function manualHostStart(){
   startLocalCamera().then(function(){
     startDualRig(); startDualGestures(); // own Camera 1 rig starts now
     D.pc = makePC();
-    D.localStream.getTracks().forEach(function(t){ D.pc.addTrack(t, D.localStream); });
+    D.localStream.getTracks().forEach(function(t){ D.pc.addTrack(t, D.localStream); }); tuneSender60(D.pc);
     var dc = D.pc.createDataChannel('control');
     setupManualDC(dc);
     return D.pc.createOffer().then(function(o){ return D.pc.setLocalDescription(o); }).then(function(){ return waitIce(D.pc); }).then(function(){
@@ -18735,7 +18864,7 @@ function manualJoinAccept(){
   startLocalCamera().then(function(){
     startDualRig(); startDualGestures(); // this device IS Camera 2 — its rig runs on its own feed
     D.pc = makePC();
-    D.localStream.getTracks().forEach(function(t){ D.pc.addTrack(t, D.localStream); });
+    D.localStream.getTracks().forEach(function(t){ D.pc.addTrack(t, D.localStream); }); tuneSender60(D.pc);
     D.pc.ondatachannel = function(e){ setupManualDC(e.channel); };
     return D.pc.setRemoteDescription(offer).then(function(){ return D.pc.createAnswer(); })
       .then(function(a){ return D.pc.setLocalDescription(a); })
@@ -19894,12 +20023,57 @@ function maybeAutoSendPhoto(){
   if(!window.TrackPhoto || !window.TrackPhoto.receiveFrame) return;
   sendBestFrameToPhoto(); /* sets D.photoSent on success */
 }
+/* Actual camera fps, measured from presented frames
+ * (requestVideoFrameCallback) on each feed — the number the device
+ * and browser really gave, not the 60 we asked for. Falls back to
+ * the track's own reported rate, then says so plainly. */
+function watchVideoFps(video){
+  if(!video || video._fpsWatching) return;
+  if(!video.requestVideoFrameCallback) return;
+  video._fpsWatching = true;
+  video._fpsTimes = [];
+  var streamId = video.srcObject && video.srcObject.id;
+  function tick(now){
+    if(video.srcObject && video.srcObject.id !== streamId){ streamId = video.srcObject.id; video._fpsTimes = []; }
+    var times = video._fpsTimes;
+    times.push(now);
+    while(times.length && now - times[0] > 2000) times.shift();
+    try{ video.requestVideoFrameCallback(tick); }catch(e){ video._fpsWatching = false; }
+  }
+  try{ video.requestVideoFrameCallback(tick); }catch(e){ video._fpsWatching = false; }
+}
+function measuredVideoFps(video){
+  if(!video || !video._fpsTimes || video._fpsTimes.length < 10) return 0;
+  var times = video._fpsTimes;
+  var span = (times[times.length - 1] - times[0]) / 1000;
+  if(!(span > 0.25)) return 0;
+  return Math.round((times.length - 1) / span);
+}
+function camFpsText(label, video, stream){
+  watchVideoFps(video);
+  var measured = measuredVideoFps(video);
+  if(measured) return label + ' ~' + measured + ' fps';
+  var reported = (window.TrackCam && window.TrackCam.actualFps) ? window.TrackCam.actualFps(stream) : 0;
+  if(reported) return label + ' ~' + reported + ' fps (camera reports)';
+  if(stream) return label + ' fps measuring\u2026';
+  return label + ' fps \u2014';
+}
+function dualCamFpsLine(){
+  var ownLabel = D.role === 'join' ? 'Camera 2' : 'Camera 1';
+  var remoteLabel = D.role === 'join' ? 'Camera 1' : 'Camera 2';
+  var own = camFpsText(ownLabel, dualOwnVideo(), D.localStream);
+  var remote = camFpsText(remoteLabel, dualRemoteVideoEl(), D.remoteStream);
+  var first = D.role === 'join' ? remote : own;
+  var second = D.role === 'join' ? own : remote;
+  return first + ' \u00b7 ' + second + ' (asked for 60 \u2014 device/browser decides)';
+}
 function updateDualFps(){
   syncAllDualAspects();
-  if(!window.TrackRig || !window.TrackRig.getFps) return;
-  var fps = window.TrackRig.getFps();
-  if(!fps || !fps.draw) return;
-  var text = 'Rig drawing ~' + fps.draw + ' fps · pose ~' + fps.infer + '/sec';
+  var text = dualCamFpsLine();
+  if(window.TrackRig && window.TrackRig.getFps){
+    var fps = window.TrackRig.getFps();
+    if(fps && fps.draw) text += ' \u00b7 Rig drawing ~' + fps.draw + ' fps \u00b7 pose ~' + fps.infer + '/sec';
+  }
   setText('dualRigFps', text);
   setText('dualJoinRigFps', text);
 }
@@ -20026,7 +20200,7 @@ window.TrackDual = {
   setCamera: setDualCamera, switchCamera: switchDualCamera,
   startSkeleton: startDualRig, stopSkeleton: stopDualRig,
   _test: { gestureTick: dualGestureTick, setRigStatus: setDualRigStatus, setGestureStatus: setDualGestureStatus, setRole: function(r){ D.role = r; },
-    summarizeDual: summarizeDual, extractDualFeatures: extractDualFeatures, resetDualFacing: resetDualFacing, dualSampleScore: dualSampleScore, dualMoments: dualMoments, dualScoreText: dualScoreText, joinUrl: joinUrl, parseJoinCode: parseJoinCode, syncSample: syncSample, syncEstimate: syncEstimate, syncStatusText: syncStatusText, dSustainedPeak: dSustainedPeak, dSustainedMin: dSustainedMin, dSustainedRange: dSustainedRange, autoStopStep: autoStopStep, athleteSeenIn: athleteSeenIn, dualScanPlan: dualScanPlan, dualCheckVerdict: dualCheckVerdict },
+    summarizeDual: summarizeDual, extractDualFeatures: extractDualFeatures, resetDualFacing: resetDualFacing, dualSampleScore: dualSampleScore, dualMoments: dualMoments, dualScoreText: dualScoreText, joinUrl: joinUrl, parseJoinCode: parseJoinCode, syncSample: syncSample, syncEstimate: syncEstimate, syncStatusText: syncStatusText, dSustainedPeak: dSustainedPeak, dSustainedMin: dSustainedMin, dSustainedRange: dSustainedRange, autoStopStep: autoStopStep, athleteSeenIn: athleteSeenIn, dualScanPlan: dualScanPlan, dualCheckVerdict: dualCheckVerdict, measuredVideoFps: measuredVideoFps, camFpsText: camFpsText, tuneSender60: tuneSender60 },
   isCamOff: function(){ return D.camOff; }
 };
 })();
@@ -20082,9 +20256,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '4.11.5';
+var VERSION = '4.11.6';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "4.11.6", date: "2026-12-31", notes: ["Live skeleton now matches the uploaded clip skeleton and moves smooth: thick white bones with a dark outline, green joints, red joint to fix, and hip/knee angle + lean labels in readable pills, on Solo and both Two-camera feeds. The drawn rig eases toward each new measurement at screen rate (calm when you are still, tight when you sprint) instead of stepping and flickering at camera-check rate. Same measured joints and scores — only the drawing is smoother.", "Both cameras ask for 60 fps now (Solo too): exact 60 first, then ideal 60 on the same camera, then any camera — a camera that cannot do 60 still opens at its real rate. The line under the feeds shows each camera's actual measured fps (Camera 1 and Camera 2), never the requested number: if your device or browser gives 30, it says ~30.", "Camera cards hug their video now: Camera 1 no longer sits over a tall black box and portrait Camera 2 no longer has black sides — each card shrink-wraps its own feed shape, in preview and replay.", "Record and Start are separate voice toggles now, in Solo and Two cameras: Record command ON and say record = filming only, no starter commands. Start command ON and say start = starter commands (records first if needed, then On your marks, Set, gun). Turn on either one or both — a word whose toggle is OFF does nothing.", "Solo camera now works the same as Two cameras: the Starter commands panel is right under the camera-mode picker in both modes. Turn Voice activation ON and say record or start (or tap Starter) — the camera turns on and starts recording by itself first, then 5 seconds to get in your blocks, On your marks, Set, random hold, gun. If the camera cannot record, there is no starter and no gun.", "Solo auto-stop: after the gun, once the skeleton has clearly seen you and then you are gone from the camera for a full 2 seconds, recording stops by itself and the analysis runs. Stepping back in cancels it, walking to the blocks before the gun never cuts the rep, and Stop recording still works any time.", "Solo analysis is now like an uploaded clip: the recorded clip is scanned paused frame by frame (up to 240 frames, every seek must land), then the automatic double-check runs and says too close to call instead of pretending when the passes disagree. Takes longer than the old live-only scan — that is the frame-by-frame work.", "No workout changed. Verified marks stay 116; no stopwatch — use your own. No score without a clear athlete."] },
   { version: "4.11.5", date: "2026-12-31", notes: ["Two-camera analysis now works like an uploaded clip: when recording stops, each camera scans its own clip paused frame by frame (up to 240 frames, every seek must land), then automatically double-checks with a second stricter pass offset half a frame-step. The verdict shows both angles with their double-check result; if the passes disagree it says too close to call instead of pretending. Takes longer than the old quick scan — that is the frame-by-frame work.", "Say record OR start: both words now trigger auto-record + starter. Before only record worked, so saying start did nothing. The Starter panel now shows big clear steps: connect Camera 2, voice ON, say record or start, run out of both cameras.", "Auto-stop fixed: leaving both cameras now really stops and analyzes. Before, empty frames were not counted as skeleton checks, so the app thought the skeleton had stalled exactly when you left and the countdown reset forever.", "Skeleton steadier: one missed frame no longer erases the rig, and each camera does fewer heavy passes so both skeletons keep up instead of flickering.", "Camera 1 black bars fixed: each preview card now hugs its own video shape instead of stretching to match the taller Camera 2 card.", "No workout changed. Verified marks stay 116; no stopwatch — use your own. Two views, not 3D. No score without a clear athlete."] },
   { version: "4.11.4", date: "2026-12-31", notes: ["Starter voice fixed: On your marks and Set are now recorded voice clips built into the app and played loud through the same audio as the gun (phone speaker or AirPods), unlocked the moment you tap Starter, Sample, or turn Voice activation ON. Before, the phone's text-to-speech could be silently swallowed on iPhone when the command came seconds after the tap, so you heard no voice. If you still hear nothing, turn the volume up and check the silent switch is off.", "Two-camera skeleton fixed: the rig now actually draws on both feeds. Hand tracking runs only on Camera 1 (where hand signs are read) so both cameras pose at full rate, portrait phone video is measured at portrait size instead of an oversized frame, the rig holds between fresh poses instead of vanishing, and a bent-over set position close to the camera is accepted when the person mask confirms it. If the skeleton cannot see you it now says searching instead of claiming it is on.", "Camera fit fixed on both views: Camera 2 portrait fills its frame with no black sides and Camera 1 landscape has no black bars \u2014 each preview takes its stream's real shape and keeps checking until it does.", "Starter commands moved into Two cameras: pick Two cameras at the top of Analyze and the Starter panel is right there under Connect a second camera / Join — Starter button, voice activation toggle, sample and Stop, all visible without hunting through Solo. Auto-record command: connect Camera 2, turn Voice activation ON and say record (or tap Starter) — both cameras start recording by themselves first, then the starter runs like solo: 5 seconds to get in your blocks, On your marks, settle, Set, random hold, gun, and recording keeps rolling after the gun until you leave both cameras (it then stops and analyzes by itself) or you tap Stop video / hold 2 fingers.", "Auto-stop + analyze: in Two cameras, once the skeleton has clearly seen you and then you are gone from BOTH cameras for a full 2 seconds, both recordings stop by themselves and the analysis runs — no walking back to tap Stop. Stepping back into either camera cancels it, an empty start never auto-stops, and if the skeleton model stalls it does not count as you leaving. Manual Stop video and the 2-finger hold still work.", "No workout changed. Verified marks stay 116; no stopwatch — use your own. Two views, not 3D. No score without a clear athlete."] },
   { version: "4.11.3", date: "2026-12-31", notes: ["Camera 1 portrait fixed: the two-camera preview now takes your phone's real shape instead of a wide box with black sides, and the skeleton lines sit in that same frame. If the skeleton model fails to load, it now retries automatically instead of staying dead.", "Update loop fixed: if GitHub already has a newer version but the app host (GitHub Pages) is still serving the old one, the app now says the update is still publishing instead of offering Update now, reloading into the old version, and offering it again forever.", "Before reloading, Update now checks that the host really serves the new version file and the new app page. If either is still old, it stops, does not reload, and tells you to tap Check again later. A failed update attempt also will not re-show the banner on its own for 30 minutes.", "Your workouts, plan progress, settings and clips stay saved. Only old app-shell files are cleared, and the current shell is kept until the new version really boots. No workout changed. Verified marks stay 116; no stopwatch — use your own."] },
@@ -31135,6 +31310,10 @@ function handlePoseAResult(res, coaching){
   drawLiveSkeleton(gated ? ((AI.clipMode||(v&&v.paused)) ? gated : (AI.displayLm || gated)) : null);
   if(coaching && AI.running && !AI.scanFinishing)
     onFrame(gated ? extractAI(gated) : { missing: ['full body'] }, 1, frameNowMs());
+  /* v4.11.6 solo starter auto-stop: every completed pose check counts,
+   * empty frames too — that is how leaving the camera is seen. */
+  if(coaching && AI.running && !AI.clipMode && AI.soloAutoStopEnabled)
+    soloAutoStopTick(!!gated);
   entry.resolve(gated);
   return gated;
 }
@@ -33023,12 +33202,35 @@ function stopAndAnalyze(){
   if(!AI.running && AI.mode !== 'coaching') return;
   announce(AI.clipMode ? 'Clip analysis finished.' : 'Recording has ended.');
   AI.lastSession = AI.session;
+  /* v4.11.6 solo starter recording: hand the recorded clip to the
+   * uploaded-clip frame-by-frame scan instead of scoring only the
+   * live 150ms samples. No recorder (unsupported browser) falls
+   * through to the live analysis below, plainly. */
+  var soloFrame = !!(AI.soloFrameAnalyze && !AI.clipMode && AI.recorder);
+  AI.soloFrameAnalyze = false;
+  AI.soloAutoStopEnabled = false;
+  if(soloFrame){
+    /* Manual stop before the gun cancels the starter — no late gun
+     * into a finished recording. After the gun the starter is done
+     * and the voice toggle stays ON for the next rep. */
+    try{ if(window.TrackBlockStarts && window.TrackBlockStarts.starterRunning &&
+             window.TrackBlockStarts.starterRunning())
+           window.TrackBlockStarts.stopStarter('Starter stopped — recording stopped before the gun.'); }catch(e){}
+    AI.pendingSoloFrameScan = true;
+    AI.keepClip = true;
+    stopAI();
+    setText('aiSeeing', 'Recording stopped — analyzing frame by frame, then double-checking…');
+    return;
+  }
   /* v2.2.0: keep an uploaded clip playable after analysis (replay +
    * AI moments). v3.31.0: a live recording is kept the same way —
    * the solo recorder (startSoloRecording) has a clip to keep now. */
   AI.keepClip = AI.clipMode || !!AI.recorder;
   var deepSession=AI.sessionId||0;
   stopAI();
+  finishLiveAnalysis(deepSession);
+}
+function finishLiveAnalysis(deepSession){
   runDeepAnalysis().then(function(){
     if(deepSession!==(AI.sessionId||0)-1 && AI.running) return; /* newer clip owns screen */
     /* v3.50.0: no clear rep this session — the Guide video panel
@@ -33456,6 +33658,72 @@ function renderLastSession(skipLatest){
   body.innerHTML = html;
 }
 
+/* v4.11.6: Solo starter, same as Two cameras. Saying "record"/"start"
+ * (or tapping Starter) auto-records first, then the starter runs; after
+ * the gun, leaving the camera for a full 2s stops the recording and the
+ * recorded clip is analyzed frame by frame like an uploaded clip, with
+ * the automatic double-check. Auto-stop arms only after the gun, so
+ * walking to the blocks during "get ready" can never cut the rep. */
+var SOLO_AUTO_STOP_ARM_POLLS = 3, SOLO_AUTO_STOP_MISSING_MS = 2000, SOLO_AUTO_STOP_MIN_REC_MS = 3000;
+function soloAutoStopStep(st, seen, now, recStartedAt){
+  if(seen){
+    st.seenPolls++;
+    if(st.seenPolls >= SOLO_AUTO_STOP_ARM_POLLS) st.armed = true;
+    st.missingSince = 0; st.counting = false;
+    return '';
+  }
+  if(!st.armed || !st.exitArmed) return '';
+  if(!st.missingSince){ st.missingSince = now; st.counting = true; return 'counting'; }
+  st.counting = true;
+  if(now - st.missingSince >= SOLO_AUTO_STOP_MISSING_MS &&
+     now - recStartedAt >= SOLO_AUTO_STOP_MIN_REC_MS) return 'stop';
+  return 'counting';
+}
+function soloAutoStopTick(seen){
+  var st = AI.soloAutoStop;
+  if(!st) return;
+  var wasCounting = st.counting;
+  var verdict = soloAutoStopStep(st, seen, Date.now(), AI.soloRecStartedAt || 0);
+  if(verdict === 'stop'){
+    AI.soloAutoStopEnabled = false;
+    setText('aiSeeing', 'You left the camera — stopping and analyzing frame by frame…');
+    stopAndAnalyze();
+  } else if(verdict === 'counting'){
+    var left = Math.max(1, Math.ceil((SOLO_AUTO_STOP_MISSING_MS - (Date.now() - st.missingSince)) / 1000));
+    setText('aiSeeing', 'Out of the camera — stopping in ' + left + 's and analyzing. Step back in to keep recording.');
+  } else if(wasCounting && seen){
+    setText('aiSeeing', 'Recording… stops by itself when you leave the camera, then analyzes frame by frame. Or tap Stop recording.');
+  }
+}
+function soloRecordState(){
+  return { running: !!AI.running, mode: AI.mode, camOff: !!AI.camOff, clipMode: !!AI.clipMode,
+    recording: !!(AI.running && !AI.clipMode && AI.recorder && AI.recorder.state === 'recording') };
+}
+function startSoloForStarter(){
+  /* Idempotent: the starter polls this while the camera opens. */
+  AI.soloAutoStopEnabled = true;
+  AI.soloFrameAnalyze = true;
+  if(AI.running && !AI.clipMode) return true;
+  if(AI.clipMode) return false;
+  if(AI.camOff){
+    if(!AI.soloStarterCamAsked){ AI.soloStarterCamAsked = true; setSingleCamera(true); }
+    return false;
+  }
+  if(AI.mode === 'watching' || AI.mode === 'idle'){
+    startAI(AI.mode === 'watching', { announce: false });
+    return !!(AI.running && !AI.clipMode);
+  }
+  return false;
+}
+function armSoloExitAutoStop(){
+  if(AI.soloAutoStop) AI.soloAutoStop.exitArmed = true;
+}
+function disarmSoloExitAutoStop(){
+  /* Record-only armed exit; when the starter then runs, exit must wait
+   * for the gun again so walking to the blocks cannot cut the rep. */
+  if(AI.soloAutoStop){ AI.soloAutoStop.exitArmed = false; AI.soloAutoStop.missingSince = 0; AI.soloAutoStop.counting = false; }
+}
+
 /* v3.31.0: solo-camera recording. Only the two-camera flow had a
  * MediaRecorder, so after Stop on a solo recording there was no clip
  * to replay — the preview went to the "Camera off" overlay on a black
@@ -33492,7 +33760,10 @@ function stopSoloRecording(){
 }
 function attachRecordedClip(mime){
   if(AI.recordedAttached) return;
-  if(!AI.recChunks.length) return;
+  if(!AI.recChunks.length){
+    if(AI.pendingSoloFrameScan){ AI.pendingSoloFrameScan = false; finishLiveAnalysis(AI.sessionId || 0); }
+    return;
+  }
   if(AI.lastSession && AI.lastSession !== AI.recSession) return;
   var blob = null;
   try{ blob = new Blob(AI.recChunks, { type: mime || 'video/webm' }); }catch(e){ return; }
@@ -33502,6 +33773,17 @@ function attachRecordedClip(mime){
   if(!url) return;
   AI.recordedUrl = url;
   AI.recordedAttached = true;
+  /* v4.11.6 solo starter: analyze the recorded clip exactly like an
+   * uploaded clip — paused frame-by-frame scan, then the automatic
+   * double-check in stopAndAnalyze. keepRecording preserves the chunks
+   * so "Save this video" still works after the scan. */
+  if(AI.pendingSoloFrameScan){
+    AI.pendingSoloFrameScan = false;
+    AI.clipUrl = url;
+    setText('aiSeeing', 'Analyzing your recorded clip frame by frame…');
+    startAI(false, { clipUrl: url, announce: false, keepRecording: true });
+    return;
+  }
   AI.lastSession = AI.recSession;
   var v = $('aiVideo');
   if(!v) return;
@@ -33563,7 +33845,7 @@ function startAI(reuseStream, opts){
   opts = opts || {};
   if(AI.camOff && !opts.clipUrl){ setText('aiSeeing', 'Camera is off — turn it on to record.'); return; }
   /* v2.2.0: release a previous kept clip before replacing it. */
-  if(AI.clipUrl){ try{ URL.revokeObjectURL(AI.clipUrl); }catch(e){} AI.clipUrl = null; }
+  if(AI.clipUrl && AI.clipUrl !== (opts && opts.clipUrl)){ try{ URL.revokeObjectURL(AI.clipUrl); }catch(e){} AI.clipUrl = null; }
   AI.keepClip = false;
   AI.clipMode = !!(opts && opts.clipUrl);
   if(!AI.clipMode){ var pc = $('aiVideo') && $('aiVideo').closest ? $('aiVideo').closest('.ai-preview-card') : null; if(pc) pc.style.aspectRatio = ''; }
@@ -33589,7 +33871,12 @@ function startAI(reuseStream, opts){
   /* v3.31.0: a new session starts with no recorder and no replay.
    * The previous recorded clip's URL was released by the clipUrl
    * revoke above, so the video element cannot keep showing it. */
-  AI.recorder = null; AI.recChunks = []; AI.recSession = null;
+  AI.recorder = null;
+  if(!(opts && opts.keepRecording)) AI.recChunks = [];
+  AI.recSession = null;
+  AI.soloAutoStop = { seenPolls: 0, armed: false, exitArmed: false, missingSince: 0, counting: false };
+  AI.soloRecStartedAt = Date.now();
+  AI.soloStarterCamAsked = false;
   AI.recordedUrl = null; AI.recordedAttached = false; AI.replayClip = false;
   if(AI.replayRigTimer){ clearInterval(AI.replayRigTimer); AI.replayRigTimer = null; }
   AI.replayRigBound = false;
@@ -33673,9 +33960,17 @@ function startAI(reuseStream, opts){
           var card = cv.closest ? cv.closest('.ai-preview-card') : null;
           if(card && cv.videoWidth > 0 && cv.videoHeight > 0)
             card.style.aspectRatio = cv.videoWidth + ' / ' + cv.videoHeight;
-          /* v4.2.0: paused frame-by-frame scan of the whole clip. */
+          /* v4.2.0: paused frame-by-frame scan of the whole clip.
+           * v4.11.6: a just-recorded WebM can report Infinity duration
+           * until seeked to the end once — do that, then scan. */
           hidePlayBtn(); AI.clipPlaying = true;
-          runFrameScan(cv);
+          if(isFinite(cv.duration) && cv.duration > 0){ runFrameScan(cv); return; }
+          var onDur = function(){ cv.removeEventListener('durationchange', onDur);
+            try{ cv.currentTime = 0; }catch(e){}
+            if(AI.running && AI.clipMode && !AI.frameScan) runFrameScan(cv); };
+          cv.addEventListener('durationchange', onDur);
+          try{ cv.currentTime = 1e7; }catch(e){ onDur(); }
+          setTimeout(function(){ if(AI.running && AI.clipMode && !AI.frameScan && isFinite(cv.duration)) runFrameScan(cv); }, 3000);
         };
         if(playBtn) playBtn.onclick = function(){ hidePlayBtn(); runFrameScan(cv); };
         if(cv.readyState>=1 && isFinite(cv.duration) && cv.duration>0){ hidePlayBtn(); AI.clipPlaying=true; runFrameScan(cv); }
@@ -34133,6 +34428,9 @@ window.TrackAI = { setLiftMode: setLiftMode, getLift: function(){return AI.lift|
   analyzePhoto: analyzePhoto,
   getLastClassic: function(){ return AI.lastClassic; }, announce: announce,
   stopNow: function(){ if(AI.running) stopAI(); },
+  /* v4.11.6 solo starter sequence (blockstarts.js) */
+  soloRecordState: soloRecordState, startSoloForStarter: startSoloForStarter,
+  armSoloExitAutoStop: armSoloExitAutoStop, disarmSoloExitAutoStop: disarmSoloExitAutoStop,
   setCamera: setSingleCamera, switchCamera: switchSingleCamera,
   isCamOff: function(){ return AI.camOff; },
   startClip: function(url){ startAI(false, { clipUrl: url, announce: false }); },
@@ -34172,6 +34470,7 @@ window.TrackAI = { setLiftMode: setLiftMode, getLift: function(){return AI.lift|
     resetBest: function(){ AI.session = { startedAt: Date.now(), reps: {}, faultCounts: {}, fixes: [], bestFrames: [] };
       AI.deep.bestStreak = 0; AI.deep.bestStreakAct = null; },
     renderClipMarkers: renderClipMarkers, getDeep: function(){ return AI.deep; },
+    soloAutoStopStep: soloAutoStopStep,
     resetDeep: function(){ AI.deep = { frames1: [], frames2: [], worst: null, worstStreak: 0, worstStreakAct: null, bestStreak: 0, bestStreakAct: null,
       /* v3.33.0: set-position capture (see the AI.deep literal above). */ setCandidate: null, setFrames: [], setCanvas: null }; },
     setStartLocked: function(v){ AI.startLocked = !!v; }, setState: function(v){ AI.state = v; },
@@ -37791,32 +38090,41 @@ function starterDone(text){
   starterRunning = false;
   var go = $('starterGoBtn'); if(go) go.disabled = false;
   var sample = $('starterSampleBtn'); if(sample) sample.disabled = false;
-  var voice = $('starterVoiceBtn'); if(voice) voice.disabled = false;
+  ['starterRecordVoiceBtn','starterStartVoiceBtn'].forEach(function(id){ var v = $(id); if(v) v.disabled = false; });
   var stop = $('starterStopBtn'); if(stop) stop.hidden = !starterListening;
   if(text) starterStatus(text);
-  /* Voice activation is a toggle: if it is still ON, listening
-   * comes back for the next rep. It was paused during the starter
-   * so it never hears its own commands. */
-  if(starterVoiceOn && !starterListening){
+  /* The toggles stay as set: listening comes back for the next rep.
+   * It was paused during the starter so it never hears its own commands. */
+  if(starterAnyVoiceOn() && !starterListening){
     if(armStarterVoiceListening(true)){
-      if(text) starterStatus(text + ' Voice activation ON — listening — say “record” or “start”.');
+      if(text) starterStatus(text + ' Listening — ' + starterEnabledWordsText() + '.');
     }
   }
   starterVoiceBtnState();
 }
-/* ---------- Voice activator: say "record" ----------
- * The command word is "record": hearing it auto-records BOTH
- * cameras first (dual mode), then runs the starter sequence.
+/* ---------- Voice commands: "record" and "start", separate ----------
+ * Two independent toggles (v4.11.6): Record command ON = saying
+ * "record" starts recording ONLY (solo camera, or both cameras).
+ * Start command ON = saying "start" runs the starter commands
+ * (recording first if needed, then marks/set/gun). A word whose
+ * toggle is OFF is ignored. One recognizer listens for both.
  * Uses the browser's speech recognition on the system default mic —
  * with AirPods connected that is normally the AirPods mic, but the
  * web API cannot pick a mic itself. Some browsers (notably iPhone
  * Safari) offer no speech recognition at all, and some send the
  * audio to their own service to transcribe it; both are said plainly
  * in the UI. The tap Starter button always stays as the fallback. */
-function starterHeardRecord(transcript){
-  /* v4.11.5: BOTH words work. The user naturally said "start" (the
-   * old command) and nothing happened — never trap them on one word. */
-  return /\b(record|start)\b/i.test(String(transcript || ''));
+function starterHeardCommand(transcript, recordOn, startOn){
+  /* First enabled command word in the transcript wins; a word whose
+   * toggle is OFF never triggers. "recording"/"started" do not count. */
+  if(recordOn === undefined) recordOn = starterRecordVoiceOn;
+  if(startOn === undefined) startOn = starterStartVoiceOn;
+  var words = String(transcript || '').toLowerCase().match(/\b(record|start)\b/g) || [];
+  for(var i = 0; i < words.length; i++){
+    if(words[i] === 'record' && recordOn) return 'record';
+    if(words[i] === 'start' && startOn) return 'start';
+  }
+  return null;
 }
 function starterVoiceCtor(){
   if(typeof window === 'undefined') return null;
@@ -37828,19 +38136,27 @@ var starterRec = null, starterListening = false, starterRecRestarts = 0;
  * runs, then re-arms in starterDone) until the user turns it OFF,
  * the mic is blocked, or the browser cannot do voice recognition —
  * then it flips back OFF plainly instead of pretending to listen. */
-var starterVoiceOn = false;
+var starterRecordVoiceOn = false, starterStartVoiceOn = false;
+function starterAnyVoiceOn(){ return starterRecordVoiceOn || starterStartVoiceOn; }
+function starterEnabledWordsText(){
+  var parts = [];
+  if(starterRecordVoiceOn) parts.push('say “record” to film only');
+  if(starterStartVoiceOn) parts.push('say “start” for starter commands');
+  return parts.join(' · ') || 'no voice command is ON';
+}
 function starterVoiceBtnState(){
-  var btn = $('starterVoiceBtn');
-  if(btn){
-    btn.setAttribute('aria-checked', starterVoiceOn ? 'true' : 'false');
-    if(btn.classList) btn.classList.toggle('is-on', starterVoiceOn);
-    var label = $('starterVoiceLabel');
-    var text = !starterVoiceOn ? '🎙 Voice activation: OFF'
-      : starterListening ? '🎙 Voice activation: ON — listening, say “record” or “start”'
-      : starterRunning ? '🎙 Voice activation: ON — paused while starter runs'
-      : '🎙 Voice activation: ON';
+  [['starterRecordVoiceBtn','starterRecordVoiceLabel',starterRecordVoiceOn,'Record command','record'],
+   ['starterStartVoiceBtn','starterStartVoiceLabel',starterStartVoiceOn,'Start command','start']].forEach(function(row){
+    var btn = $(row[0]); if(!btn) return;
+    btn.setAttribute('aria-checked', row[2] ? 'true' : 'false');
+    if(btn.classList) btn.classList.toggle('is-on', row[2]);
+    var text = !row[2] ? '🎙 ' + row[3] + ': OFF'
+      : starterListening ? '🎙 ' + row[3] + ': ON — listening, say “' + row[4] + '”'
+      : starterRunning ? '🎙 ' + row[3] + ': ON — paused while starter runs'
+      : '🎙 ' + row[3] + ': ON';
+    var label = $(row[1]);
     if(label) label.textContent = text; else btn.textContent = text;
-  }
+  });
   var stop = $('starterStopBtn');
   if(stop && starterListening) stop.hidden = false;
 }
@@ -37853,7 +38169,8 @@ function stopStarterVoiceListening(){
   starterVoiceBtnState();
 }
 function disarmStarterVoice(){
-  starterVoiceOn = false;
+  starterRecordVoiceOn = false;
+  starterStartVoiceOn = false;
   stopStarterVoiceListening();
 }
 function armStarterVoiceListening(quiet){
@@ -37861,13 +38178,13 @@ function armStarterVoiceListening(quiet){
   var SR = starterVoiceCtor();
   if(!SR){
     disarmStarterVoice();
-    starterStatus('Voice activation turned OFF — voice record is not available in this browser. Tap Starter instead. The voice and gun still play on your phone speaker (or AirPods if connected).');
+    starterStatus('Voice commands turned OFF — voice recognition is not available in this browser. Tap Starter instead. The voice and gun still play on your phone speaker (or AirPods if connected).');
     return false;
   }
   var rec;
   try{ rec = new SR(); }catch(e){
     disarmStarterVoice();
-    starterStatus('Voice activation turned OFF — voice record could not open. Tap Starter instead.');
+    starterStatus('Voice commands turned OFF — voice recognition could not open. Tap Starter instead.');
     return false;
   }
   rec.lang = 'en-US';
@@ -37883,10 +38200,16 @@ function armStarterVoiceListening(quiet){
     for(var i = (ev && ev.resultIndex) || 0; i < results.length; i++){
       var alts = results[i] || [];
       for(var j = 0; j < alts.length; j++){
-        if(alts[j] && starterHeardRecord(alts[j].transcript)){
-          stopStarterVoiceListening(); /* toggle stays ON for next rep */
-          starterStatus('Heard you — auto-recording both cameras, then starter.');
-          runStarter(false);
+        var cmd = alts[j] && starterHeardCommand(alts[j].transcript);
+        if(cmd){
+          stopStarterVoiceListening(); /* toggles stay ON for next rep */
+          if(cmd === 'record'){
+            starterStatus('Heard “record” — recording only, no starter commands.');
+            runRecordOnly();
+          } else {
+            starterStatus('Heard “start” — starter commands.');
+            runStarter(false);
+          }
           return;
         }
       }
@@ -37896,7 +38219,7 @@ function armStarterVoiceListening(quiet){
     var err = ev && ev.error;
     if(err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture'){
       disarmStarterVoice();
-      starterStatus('Voice activation turned OFF — mic was blocked or not found. Allow your phone mic (no AirPods needed) or tap Starter instead.');
+      starterStatus('Voice commands turned OFF — mic was blocked or not found. Allow your phone mic (no AirPods needed) or tap Starter instead.');
     }
     /* no-speech / aborted: onend restarts while still ON. */
   };
@@ -37904,7 +38227,7 @@ function armStarterVoiceListening(quiet){
     if(!starterListening || starterRec !== rec) return;
     if(++starterRecRestarts > 20){
       disarmStarterVoice();
-      starterStatus('Voice activation turned OFF — listening stopped. Turn it ON to listen again, or tap Starter.');
+      starterStatus('Voice commands turned OFF — listening stopped. Turn a toggle ON to listen again, or tap Starter.');
       return;
     }
     setTimeout(function(){
@@ -37913,35 +38236,41 @@ function armStarterVoiceListening(quiet){
   };
   try{ rec.start(); }catch(e){
     disarmStarterVoice();
-    starterStatus('Voice activation turned OFF — voice record could not open. Tap Starter instead.');
+    starterStatus('Voice commands turned OFF — voice recognition could not open. Tap Starter instead.');
     return false;
   }
   starterVoiceBtnState();
-  if(!quiet) starterStatus('Voice activation ON. Listening on your phone mic — no AirPods needed (AirPods mic works too if connected). Say “record” or “start” when you are ready — both cameras auto-record, then the starter runs — or tap Starter.');
+  if(!quiet) starterStatus('Listening on your phone mic — no AirPods needed (AirPods mic works too if connected). ' + starterEnabledWordsText() + '.');
   return true;
 }
-function toggleStarterVoice(){
-  if(starterVoiceOn){
-    disarmStarterVoice();
-    starterStatus('Voice activation OFF. Tap Starter, or turn voice activation ON and say “record” or “start”.');
+function toggleStarterVoice(which){
+  var isRecord = which !== 'start';
+  var name = isRecord ? 'Record command' : 'Start command';
+  if(isRecord ? starterRecordVoiceOn : starterStartVoiceOn){
+    if(isRecord) starterRecordVoiceOn = false; else starterStartVoiceOn = false;
+    if(!starterAnyVoiceOn()) stopStarterVoiceListening(); else starterVoiceBtnState();
+    starterStatus(name + ' OFF.' + (starterAnyVoiceOn() ? ' Listening — ' + starterEnabledWordsText() + '.' : ''));
     return false;
   }
-  starterVoiceOn = true;
+  if(isRecord) starterRecordVoiceOn = true; else starterStartVoiceOn = true;
   starterUnlockAudio(); /* tap unlocks voice+gun for later commands */
   starterVoiceBtnState();
   if(starterRunning){
-    starterStatus('Voice activation ON — it will listen for “record” or “start” after this starter finishes.');
+    starterStatus(name + ' ON — it will listen after this starter finishes.');
+    return true;
+  }
+  if(starterListening){
+    starterStatus(name + ' ON. Listening — ' + starterEnabledWordsText() + '.');
     return true;
   }
   return armStarterVoiceListening(false);
 }
-function armStarterVoice(){ return toggleStarterVoice(); }
 var starterDualWaitTimer = null;
 function stopStarter(reason){
   if(starterDualWaitTimer){ clearInterval(starterDualWaitTimer); starterDualWaitTimer = null; }
   if(starterListening && !starterRunning){
     disarmStarterVoice();
-    starterDone(reason || 'Voice activation OFF. No gun.');
+    starterDone(reason || 'Voice commands OFF. No gun.');
     return;
   }
   if(!starterRunning) return;
@@ -37958,7 +38287,7 @@ function starterSequenceNow(sampleOnly, dualRolling){
   var runId = ++starterRunId;
   var go = $('starterGoBtn'); if(go) go.disabled = true;
   var sample = $('starterSampleBtn'); if(sample) sample.disabled = true;
-  var voice = $('starterVoiceBtn'); if(voice) voice.disabled = false; /* toggle can turn OFF mid-run */
+  ['starterRecordVoiceBtn','starterStartVoiceBtn'].forEach(function(id){ var v = $(id); if(v) v.disabled = false; }); /* toggles can turn OFF mid-run */
   starterVoiceBtnState();
   var stop = $('starterStopBtn'); if(stop) stop.hidden = false;
   /* Unlock WebAudio inside the tap, not at gun time: iOS can leave a
@@ -37977,6 +38306,7 @@ function starterSequenceNow(sampleOnly, dualRolling){
     });
     return;
   }
+  if(window.TrackAI && window.TrackAI.disarmSoloExitAutoStop) window.TrackAI.disarmSoloExitAutoStop();
   var blockBtn = $('blockStartsToggle');
   if(blockBtn && blockBtn.getAttribute('aria-pressed') !== 'true') blockBtn.click();
   var plan = starterPlan();
@@ -37997,10 +38327,14 @@ function starterSequenceNow(sampleOnly, dualRolling){
             if(typeof navigator !== 'undefined' && navigator.vibrate){
               try{ navigator.vibrate(120); }catch(e){}
             }
+            if(dualRolling === 'solo' && window.TrackAI && window.TrackAI.armSoloExitAutoStop)
+              window.TrackAI.armSoloExitAutoStop();
             starterDone((fired ? 'GO! ' : 'GO! Gun sound unavailable. ') +
               'Measured Set hold: ' + (measuredHold / 1000).toFixed(2) +
               's (random 1.50–2.50s). Reaction time was not measured.' +
-              (dualRolling ? ' Both cameras are still recording — leave both cameras and it stops + analyzes, or tap Stop video / hold 2 fingers.' : ''));
+              (dualRolling === 'dual' ? ' Both cameras are still recording — leave both cameras and it stops + analyzes, or tap Stop video / hold 2 fingers.'
+                : dualRolling === 'solo' ? ' Still recording — leave the camera and it stops + analyzes frame by frame, or tap Stop recording.'
+                : dualRolling ? ' Both cameras are still recording — leave both cameras and it stops + analyzes, or tap Stop video / hold 2 fingers.' : ''));
           }, runId);
         });
       }, runId);
@@ -38012,8 +38346,8 @@ function starterSequenceNow(sampleOnly, dualRolling){
 /* ---------- Two cameras + starter sequence (v4.11.4) ----------
  * Same starter as solo, sequenced with Record both cameras:
  *   1. Connect Camera 2 (Camera 1 hosts).
- *   2. Turn Voice activation ON and say "record" — or tap Starter.
- *      "Record" is the auto-record command.
+ *   2. Turn Start command ON and say "start" — or tap Starter.
+ *      "Record" is separate: recording only, no starter.
  *      (Tapping Record both cameras first also works.)
  *   3. Both cameras start recording FIRST; the starter waits until
  *      they are really rolling (scheduled sync start included).
@@ -38039,22 +38373,107 @@ function starterCamMode(){
   try{ if(window.TrackCamMode && window.TrackCamMode.getMode) return window.TrackCamMode.getMode(); }catch(e){}
   return 'solo';
 }
+/* v4.11.6 Solo starter, same sequence as Two cameras: recording
+ * starts FIRST (camera turns on if needed), the starter waits until
+ * it is really rolling, then marks/set/gun. After the gun the solo
+ * auto-stop arms: leave the camera 2s and it stops + analyzes the
+ * recorded clip frame by frame with the double-check. If the camera
+ * cannot record, there is no starter and no gun. */
+function starterSoloState(){
+  try{ if(window.TrackAI && window.TrackAI.soloRecordState) return window.TrackAI.soloRecordState(); }catch(e){}
+  return null;
+}
+function runSoloStarter(){
+  stopStarterVoiceListening(); /* never listen to our own commands */
+  var st = starterSoloState();
+  if(st && st.clipMode){
+    starterDone('Still analyzing frame by frame — say “record” or “start” again when your results show.');
+    return;
+  }
+  if(st && st.recording){
+    try{ window.TrackAI.startSoloForStarter(); }catch(e){} /* arm auto-stop + frame analyze */
+    starterSequenceNow(false, 'solo');
+    return;
+  }
+  var started = false;
+  try{ started = !!(window.TrackAI && window.TrackAI.startSoloForStarter && window.TrackAI.startSoloForStarter()); }catch(e){}
+  starterRunning = true;
+  var waitId = ++starterRunId;
+  var go = $('starterGoBtn'); if(go) go.disabled = true;
+  var sample = $('starterSampleBtn'); if(sample) sample.disabled = true;
+  starterVoiceBtnState();
+  var stop = $('starterStopBtn'); if(stop) stop.hidden = false;
+  starterAudio();
+  starterStatus('Starting the camera recording… then 5 seconds to get in your blocks.');
+  var waitedMs = 0;
+  starterDualWaitTimer = setInterval(function(){
+    if(waitId !== starterRunId || !starterRunning){
+      clearInterval(starterDualWaitTimer); starterDualWaitTimer = null; return;
+    }
+    waitedMs += 200;
+    try{ window.TrackAI.startSoloForStarter(); }catch(e){}
+    var s2 = starterSoloState();
+    if(s2 && (s2.recording || (s2.running && !s2.clipMode && waitedMs >= 1500))){
+      /* recording = clip really rolling; running without a recorder
+       * (unsupported browser) still gets the starter + live analysis. */
+      clearInterval(starterDualWaitTimer); starterDualWaitTimer = null;
+      starterRunning = false;
+      starterSequenceNow(false, 'solo');
+      return;
+    }
+    if(waitedMs >= 10000){
+      clearInterval(starterDualWaitTimer); starterDualWaitTimer = null;
+      starterDone('The camera did not start recording — no starter, no gun. Check the camera is allowed, then say “record” or “start” again.');
+    }
+  }, 200);
+}
+/* "record": filming ONLY, no starter commands. Solo or both cameras.
+ * Listening re-arms after, so "start" can still be said next (if its
+ * toggle is ON) and the starter runs on the rolling recording. */
+function runRecordOnly(){
+  if(starterRunning) return;
+  var gate = starterDualGate(starterDualState(), starterCamMode());
+  var done = function(text){
+    starterStatus(text);
+    if(starterAnyVoiceOn() && !starterListening) armStarterVoiceListening(true);
+    starterVoiceBtnState();
+  };
+  if(gate === 'solo'){
+    var st = starterSoloState();
+    if(st && st.clipMode){ done('Still analyzing frame by frame — say “record” again when your results show.'); return; }
+    if(st && st.recording){ done('Already recording. ' + (starterStartVoiceOn ? 'Say “start” for starter commands, or run out of the camera to stop + analyze.' : 'Run out of the camera to stop + analyze, or tap Stop recording.')); return; }
+    var started = false;
+    try{ started = !!(window.TrackAI && window.TrackAI.startSoloForStarter && window.TrackAI.startSoloForStarter()); }catch(e){}
+    /* Record-only: leaving the camera stops + analyzes (no gun to wait for). */
+    try{ if(window.TrackAI && window.TrackAI.armSoloExitAutoStop) window.TrackAI.armSoloExitAutoStop(); }catch(e){}
+    done(started ? 'Recording — filming only, no starter commands. ' + (starterStartVoiceOn ? 'Say “start” when you want the starter, or run out of the camera to stop + analyze.' : 'Run out of the camera to stop + analyze, or tap Stop recording.')
+      : 'Camera is opening — recording starts by itself. Run out of the camera to stop + analyze.');
+    return;
+  }
+  if(gate === 'connect-first'){ done('Connect Camera 2 first — then say “record” and both cameras film together.'); return; }
+  if(gate === 'camera1-only'){ done('Record runs on Camera 1 — turn the Record command ON there and say “record”, so both cameras film together.'); return; }
+  if(gate === 'rolling'){ done('Both cameras already recording. ' + (starterStartVoiceOn ? 'Say “start” for starter commands, or leave both cameras to stop + analyze.' : 'Leave both cameras to stop + analyze, or tap Stop video.')); return; }
+  var ok = false;
+  try{ ok = !!(window.TrackDual && window.TrackDual.recordBoth && window.TrackDual.recordBoth()); }catch(e){}
+  done(ok ? 'Both cameras recording — filming only, no starter commands. ' + (starterStartVoiceOn ? 'Say “start” when you want the starter, or leave both cameras to stop + analyze.' : 'Leave both cameras to stop + analyze, or tap Stop video.')
+    : 'Both cameras could not start recording. Check both cameras are on, then say “record” again.');
+}
 function runStarter(sampleOnly){
   starterUnlockAudio(); /* synchronous in the tap / recognition handoff */
   if(starterRunning) return;
   if(sampleOnly){ starterSequenceNow(true, false); return; }
   var gate = starterDualGate(starterDualState(), starterCamMode());
-  if(gate === 'solo'){ starterSequenceNow(false, false); return; }
+  if(gate === 'solo'){ runSoloStarter(); return; }
   stopStarterVoiceListening(); /* never listen to our own commands */
   if(gate === 'connect-first'){
-    starterDone('Connect Camera 2 first — the starter waits so both cameras film the rep. Then turn Voice activation ON and say “record” or “start”.');
+    starterDone('Connect Camera 2 first — the starter waits so both cameras film the rep. Then turn the Start command ON and say “start”.');
     return;
   }
   if(gate === 'camera1-only'){
-    starterDone('Starter runs on Camera 1 — turn Voice activation ON there and say “record” or “start”, so both cameras auto-record together.');
+    starterDone('Starter runs on Camera 1 — turn the Start command ON there and say “start”, so both cameras record together.');
     return;
   }
-  if(gate === 'rolling'){ starterSequenceNow(false, true); return; }
+  if(gate === 'rolling'){ starterSequenceNow(false, 'dual'); return; }
   /* record-first: start both cameras, wait until really rolling. */
   var started = false;
   try{ started = !!(window.TrackDual && window.TrackDual.recordBoth && window.TrackDual.recordBoth()); }catch(e){}
@@ -38080,7 +38499,7 @@ function runStarter(sampleOnly){
     if(st && st.recording){
       clearInterval(starterDualWaitTimer); starterDualWaitTimer = null;
       starterRunning = false; /* sequence-now takes over from here */
-      starterSequenceNow(false, true);
+      starterSequenceNow(false, 'dual');
       return;
     }
     if((st && !st.recordPending && waitedMs >= 600) || waitedMs >= 6000){
@@ -38237,8 +38656,10 @@ function init(){
   if(starterGo && starterGo.addEventListener) starterGo.addEventListener('click', function(){ runStarter(false); });
   var starterSample = $('starterSampleBtn');
   if(starterSample && starterSample.addEventListener) starterSample.addEventListener('click', function(){ runStarter(true); });
-  var starterVoice = $('starterVoiceBtn');
-  if(starterVoice && starterVoice.addEventListener) starterVoice.addEventListener('click', function(){ toggleStarterVoice(); });
+  var recVoice = $('starterRecordVoiceBtn');
+  if(recVoice && recVoice.addEventListener) recVoice.addEventListener('click', function(){ toggleStarterVoice('record'); });
+  var startVoice = $('starterStartVoiceBtn');
+  if(startVoice && startVoice.addEventListener) startVoice.addEventListener('click', function(){ toggleStarterVoice('start'); });
   starterVoiceBtnState();
   var starterStop = $('starterStopBtn');
   if(starterStop && starterStop.addEventListener) starterStop.addEventListener('click', function(){ stopStarter(); });
@@ -38247,7 +38668,7 @@ function init(){
       stopStarter('Starter stopped because the app was hidden. No late gun.');
     } else if(document.hidden && starterListening){
       disarmStarterVoice();
-      starterStatus('Voice activation OFF because the app was hidden.');
+      starterStatus('Voice commands OFF because the app was hidden.');
     }
   });
   var saveBtn = $('bsSaveBtn');
@@ -38307,6 +38728,7 @@ function init(){
 }
 
 window.TrackBlockStarts = {
+  stopStarter: stopStarter, starterRunning: function(){ return starterRunning; },
   save: saveRec, list: listRecs, remove: removeRec, get: getRec,
   pickForCompare: pickForCompare, storageInfo: storageInfo,
   saveRecorded: saveRecorded, saveFile: saveFile, refresh: refresh,
@@ -38317,10 +38739,11 @@ window.TrackBlockStarts = {
     getItems: function(){ return items; }, getCompareIds: function(){ return compareIds; },
     setCompareIds: function(ids){ compareIds = ids || []; },
     /* v3.68.0 */ frameSeekSecs: frameSeekSecs, frameReadout: frameReadout,
-    starterPlan: starterPlan, starterHeardRecord: starterHeardRecord, starterDualGate: starterDualGate,
+    starterPlan: starterPlan, starterDualGate: starterDualGate,
     starterVoiceClips: STARTER_VOICE_CLIPS, starterUnlockAudio: starterUnlockAudio,
     starterVoiceSupported: function(){ return !!starterVoiceCtor(); },
-    starterVoiceState: function(){ return { on: starterVoiceOn, listening: starterListening }; },
+    starterVoiceState: function(){ return { recordOn: starterRecordVoiceOn, startOn: starterStartVoiceOn, listening: starterListening }; },
+    starterHeardCommand: starterHeardCommand, toggleStarterVoice: toggleStarterVoice, runRecordOnly: runRecordOnly,
     getFrameStep: function(){ return frameStep; }, setFrameStep: function(s){ frameStep = s || { rec: null, idx: 0 }; } }
 };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
