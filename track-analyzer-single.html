@@ -555,7 +555,30 @@ body[data-active-view="nutrition"] .view-nutrition{display:block}
 .dual-replay-slot video{display:block;width:min(calc(50cqw - 7px),calc(60vh * var(--ar,1.3333)));aspect-ratio:var(--ar,4/3);margin:0 auto;background:var(--black);object-fit:contain}
 .dual-replay-tag{position:absolute;top:10px;left:10px;background:var(--black-a65);padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800}
 #dualScrub{width:100%;accent-color:var(--volt);margin:6px 0 12px}
+/* Combined split-screen replay: ONE frame, Camera 1 left + Camera 2 right. */
+.dual-split-frame{position:relative;background:var(--black);border:1px solid var(--hairline);border-radius:14px;overflow:hidden;width:100%;aspect-ratio:16/10;max-height:72vh;margin:12px 0;cursor:pointer}
+.dual-split-frame canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.dual-split-src{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:0;bottom:0}
+.dual-split-tag-b{left:auto;right:10px}
+.dual-split-fs{position:absolute;right:10px;bottom:10px;width:40px;height:40px;border-radius:999px;border:1px solid var(--hairline);background:var(--black-a65);color:var(--white);font-size:18px;cursor:pointer}
+.dual-split-frame:fullscreen{aspect-ratio:auto;max-height:none;border-radius:0}
+@media (max-width:760px){.dual-split-frame{aspect-ratio:1/1}}
 .dual-replay-controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.dual-scan-frame{position:relative;background:var(--black);border:1px solid var(--hairline);border-radius:14px;overflow:hidden;width:100%;aspect-ratio:16/10;max-height:72vh;margin:12px 0}
+.dual-scan-frame canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#dualScanLabel{font-weight:700;margin:6px 0 0}
+.dual-breakdown{margin:12px 0}
+.dual-breakdown h4{margin:14px 0 8px;font-size:16px}
+.dual-metric-row{display:grid;grid-template-columns:minmax(110px,1fr) 2fr 64px;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.dual-metric-track{height:10px;border-radius:6px;background:var(--hairline);overflow:hidden}
+.dual-metric-track i{display:block;height:100%;background:var(--good);border-radius:6px}
+.dual-metric-track i.needs{background:var(--danger)}
+.dual-moment-row{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.dual-frame-figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
+.dual-frame-figs figure{margin:0}
+.dual-frame-figs img{width:100%;border-radius:12px;border:1px solid var(--hairline);display:block}
+.dual-frame-figs figcaption{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.5}
+@media (max-width:760px){.dual-scan-frame{aspect-ratio:1/1}.dual-frame-figs{grid-template-columns:1fr}}
 .dual-verdict-cards{display:grid;gap:12px;margin:12px 0}
 .dual-card{background:var(--surface-raised);border:1px solid var(--hairline);border-radius:14px;padding:14px}
 .dual-card h4{margin:0 0 6px;font-size:16px}
@@ -2192,7 +2215,7 @@ body[data-active-view="plan"] .v4-hero{display:flex}
     <div class="app-main">
       <header class="app-topbar">
         <div class="screen-title"><h1 id="screenTitle">Today</h1><p id="screenSubtitle">Your plan for today &mdash; tap a day to open the workout or lift</p></div>
-        <div class="topbar-status" id="topbarVersion">v4.11.8</div>
+        <div class="topbar-status" id="topbarVersion">v4.11.9</div>
       </header>
       <div class="search-sheet" id="searchSheet">
         <div class="search-bar" id="searchBar">
@@ -2516,12 +2539,15 @@ body[data-active-view="plan"] .v4-hero{display:flex}
             <p class="dual-transfer" id="dualTransfer"></p>
           </div>
           <div class="dual-manual">
-            <button class="ghost-control small" id="dualManualHostBtn" type="button">Having trouble? Connect by hand</button>
+            <button class="ghost-control small" id="dualManualHostBtn" type="button">No Wi-Fi / no internet? Connect offline (QR)</button>
             <div id="dualManualHost" hidden>
-              <p>Copy this offer code to Camera 2, then paste its answer code below.</p>
+              <p><strong>Offline connect — no internet needed.</strong> The cameras still need a radio link between them: turn ON Personal Hotspot on the iPhone (Settings → Personal Hotspot — it works with no internet) and join the iPad to that hotspot, or put both on the same Wi-Fi. With no link at all they cannot connect — a web app on iPhone/iPad cannot use Bluetooth for this.</p>
+              <p>1. Camera 2 scans this offer QR (or paste the offer code there).<br>2. Camera 2 shows an answer QR/code.<br>3. Scan or paste that answer here, then tap Connect.</p>
+              <div id="dualOfferQr" aria-label="Offline offer QR code for Camera 2 to scan"></div>
               <label>Offer code <textarea id="dualOfferOut" rows="3" readonly></textarea></label>
               <button class="ghost-control small" id="dualCopyOffer" type="button">Copy offer</button>
               <label>Answer code <textarea id="dualAnswerIn" rows="3" placeholder="Paste Camera 2’s answer code here"></textarea></label>
+              <button class="ghost-control small" id="dualScanAnswerBtn" type="button">Scan answer QR with this camera</button>
               <button class="ghost-control small" id="dualManualHostGo" type="button">Connect with answer</button>
             </div>
           </div>
@@ -2557,11 +2583,14 @@ body[data-active-view="plan"] .v4-hero{display:flex}
           <p class="dual-join-note" id="dualJoinRecordNote" hidden>Camera 1 starts and stops recording for both cameras. Hold this camera steady on your side.</p>
           <p class="dual-status" id="dualJoinSyncStatus" aria-live="polite"></p>
           <div class="dual-manual">
-            <button class="ghost-control small" id="dualManualJoinBtn" type="button">Having trouble? Connect by hand</button>
+            <button class="ghost-control small" id="dualManualJoinBtn" type="button">No Wi-Fi / no internet? Connect offline (QR)</button>
             <div id="dualManualJoin" hidden>
-              <p>Paste Camera 1’s offer code, then copy your answer code back to it.</p>
+              <p><strong>Offline connect — no internet needed.</strong> Join this device to the iPhone’s Personal Hotspot (works with no internet), or put both devices on the same Wi-Fi. With no link at all they cannot connect — a web app on iPhone/iPad cannot use Bluetooth for this.</p>
+              <p>1. Scan Camera 1’s offer QR, or paste its offer code.<br>2. Tap Create answer.<br>3. Camera 1 scans this answer QR, or paste the answer code there.</p>
               <label>Offer code <textarea id="dualJoinOfferIn" rows="3" placeholder="Paste Camera 1’s offer code here"></textarea></label>
+              <button class="ghost-control small" id="dualScanOfferBtn" type="button">Scan offer QR with this camera</button>
               <button class="ghost-control small" id="dualManualJoinGo" type="button">Create answer</button>
+              <div id="dualAnswerQr" aria-label="Offline answer QR code for Camera 1 to scan"></div>
               <label>Answer code <textarea id="dualJoinAnswerOut" rows="3" readonly></textarea></label>
               <button class="ghost-control small" id="dualJoinCopyAnswer" type="button">Copy answer</button>
             </div>
@@ -2569,12 +2598,23 @@ body[data-active-view="plan"] .v4-hero{display:flex}
           <button class="ghost-control small" id="dualJoinDisconnect" type="button">Disconnect</button>
         </div>
 
+        <div class="panel dual-panel" id="dualScanStage" hidden>
+          <h3 id="dualScanTitle">Analyzing — frame by frame</h3>
+          <p>Watch it scan, same as an uploaded clip: skeleton and labels on the athlete, frame by frame, then a second stricter double-check pass.</p>
+          <div class="dual-scan-frame"><canvas id="dualScanCanvas" width="960" height="600" aria-label="Frame-by-frame scan with skeleton on the athlete"></canvas><span class="dual-replay-tag" id="dualScanTag">Camera 1</span></div>
+          <div class="ai-scan-progress" id="dualScanProgress"><div class="ai-scan-track"><i id="dualScanBar"></i></div><p class="ai-note" id="dualScanLabel" aria-live="polite">Scanning…</p></div>
+        </div>
+
         <div class="panel dual-panel" id="dualReplay" hidden>
-          <h3>Replay both together</h3>
-          <p>One slider moves both clips together. Step moves both clips one frame.</p>
-          <div class="dual-replay-grid">
-            <div class="dual-replay-slot"><video id="dualReplayA" playsinline controls preload="metadata"></video><span class="dual-replay-tag">Camera 1</span></div>
-            <div class="dual-replay-slot"><video id="dualReplayB" playsinline controls preload="metadata"></video><span class="dual-replay-tag">Camera 2</span></div>
+          <h3>Replay both together — one split frame</h3>
+          <p>Both angles in one frame, same moment. One slider moves both clips together. Step moves both clips one frame. Tap the frame to play or pause.</p>
+          <div class="dual-split-frame" id="dualSplitFrame">
+            <canvas id="dualSplitCanvas" width="1280" height="800" aria-label="Split-screen replay: Camera 1 on the left, Camera 2 on the right, same moment"></canvas>
+            <video class="dual-split-src" id="dualReplayA" playsinline muted preload="metadata"></video>
+            <video class="dual-split-src" id="dualReplayB" playsinline muted preload="metadata"></video>
+            <span class="dual-replay-tag">Camera 1</span>
+            <span class="dual-replay-tag dual-split-tag-b" id="dualSplitTagB">Camera 2</span>
+            <button class="dual-split-fs" id="dualSplitFsBtn" type="button" aria-label="Full screen split replay">⛶</button>
           </div>
           <input id="dualScrub" type="range" min="0" max="1000" value="0" aria-label="Move through both clips" />
           <div class="dual-replay-controls">
@@ -2597,6 +2637,7 @@ body[data-active-view="plan"] .v4-hero{display:flex}
           <h3>Two-camera result</h3>
           <p id="dualVerdict" aria-live="polite"></p>
           <div class="dual-verdict-cards" id="dualVerdictCards"></div>
+          <div id="dualBreakdown"></div>
           <p id="dualVerdictCombined"></p>
           <div class="dual-replay-controls">
             <button class="ghost-control" id="dualDoubleCheckBtn" type="button" hidden>🔁 Double-check my camera</button>
@@ -18938,7 +18979,7 @@ function onMessage(msg){
   else if(msg.type === 'stopped'){ if(D.role === 'host'){ D.stopAcked = true; clearTimeout(D.stopRetry); D.stopRetry = null; } }
   else if(msg.type === 'rec-alive'){ if(D.role === 'join') D.lastAlive = Date.now(); }
   else if(msg.type === 'analysis'){ D.remoteAnalysis = msg.summary; maybeRenderVerdict(); }
-  else if(msg.type === 'clip-meta'){ D.clipExpected = msg.chunks || 0; D.clipGot = 0; D.clipParts = {}; setText('dualTransfer', 'Receiving Camera 2 clip\u2026 0%'); }
+  else if(msg.type === 'clip-meta'){ D.clipMime = msg.mime || 'video/mp4'; D.clipExpected = msg.chunks || 0; D.clipGot = 0; D.clipParts = {}; setText('dualTransfer', 'Receiving Camera 2 clip\u2026 0%'); }
   else if(msg.type === 'clip-chunk'){ D.clipParts[msg.index] = msg.data; D.clipGot++; if(D.clipExpected) setText('dualTransfer', 'Receiving Camera 2 clip\u2026 ' + Math.round(D.clipGot / D.clipExpected * 100) + '%'); }
   else if(msg.type === 'clip-done'){ assembleRemoteClip(); }
   else if(msg.type === 'bye'){ dualStatus('Camera 2 left.'); }
@@ -19020,13 +19061,112 @@ function waitIce(pc){
   });
 }
 function makePC(){
-  var pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  /* Offline/manual pairing: NO iceServers at all — host candidates only,
+   * so no STUN/internet is touched. The two devices still need a radio
+   * link (iPhone Personal Hotspot with no internet, or same Wi-Fi);
+   * WebRTC in a web app cannot use Bluetooth on iPhone/iPad. */
+  var pc = new RTCPeerConnection({ iceServers: [] });
   pc.ontrack = function(e){ if(e.streams && e.streams[0]) onRemoteStream(e.streams[0]); };
   return pc;
 }
+
+/* Offline codes: TA1. = gzip+base64url (fits a QR), TA0. = plain base64
+ * (older codes / no CompressionStream). Legacy bare base64 still parses. */
+function b64urlFromBytes(bytes){
+  var bin = ''; for(var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function bytesFromB64url(t){
+  var b = t.replace(/-/g, '+').replace(/_/g, '/'); while(b.length % 4) b += '=';
+  var bin = atob(b), out = new Uint8Array(bin.length);
+  for(var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function packDesc(desc){
+  var json = JSON.stringify(desc);
+  if(typeof CompressionStream !== 'undefined'){
+    var cs = new CompressionStream('gzip');
+    var stream = new Blob([json]).stream().pipeThrough(cs);
+    return new Response(stream).arrayBuffer().then(function(buf){
+      return 'TA1.' + b64urlFromBytes(new Uint8Array(buf));
+    }).catch(function(){ return 'TA0.' + btoa(json); });
+  }
+  return Promise.resolve('TA0.' + btoa(json));
+}
+function unpackDesc(text){
+  var t = (text || '').trim();
+  if(t.indexOf('TA1.') === 0){
+    if(typeof DecompressionStream === 'undefined') return Promise.reject(new Error('gzip unsupported'));
+    var ds = new DecompressionStream('gzip');
+    var stream = new Blob([bytesFromB64url(t.slice(4))]).stream().pipeThrough(ds);
+    return new Response(stream).text().then(function(json){ return JSON.parse(json); });
+  }
+  if(t.indexOf('TA0.') === 0) t = t.slice(4);
+  return Promise.resolve(JSON.parse(atob(t)));
+}
+/* Draw a code as a QR (level L = most capacity). If the QR library has
+ * not loaded (offline first visit) or the code is too long, say so
+ * plainly — the paste code below always works. */
+function renderCodeQr(boxId, code, who){
+  var box = $(boxId); if(!box) return;
+  box.innerHTML = '';
+  function fallback(msg){ box.innerHTML = '<p class="dual-note">' + msg + '</p>'; }
+  function draw(){
+    try{
+      var level = (window.QRCode && window.QRCode.CorrectLevel) ? window.QRCode.CorrectLevel.L : undefined;
+      new window.QRCode(box, { text: code, width: 260, height: 260, correctLevel: level });
+    }catch(e){ fallback('QR too dense for this code — copy/paste the code below to ' + who + ' instead.'); }
+  }
+  if(window.QRCode){ draw(); return; }
+  var urls = ['https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
+              'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js'];
+  var tried = 0;
+  (function next(){
+    if(tried >= urls.length){ fallback('QR maker not loaded yet (needs one online visit) — copy/paste the code below to ' + who + '.'); return; }
+    var sc = document.createElement('script');
+    sc.src = urls[tried++]; sc.async = true;
+    sc.onload = draw; sc.onerror = next;
+    document.head.appendChild(sc);
+  })();
+}
+/* Scan a QR with this device's camera where the browser supports it
+ * (BarcodeDetector). iPhone/iPad Safari may not — then paste the code. */
+function scanCodeQr(textareaId, videoId){
+  var ta = $(textareaId);
+  if(typeof window === 'undefined' || !('BarcodeDetector' in window)){
+    dualStatus('This browser cannot scan QR codes in the app — paste the code instead (or open the app once online so everything is cached).');
+    return;
+  }
+  var detector;
+  try{ detector = new window.BarcodeDetector({ formats: ['qr_code'] }); }
+  catch(e){ dualStatus('QR scanning is not available here — paste the code instead.'); return; }
+  var video = $(videoId);
+  var tempStream = null;
+  function cleanup(){ if(tempStream){ tempStream.getTracks().forEach(function(t){ t.stop(); }); tempStream = null; if(video) video.srcObject = D.localStream || null; } }
+  function loop(deadline){
+    if(Date.now() > deadline){ cleanup(); dualStatus('No QR seen — point the camera at the other screen, or paste the code.'); return; }
+    detector.detect(video).then(function(codes){
+      if(codes && codes.length && codes[0].rawValue){
+        if(ta) ta.value = codes[0].rawValue.trim();
+        cleanup();
+        dualStatus('QR scanned — code filled in. Tap the connect/create button.');
+        return;
+      }
+      setTimeout(function(){ loop(deadline); }, 250);
+    }).catch(function(){ setTimeout(function(){ loop(deadline); }, 250); });
+  }
+  dualStatus('Scanning… point this camera at the QR on the other screen.');
+  if(video && video.srcObject){ loop(Date.now() + 20000); return; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ dualStatus('No camera access for scanning — paste the code instead.'); return; }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function(stream){
+    tempStream = stream;
+    if(video){ attachStream(video, stream); }
+    loop(Date.now() + 20000);
+  }).catch(function(){ dualStatus('Camera blocked for scanning — paste the code instead.'); });
+}
 function manualHostStart(){
   D.role = 'host'; D.mode = 'manual'; D.localLabel = 'Camera 1';
-  dualStatus('Connecting by hand: starting camera\u2026');
+  dualStatus('Offline connect: starting camera\u2026');
   startLocalCamera().then(function(){
     startDualRig(); startDualGestures(); // own Camera 1 rig starts now
     D.pc = makePC();
@@ -19034,26 +19174,27 @@ function manualHostStart(){
     var dc = D.pc.createDataChannel('control');
     setupManualDC(dc);
     return D.pc.createOffer().then(function(o){ return D.pc.setLocalDescription(o); }).then(function(){ return waitIce(D.pc); }).then(function(){
-      var ta = $('dualOfferOut'); if(ta) ta.value = btoa(JSON.stringify(D.pc.localDescription));
-      dualStatus('Copy the offer code and paste it on Camera 2.');
+      return packDesc(D.pc.localDescription);
+    }).then(function(code){
+      var ta = $('dualOfferOut'); if(ta) ta.value = code;
+      renderCodeQr('dualOfferQr', code, 'Camera 2');
+      dualStatus('Offline offer ready: Camera 2 scans this QR (or paste the code there), then bring its answer back here.');
     });
-  }).catch(function(err){ dualStatus('Connect by hand failed: ' + dualCamErrorText(err)); });
+  }).catch(function(err){ dualStatus('Offline connect failed: ' + dualCamErrorText(err)); });
 }
 function manualHostAccept(){
   var ta = $('dualAnswerIn');
-  try{
-    var ans = JSON.parse(atob((ta.value || '').trim()));
-    D.pc.setRemoteDescription(ans).then(function(){ dualStatus('Connected by hand \u2014 waiting for Camera 2\u2019s video\u2026'); });
-  }catch(e){ dualStatus('That answer code did not parse — copy it exactly.'); }
+  unpackDesc(ta && ta.value).then(function(ans){
+    return D.pc.setRemoteDescription(ans);
+  }).then(function(){ dualStatus('Offline connect accepted \u2014 waiting for Camera 2\u2019s video\u2026'); })
+  .catch(function(){ dualStatus('That answer code did not parse — scan or copy it exactly.'); });
 }
 function manualJoinAccept(){
   D.role = 'join'; D.mode = 'manual'; D.localLabel = 'Camera 2';
   var ta = $('dualJoinOfferIn');
-  var offer;
-  try{ offer = JSON.parse(atob((ta.value || '').trim())); }
-  catch(e){ dualStatus('That offer code did not parse — copy it exactly.'); return; }
-  dualStatus('Connecting by hand: starting camera\u2026');
-  startLocalCamera().then(function(){
+  dualStatus('Offline connect: reading offer, starting camera\u2026');
+  unpackDesc(ta && ta.value).then(function(offer){
+  return startLocalCamera().then(function(){
     startDualRig(); startDualGestures(); // this device IS Camera 2 — its rig runs on its own feed
     D.pc = makePC();
     D.localStream.getTracks().forEach(function(t){ D.pc.addTrack(t, D.localStream); }); tuneSender60(D.pc);
@@ -19061,11 +19202,14 @@ function manualJoinAccept(){
     return D.pc.setRemoteDescription(offer).then(function(){ return D.pc.createAnswer(); })
       .then(function(a){ return D.pc.setLocalDescription(a); })
       .then(function(){ return waitIce(D.pc); })
-      .then(function(){
-        var out = $('dualJoinAnswerOut'); if(out) out.value = btoa(JSON.stringify(D.pc.localDescription));
-        dualStatus('Copy the answer code back to Camera 1.');
+      .then(function(){ return packDesc(D.pc.localDescription); })
+      .then(function(code){
+        var out = $('dualJoinAnswerOut'); if(out) out.value = code;
+        renderCodeQr('dualAnswerQr', code, 'Camera 1');
+        dualStatus('Offline answer ready: Camera 1 scans this QR (or paste the code there) and taps Connect.');
       });
-  }).catch(function(err){ dualStatus('Connect by hand failed: ' + dualCamErrorText(err)); });
+  });
+  }).catch(function(err){ dualStatus('Offline connect failed: ' + dualCamErrorText(err) + ' — check the offer code was scanned/copied exactly.'); });
 }
 
 /* ---------- Recording: synced start, auto-stop, transfer ---------- */
@@ -19102,7 +19246,7 @@ function startRecording(){
   D.recordPending = false;
   if(D.recording || !D.localStream) return;
   var mime = pickMime();
-  D.chunks = []; D.localBlob = null; D.localAnalysis = null; D.remoteAnalysis = null;
+  D.chunks = []; D.localBlob = null; D.localAnalysis = null; D.remoteAnalysis = null; D.frameShotsByLabel = {}; D.lastVerdictList = []; var bd = $('dualBreakdown'); if(bd) bd.innerHTML = '';
   /* v4.0.2: new recording clears the old verdict — no stale % on
    * screen while the new clip scans. */
   setText('dualVerdict', 'Scanning — recording, no score yet.');
@@ -19141,7 +19285,7 @@ function startRecording(){
   }
   D.autoStop = { seenPolls: 0, armed: false, missingSince: 0, counting: false };
   startPoseWatch();
-  announceDual('Recording has started.');
+  if(window.TrackVoiceCue) window.TrackVoiceCue('Recording'); else announceDual('Recording has started.');
   setText('dualRecState', D.role === 'host'
     ? 'Recording… stops by itself when you leave both cameras, then analyzes. Or tap Stop video / hold 2 fingers.'
     : 'Recording… Camera 1 stops both when you leave both cameras, then it analyzes.');
@@ -19152,7 +19296,7 @@ function stopRecording(reason, silent){
   if(!D.recording) return;
   D.recording = false;
   if(window.TrackCam){ window.TrackCam.recBadgeStop('dual-local'); window.TrackCam.recBadgeStop('dual-remote'); }
-  if(!silent) announceDual('Recording has ended.');
+  /* 'Analyzing' cue fires in onLocalStopped when the scan begins. */
   clearTimeout(D.stopRetry); D.stopRetry = null;
   clearInterval(D.aliveTimer); D.aliveTimer = null;
   clearInterval(D.aliveWatchTimer); D.aliveWatchTimer = null;
@@ -19179,6 +19323,7 @@ function stopRecording(reason, silent){
   }
 }
 function onLocalStopped(){
+  if(window.TrackVoiceCue) window.TrackVoiceCue('Analyzing');
   D.localBlob = new Blob(D.chunks, { type: (D.recorder && D.recorder.mimeType) || 'video/mp4' });
   setText('dualRecState', 'Clip saved \u2014 checking this camera\u2026');
   runLocalAnalysis();
@@ -19570,7 +19715,7 @@ function sendClip(blob){
 function assembleRemoteClip(){
   var b64 = '';
   for(var i = 0; i < D.clipExpected; i++){ if(D.clipParts[i] === undefined){ setText('dualTransfer', 'Camera 2 clip transfer didn\u2019t finish \u2014 replaying this camera only.'); maybeShowReplay(); return; } b64 += D.clipParts[i]; }
-  D.remoteBlob = base64ToBlob(b64, 'video/mp4');
+  D.remoteBlob = base64ToBlob(b64, D.clipMime || 'video/mp4');
   setText('dualTransfer', 'Camera 2 clip received ✓');
   maybeShowReplay();
 }
@@ -19696,7 +19841,7 @@ function summarizeDual(mode, feats){
   /* v2.2.0: a clip with no clear full-body shape is NOT 0% — 0% says
    * "terrible form". score: null renders as "Couldn't score" with
    * the no-shape fix (step back, full body in frame). */
-  if(!feats.length) return { label: D.localLabel, score: null, metrics: [0, 0, 0], issue: 'noShape', headline: 'No clear full-body shape in this clip', fix: DUAL_FIX.noShape, frames: 0, activity: 'none' };
+  if(!feats.length) return { label: D.localLabel, score: null, metrics: [null, null, null], metricNames: dualMetricNames(mode, false), issue: 'noShape', headline: 'No clear full-body shape in this clip', fix: DUAL_FIX.noShape, frames: 0, activity: 'none' };
   var lean = dMedian(feats.map(function(f){ return f.lean; }));
   var elbowVals = feats.map(function(f){ return f.elbow; }).filter(function(v){ return v !== null && v !== undefined; });
   var elbow = elbowVals.length ? dMedian(elbowVals) : null;
@@ -19767,7 +19912,7 @@ function summarizeDual(mode, feats){
   var issue = issues[worst];
   var scoredMetrics = metrics.filter(function(v){ return v !== null && v !== undefined; });
   var score = scoredMetrics.length ? Math.round(scoredMetrics.reduce(function(s, v){ return s + v; }, 0) / scoredMetrics.length) : null;
-  return { label: D.localLabel, score: score, metrics: metrics, issue: issue, headline: DUAL_FIX[issue].fix, fix: DUAL_FIX[issue], frames: feats.length, activity: isArmSwing ? 'arm-swing' : mode };
+  return { label: D.localLabel, score: score, metrics: metrics, metricNames: dualMetricNames(mode, isArmSwing), issue: issue, headline: DUAL_FIX[issue].fix, fix: DUAL_FIX[issue], frames: feats.length, activity: isArmSwing ? 'arm-swing' : mode };
 }
 /* v2.2.0: per-sample score for replay markers (worst/best moments).
  * Only per-sample fields are used — the window metrics (armExc, peak
@@ -19809,12 +19954,179 @@ function dualMoments(mode, samples, analysis){
   var best = heldBest || bestMax;
   var out = [];
   var fixText = analysis && analysis.fix ? analysis.fix.cue : '';
-  if(worst && worst.score < best.score) out.push({ t: worst.t, kind: 'fix', label: 'Needs work',
-    detail: 'Elbow ~' + Math.round(worst.f.elbow) + '° · lean ~' + Math.round(worst.f.lean) + '°' + (fixText ? ' — ' + fixText : '') });
-  out.push({ t: best.t, kind: 'good', label: 'Looks good here',
-    detail: 'Elbow ~' + Math.round(best.f.elbow) + '° · lean ~' + Math.round(best.f.lean) + '°' });
+  if(worst && worst.score < best.score) out.push({ t: worst.t, kind: 'fix', label: 'Needs work', score: Math.round(worst.score),
+    detail: (typeof worst.f.elbow === 'number' ? 'Elbow ~' + Math.round(worst.f.elbow) + '° · ' : '') + 'lean ~' + Math.round(worst.f.lean) + '°' + (fixText ? ' — ' + fixText : '') });
+  out.push({ t: best.t, kind: 'good', label: 'Looks good here', score: Math.round(best.score),
+    detail: (typeof best.f.elbow === 'number' ? 'Elbow ~' + Math.round(best.f.elbow) + '° · ' : '') + 'lean ~' + Math.round(best.f.lean) + '°' });
   out.sort(function(a, b){ return a.t - b.t; });
   return out;
+}
+
+/* v4.11.9 visible scan, like the uploaded-clip example the user
+ * sent: after recording stops you WATCH the clip scan frame by
+ * frame — skeleton + labels on the athlete and a progress bar —
+ * instead of a near-invisible video and one text line. Then the
+ * verdict carries the measured breakdown, moments, and best/worst
+ * frame pictures, with the split replay below. */
+function dualMetricNames(mode, isArmSwing){
+  if(isArmSwing) return ['Elbow shape', 'Hands straight', 'Back drive'];
+  if(mode === 'block') return ['Projection', 'Arm split', 'Rear-leg push'];
+  return ['Sprint posture', 'Front side', 'Arm rhythm'];
+}
+function escDual(t){
+  return String(t === null || t === undefined ? '' : t)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+function dualScanProgress(pass, i, total, t, dur, found){
+  var stage = $('dualScanStage'); if(stage) showEl(stage, true);
+  setText('dualScanTag', D.localLabel);
+  setText('dualScanTitle', 'Analyzing ' + D.localLabel + ' — frame by frame');
+  var bar = $('dualScanBar');
+  if(bar) bar.style.width = Math.round(100 * (((pass - 1) * total + i) / Math.max(1, total * 2))) + '%';
+  setText('dualScanLabel', 'Scanning frame ' + i + ' of ' + total + ' · pass ' + pass +
+    ' of 2' + (pass === 2 ? ' (double-check, stricter)' : '') + ' · ' +
+    t.toFixed(1) + 's / ' + dur.toFixed(1) + 's · athlete found in ' + found + ' frames');
+}
+function dualPill(ctx, x, y, text, bg){
+  ctx.font = '800 26px system-ui, sans-serif';
+  var w = ctx.measureText(text).width + 28, h = 40;
+  x = Math.max(8, Math.min(ctx.canvas.width - w - 8, x - w / 2));
+  y = Math.max(8, Math.min(ctx.canvas.height - h - 8, y - h));
+  ctx.fillStyle = bg;
+  if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(x, y, w, h, 20); ctx.fill(); }
+  else ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x + w / 2, y + h / 2 + 1);
+}
+function drawDualScanFrame(v, lm, f){
+  var cv = $('dualScanCanvas'); if(!cv || !v || !v.videoWidth) return;
+  var ctx = cv.getContext('2d'); if(!ctx) return;
+  var W = cv.width, H = cv.height;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  var r = splitContainRect(v.videoWidth, v.videoHeight, 0, 0, W, H);
+  try{ ctx.drawImage(v, r.x, r.y, r.w, r.h); }catch(e){ return; }
+  if(!lm || !f){
+    dualPill(ctx, W / 2, 64, 'Searching for athlete…', 'rgba(20,24,32,.85)');
+    return;
+  }
+  function px(i){ var pt = lm[i]; return pt ? { x: r.x + pt.x * r.w, y: r.y + pt.y * r.h,
+    seen: pt.visibility === undefined || pt.visibility > 0.35 } : null; }
+  var bones = (window.TrackRig && window.TrackRig.POSE_BONES) || [];
+  ctx.lineCap = 'round';
+  bones.forEach(function(b){
+    var a = px(b[0]), c = px(b[1]);
+    if(!a || !c || !a.seen || !c.seen) return;
+    ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+  });
+  for(var i = 0; i < 33; i++){
+    var pt = px(i); if(!pt || !pt.seen) continue;
+    ctx.fillStyle = '#22c55e'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  var sh = px(11), hip = px(23);
+  var sc = Math.round(dualSampleScore(currentMode(), f));
+  if(sh) dualPill(ctx, sh.x, sh.y - 26,
+    (sc >= 70 ? 'Looks good · ' : 'Needs work · ') + sc + '%',
+    sc >= 70 ? 'rgba(22,163,74,.92)' : 'rgba(220,38,38,.92)');
+  if(hip) dualPill(ctx, hip.x, hip.y + 58, 'Lean ' + Math.round(f.lean) + '°', 'rgba(20,24,32,.85)');
+  if(typeof f.elbow === 'number'){
+    var el = px(13) && px(13).seen ? px(13) : px(14);
+    if(el) dualPill(ctx, el.x, el.y - 18, 'Elbow ' + Math.round(f.elbow) + '°', 'rgba(20,24,32,.85)');
+  }
+}
+/* Best/worst frame pictures from a recorded clip at the measured
+ * moment times — same idea as the uploaded clip's Best frames /
+ * Worst frame. Kept on this device only (never sent over the data
+ * channel); the other camera's pictures are captured here once its
+ * clip has transferred. */
+function captureDualFrameShots(blob, analysis, label){
+  if(!blob || !analysis || !analysis.moments || !analysis.moments.length) return;
+  D.frameShotsByLabel = D.frameShotsByLabel || {};
+  if(D.frameShotsByLabel[label] && D.frameShotsByLabel[label].blob === blob) return;
+  var shots = { blob: blob };
+  D.frameShotsByLabel[label] = shots;
+  var url = URL.createObjectURL(blob);
+  var v = document.createElement('video');
+  v.src = url; v.muted = true; v.setAttribute('playsinline', '');
+  v.style.cssText = 'position:fixed;left:0;bottom:0;width:320px;height:180px;opacity:0.01;pointer-events:none;';
+  try{ document.body.appendChild(v); }catch(e){}
+  var queue = analysis.moments.slice();
+  function cleanup(){ try{ v.pause(); }catch(e){} if(v.parentNode) v.parentNode.removeChild(v); URL.revokeObjectURL(url); }
+  function nextShot(){
+    var m = queue.shift();
+    if(!m){ cleanup(); renderDualBreakdown(D.lastVerdictList || []); return; }
+    dualSeek(v, Math.max(0, m.t)).then(function(ok){
+      if(ok && v.videoWidth){
+        try{
+          var c = document.createElement('canvas');
+          var cw = Math.min(640, v.videoWidth);
+          c.width = cw; c.height = Math.max(1, Math.round(cw * v.videoHeight / v.videoWidth));
+          c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+          shots[m.kind === 'fix' ? 'worst' : 'best'] =
+            { url: c.toDataURL('image/jpeg', 0.82), t: m.t, score: m.score, detail: m.detail };
+        }catch(e){}
+      }
+      nextShot();
+    });
+  }
+  var begun = false;
+  function begin(){ if(begun) return; begun = true; v.pause(); nextShot(); }
+  v.addEventListener('loadedmetadata', function(){
+    if(isFinite(v.duration) && v.duration > 0){ begin(); return; }
+    v.addEventListener('durationchange', function(){ try{ v.currentTime = 0; }catch(e){} begin(); });
+    try{ v.currentTime = 1e7; }catch(e){ begin(); }
+    setTimeout(begin, 3000);
+  });
+  v.addEventListener('error', cleanup);
+}
+function renderDualBreakdown(list){
+  var wrap = $('dualBreakdown'); if(!wrap) return;
+  if(!list || !list.length){ wrap.innerHTML = ''; return; }
+  wrap.innerHTML = list.map(function(s){
+    var names = s.metricNames || dualMetricNames(s.activity === 'block' ? 'block' : 'sprint', s.activity === 'arm-swing');
+    var rows = (s.metrics || []).map(function(m, i){
+      if(m === null || m === undefined)
+        return '<div class="dual-metric-row"><span>' + escDual(names[i] || 'Check') +
+          '</span><span>not measured — joints not seen clearly</span><span>—</span></div>';
+      var v = Math.max(0, Math.min(100, Math.round(m)));
+      return '<div class="dual-metric-row"><span>' + escDual(names[i] || 'Check') +
+        '</span><span class="dual-metric-track"><i class="' + (v >= 70 ? '' : 'needs') +
+        '" style="width:' + v + '%"></i></span><strong>' + v + '%</strong></div>';
+    }).join('');
+    var moments = (s.moments || []).map(function(m){
+      return '<button class="ghost-control small" data-dual-jump="' + m.t.toFixed(2) +
+        '" type="button">' + (m.kind === 'fix' ? '🔴 Worst' : '🟢 Best') + ' · ' +
+        fmtDualTime(m.t) + (typeof m.score === 'number' ? ' · ' + m.score + '%' : '') +
+        ' — jump split replay</button>';
+    }).join('');
+    var shots = (D.frameShotsByLabel || {})[s.label] || {};
+    var figs = '';
+    if(shots.best || shots.worst){
+      figs = '<div class="dual-frame-figs">' +
+        (shots.best ? '<figure><img src="' + shots.best.url + '" alt="Best frame, ' + escDual(s.label) +
+          '"><figcaption>🟢 Best frame · ' + fmtDualTime(shots.best.t) +
+          (typeof shots.best.score === 'number' ? ' · ' + shots.best.score + '%' : '') +
+          (shots.best.detail ? ' · ' + escDual(shots.best.detail) : '') + '</figcaption></figure>' : '') +
+        (shots.worst ? '<figure><img src="' + shots.worst.url + '" alt="Worst frame, ' + escDual(s.label) +
+          '"><figcaption>🔴 Worst frame · ' + fmtDualTime(shots.worst.t) +
+          (typeof shots.worst.score === 'number' ? ' · ' + shots.worst.score + '%' : '') +
+          (shots.worst.detail ? ' · ' + escDual(shots.worst.detail) : '') + '</figcaption></figure>' : '') +
+        '</div>';
+    }
+    return '<div class="dual-breakdown"><h4>' + escDual(s.label) + ' breakdown — measured this clip only</h4>' +
+      rows +
+      (moments ? '<div class="dual-moment-row">' + moments + '</div>' : '') + figs + '</div>';
+  }).join('');
+  wrap.querySelectorAll('[data-dual-jump]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var sec = $('dualReplay'); if(sec) sec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      seekBoth(parseFloat(btn.dataset.dualJump));
+    });
+  });
 }
 /* v4.11.5 deep two-camera analysis, same quality path as an uploaded
  * clip: paused frame-by-frame seek scan (30fps, cap 240 frames, seek
@@ -19840,52 +20152,132 @@ function dualCheckVerdict(a, b){
   return { status:'disagree', text:'Double-check disagrees (' + as + '% vs ' + bs + '%) — too close to call from this angle. Retake side-on, full body in frame.' };
 }
 function dualSeek(v, t){
+  /* v4.11.9: same landed-check + one retry as the uploaded-clip
+   * seekClip. Before, the first seeked event resolved false even
+   * when the seek was still landing, skipping real frames. */
   return new Promise(function(res){
-    var done = false;
-    function fin(ok){ if(done) return; done = true; v.removeEventListener('seeked', on); clearTimeout(tm); res(ok); }
-    function on(){ fin(Math.abs((v.currentTime || 0) - t) < 0.04 && !v.seeking); }
-    var tm = setTimeout(function(){ fin(false); }, 2500);
+    var done = false, timer = null, retried = false;
+    function fin(ok){ if(done) return; done = true; v.removeEventListener('seeked', on); if(timer) clearTimeout(timer); res(!!ok); }
+    function landed(){ return Math.abs((v.currentTime || 0) - t) < 0.04 && !v.seeking; }
+    function on(){ if(landed()) fin(true); }
     v.addEventListener('seeked', on);
-    try{ v.currentTime = t; }catch(e){ fin(false); }
+    try{ v.currentTime = t; }catch(e){ fin(false); return; }
+    if(landed()){ fin(true); return; }
+    timer = setTimeout(function(){
+      if(landed()){ fin(true); return; }
+      if(!retried){ retried = true; try{ v.currentTime = t; }catch(e){}
+        timer = setTimeout(function(){ fin(landed()); }, 1200); return; }
+      fin(false);
+    }, 1200);
   });
+}
+function dualTileRois(){
+  /* Same six overlapping 60% tiles the uploaded-clip scan searches
+   * when nobody is found full-frame (small/distant athlete). */
+  var out = [];
+  [0, 0.2, 0.4].forEach(function(fx){ [0, 0.4].forEach(function(fy){
+    out.push({ x:fx, y:fy, w:0.6, h:0.6 }); }); });
+  return out;
 }
 function dualScanPass(v, dur, pass){
   return new Promise(function(resolve){
     var plan = dualScanPlan(dur);
     var feats = [], samples = [], conf = { sampled:0, measured:0, jointsSeen:0, seekFails:0 };
-    var pose, waiter = null;
+    resetDualFacing(); /* each pass decides facing from its own frames */
+    var pose, queue = [];
     try{
       pose = new Pose({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f; } });
       pose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true,
         minDetectionConfidence: pass === 2 ? 0.7 : 0.6, minTrackingConfidence: pass === 2 ? 0.7 : 0.6 });
     }catch(e){ resolve({ feats:feats, samples:samples, conf:conf }); return; }
     var track = { locked:false, misses:0, lastOkT:0 };
+    var found = 0, lostStreak = 0;
     pose.onResults(function(res){
-      conf.sampled++;
-      var lm = res && res.poseLandmarks;
+      var entry = queue.shift();
+      if(!entry) return; /* late result for a timed-out send: consume, never mislabel */
+      var lm = res && res.poseLandmarks, mask = res && res.segmentationMask;
+      if(entry.roi && lm && window.TrackRig && window.TrackRig.remapCropLandmarks){
+        lm = window.TrackRig.remapCropLandmarks(lm, entry.roi);
+        mask = null;
+      }
+      var sampler = null;
+      if(window.TrackRig && window.TrackRig.maskSampler)
+        sampler = entry.roi && window.TrackRig.cropMaskSampler
+          ? window.TrackRig.cropMaskSampler(res && res.segmentationMask, entry.roi)
+          : window.TrackRig.maskSampler(mask);
       var gate = (lm && window.TrackRig && window.TrackRig.humanPoseGate)
-        ? window.TrackRig.humanPoseGate(lm, window.TrackRig.maskSampler ? window.TrackRig.maskSampler(res.segmentationMask) : null, { stay: track.locked })
+        ? window.TrackRig.humanPoseGate(lm, sampler, { stay: track.locked })
         : (lm ? { ok:true, jointsSeen:33 } : null);
       if(gate && typeof gate.jointsSeen === 'number') conf.jointsSeen = Math.max(conf.jointsSeen, gate.jointsSeen);
       if(window.TrackRig && window.TrackRig.trackingStep)
         window.TrackRig.trackingStep(track, gate && gate.ok ? gate : null);
-      if(gate && gate.ok){
-        var f = extractDualFeatures(lm);
-        samples.push({ t: v.currentTime || 0, f: f });
-        if(f){ feats.push(f); conf.measured++; }
-      }
-      if(waiter){ var w = waiter; waiter = null; w(); }
+      var f = (gate && gate.ok) ? extractDualFeatures(lm) : null;
+      entry.resolve(f ? { f:f, lm:lm } : null);
     });
+    function sendPose(image, roi){
+      return new Promise(function(r){
+        var entry = { roi: roi || null, resolve: r, settled: false };
+        queue.push(entry);
+        setTimeout(function(){
+          if(entry.settled) return; entry.settled = true;
+          /* Keep the entry queued so its late result is consumed by
+           * the FIFO above instead of answering the next frame. */
+          r(null);
+        }, 3000);
+        var orig = entry.resolve;
+        entry.resolve = function(val){ if(entry.settled) return; entry.settled = true; orig(val); };
+        try{
+          var pr = pose.send({ image: image });
+          if(pr && pr.catch) pr.catch(function(){ entry.resolve(null); });
+        }catch(e){ entry.resolve(null); }
+      });
+    }
+    var tileCanvas = null;
+    function sendTile(roi){
+      if(!v.videoWidth || !v.videoHeight || typeof document === 'undefined') return Promise.resolve(null);
+      try{
+        if(!tileCanvas) tileCanvas = document.createElement('canvas');
+        var cw = 640;
+        var ch = Math.max(160, Math.min(960, Math.round(cw * (roi.h * v.videoHeight) / Math.max(1, roi.w * v.videoWidth))));
+        if(tileCanvas.width !== cw) tileCanvas.width = cw;
+        if(tileCanvas.height !== ch) tileCanvas.height = ch;
+        var ctx = tileCanvas.getContext('2d');
+        if(!ctx) return Promise.resolve(null);
+        ctx.drawImage(v, roi.x * v.videoWidth, roi.y * v.videoHeight,
+          roi.w * v.videoWidth, roi.h * v.videoHeight, 0, 0, cw, ch);
+        return sendPose(tileCanvas, roi);
+      }catch(e){ return Promise.resolve(null); }
+    }
     var i = 0, offset = pass === 2 ? plan.step / 2 : 0;
     function next(){
       if(i >= plan.total){ resolve({ feats:feats, samples:samples, conf:conf }); return; }
       var t = Math.min(dur - 0.01, offset + i * plan.step); i++;
+      conf.sampled++;
       setText('dualRecState', 'Analyzing ' + D.localLabel + ' frame by frame — pass ' + pass + ' of 2, frame ' + i + ' of ' + plan.total + '\u2026');
+      dualScanProgress(pass, i, plan.total, t, dur, found);
       dualSeek(v, t).then(function(ok){
-        if(!ok){ conf.seekFails++; next(); return; }
-        var sent = new Promise(function(r){ waiter = r; setTimeout(function(){ if(waiter === r) waiter = null; r(); }, 3000); });
-        pose.send({ image: v }).catch(function(){ if(waiter){ var w = waiter; waiter = null; w(); } });
-        sent.then(next);
+        if(!ok){ conf.seekFails++; lostStreak++; next(); return; }
+        drawDualScanFrame(v, null, null);
+        sendPose(v, null).then(function(hit){
+          if(hit) return hit;
+          /* v4.11.9 tile search, same rule as uploaded clips: search
+           * when nobody found yet, or lock lost for several frames. */
+          if(found > 0 && lostStreak < 4) return null;
+          var tiles = dualTileRois(), chain = Promise.resolve(null);
+          tiles.forEach(function(tile){
+            chain = chain.then(function(prev){ return prev || sendTile(tile); });
+          });
+          return chain;
+        }).then(function(hit){
+          if(hit){
+            found++; lostStreak = 0;
+            drawDualScanFrame(v, hit.lm, hit.f);
+            dualScanProgress(pass, i, plan.total, t, dur, found);
+            feats.push(hit.f); conf.measured++;
+            samples.push({ t: t, f: hit.f });
+          } else lostStreak++;
+          next();
+        });
       });
     }
     next();
@@ -19908,7 +20300,7 @@ function runLocalAnalysis(){
   var url = URL.createObjectURL(D.localBlob);
   var v = document.createElement('video');
   v.src = url; v.muted = true; v.setAttribute('playsinline', '');
-  v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+  v.style.cssText = 'position:fixed;left:0;bottom:0;width:320px;height:180px;opacity:0.01;pointer-events:none;'; /* v4.11.9: real size in viewport — a 1px hidden video may not decode frames on iOS */
   v.setAttribute('aria-hidden', 'true');
   try{ document.body.appendChild(v); }catch(e){}
   var done = false;
@@ -19916,11 +20308,16 @@ function runLocalAnalysis(){
   function finish(a){
     if(done) return; done = true; cleanup();
     D.localAnalysis = a;
+    captureDualFrameShots(D.localBlob, a, a.label);
     if(D.doubleChecking){ D.doubleChecking = false; renderDoubleCheck(D.checkA, D.localAnalysis); }
     finishLocalAnalysis();
   }
   function unavailable(){ finish({ label: D.localLabel, score: null, metrics: [0, 0, 0], issue: 'unavailable', headline: 'Analyzer didn\u2019t start for this clip', fix: DUAL_FIX.unavailable, frames: 0, activity: 'none', moments: [] }); }
+  var begun = false;
   function begin(){
+    if(begun || done) return; begun = true; /* metadata+timeout must not double-scan */
+    var stage = $('dualScanStage');
+    if(stage){ showEl(stage, true); try{ stage.scrollIntoView({ behavior: 'smooth', block: 'center' }); }catch(e){} }
     var dur = v.duration;
     if(!isFinite(dur) || dur <= 0){ unavailable(); return; }
     v.pause();
@@ -19995,10 +20392,23 @@ function renderDoubleCheck(a, b){
   showEl(el, true);
 }
 function maybeRenderVerdict(){
-  if(D.localAnalysis && D.remoteAnalysis) renderVerdict([D.localAnalysis, D.remoteAnalysis], null);
-  else if(D.localAnalysis && !D.remoteAnalysis) setText('dualVerdict', 'This camera scored ' + dualScoreText(D.localAnalysis) + '. Waiting on Camera 2\u2026');
+  if(D.localAnalysis && D.remoteAnalysis){ clearTimeout(D.verdictWaitTimer); renderVerdict([D.localAnalysis, D.remoteAnalysis], null); }
+  else if(D.localAnalysis && !D.remoteAnalysis){
+    setText('dualVerdict', 'This camera scored ' + dualScoreText(D.localAnalysis) + '. Waiting on Camera 2\u2026');
+    /* v4.11.9: never sit on Waiting forever — show this camera's
+     * full verdict after 20s; Camera 2 upgrades it when it lands. */
+    clearTimeout(D.verdictWaitTimer);
+    D.verdictWaitTimer = setTimeout(function(){
+      if(D.localAnalysis && !D.remoteAnalysis)
+        renderVerdict([D.localAnalysis], 'Camera 1 only so far — Camera 2 has not reported yet. Its result will replace this when it arrives.');
+    }, 20000);
+  }
 }
 function renderVerdict(list, note){
+  D.lastVerdictList = list;
+  var stage = $('dualScanStage'); if(stage) showEl(stage, false);
+  if(D.remoteBlob && D.remoteAnalysis)
+    captureDualFrameShots(D.remoteBlob, D.remoteAnalysis, D.remoteAnalysis.label);
   var wrap = $('dualVerdictCards');
   if(wrap){
     wrap.innerHTML = list.map(function(s){
@@ -20040,6 +20450,8 @@ function renderVerdict(list, note){
       combined.innerHTML = note + '<span class="dual-disclaimer">Two camera views, not 3D.</span>';
     }
   }
+  renderDualBreakdown(list);
+  if(window.TrackVoiceCue) window.TrackVoiceCue('Done');
   var dc = $('dualDoubleCheckBtn');
   if(dc) showEl(dc, D.role !== 'join' && !!(D.localAnalysis && D.localBlob));
   showEl($('dualVerdictBox'), true);
@@ -20059,14 +20471,68 @@ function showOwnReplay(){
 function revokeBlobSrc(v){
   try{ if(v && v.src && v.src.indexOf('blob:') === 0) URL.revokeObjectURL(v.src); }catch(e){}
 }
+/* Combined split-screen replay: both angles drawn into ONE canvas
+ * frame (Camera 1 left, Camera 2 right), driven by the same synced
+ * play/scrub/step/speed controls. The two <video> elements are hidden
+ * sources only — the athlete sees one frame, not two separate cards. */
+function splitContainRect(vw, vh, x, y, w, h){
+  if(!vw || !vh || !w || !h) return {x:x, y:y, w:w, h:h};
+  var s = Math.min(w / vw, h / vh), dw = vw * s, dh = vh * s;
+  return {x:x + (w - dw) / 2, y:y + (h - dh) / 2, w:dw, h:dh};
+}
+function drawSplitFrame(){
+  var cv = $('dualSplitCanvas'); if(!cv) return;
+  var ctx = cv.getContext('2d'); if(!ctx) return;
+  var W = cv.width, H = cv.height, hasB = !!D.splitHasB;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  var halves = hasB ? [[$('dualReplayA'), 0, 'Camera 1'], [$('dualReplayB'), W / 2, 'Camera 2']]
+                    : [[$('dualReplayA'), 0, 'Camera 1']];
+  halves.forEach(function(part){
+    var v = part[0], x = part[1], w = hasB ? W / 2 : W;
+    if(v && v.readyState >= 2 && v.videoWidth){
+      var r = splitContainRect(v.videoWidth, v.videoHeight, x, 0, w, H);
+      try{ ctx.drawImage(v, r.x, r.y, r.w, r.h); }catch(e){}
+    } else {
+      ctx.fillStyle = '#9aa4b2'; ctx.font = '700 34px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.fillText(part[2] + ' loading\u2026', x + w / 2, H / 2);
+    }
+  });
+  if(hasB){ ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(W / 2 - 1, 0, 2, H); }
+}
+function startSplitLoop(){
+  stopSplitLoop();
+  var tick = function(){
+    var sec = $('dualReplay');
+    if(!sec || sec.hidden){ D.splitRaf = null; return; }
+    drawSplitFrame();
+    D.splitRaf = requestAnimationFrame(tick);
+  };
+  D.splitRaf = requestAnimationFrame(tick);
+}
+function stopSplitLoop(){
+  if(D.splitRaf){ cancelAnimationFrame(D.splitRaf); D.splitRaf = null; }
+}
 function showReplay(blobA, blobB){
   var sec = $('dualReplay'); showEl(sec, true);
   var va = $('dualReplayA'), vb = $('dualReplayB');
   watchDualAspect(va); watchDualAspect(vb);
   revokeBlobSrc(va); revokeBlobSrc(vb);
   if(va){ va.src = URL.createObjectURL(blobA); va.muted = true; va.setAttribute('playsinline', ''); }
-  if(vb && blobB){ vb.src = URL.createObjectURL(blobB); vb.muted = true; vb.setAttribute('playsinline', ''); showEl(vb.closest('.dual-replay-slot'), true); }
-  else if(vb){ vb.src = ''; showEl(vb.closest('.dual-replay-slot'), false); }
+  D.splitHasB = !!blobB;
+  showEl($('dualSplitTagB'), !!blobB);
+  if(vb && blobB){ vb.src = URL.createObjectURL(blobB); vb.muted = true; vb.setAttribute('playsinline', ''); }
+  else if(vb){ vb.src = ''; }
+  [va, vb].forEach(function(v){ if(v){ v.onloadeddata = drawSplitFrame; v.onseeked = drawSplitFrame; } });
+  startSplitLoop(); drawSplitFrame();
+  var splitFrame = $('dualSplitFrame');
+  if(splitFrame) splitFrame.onclick = function(e){
+    if(e.target && e.target.id === 'dualSplitFsBtn') return;
+    var pb = $('dualPlayBtn'); if(pb) pb.click();
+  };
+  var fsBtn = $('dualSplitFsBtn');
+  if(fsBtn) fsBtn.onclick = function(){
+    try{ if(splitFrame && splitFrame.requestFullscreen) splitFrame.requestFullscreen(); }catch(e){}
+  };
   var scrub = $('dualScrub');
   /* v4.11.0: measured start offset lines the same moment up.
    * B started recOffsetMs after A => same moment is earlier in B. */
@@ -20101,7 +20567,12 @@ function showReplay(blobA, blobB){
   }
   /* v2.6.0: on* property (not addEventListener) so re-recordings can't
    * stack duplicate timeupdate handlers on the same elements. */
-  if(va) va.ontimeupdate = (vb && blobB) ? function(){ syncFrom(va, vb); autoSlowTick(); } : function(){ autoSlowTick(); };
+  if(va) va.ontimeupdate = function(){
+    if(vb && blobB) syncFrom(va, vb);
+    autoSlowTick();
+    if(scrub && va.duration && document.activeElement !== scrub)
+      scrub.value = Math.round(1000 * clamp(va.currentTime / va.duration, 0, 1));
+  };
   if(vb) vb.ontimeupdate = (blobB) ? function(){ syncFrom(vb, va); } : null;
   if(scrub){
     scrub.value = 0;
@@ -20137,7 +20608,7 @@ function showReplay(blobA, blobB){
     if(vb && blobB){ vb.pause(); vb.currentTime = clamp((va ? va.currentTime : vb.currentTime) - offSec, 0, vb.duration || 0); }
     var pb = $('dualPlayBtn'); if(pb) pb.textContent = '▶ Play both';
   }
-  setText('dualRecState', 'Replay ready \u2014 one slider moves both clips.');
+  setText('dualRecState', 'Replay ready \u2014 both angles in one split frame, one slider moves both clips.');
 }
 /* v2.2.0 replay helpers: slow-mo, AI moments, AI Photo send, fps. */
 function fmtDualTime(secs){
@@ -20302,6 +20773,7 @@ function dualTeardown(){
   D.peer = null; D.conn = null; D.call = null; D.pendingCall = null; D.pc = null; D.dc = null;
   D.remoteStream = null; D.remoteBlob = null; D.remoteAnalysis = null;
   D.localBlob = null; D.localAnalysis = null;
+  stopSplitLoop(); D.splitHasB = false;
   /* v2.6.0: release replay resources on disconnect. */
   var _ra = $('dualReplayA'), _rb = $('dualReplayB');
   revokeBlobSrc(_ra); revokeBlobSrc(_rb);
@@ -20367,6 +20839,8 @@ function initDual(){
   var manualHostGo = $('dualManualHostGo'); if(manualHostGo) manualHostGo.addEventListener('click', manualHostAccept);
   var manualJoinBtn = $('dualManualJoinBtn'); if(manualJoinBtn) manualJoinBtn.addEventListener('click', function(){ showEl($('dualManualJoin'), true); });
   var manualJoinGo = $('dualManualJoinGo'); if(manualJoinGo) manualJoinGo.addEventListener('click', manualJoinAccept);
+  var scanAns = $('dualScanAnswerBtn'); if(scanAns) scanAns.addEventListener('click', function(){ scanCodeQr('dualAnswerIn', 'dualLocalVideo'); });
+  var scanOff = $('dualScanOfferBtn'); if(scanOff) scanOff.addEventListener('click', function(){ scanCodeQr('dualJoinOfferIn', 'dualJoinLocalVideo'); });
   var copyOffer = $('dualCopyOffer'); if(copyOffer) copyOffer.addEventListener('click', function(){ var ta = $('dualOfferOut'); if(ta){ ta.select(); document.execCommand('copy'); } });
   var copyAns = $('dualJoinCopyAnswer'); if(copyAns) copyAns.addEventListener('click', function(){ var ta = $('dualJoinAnswerOut'); if(ta){ ta.select(); document.execCommand('copy'); } });
   /* v4.11.0 QR deep link: ?join=CODE opens Two cameras prefilled. */
@@ -20464,9 +20938,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '4.11.8';
+var VERSION = '4.11.9';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "4.11.9", date: "2026-12-31", notes: ["Two cameras after recording now works like your uploaded-clip example: you watch the scan happen — the clip frame by frame with the skeleton and labels (Looks good / Needs work, lean, elbow) on the athlete and a progress bar (frame, pass 1 of 2 then the stricter double-check pass, athlete found count). When it finishes, each camera gets a measured breakdown with bars, Best/Worst moments you can tap to jump the split replay, and Best frame / Worst frame pictures — then the one split frame with both angles together below.", "Offline two-camera connect (no Wi-Fi, no internet): in Two cameras, tap “No Wi-Fi / no internet? Connect offline (QR)” on both devices. The cameras still need a radio link between them — turn ON Personal Hotspot on the iPhone (Settings → Personal Hotspot, works with no internet) and join the iPad to it, or put both on the same Wi-Fi. Camera 1 shows an offer QR, Camera 2 scans it (or paste the code), Camera 2 shows an answer QR, Camera 1 scans/pastes it and taps Connect. No internet server is used at all in this mode. With no link at all they cannot connect — a web app on iPhone/iPad cannot use Bluetooth for this. QR scanning inside the app depends on the browser; paste always works.", "After analyzing, the two-camera replay is now ONE combined split frame instead of separate Camera 1 and Camera 2 cards: Camera 1 on the left and Camera 2 on the right in a single frame, lined up on the same moment with the measured sync offset. One Play button, one slider, frame-step and speed move both angles together, tapping the frame plays or pauses, and the ⛶ button opens the split frame full screen. With only one clip it fills the whole frame.", "The app now says it out loud: “Recording” when recording really starts, “Analyzing” when the frame-by-frame scan begins, and “Done” when your results or the two-camera verdict show — Solo and Two cameras. Same loud built-in voice as the starter commands, phone speaker or AirPods, volume up and silent switch off.", "Recorded clips now analyze exactly like uploaded clips, everywhere: plain Solo Record and the hand sign now get the same paused frame-by-frame scan (up to 240 frames) and automatic double-check as an upload — before, only starter/voice recordings did, and a plain recording scored only quick live samples. Two cameras got the uploaded scan's tile search too, so a small or distant athlete is searched for in zoomed tiles instead of reading no score, plus the same seek retry so frames are not skipped. If a recorded clip cannot be re-read or the scan finds nobody, the live measurements from recording are shown instead of throwing the rep away. Camera 1 no longer waits forever for Camera 2 — its verdict shows after 20 seconds and upgrades when Camera 2 reports.", "Recording timer: while a camera is really recording you now see a red REC badge with the number counting up (REC 0:00, 0:01, 0:02…) on the video — Solo, Camera 1 and Camera 2 each show their own. It only appears when that camera's recorder is actually rolling, and it disappears the moment recording stops, so you can see at a glance that it is filming. It is just the recording length, not a race time.", "Camera 2 black box fixed: if Camera 2 connects but its video does not show (black box with a play button), the app now sets muted/playsinline the way iPhone/iPad require before the stream starts, attaches the feed only to the visible Camera 2 box, keeps retrying play, and tapping the black box plays it. The waiting line is honest now too: it says Camera 2 connected, waiting for its video, and only clears when Camera 2 is really playing. If the video call is lost while cameras start, it re-calls automatically.", "The starter gun now sounds like an actual track starter pistol: a loud sharp crack, the body thump behind it, and the echo bouncing back like outdoors at the track (about 1.6 seconds). It is a real sound clip built into the app, played loud through your phone speaker or AirPods — tap Hear voice + gun sample to check it. Volume up, silent switch off.", "Rotate camera button: tap ⟳ Rotate 90° to turn the view sideways or upside down — Solo and both Two-camera feeds each have their own. The video and skeleton rotate together, so the rig stays on the athlete. View only: recording and measurements do not change. Tap again for 180, 270, back to normal.", "Live skeleton now matches the uploaded clip skeleton and moves smooth: thick white bones with a dark outline, green joints, red joint to fix, and hip/knee angle + lean labels in readable pills, on Solo and both Two-camera feeds. The drawn rig eases toward each new measurement at screen rate (calm when you are still, tight when you sprint) instead of stepping and flickering at camera-check rate. Same measured joints and scores — only the drawing is smoother.", "Both cameras ask for 60 fps now (Solo too): exact 60 first, then ideal 60 on the same camera, then any camera — a camera that cannot do 60 still opens at its real rate. The line under the feeds shows each camera's actual measured fps (Camera 1 and Camera 2), never the requested number: if your device or browser gives 30, it says ~30.", "Camera cards hug their video now: Camera 1 no longer sits over a tall black box and portrait Camera 2 no longer has black sides — each card shrink-wraps its own feed shape, in preview and replay.", "Record and Start are separate voice toggles now, in Solo and Two cameras: Record command ON and say record = filming only, no starter commands. Start command ON and say start = starter commands (records first if needed, then On your marks, Set, gun). Turn on either one or both — a word whose toggle is OFF does nothing.", "Solo camera now works the same as Two cameras: the Starter commands panel is right under the camera-mode picker in both modes. Turn Voice activation ON and say record or start (or tap Starter) — the camera turns on and starts recording by itself first, then 5 seconds to get in your blocks, On your marks, Set, random hold, gun. If the camera cannot record, there is no starter and no gun.", "Solo auto-stop: after the gun, once the skeleton has clearly seen you and then you are gone from the camera for a full 2 seconds, recording stops by itself and the analysis runs. Stepping back in cancels it, walking to the blocks before the gun never cuts the rep, and Stop recording still works any time.", "Solo analysis is now like an uploaded clip: the recorded clip is scanned paused frame by frame (up to 240 frames, every seek must land), then the automatic double-check runs and says too close to call instead of pretending when the passes disagree. Takes longer than the old live-only scan — that is the frame-by-frame work.", "No workout changed. Verified marks stay 116; no stopwatch — use your own. No score without a clear athlete."] },
   { version: "4.11.8", date: "2026-12-31", notes: ["Recording timer: while a camera is really recording you now see a red REC badge with the number counting up (REC 0:00, 0:01, 0:02…) on the video — Solo, Camera 1 and Camera 2 each show their own. It only appears when that camera's recorder is actually rolling, and it disappears the moment recording stops, so you can see at a glance that it is filming. It is just the recording length, not a race time.", "Camera 2 black box fixed: if Camera 2 connects but its video does not show (black box with a play button), the app now sets muted/playsinline the way iPhone/iPad require before the stream starts, attaches the feed only to the visible Camera 2 box, keeps retrying play, and tapping the black box plays it. The waiting line is honest now too: it says Camera 2 connected, waiting for its video, and only clears when Camera 2 is really playing. If the video call is lost while cameras start, it re-calls automatically.", "The starter gun now sounds like an actual track starter pistol: a loud sharp crack, the body thump behind it, and the echo bouncing back like outdoors at the track (about 1.6 seconds). It is a real sound clip built into the app, played loud through your phone speaker or AirPods — tap Hear voice + gun sample to check it. Volume up, silent switch off.", "Rotate camera button: tap ⟳ Rotate 90° to turn the view sideways or upside down — Solo and both Two-camera feeds each have their own. The video and skeleton rotate together, so the rig stays on the athlete. View only: recording and measurements do not change. Tap again for 180, 270, back to normal.", "Live skeleton now matches the uploaded clip skeleton and moves smooth: thick white bones with a dark outline, green joints, red joint to fix, and hip/knee angle + lean labels in readable pills, on Solo and both Two-camera feeds. The drawn rig eases toward each new measurement at screen rate (calm when you are still, tight when you sprint) instead of stepping and flickering at camera-check rate. Same measured joints and scores — only the drawing is smoother.", "Both cameras ask for 60 fps now (Solo too): exact 60 first, then ideal 60 on the same camera, then any camera — a camera that cannot do 60 still opens at its real rate. The line under the feeds shows each camera's actual measured fps (Camera 1 and Camera 2), never the requested number: if your device or browser gives 30, it says ~30.", "Camera cards hug their video now: Camera 1 no longer sits over a tall black box and portrait Camera 2 no longer has black sides — each card shrink-wraps its own feed shape, in preview and replay.", "Record and Start are separate voice toggles now, in Solo and Two cameras: Record command ON and say record = filming only, no starter commands. Start command ON and say start = starter commands (records first if needed, then On your marks, Set, gun). Turn on either one or both — a word whose toggle is OFF does nothing.", "Solo camera now works the same as Two cameras: the Starter commands panel is right under the camera-mode picker in both modes. Turn Voice activation ON and say record or start (or tap Starter) — the camera turns on and starts recording by itself first, then 5 seconds to get in your blocks, On your marks, Set, random hold, gun. If the camera cannot record, there is no starter and no gun.", "Solo auto-stop: after the gun, once the skeleton has clearly seen you and then you are gone from the camera for a full 2 seconds, recording stops by itself and the analysis runs. Stepping back in cancels it, walking to the blocks before the gun never cuts the rep, and Stop recording still works any time.", "Solo analysis is now like an uploaded clip: the recorded clip is scanned paused frame by frame (up to 240 frames, every seek must land), then the automatic double-check runs and says too close to call instead of pretending when the passes disagree. Takes longer than the old live-only scan — that is the frame-by-frame work.", "No workout changed. Verified marks stay 116; no stopwatch — use your own. No score without a clear athlete."] },
   { version: "4.11.7", date: "2026-12-31", notes: ["Camera 2 black box fixed: if Camera 2 connects but its video does not show (black box with a play button), the app now sets muted/playsinline the way iPhone/iPad require before the stream starts, attaches the feed only to the visible Camera 2 box, keeps retrying play, and tapping the black box plays it. The waiting line is honest now too: it says Camera 2 connected, waiting for its video, and only clears when Camera 2 is really playing. If the video call is lost while cameras start, it re-calls automatically.", "The starter gun now sounds like an actual track starter pistol: a loud sharp crack, the body thump behind it, and the echo bouncing back like outdoors at the track (about 1.6 seconds). It is a real sound clip built into the app, played loud through your phone speaker or AirPods — tap Hear voice + gun sample to check it. Volume up, silent switch off.", "Rotate camera button: tap \u27f3 Rotate 90\u00b0 to turn the view sideways or upside down \u2014 Solo and both Two-camera feeds each have their own. The video and skeleton rotate together, so the rig stays on the athlete. View only: recording and measurements do not change. Tap again for 180, 270, back to normal.", "Live skeleton now matches the uploaded clip skeleton and moves smooth: thick white bones with a dark outline, green joints, red joint to fix, and hip/knee angle + lean labels in readable pills, on Solo and both Two-camera feeds. The drawn rig eases toward each new measurement at screen rate (calm when you are still, tight when you sprint) instead of stepping and flickering at camera-check rate. Same measured joints and scores — only the drawing is smoother.", "Both cameras ask for 60 fps now (Solo too): exact 60 first, then ideal 60 on the same camera, then any camera — a camera that cannot do 60 still opens at its real rate. The line under the feeds shows each camera's actual measured fps (Camera 1 and Camera 2), never the requested number: if your device or browser gives 30, it says ~30.", "Camera cards hug their video now: Camera 1 no longer sits over a tall black box and portrait Camera 2 no longer has black sides — each card shrink-wraps its own feed shape, in preview and replay.", "Record and Start are separate voice toggles now, in Solo and Two cameras: Record command ON and say record = filming only, no starter commands. Start command ON and say start = starter commands (records first if needed, then On your marks, Set, gun). Turn on either one or both — a word whose toggle is OFF does nothing.", "Solo camera now works the same as Two cameras: the Starter commands panel is right under the camera-mode picker in both modes. Turn Voice activation ON and say record or start (or tap Starter) — the camera turns on and starts recording by itself first, then 5 seconds to get in your blocks, On your marks, Set, random hold, gun. If the camera cannot record, there is no starter and no gun.", "Solo auto-stop: after the gun, once the skeleton has clearly seen you and then you are gone from the camera for a full 2 seconds, recording stops by itself and the analysis runs. Stepping back in cancels it, walking to the blocks before the gun never cuts the rep, and Stop recording still works any time.", "Solo analysis is now like an uploaded clip: the recorded clip is scanned paused frame by frame (up to 240 frames, every seek must land), then the automatic double-check runs and says too close to call instead of pretending when the passes disagree. Takes longer than the old live-only scan — that is the frame-by-frame work.", "No workout changed. Verified marks stay 116; no stopwatch — use your own. No score without a clear athlete."] },
   { version: "4.11.6", date: "2026-12-31", notes: ["Live skeleton now matches the uploaded clip skeleton and moves smooth: thick white bones with a dark outline, green joints, red joint to fix, and hip/knee angle + lean labels in readable pills, on Solo and both Two-camera feeds. The drawn rig eases toward each new measurement at screen rate (calm when you are still, tight when you sprint) instead of stepping and flickering at camera-check rate. Same measured joints and scores — only the drawing is smoother.", "Both cameras ask for 60 fps now (Solo too): exact 60 first, then ideal 60 on the same camera, then any camera — a camera that cannot do 60 still opens at its real rate. The line under the feeds shows each camera's actual measured fps (Camera 1 and Camera 2), never the requested number: if your device or browser gives 30, it says ~30.", "Camera cards hug their video now: Camera 1 no longer sits over a tall black box and portrait Camera 2 no longer has black sides — each card shrink-wraps its own feed shape, in preview and replay.", "Record and Start are separate voice toggles now, in Solo and Two cameras: Record command ON and say record = filming only, no starter commands. Start command ON and say start = starter commands (records first if needed, then On your marks, Set, gun). Turn on either one or both — a word whose toggle is OFF does nothing.", "Solo camera now works the same as Two cameras: the Starter commands panel is right under the camera-mode picker in both modes. Turn Voice activation ON and say record or start (or tap Starter) — the camera turns on and starts recording by itself first, then 5 seconds to get in your blocks, On your marks, Set, random hold, gun. If the camera cannot record, there is no starter and no gun.", "Solo auto-stop: after the gun, once the skeleton has clearly seen you and then you are gone from the camera for a full 2 seconds, recording stops by itself and the analysis runs. Stepping back in cancels it, walking to the blocks before the gun never cuts the rep, and Stop recording still works any time.", "Solo analysis is now like an uploaded clip: the recorded clip is scanned paused frame by frame (up to 240 frames, every seek must land), then the automatic double-check runs and says too close to call instead of pretending when the passes disagree. Takes longer than the old live-only scan — that is the frame-by-frame work.", "No workout changed. Verified marks stay 116; no stopwatch — use your own. No score without a clear athlete."] },
@@ -28493,7 +28968,7 @@ function setScanNotifyWanted(on){
 function notifyScanDone(){
   /* Voice: same rule as "Recording has started/ended" — it speaks even
    * with Voice coaching off, because a finished scan is a system event. */
-  announce('Analysis complete.');
+  if(window.TrackVoiceCue) window.TrackVoiceCue('Done'); else announce('Analysis complete.');
   if(scanNotifyWanted() && typeof Notification !== 'undefined' && Notification.permission === 'granted'){
     try{
       new Notification('Track Analyzer', { body: 'Analysis complete — see your AI Photo report and your new fix in Guide.' });
@@ -28968,7 +29443,11 @@ function showDetectedSlider(cv){
 function runFrameScan(cv){
   if(AI.frameScan) return;
   var dur=cv.duration;
-  if(!isFinite(dur)||dur<=0){ setText('aiSeeing','Could not read this clip on this device — try MP4 (H.264). No score was made.'); AI.frameScan=false; stopAI(); return; }
+  if(!isFinite(dur)||dur<=0){
+    /* v4.11.9: a recorded clip that will not read must not throw the
+     * rep away — fall back to the live measurements from recording. */
+    if(restoreLiveFallback()){ AI.frameScan=false; setText('aiSeeing','Recorded clip could not be re-read — showing the live analysis instead.'); stopAndAnalyze(); return; }
+    setText('aiSeeing','Could not read this clip on this device — try MP4 (H.264). No score was made.'); AI.frameScan=false; stopAI(); return; }
   AI.frameScan=true; AI.scanFound=0; AI.lostStreak=0; AI.detectedFrames=[];
   var runId=(AI.scanRunId=(AI.scanRunId||0)+1); /* v4.7.0 stale-scan guard */
   var total=Math.max(1,Math.min(240,Math.round(dur*30)));
@@ -28983,7 +29462,13 @@ function runFrameScan(cv){
       scanProgress(total,total,dur,dur,AI.scanFound);
       showDetectedSlider(cv);
       renderMeasuredBreakdown();
-      var finish=function(){ if(runId===AI.scanRunId) stopAndAnalyze(); };
+      var finish=function(){ if(runId!==AI.scanRunId) return;
+        /* v4.11.9: scan found nobody but the live recording measured
+         * real frames — use those instead of a dead no-score. */
+        if(AI.scanFound===0 && restoreLiveFallback())
+          setText('aiSeeing','Frame scan found no clear athlete — showing the live analysis instead.');
+        else AI.liveFallback=null;
+        stopAndAnalyze(); };
       if(AI.labelBest && AI.labelBest.lm){
         seekClip(cv,AI.labelBest.t).then(function(ok){
           if(runId!==AI.scanRunId) return;
@@ -33408,15 +33893,32 @@ function runDeepAnalysis(){
     step();
   });
 }
+/* v4.11.9: live measurements snapshot taken before a recorded clip
+ * is handed to the uploaded-clip scan (which clears them). Restored
+ * only if that scan cannot read the clip or finds nobody. */
+function restoreLiveFallback(){
+  var fb=AI.liveFallback;
+  if(!fb || !fb.deep || !fb.deep.frames1 || !fb.deep.frames1.length) return false;
+  AI.liveFallback=null;
+  AI.deep=fb.deep; AI.session=fb.session; AI.quality=fb.quality;
+  AI.lastSession=fb.session;
+  /* Live frame times are wall-clock: leave clip mode so markers and
+   * moments line up from the session start, keep clip for replay. */
+  AI.clipMode=false; AI.replayClip=true;
+  return true;
+}
 function stopAndAnalyze(){
   if(!AI.running && AI.mode !== 'coaching') return;
-  announce(AI.clipMode ? 'Clip analysis finished.' : 'Recording has ended.');
+  if(AI.clipMode) announce('Clip analysis finished.');
   AI.lastSession = AI.session;
   /* v4.11.6 solo starter recording: hand the recorded clip to the
    * uploaded-clip frame-by-frame scan instead of scoring only the
    * live 150ms samples. No recorder (unsupported browser) falls
    * through to the live analysis below, plainly. */
-  var soloFrame = !!(AI.soloFrameAnalyze && !AI.clipMode && AI.recorder);
+  /* v4.11.9: EVERY solo recording analyzes like an uploaded clip —
+   * plain Record button and hand sign too, not only starter/voice.
+   * Before, those scored only the live 150ms samples. */
+  var soloFrame = !!(!AI.clipMode && AI.recorder);
   AI.soloFrameAnalyze = false;
   AI.soloAutoStopEnabled = false;
   if(soloFrame){
@@ -33429,18 +33931,20 @@ function stopAndAnalyze(){
     AI.pendingSoloFrameScan = true;
     AI.keepClip = true;
     stopAI();
+    if(window.TrackVoiceCue) window.TrackVoiceCue('Analyzing');
     setText('aiSeeing', 'Recording stopped — analyzing frame by frame, then double-checking…');
     return;
   }
   /* v2.2.0: keep an uploaded clip playable after analysis (replay +
    * AI moments). v3.31.0: a live recording is kept the same way —
    * the solo recorder (startSoloRecording) has a clip to keep now. */
-  AI.keepClip = AI.clipMode || !!AI.recorder;
+  AI.keepClip = AI.clipMode || !!AI.recorder || !!AI.replayClip;
   var deepSession=AI.sessionId||0;
   stopAI();
   finishLiveAnalysis(deepSession);
 }
 function finishLiveAnalysis(deepSession){
+  if(window.TrackVoiceCue) window.TrackVoiceCue('Analyzing');
   runDeepAnalysis().then(function(){
     if(deepSession!==(AI.sessionId||0)-1 && AI.running) return; /* newer clip owns screen */
     /* v3.50.0: no clear rep this session — the Guide video panel
@@ -33963,6 +34467,7 @@ function startSoloRecording(stream){
     /* REC badge counts from the moment the recorder really rolls. */
     AI.soloRecStartedAt = Date.now();
     if(window.TrackCam) window.TrackCam.recBadgeStart('solo', ['aiRecTimer'], AI.soloRecStartedAt);
+    if(window.TrackVoiceCue) window.TrackVoiceCue('Recording');
   }catch(e){ AI.recorder = null; }
 }
 function stopSoloRecording(){
@@ -33978,13 +34483,25 @@ function attachRecordedClip(mime){
     if(AI.pendingSoloFrameScan){ AI.pendingSoloFrameScan = false; finishLiveAnalysis(AI.sessionId || 0); }
     return;
   }
-  if(AI.lastSession && AI.lastSession !== AI.recSession) return;
+  if(AI.lastSession && AI.lastSession !== AI.recSession){
+    if(AI.pendingSoloFrameScan){ AI.pendingSoloFrameScan = false; finishLiveAnalysis(AI.sessionId || 0); }
+    return;
+  }
   var blob = null;
-  try{ blob = new Blob(AI.recChunks, { type: mime || 'video/webm' }); }catch(e){ return; }
+  try{ blob = new Blob(AI.recChunks, { type: mime || 'video/webm' }); }catch(e){
+    if(AI.pendingSoloFrameScan){ AI.pendingSoloFrameScan = false; finishLiveAnalysis(AI.sessionId || 0); }
+    return;
+  }
   AI.recordedMime = mime || 'video/webm'; /* v3.50.0: the block-starts save path rebuilds this blob */
   var url = null;
-  try{ url = URL.createObjectURL(blob); }catch(e){ return; }
-  if(!url) return;
+  try{ url = URL.createObjectURL(blob); }catch(e){
+    if(AI.pendingSoloFrameScan){ AI.pendingSoloFrameScan = false; finishLiveAnalysis(AI.sessionId || 0); }
+    return;
+  }
+  if(!url){
+    if(AI.pendingSoloFrameScan){ AI.pendingSoloFrameScan = false; finishLiveAnalysis(AI.sessionId || 0); }
+    return;
+  }
   AI.recordedUrl = url;
   AI.recordedAttached = true;
   /* v4.11.6 solo starter: analyze the recorded clip exactly like an
@@ -33994,8 +34511,10 @@ function attachRecordedClip(mime){
   if(AI.pendingSoloFrameScan){
     AI.pendingSoloFrameScan = false;
     AI.clipUrl = url;
+    /* Snapshot live measurements before the clip scan clears them. */
+    AI.liveFallback = { deep: AI.deep, session: AI.recSession || AI.session, quality: AI.quality };
     setText('aiSeeing', 'Analyzing your recorded clip frame by frame…');
-    startAI(false, { clipUrl: url, announce: false, keepRecording: true });
+    startAI(false, { clipUrl: url, announce: false, keepRecording: true, recorded: true });
     return;
   }
   AI.lastSession = AI.recSession;
@@ -34035,7 +34554,7 @@ function setupReplayRig(){
   AI.replayRigBound = true;
   v.addEventListener('play', function(){
     if(AI.running) return;
-    if(!(AI.clipMode || AI.replayClip)) return;
+    if(!(AI.clipMode || AI.replayClip || AI.recordedClipScan)) return;
     AI.subject = null; AI.subjectGoneAt = null; AI.prevDispLm = null;
     AI.trackState = { locked:false, misses:0, lastOkT:0 }; AI.emaLm = null; AI.roi = null; AI.poseTransforms = [];
     if(AI.replayRigTimer) clearInterval(AI.replayRigTimer);
@@ -34062,6 +34581,8 @@ function startAI(reuseStream, opts){
   if(AI.clipUrl && AI.clipUrl !== (opts && opts.clipUrl)){ try{ URL.revokeObjectURL(AI.clipUrl); }catch(e){} AI.clipUrl = null; }
   AI.keepClip = false;
   AI.clipMode = !!(opts && opts.clipUrl);
+  AI.recordedClipScan = !!(opts && opts.recorded);
+  if(AI.clipMode && !AI.recordedClipScan) AI.liveFallback = null; /* upload: no live fallback */
   if(!AI.clipMode){ var pc = $('aiVideo') && $('aiVideo').closest ? $('aiVideo').closest('.ai-preview-card') : null; if(pc) pc.style.aspectRatio = ''; }
   AI.clipUrl = (opts && opts.clipUrl) || null;
   /* v4.0.2: new clip/recording clears ALL old results before scan. */
@@ -34131,7 +34652,7 @@ function startAI(reuseStream, opts){
   function begin(){
     AI.running = true;
     if(!window.Pose){ setText('aiSeeing', 'Analyzer didn’t start — reload and try again.'); return; }
-    if(opts.announce && !AI.clipMode) announce('Recording has started.');
+    if(opts.announce && !AI.clipMode){ if(window.TrackVoiceCue) window.TrackVoiceCue('Recording'); else announce('Recording has started.'); }
     /* v2.9.0: guard the constructor like startWatching does — a
      * half-loaded pose library used to throw here and leave a dead
      * "Starting camera…" with no explanation. */
@@ -34166,7 +34687,9 @@ function startAI(reuseStream, opts){
         };
         cv.onplaying = function(){ AI.clipPlaying = true; hidePlayBtn(); };
         cv.onended = function(){ if(AI.running && !AI.frameScan) stopAndAnalyze(); };
-        cv.onerror = function(){ if(AI.running){ setText('aiSeeing','Could not play this clip format here — try MP4 (H.264). No score was made.'); stopAI(); } };
+        cv.onerror = function(){ if(AI.running){
+          if(restoreLiveFallback()){ setText('aiSeeing','Recorded clip could not be re-read — showing the live analysis instead.'); stopAndAnalyze(); return; }
+          setText('aiSeeing','Could not play this clip format here — try MP4 (H.264). No score was made.'); stopAI(); } };
         cv.onloadedmetadata = function(){
           /* v3.2.0: the preview card takes the CLIP's own shape. The
            * fixed 4/3 card letterboxed a 16:9 clip into a giant black
@@ -34193,7 +34716,7 @@ function startAI(reuseStream, opts){
         // check at the end.
       }
       showEl($('aiPreview2Wrap'), false);
-      setText('aiAngleTag', 'Uploaded clip');
+      setText('aiAngleTag', AI.recordedClipScan ? 'Recorded clip' : 'Uploaded clip');
     } else if(useDual && dual.remoteStream){
       /* v2.9.0: same constructor guard — if Camera 2's pose fails to
        * start, Camera 1 keeps analyzing instead of dying silently. */
@@ -34521,7 +35044,7 @@ function initAI(){
     var v = $('aiVideo');
     /* v3.31.0: slow review works on a recorded clip too, not just
      * uploads. */
-    if(!v || !(AI.clipMode || AI.replayClip)){ setText('aiSeeing', 'Upload a clip or record one to use slow review.'); return; }
+    if(!v || !(AI.clipMode || AI.replayClip || AI.recordedClipScan)){ setText('aiSeeing', 'Upload a clip or record one to use slow review.'); return; }
     /* v2.2.0: cycle 1× → 0.5× → 0.25× → 1×. The old toggle only did
      * 0.35×, which was too fast to see the exact moment a fault lands.
      * v2.9.0: 0.1× added (the two-camera replay already had it) for
@@ -38171,7 +38694,10 @@ function starterLater(ms, fn, runId){
 var STARTER_VOICE_CLIPS = {
   'Get ready': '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qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//tUxFoDwAABpAAAACAAADSAAAAEqqpMQU1FMy4xMDCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//tUxKoDwAABpAAAACAAADSAAAAEqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//tUxKoDwAABpAAAACAAADSAAAAEqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq',
   'On your marks': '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qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//tUxKoDwAABpAAAACAAADSAAAAEqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//tUxKoDwAABpAAAACAAADSAAAAEqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq',
-  'Set': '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EBSdiW0djukcx1feM3v6xYwle/W802txIMhkQCgQBRhg//tUxCqACXiXNbTGACorl+ZzMYAAAACCF4AmIYIwMNSZWvRH04nAfRJrwpyghwOghCl83ZwBwRECLIYK2sEpi76YqHkYi6ZdJEYuiIpqi2i0X8UYtRerL3/MwgQYG1QeQOaaj0g+WvL80E5FLtvMKCSVRRdxhkoS/jYs9I5kjb/+f9/6SUPdE6a1g1ysxCM533dKXUgQwnJC5JGUkkAAmZIQAAABHgjZfAWY34pwJcTFXJxtMs6hxFuJqNMbkcUq//tUxBSADqzBS7j2AAFIlylXGJACwfPkrJmfrzZkS2ER2P4/LS4sUvlscC7UIYzozKbz5YZFAXHQMiobKDwRyEeuikUE8cYwf5ksno0oal6pIEokHh8xwrQFqksqYnnO7QH4AAAA6Fb7csqHCdiI5ZmA7dOQAhMHsWtohNIhGxAQkqbAWTEBBnIcJASCY8wJRWKnmYwWo0cFZgoqKkQ3TT0ScvL9d9ZHxYuLp1JOQK0drtqqAQAALdVV4woozHqA//tUxAYDx9RbHNwxgAAAADSAAAAEgLaqpMBASxmPVVb1UoGAjoiBp8GjxUFSoKqDsseKgqVBX/1P4Kzsse5LqfyX+CvLHuCtTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//tUxDwDwAABpAAAACAAADSAAAAEVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//tUxJGDwAABpAAAACAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//tUxKoDwAABpAAAACAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV'
+  'Set': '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EBSdiW0djukcx1feM3v6xYwle/W802txIMhkQCgQBRhg//tUxCqACXiXNbTGACorl+ZzMYAAAACCF4AmIYIwMNSZWvRH04nAfRJrwpyghwOghCl83ZwBwRECLIYK2sEpi76YqHkYi6ZdJEYuiIpqi2i0X8UYtRerL3/MwgQYG1QeQOaaj0g+WvL80E5FLtvMKCSVRRdxhkoS/jYs9I5kjb/+f9/6SUPdE6a1g1ysxCM533dKXUgQwnJC5JGUkkAAmZIQAAABHgjZfAWY34pwJcTFXJxtMs6hxFuJqNMbkcUq//tUxBSADqzBS7j2AAFIlylXGJACwfPkrJmfrzZkS2ER2P4/LS4sUvlscC7UIYzozKbz5YZFAXHQMiobKDwRyEeuikUE8cYwf5ksno0oal6pIEokHh8xwrQFqksqYnnO7QH4AAAA6Fb7csqHCdiI5ZmA7dOQAhMHsWtohNIhGxAQkqbAWTEBBnIcJASCY8wJRWKnmYwWo0cFZgoqKkQ3TT0ScvL9d9ZHxYuLp1JOQK0drtqqAQAALdVV4woozHqA//tUxAYDx9RbHNwxgAAAADSAAAAEgLaqpMBASxmPVVb1UoGAjoiBp8GjxUFSoKqDsseKgqVBX/1P4Kzsse5LqfyX+CvLHuCtTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//tUxDwDwAABpAAAACAAADSAAAAEVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//tUxJGDwAABpAAAACAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//tUxKoDwAABpAAAACAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV',
+  'Recording': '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',
+  'Analyzing': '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',
+  'Done': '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'
 };
 /* Starter gun (v4.11.7): embedded starter-pistol blank — sharp
  * crack, body thump, decaying outdoor echo (1.6s, peak -3dBFS,
@@ -38293,6 +38819,52 @@ function starterSpeak(text, runId, done){
   }
   return starterSpeakFallback(text, runId, finish);
 }
+/* Voice cues (v4.11.9): "Recording" when recording really starts,
+ * "Analyzing" when the frame-by-frame scan begins, "Done" when
+ * results/verdict show. Same embedded recorded clips + WebAudio
+ * route as the starter commands (iOS text-to-speech can be
+ * silently swallowed). Same cue deduped for 2.5s so Solo + starter
+ * paths, or verdict + scan-done, never say it twice. */
+var voiceCueLast = {};
+function voiceCue(text){
+  if(!STARTER_VOICE_CLIPS[text]) return false;
+  var now = Date.now();
+  if(voiceCueLast[text] && now - voiceCueLast[text] < 2500) return false;
+  voiceCueLast[text] = now;
+  starterUnlockAudio();
+  var ctx = starterAudio();
+  var fallback = function(){
+    try{
+      if(typeof window !== 'undefined' && window.speechSynthesis &&
+         typeof SpeechSynthesisUtterance !== 'undefined'){
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US'; u.rate = 0.92; u.volume = 1;
+        if(window.speechSynthesis.resume) window.speechSynthesis.resume();
+        window.speechSynthesis.speak(u);
+      }
+    }catch(e){}
+  };
+  if(!ctx){ fallback(); return true; }
+  var play = function(buf){
+    try{
+      var src = ctx.createBufferSource(); src.buffer = buf;
+      var g = ctx.createGain(); g.gain.value = 1;
+      src.connect(g); g.connect(ctx.destination);
+      src.start(0);
+    }catch(e){ fallback(); }
+  };
+  if(starterVoiceBuffers[text]){ play(starterVoiceBuffers[text]); return true; }
+  if(ctx.decodeAudioData){
+    try{
+      var r = ctx.decodeAudioData(starterClipBytes(STARTER_VOICE_CLIPS[text]),
+        function(buf){ starterVoiceBuffers[text] = buf; play(buf); }, fallback);
+      if(r && r.then) r.then(function(buf){ starterVoiceBuffers[text] = buf; play(buf); }, fallback);
+      return true;
+    }catch(e){}
+  }
+  fallback(); return true;
+}
+if(typeof window !== 'undefined') window.TrackVoiceCue = voiceCue;
 function starterAudio(){
   try{
     var AC = (typeof window !== 'undefined') && (window.AudioContext || window.webkitAudioContext);
@@ -38995,7 +39567,7 @@ window.TrackBlockStarts = {
     setCompareIds: function(ids){ compareIds = ids || []; },
     /* v3.68.0 */ frameSeekSecs: frameSeekSecs, frameReadout: frameReadout,
     starterPlan: starterPlan, starterDualGate: starterDualGate,
-    starterVoiceClips: STARTER_VOICE_CLIPS, starterUnlockAudio: starterUnlockAudio,
+    starterVoiceClips: STARTER_VOICE_CLIPS, starterUnlockAudio: starterUnlockAudio, voiceCue: voiceCue,
     starterVoiceSupported: function(){ return !!starterVoiceCtor(); },
     starterVoiceState: function(){ return { recordOn: starterRecordVoiceOn, startOn: starterStartVoiceOn, listening: starterListening }; },
     starterHeardCommand: starterHeardCommand, toggleStarterVoice: toggleStarterVoice, runRecordOnly: runRecordOnly,
