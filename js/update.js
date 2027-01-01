@@ -47,9 +47,10 @@
  */
 (function(){
 'use strict';
-var VERSION = '4.11.2';
+var VERSION = '4.11.3';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "4.11.3", date: "2026-12-31", notes: ["Camera 1 portrait fixed: the two-camera preview now takes your phone's real shape instead of a wide box with black sides, and the skeleton lines sit in that same frame. If the skeleton model fails to load, it now retries automatically instead of staying dead.", "Update loop fixed: if GitHub already has a newer version but the app host (GitHub Pages) is still serving the old one, the app now says the update is still publishing instead of offering Update now, reloading into the old version, and offering it again forever.", "Before reloading, Update now checks that the host really serves the new version file and the new app page. If either is still old, it stops, does not reload, and tells you to tap Check again later. A failed update attempt also will not re-show the banner on its own for 30 minutes.", "Your workouts, plan progress, settings and clips stay saved. Only old app-shell files are cleared, and the current shell is kept until the new version really boots. No workout changed. Verified marks stay 116; no stopwatch — use your own."] },
   { version: "4.11.2", date: "2026-12-31", notes: ["Two cameras is visible again at the top of Analyze. Pick Solo for one phone, or Two cameras for phone + iPad with QR / code, both sides of the body. Scanning the QR now switches Camera 2 into Two cameras mode and opens the Join panel with the code filled in.", "Starter voice activation is now a real ON/OFF toggle switch. Turn it ON and say start into your phone mic — no AirPods needed (AirPods mic works too if connected); listening pauses while the starter runs so it never hears its own commands, then comes back ON for the next rep until you turn it OFF. If the browser has no voice recognition or the mic is blocked, the toggle turns itself back OFF plainly and tap Starter still always works.", "No workout changed. Verified marks stay 116; no stopwatch — use your own. Two views, not 3D. No score without a clear athlete."] },
   { version: "4.11.1", date: "2026-12-31", notes: ["PC full-screen header fixed: the search bar and the section pills (Break plan, Distance, Throws and the rest) no longer overlap. The header now stacks in order \u2014 title, search, pills, then the page \u2014 at every window size, and the pills wrap onto a second line on PC instead of covering the search box.", "The version pill at the top right now shows the real version. It was stuck showing v4.0.1 since that release; it now reads the running version, so what you see is what is installed.", "No workout changed. Verified marks stay 116; no stopwatch \u2014 use your own. No score without a clear athlete."] },
   { version: "4.11.0", date: "2026-12-31", notes: ["Two cameras pair by QR now: Camera 1 shows a QR code, Camera 2 (iPad or phone) scans it and lands in the app with the code filled in \u2014 tap Join. Typing the code still works.", "Both cameras now measure their clock gap (10 checks, shown honestly as sync plus-or-minus milliseconds) and start recording on the same scheduled moment. Replay lines up the measured start difference instead of assuming zero.", "Starter commands for block starts: tap Starter and get 5 seconds to get in your blocks, then On your marks, 1 to 2 seconds to settle after the command, Set, a random 1.5 to 2.5 second hold after the command, then a gun sound \u2014 with voice. The measured Set hold shows after the gun; reaction time is not measured. Hear voice + gun sample button included. Or tap Say start and say start into your AirPods mic to begin; if the browser has no voice recognition, tap Starter instead.", "No workout changed. Verified marks stay 116; no stopwatch \u2014 use your own. Two views, not 3D. No score without a clear athlete."] },
@@ -426,6 +427,18 @@ function fetchRemoteVersion(fetchFn){
       if(j && (!best || cmpVersion(j.version, best.version) > 0)) best = j;
     });
     if(!best) throw new Error('no version from any source');
+    /* v4.11.3 loop fix: remember WHICH layer reported what. list[0] is
+     * the host that actually serves this app (GitHub Pages); raw/API
+     * can be ahead while Pages still serves the old shell. Offering
+     * Update now then reloads into the old build and re-offers the
+     * same update forever, so callers must check hostVersion before
+     * treating best as deliverable. */
+    best.hostVersion = (list[0] && list[0].version) ? list[0].version : null;
+    var repoBest = null;
+    list.slice(1).forEach(function(j){
+      if(j && (!repoBest || cmpVersion(j.version, repoBest) > 0)) repoBest = j.version;
+    });
+    best.repoVersion = repoBest;
     return best;
   });
 }
@@ -441,9 +454,9 @@ function fetchRemoteVersion(fetchFn){
 var SHELL_CACHE_PREFIX = 'track-analyzer-shell-';
 function shellCacheName(v){ return SHELL_CACHE_PREFIX + 'v' + (v || VERSION); }
 function isStaleShellCache(name, keepVersion){
-  return typeof name === 'string' &&
-    name.indexOf(SHELL_CACHE_PREFIX) === 0 &&
-    name !== shellCacheName(keepVersion);
+  if(typeof name !== 'string' || name.indexOf(SHELL_CACHE_PREFIX) !== 0) return false;
+  var keep = Array.isArray(keepVersion) ? keepVersion : [keepVersion];
+  return keep.every(function(v){ return name !== shellCacheName(v); });
 }
 /* Delete stale app-shell caches only. Resolves the names deleted;
  * resolves [] where Cache Storage is unavailable. Never rejects. */
@@ -464,7 +477,10 @@ function promptReloadForUpdate(){
   swReloadPrompted = true;
   /* Controlled prompt, never a force-reload mid-clip: reuse the update
    * banner; Update now runs the normal loading screen + reload. */
-  if(!pendingUpdateVersion) pendingUpdateVersion = VERSION;
+  /* Do not invent a pending version here: the running build is the
+   * OLD one, so pending=VERSION would record a target that never
+   * boots. The reload itself lands on the new shell; the next
+   * auto-check then compares the real new VERSION. */
   var bt = $('updateBannerText');
   if(bt) bt.textContent = 'Update ready. Tap Update now to reload into the newest version — your workouts, plan progress, settings and clips stay saved:';
   var notesEl = $('updateBannerNotes');
@@ -499,6 +515,18 @@ function registerServiceWorker(nav, loc){
       return reg;
     }).catch(function(){ return null; });
 }
+var UPDATE_ATTEMPT_COOLDOWN_MS = 30 * 60 * 1000;
+function attemptKey(v){ return 'trackAnalyzer.update.attempt.v' + v; }
+function recordUpdateAttempt(v){
+  if(!v) return;
+  try{ localStorage.setItem(attemptKey(v), String(Date.now())); }catch(e){}
+}
+function updateAttemptRecent(v){
+  try{
+    var at = parseInt(localStorage.getItem(attemptKey(v)) || '0', 10);
+    return !!at && (Date.now() - at) < UPDATE_ATTEMPT_COOLDOWN_MS;
+  }catch(e){ return false; }
+}
 var checkInFlight = false;
 function checkForUpdates(manual, opts){
   opts = opts || {};
@@ -526,6 +554,29 @@ function checkForUpdates(manual, opts){
     var remote = results[0], history = results[1];
     if(!remote || !remote.version){ if(manual) note('Update server did not return a version.'); return; }
     var cmp = cmpVersion(remote.version, VERSION);
+    /* v4.11.3: GitHub ahead of the host is NOT an installable update.
+     * If the host still serves <= the running build, say publishing
+     * and show no banner. If the host serves something newer than
+     * running but older than GitHub, target the host version only. */
+    if(cmp > 0 && remote.hostVersion && cmpVersion(remote.hostVersion, remote.version) < 0){
+      if(cmpVersion(remote.hostVersion, VERSION) <= 0){
+        hideBanner();
+        if(manual) note('Update v' + remote.version + ' is still publishing — this app host still serves v' + remote.hostVersion + ', so reloading now would loop back to v' + VERSION + '. Your data stays saved. Tap Check again in a few minutes.');
+        if(Array.isArray(history) && history.length) renderWhatsNew(history, VERSION);
+        return;
+      }
+      remote = { version: remote.hostVersion, notes: notesFor(history, remote.hostVersion),
+        hostVersion: remote.hostVersion, repoVersion: remote.repoVersion };
+      cmp = cmpVersion(remote.version, VERSION);
+    }
+    if(cmp > 0 && !manual && updateAttemptRecent(remote.version)){
+      /* A reload already failed to land this version recently (host
+       * was behind). Never auto-banner it again until the host can
+       * deliver it or the cooldown passes — that was the loop. */
+      hideBanner();
+      if(Array.isArray(history) && history.length) renderWhatsNew(history, VERSION);
+      return;
+    }
     if(cmp > 0){
       // Real version bump only — this is the one and only trigger.
       if(opts.suppressBanner){
@@ -617,6 +668,8 @@ function startUpdateFlow(opts){
   showUpdateOverlay(version, notes);
   var reloadBtn = $('updateReloadNowBtn');
   if(reloadBtn) reloadBtn.onclick = function(){ reloadFn(); };
+  var closeBtn = $('updateCloseBtn');
+  if(closeBtn){ closeBtn.hidden = true; closeBtn.onclick = function(){ showEl($('updateOverlay'), false); }; }
   function wait(ms){ return new Promise(function(res){ setTimeout(res, Math.max(0, ms)); }); }
   function bust(path){ return path + '?t=' + Date.now(); }
   var chain = Promise.resolve();
@@ -626,18 +679,42 @@ function startUpdateFlow(opts){
       return fetchFn(bust('version.json'), { cache: 'no-store' }).then(function(r){
         if(!r || !r.ok) throw new Error('version.json not reached');
         return r.json ? r.json() : null;
+      }).then(function(j){
+        /* Host must really serve the target before any reload. */
+        if(j && j.version && cmpVersion(j.version, version) < 0){
+          var e = new Error('still publishing'); e.publishing = true; e.hostVersion = j.version; throw e;
+        }
+        return j;
       });
     }).then(function(){
       setUpdateProgress(55, 'Version file checked. Getting the new app page…');
       return fetchFn(bust('index.html'), { cache: 'no-store' }).then(function(r){
         if(!r || !r.ok) throw new Error('index.html not reached');
         return r.text ? r.text() : null;
+      }).then(function(html){
+        /* A stale Pages index carries only old ?v= stamps. Reloading
+         * into it boots the old build and re-offers this update —
+         * the loop. No recognizable stamp = unknown host shape,
+         * do not block on a guess. */
+        var stamps = String(html || '').match(/\?v=(\d+\.\d+\.\d+)/g) || [];
+        var newest = null;
+        stamps.forEach(function(t){
+          var v = t.slice(3);
+          if(!newest || cmpVersion(v, newest) > 0) newest = v;
+        });
+        if(newest && cmpVersion(newest, version) < 0){
+          var e = new Error('still publishing'); e.publishing = true; e.hostVersion = newest; throw e;
+        }
+        return html;
       });
     });
   }
   chain = chain.then(function(){
     setUpdateProgress(70, 'Clearing old app files\u2026 your workouts and settings stay saved.');
-    return clearStaleShellCaches(version, opts.cachesObj);
+    /* Keep BOTH the running shell and the target shell: deleting the
+     * running shell before the new build boots strands the device if
+     * the host is still behind. Init on the new build clears old. */
+    return clearStaleShellCaches([VERSION, version], opts.cachesObj);
   });
   return chain.then(function(){
     setUpdateProgress(80, 'New files checked. Giving you a moment to read what changed…');
@@ -646,12 +723,22 @@ function startUpdateFlow(opts){
     setUpdateProgress(100, 'Ready. Reloading into v' + version + '…');
     updateFlowState.running = false;
     return wait(300).then(function(){ reloadFn(); return updateFlowState; });
-  }).catch(function(){
+  }).catch(function(err){
     updateFlowState.running = false;
     updateFlowState.failed = true;
+    if(err && err.publishing){
+      updateFlowState.publishing = true;
+      recordUpdateAttempt(version);
+      setUpdateProgress(updateFlowState.step || 10,
+        'v' + version + ' is still publishing — this app host still serves v' + (err.hostVersion || VERSION) + ', so reloading now would loop back to the old version. Nothing is lost and your data stays saved. Close this and tap Check again in a few minutes.');
+      if(reloadBtn) reloadBtn.hidden = true;
+      if(closeBtn) closeBtn.hidden = false;
+      return updateFlowState;
+    }
     setUpdateProgress(updateFlowState.step || 10,
       'Could not reach the update files — you may be offline. Nothing is lost. Tap Reload now to try loading the new version anyway.');
     if(reloadBtn) reloadBtn.hidden = false;
+    if(closeBtn) closeBtn.hidden = false;
     return updateFlowState;
   });
 }
@@ -665,6 +752,19 @@ function initUpdates(){
     if(pend && String(pend) === String(VERSION)){
       markSeen(VERSION);
       sessionStorage.removeItem('trackAnalyzer.update.pending');
+    } else if(pend && cmpVersion(pend, VERSION) > 0){
+      /* Reloaded for v<pend> but booted v<VERSION>: the host was
+       * behind. Record the attempt so auto-check does not banner
+       * the same update again right away (the loop). */
+      recordUpdateAttempt(pend);
+      sessionStorage.removeItem('trackAnalyzer.update.pending');
+    }
+  }catch(e){}
+  try{
+    var u = new URL(location.href);
+    if(/^\d{10,}$/.test(u.searchParams.get('v') || '')){
+      u.searchParams.delete('v');
+      history.replaceState(null, '', u.toString());
     }
   }catch(e){}
   renderWhatsNew(FALLBACK_HISTORY, VERSION);
@@ -714,6 +814,7 @@ window.TrackUpdate = { isSeen: isSeen, markSeen: markSeen, seenKey: seenKey,
   clearStaleShellCaches: clearStaleShellCaches,
   registerServiceWorker: registerServiceWorker,
   promptReloadForUpdate: promptReloadForUpdate,
+  recordUpdateAttempt: recordUpdateAttempt, updateAttemptRecent: updateAttemptRecent,
   updateMinMs: UPDATE_MIN_MS };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initUpdates);
 else initUpdates();

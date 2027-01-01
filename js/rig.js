@@ -1443,9 +1443,29 @@ function stopLoopsIfIdle(){
 }
 
 /* ---- Shared Pose + Hands: serialized sends, one at a time ---- */
+var poseScriptLoading = false, poseScriptRetryAt = 0;
+function loadPoseScript(){
+  if(window.Pose || poseScriptLoading || Date.now() < poseScriptRetryAt) return;
+  poseScriptLoading = true;
+  var urls = ['https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js',
+    'https://unpkg.com/@mediapipe/pose/pose.js'];
+  (function next(i){
+    if(window.Pose){ poseScriptLoading = false; poseFailCount = 0; notifyAll('starting'); return; }
+    if(i >= urls.length){
+      poseScriptLoading = false;
+      poseScriptRetryAt = Date.now() + 5000; /* keep retrying, never latch dead */
+      return;
+    }
+    var sc = document.createElement('script');
+    sc.src = urls[i]; sc.async = true;
+    sc.onload = function(){ next(i + 1); };
+    sc.onerror = function(){ next(i + 1); };
+    document.head.appendChild(sc);
+  })(0);
+}
 function ensurePose(){
   if(poseInst) return poseInst;
-  if(!window.Pose) throw new Error('Pose not available');
+  if(!window.Pose){ loadPoseScript(); throw new Error('Pose not available'); }
   var p = new Pose({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f; } });
   /* v3.0.0: smoothLandmarks ON — MediaPipe's own temporal filter is the
    * first line of defence against rig jitter; the draw loop's eased
@@ -1475,14 +1495,15 @@ function bootHands(){
 }
 function ensureHands(){
   if(handsInst) return Promise.resolve(handsInst);
-  if(handsFailed) return Promise.resolve(null);
+  if(handsFailed && Date.now() < (window.__handsRetryAt || 0)) return Promise.resolve(null);
+  if(handsFailed){ handsFailed = false; handsPromise = null; }
   if(handsPromise) return handsPromise;
   handsPromise = new Promise(function(resolve){
     if(window.Hands){ resolve(bootHands()); return; }
     var urls = ['https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js',
       'https://unpkg.com/@mediapipe/hands/hands.js'];
     (function next(i){
-      if(i >= urls.length){ handsFailed = true; notifyAll('handsFail'); resolve(null); return; }
+      if(i >= urls.length){ handsFailed = true; window.__handsRetryAt = Date.now() + 10000; handsPromise = null; notifyAll('handsFail'); resolve(null); return; }
       var sc = document.createElement('script');
       sc.src = urls[i]; sc.async = true;
       sc.onload = function(){ resolve(bootHands()); };
@@ -1765,7 +1786,11 @@ function runInference(rig){
      * AND no rig is drawing. One transient error no longer latches
      * "couldn't load" forever. */
     poseFailCount++;
-    if(poseFailCount >= 3 && !anyFreshTarget()) notifyAll('poseFail');
+    if(poseFailCount >= 3){
+      /* Recreate a wedged Pose instance / reload script on next tick. */
+      poseInst = null; poseScriptRetryAt = 0; loadPoseScript();
+      if(!anyFreshTarget()) notifyAll('poseFail');
+    }
   }).then(function(){
     /* v3.68.0: time this inference and let the cadence follow the
      * device — fast phones measure more often, slow ones back off. */

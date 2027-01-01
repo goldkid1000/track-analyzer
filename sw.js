@@ -32,7 +32,7 @@
  *   force-reloading mid-clip (see js/update.js).
  */
 'use strict';
-var SW_VERSION = '4.11.2';
+var SW_VERSION = '4.11.3';
 var SHELL_CACHE_PREFIX = 'track-analyzer-shell-';
 var SHELL_CACHE = SHELL_CACHE_PREFIX + 'v' + SW_VERSION;
 var SHELL_FILES = [
@@ -70,13 +70,32 @@ function isStaleShellCache(name) {
 }
 self.addEventListener('install', function (event) {
   event.waitUntil(
-    caches.open(SHELL_CACHE).then(function (cache) {
+    /* v4.11.3 loop/poison guard: Pages CDN layers can disagree — a
+     * new sw.js with a stale version.json/index/assets. Precaching
+     * then stores OLD js under NEW ?v= URLs, and cache-first serves
+     * that old code as the new version. Only precache when the host
+     * version file really reports this worker's version; runtime
+     * network-first navigation still fills the shell once fresh. */
+    fetch('version.json', { cache: 'no-store' }).then(function (res) {
+      return (res && res.ok) ? res.json() : null;
+    }).catch(function () { return null; }).then(function (j) {
+      if (!j || String(j.version) !== SW_VERSION) return null;
+      return caches.open(SHELL_CACHE);
+    }).then(function (cache) {
+      if (!cache) return null;
       /* Precache fresh (no-store) so a stale CDN/HTTP copy is never
        * stored under the new version's URLs. One missing file must not
        * fail the whole install — online loads are network-first. */
       return Promise.all(SHELL_FILES.map(function (path) {
         return fetch(path, { cache: 'no-store' }).then(function (res) {
-          if (res && res.ok) return cache.put(path, res);
+          if (!res || !res.ok) return null;
+          if (path !== 'index.html') return cache.put(path, res);
+          return res.text().then(function (html) {
+            if (html.indexOf('?v=' + SW_VERSION) === -1) return null;
+            return cache.put(path, new Response(html, {
+              status: res.status, headers: res.headers
+            }));
+          });
         }).catch(function () { /* offline install: shell fills at runtime */ });
       }));
     }).then(function () { return self.skipWaiting(); })
@@ -110,8 +129,15 @@ self.addEventListener('fetch', function (event) {
       fetch(req, { cache: 'no-store' }).then(function (res) {
         if (res && res.ok) {
           var copy = res.clone();
-          caches.open(SHELL_CACHE).then(function (cache) {
-            return cache.put('index.html', copy);
+          /* Never cache a stale index under the new shell name. */
+          copy.text().then(function (html) {
+            if (html.indexOf('?v=' + SW_VERSION) === -1 &&
+                html.indexOf("var VERSION = '" + SW_VERSION + "'") === -1) return null;
+            return caches.open(SHELL_CACHE).then(function (cache) {
+              return cache.put('index.html', new Response(html, {
+                status: res.status, headers: res.headers
+              }));
+            });
           }).catch(function () {});
         }
         return res;

@@ -863,6 +863,24 @@ function stopPoseWatch(){ clearInterval(D.watchTimer); D.watchTimer = null; }
  * starts/stops — its signs used to cancel Camera 1's hold (the other
  * hand hanging at your side reads as a different sign), so the hold
  * never fired. */
+/* v4.11.3: preview stage follows the stream's real aspect (portrait
+ * phone = portrait stage, no black sides / squeeze). Canvas sits in
+ * the same stage, so rig mapping stays exact. */
+function syncDualAspect(video){
+  if(!video || !video.videoWidth || !video.videoHeight) return;
+  var ar = video.videoWidth / video.videoHeight;
+  var stage = video.parentElement;
+  if(stage) stage.style.setProperty('--ar', String(ar));
+  video.style.setProperty('--ar', String(ar));
+}
+function watchDualAspect(video){
+  if(!video || video._dualAspectWatched) return;
+  video._dualAspectWatched = true;
+  ['loadedmetadata','resize','playing'].forEach(function(ev){
+    video.addEventListener(ev, function(){ syncDualAspect(video); });
+  });
+  syncDualAspect(video);
+}
 function dualOwnVideo(){
   return D.role === 'join' ? $('dualJoinLocalVideo') : $('dualLocalVideo');
 }
@@ -900,7 +918,7 @@ function setDualRigStatus(kind, key){
   var msg = '';
   if(okFeeds.length === 2) msg = 'Skeleton on — rig follows you on both cameras.';
   else if(okFeeds.length === 1) msg = 'Skeleton on — rig follows you on ' + camLabel(okFeeds[0]) + '.';
-  else if(anyPoseFail) msg = "Skeleton couldn't load — check your connection and reload.";
+  else if(anyPoseFail) msg = "Skeleton couldn't load yet — retrying automatically. Check your connection if it stays.";
   else if(anyHandsFail) msg = "Hand tracking didn't load — hand signs won't work. Check your connection and reload.";
   else if(anyStarting) msg = 'Starting skeleton…';
   setText('dualRigStatus', msg);
@@ -928,6 +946,7 @@ function registerDualFeed(key){
   var video = isOwn ? dualOwnVideo() : dualRemoteVideoEl();
   var canvas = isOwn ? dualOwnCanvas() : dualRemoteCanvas();
   if(!video || !canvas) return;
+  watchDualAspect(video);
   window.TrackRig.registerFeed(key, video, canvas, { onStatus: dualRigStatusCb });
 }
 function unregisterDualFeed(key){
@@ -1487,6 +1506,7 @@ function revokeBlobSrc(v){
 function showReplay(blobA, blobB){
   var sec = $('dualReplay'); showEl(sec, true);
   var va = $('dualReplayA'), vb = $('dualReplayB');
+  watchDualAspect(va); watchDualAspect(vb);
   revokeBlobSrc(va); revokeBlobSrc(vb);
   if(va){ va.src = URL.createObjectURL(blobA); va.muted = true; va.setAttribute('playsinline', ''); }
   if(vb && blobB){ vb.src = URL.createObjectURL(blobB); vb.muted = true; vb.setAttribute('playsinline', ''); showEl(vb.closest('.dual-replay-slot'), true); }

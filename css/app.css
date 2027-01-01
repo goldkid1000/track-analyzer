@@ -23,6 +23,7 @@
  * ================================================================ */
 :root{
   color-scheme:dark;
+  --ar:1.3333;
   --bg:#08090b;
   --surface:#0e0f12;
   --surface-raised:#15171c;
@@ -500,13 +501,15 @@ body[data-active-view="nutrition"] .view-nutrition{display:block}
 .dual-wait{color:var(--muted);font-size:13px;margin:0 0 14px}
 .dual-previews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
 .dual-preview-card{position:relative;background:var(--black);border:1px solid var(--hairline);border-radius:14px;overflow:hidden}
+.dual-video-stage{position:relative;background:var(--black);width:min(100%,calc(72vh * var(--ar,1.3333)));margin:0 auto}
 .dual-preview-card canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .dual-preview-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:var(--surface-raised);font-size:13px;font-weight:700;flex-wrap:wrap}
 .dual-head-btns{display:flex;gap:6px;flex-wrap:wrap}
 .dual-cam-off{position:absolute;inset:0;display:grid;place-items:center;background:var(--surface-deep);color:var(--muted);font-size:16px;font-weight:700;z-index:3}
 .dual-cam-off[hidden]{display:none}
 .dual-preview-head select{background:var(--surface);color:var(--ink);border:1px solid var(--hairline);border-radius:8px;padding:6px;font:inherit;font-size:13px}
-.dual-preview-card video{display:block;width:100%;aspect-ratio:4/3;background:var(--black);object-fit:contain}
+/* v4.11.3 Camera 1 portrait fix: stage takes the stream's real shape (--ar set on loadedmetadata); portrait fills width, no black sides, never squeezed. */
+.dual-preview-card video{display:block;width:100%;aspect-ratio:var(--ar,4/3);margin:0 auto;background:var(--black);object-fit:contain}
 .dual-calib-state{color:var(--good);font-size:12px;margin:0;padding:8px 12px;min-height:30px}
 .dual-calib-state:empty{display:none}
 .dual-record-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px;background:var(--surface-raised);border:1px solid var(--hairline);border-radius:14px;margin-bottom:14px}
@@ -528,7 +531,7 @@ body[data-active-view="nutrition"] .view-nutrition{display:block}
 }
 .dual-replay-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0}
 .dual-replay-slot{position:relative;background:var(--black);border:1px solid var(--hairline);border-radius:14px;overflow:hidden}
-.dual-replay-slot video{display:block;width:100%;aspect-ratio:4/3;background:var(--black)}
+.dual-replay-slot video{display:block;width:min(100%,calc(60vh * var(--ar,1.3333)));aspect-ratio:var(--ar,4/3);margin:0 auto;background:var(--black);object-fit:contain}
 .dual-replay-tag{position:absolute;top:10px;left:10px;background:var(--black-a65);padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800}
 #dualScrub{width:100%;accent-color:var(--volt);margin:6px 0 12px}
 .dual-replay-controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
