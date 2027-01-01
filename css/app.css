@@ -2069,3 +2069,24 @@ body[data-active-view="plan"] .v4-hero{display:flex}
 /* Compare stage geometry is fixed by aspect-ratio; containment
  * keeps its repaints from invalidating the rest of the page. */
 .compare-stage{contain:layout paint}
+
+
+/* ===== v4.11.1 PC fullscreen header overlap fix =====
+ * Root cause: .app-main was a 2-row grid (topbar + page) from before
+ * the search bar, hub pills and hero were added as extra children.
+ * With 5+ children the implicit rows squeezed/overlapped on PC
+ * fullscreen: the hub pills painted over the search bar.
+ * Fix: main column is a flex column. Header pieces keep their own
+ * height, only .page flexes and scrolls. Search results (a
+ * display:contents child on desktop) may shrink and scroll inside
+ * instead of pushing the pills over the search box. */
+.app-main{display:flex;flex-direction:column}
+.app-main>*{flex:0 0 auto;min-width:0}
+.app-main>.page{flex:1 1 auto;min-height:0;height:auto}
+.app-main>.search-results{flex:0 1 auto;min-height:0}
+.v4-hub{max-width:100%;box-sizing:border-box}
+@media (min-width:761px){
+  .search-bar{padding-left:clamp(16px,3vw,30px);padding-right:clamp(16px,3vw,30px)}
+  .v4-hub{flex-wrap:wrap;overflow-x:visible;padding-left:clamp(16px,3vw,30px);padding-right:clamp(16px,3vw,30px);padding-bottom:10px}
+  .search-results{margin-left:clamp(16px,3vw,30px);margin-right:clamp(16px,3vw,30px)}
+}

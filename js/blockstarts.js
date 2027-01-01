@@ -307,10 +307,110 @@ function starterDone(text){
   starterRunning = false;
   var go = $('starterGoBtn'); if(go) go.disabled = false;
   var sample = $('starterSampleBtn'); if(sample) sample.disabled = false;
+  var voice = $('starterVoiceBtn'); if(voice) voice.disabled = false;
   var stop = $('starterStopBtn'); if(stop) stop.hidden = true;
   if(text) starterStatus(text);
 }
+/* ---------- Voice activator: say "start" ----------
+ * Uses the browser's speech recognition on the system default mic —
+ * with AirPods connected that is normally the AirPods mic, but the
+ * web API cannot pick a mic itself. Some browsers (notably iPhone
+ * Safari) offer no speech recognition at all, and some send the
+ * audio to their own service to transcribe it; both are said plainly
+ * in the UI. The tap Starter button always stays as the fallback. */
+function starterHeardStart(transcript){
+  return /\bstart\b/i.test(String(transcript || ''));
+}
+function starterVoiceCtor(){
+  if(typeof window === 'undefined') return null;
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+}
+var starterRec = null, starterListening = false, starterRecRestarts = 0;
+function starterVoiceBtnState(){
+  var btn = $('starterVoiceBtn');
+  if(btn) btn.textContent = starterListening
+    ? '🎙 Listening… say “start” (tap to cancel)'
+    : '🎙 Say “start” to begin (AirPods mic)';
+  var stop = $('starterStopBtn');
+  if(stop && starterListening) stop.hidden = false;
+}
+function disarmStarterVoice(){
+  starterListening = false;
+  if(starterRec){
+    var rec = starterRec; starterRec = null;
+    try{ rec.onresult = rec.onerror = rec.onend = null; rec.stop(); }catch(e){}
+  }
+  starterVoiceBtnState();
+}
+function armStarterVoice(){
+  if(starterRunning) return false;
+  if(starterListening){ disarmStarterVoice(); starterStatus('Voice start cancelled. Tap Starter instead.'); return false; }
+  var SR = starterVoiceCtor();
+  if(!SR){
+    starterStatus('Voice start is not available in this browser — tap Starter instead. AirPods still play the voice and gun.');
+    return false;
+  }
+  var rec;
+  try{ rec = new SR(); }catch(e){
+    starterStatus('Voice start could not open — tap Starter instead.');
+    return false;
+  }
+  rec.lang = 'en-US';
+  rec.interimResults = true;
+  rec.continuous = true;
+  try{ rec.maxAlternatives = 3; }catch(e){}
+  starterRec = rec;
+  starterListening = true;
+  starterRecRestarts = 0;
+  rec.onresult = function(ev){
+    if(!starterListening || starterRec !== rec) return;
+    var results = (ev && ev.results) || [];
+    for(var i = (ev && ev.resultIndex) || 0; i < results.length; i++){
+      var alts = results[i] || [];
+      for(var j = 0; j < alts.length; j++){
+        if(alts[j] && starterHeardStart(alts[j].transcript)){
+          disarmStarterVoice();
+          starterStatus('Heard “start”.');
+          runStarter(false);
+          return;
+        }
+      }
+    }
+  };
+  rec.onerror = function(ev){
+    var err = ev && ev.error;
+    if(err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture'){
+      disarmStarterVoice();
+      starterStatus('Mic was blocked or not found — allow the mic (AirPods connected?) or tap Starter instead.');
+    }
+    /* no-speech / aborted: onend restarts while still armed. */
+  };
+  rec.onend = function(){
+    if(!starterListening || starterRec !== rec) return;
+    if(++starterRecRestarts > 20){
+      disarmStarterVoice();
+      starterStatus('Voice listening stopped — tap “Say start” to listen again, or tap Starter.');
+      return;
+    }
+    setTimeout(function(){
+      if(starterListening && starterRec === rec){ try{ rec.start(); }catch(e){} }
+    }, 250);
+  };
+  try{ rec.start(); }catch(e){
+    disarmStarterVoice();
+    starterStatus('Voice start could not open — tap Starter instead.');
+    return false;
+  }
+  starterVoiceBtnState();
+  starterStatus('Listening on the default mic (AirPods if connected). Say “start” when you are ready — or tap Starter.');
+  return true;
+}
 function stopStarter(reason){
+  if(starterListening && !starterRunning){
+    disarmStarterVoice();
+    starterDone(reason || 'Voice listening stopped. No gun.');
+    return;
+  }
   if(!starterRunning) return;
   starterRunId++;
   starterTimers.forEach(function(id){ clearTimeout(id); });
@@ -320,10 +420,12 @@ function stopStarter(reason){
 }
 function runStarter(sampleOnly){
   if(starterRunning) return;
+  disarmStarterVoice(); /* never listen to our own commands */
   starterRunning = true;
   var runId = ++starterRunId;
   var go = $('starterGoBtn'); if(go) go.disabled = true;
   var sample = $('starterSampleBtn'); if(sample) sample.disabled = true;
+  var voice = $('starterVoiceBtn'); if(voice) voice.disabled = true;
   var stop = $('starterStopBtn'); if(stop) stop.hidden = false;
   /* Unlock WebAudio inside the tap, not at gun time: iOS can leave a
    * context created later suspended, which would silence/delay it. */
@@ -517,6 +619,8 @@ function init(){
   if(starterGo && starterGo.addEventListener) starterGo.addEventListener('click', function(){ runStarter(false); });
   var starterSample = $('starterSampleBtn');
   if(starterSample && starterSample.addEventListener) starterSample.addEventListener('click', function(){ runStarter(true); });
+  var starterVoice = $('starterVoiceBtn');
+  if(starterVoice && starterVoice.addEventListener) starterVoice.addEventListener('click', function(){ armStarterVoice(); });
   var starterStop = $('starterStopBtn');
   if(starterStop && starterStop.addEventListener) starterStop.addEventListener('click', function(){ stopStarter(); });
   if(document.addEventListener) document.addEventListener('visibilitychange', function(){
@@ -591,7 +695,9 @@ window.TrackBlockStarts = {
     getItems: function(){ return items; }, getCompareIds: function(){ return compareIds; },
     setCompareIds: function(ids){ compareIds = ids || []; },
     /* v3.68.0 */ frameSeekSecs: frameSeekSecs, frameReadout: frameReadout,
-    starterPlan: starterPlan, getFrameStep: function(){ return frameStep; }, setFrameStep: function(s){ frameStep = s || { rec: null, idx: 0 }; } }
+    starterPlan: starterPlan, starterHeardStart: starterHeardStart,
+    starterVoiceSupported: function(){ return !!starterVoiceCtor(); },
+    getFrameStep: function(){ return frameStep; }, setFrameStep: function(s){ frameStep = s || { rec: null, idx: 0 }; } }
 };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
