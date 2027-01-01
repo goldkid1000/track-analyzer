@@ -123,11 +123,49 @@ window.TrackCam = {
    * swallowed, so the preview stayed black forever with no retry.
    * This helper plays now AND retries once the video can play, so a
    * stream that is live always becomes visible. */
+
+  /* Rotate a preview stage 90° per tap (0→90→180→270→0). Video and
+   * skeleton canvas rotate together (CSS), stage aspect swaps via
+   * --ard, so the rig stays mapped on the athlete. View only — the
+   * recorded clip and measurements are unchanged. */
+  rotateStage: function(stage, btn){
+    if(!stage) return 0;
+    var rot = ((parseInt(stage.getAttribute('data-rot') || '0', 10) || 0) + 90) % 360;
+    this.setStageRotation(stage, rot);
+    if(btn) btn.textContent = rot ? ('⟳ Rotate 90° (' + rot + '°)') : '⟳ Rotate 90°';
+    try{ if(stage.id || (btn && btn.id)) localStorage.setItem('ta-rot-' + ((btn && btn.id) || stage.id), String(rot)); }catch(e){}
+    return rot;
+  },
+  setStageRotation: function(stage, rot){
+    if(!stage) return;
+    rot = ((rot % 360) + 360) % 360;
+    stage.setAttribute('data-rot', String(rot));
+    var ar = parseFloat(stage.style.getPropertyValue('--ar')) || 1.3333;
+    stage.style.setProperty('--ard', String((rot === 90 || rot === 270) ? 1 / ar : ar));
+  },
+  restoreStageRotation: function(stage, btn){
+    if(!stage || !btn) return;
+    try{
+      var rot = parseInt(localStorage.getItem('ta-rot-' + btn.id) || '0', 10) || 0;
+      if(rot){ this.setStageRotation(stage, rot); btn.textContent = '⟳ Rotate 90° (' + rot + '°)'; }
+    }catch(e){}
+  },
   playVideo: function(video){
-    if(!video || (!video.srcObject && !video.src)) return;
+    if(!video) return;
+    /* iOS Safari black box + play button: muted/playsinline must be set
+     * as PROPERTIES (and defaultMuted) before play(), not only as HTML
+     * attributes, or autoplay of a WebRTC stream is refused. */
+    try{
+      video.muted = true; video.defaultMuted = true; video.volume = 0;
+      video.playsInline = true; video.autoplay = true;
+      video.setAttribute('muted', ''); video.setAttribute('playsinline', '');
+      video.setAttribute('webkit-playsinline', ''); video.setAttribute('autoplay', '');
+    }catch(e){}
+    if(!video.srcObject && !video.src) return;
     function tryPlay(){
       if(!video.srcObject && !video.src) return;
       if(!video.paused && video.readyState >= 2) return;
+      try{ video.muted = true; video.playsInline = true; }catch(e){}
       try{
         var p = video.play();
         if(p && p.catch) p.catch(function(){});
@@ -137,8 +175,13 @@ window.TrackCam = {
       video.__taPlayBound = true;
       video.addEventListener('loadedmetadata', tryPlay);
       video.addEventListener('canplay', tryPlay);
+      video.addEventListener('loadeddata', tryPlay);
+      /* Tap the black box = play (user gesture always allowed). */
+      video.addEventListener('click', tryPlay);
     }
     tryPlay();
+    /* A stream can arrive before its first frame; keep nudging briefly. */
+    [300, 1000, 2500, 5000].forEach(function(ms){ setTimeout(tryPlay, ms); });
   },
   nextCamera: function(stream){
     var self = this;

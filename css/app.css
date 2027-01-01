@@ -24,6 +24,7 @@
 :root{
   color-scheme:dark;
   --ar:1.3333;
+  --ard:1.3333;
   --bg:#08090b;
   --surface:#0e0f12;
   --surface-raised:#15171c;
@@ -502,7 +503,7 @@ body[data-active-view="nutrition"] .view-nutrition{display:block}
 /* v4.11.6 hug aspect: card shrink-wraps its stage (fit-content + explicit align-self, Safari stretched Camera 1 tall over black; portrait Camera 2 stage sat centred in a wide card with black sides). Stage width from container units so the card can hug it. */
 .dual-previews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px;align-items:start;container-type:inline-size}
 .dual-preview-card{position:relative;background:var(--black);border:1px solid var(--hairline);border-radius:14px;overflow:hidden;width:fit-content;max-width:100%;height:fit-content;align-self:start;justify-self:center}
-.dual-video-stage{position:relative;background:var(--black);width:min(calc(50cqw - 7px),calc(56vh * var(--ar,1.3333)));aspect-ratio:var(--ar,4/3);margin:0 auto;overflow:hidden}
+.dual-video-stage{position:relative;background:var(--black);width:min(calc(50cqw - 7px),calc(56vh * var(--ard,var(--ar,1.3333))));aspect-ratio:var(--ard,var(--ar,4/3));margin:0 auto;overflow:hidden}
 .dual-steps{margin:0 0 12px;padding-left:22px;line-height:1.7;font-size:15px}
 .dual-say{display:block;text-align:center;font-family:"Barlow Condensed",sans-serif;font-size:clamp(26px,5vw,38px);font-weight:800;letter-spacing:.04em;color:var(--volt);background:var(--surface-raised);border:1px solid var(--hairline);border-radius:14px;padding:12px;margin:0 0 12px}
 .dual-preview-card canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
@@ -546,7 +547,7 @@ body[data-active-view="nutrition"] .view-nutrition{display:block}
 .dual-disclaimer{display:block;margin-top:10px;color:var(--warn);font-size:12px;line-height:1.5}
 @media (max-width:760px){
   .dual-previews,.dual-replay-grid{grid-template-columns:1fr}
-  .dual-video-stage{width:min(100cqw,calc(72vh * var(--ar,1.3333)))}
+  .dual-video-stage{width:min(100cqw,calc(72vh * var(--ard,var(--ar,1.3333))))}
   .dual-replay-slot video{width:min(100cqw,calc(72vh * var(--ar,1.3333)))}
 }
 
@@ -665,7 +666,7 @@ body[data-active-view="nutrition"] .view-nutrition{display:block}
 .ai-previews:has(#aiPreview2Wrap:not([hidden])){grid-template-columns:1fr 1fr}
 .ai-joint-labels{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
 .ai-joint-chip{position:absolute;transform:translate(-50%,-130%);white-space:nowrap}
-.ai-preview-card{position:relative;background:var(--black);border-radius:14px;overflow:hidden;aspect-ratio:4/3}
+.ai-preview-card{position:relative;background:var(--black);border-radius:14px;overflow:hidden;aspect-ratio:var(--ard,4/3)}
 /* v2.7.1: tap-to-play overlay for uploaded clips. iOS often rejects
  * programmatic play() after the file picker, freezing the clip on frame
  * 0 (pose then sees a motionless person: "Resting", no score). A tap IS
@@ -2122,3 +2123,20 @@ body[data-active-view="plan"] .v4-hero{display:flex}
 .starter-voice-toggle[aria-checked="true"] .starter-voice-knob{transform:translateX(22px);background:var(--ink)}
 .starter-voice-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.starter-voice-track,.starter-voice-knob{transition:none}}
+
+/* Rotate camera view 90° steps: video + skeleton canvas + joint labels
+ * rotate together as one box, so rig mapping stays exactly on the athlete.
+ * Stage aspect swaps (--ard) at 90/270; inner box keeps native size. */
+.dual-video-stage[data-rot="90"] video,.dual-video-stage[data-rot="90"] canvas,
+.dual-video-stage[data-rot="270"] video,.dual-video-stage[data-rot="270"] canvas,
+.ai-preview-card[data-rot="90"] video,.ai-preview-card[data-rot="90"] canvas,.ai-preview-card[data-rot="90"] .ai-joint-labels,
+.ai-preview-card[data-rot="270"] video,.ai-preview-card[data-rot="270"] canvas,.ai-preview-card[data-rot="270"] .ai-joint-labels{
+  position:absolute;left:50%;top:50%;
+  width:calc(var(--ar,1.3333) * 100%);height:calc(100% / var(--ar,1.3333));
+}
+.dual-video-stage[data-rot="90"] video,.dual-video-stage[data-rot="90"] canvas,
+.ai-preview-card[data-rot="90"] video,.ai-preview-card[data-rot="90"] canvas,.ai-preview-card[data-rot="90"] .ai-joint-labels{transform:translate(-50%,-50%) rotate(90deg)}
+.dual-video-stage[data-rot="270"] video,.dual-video-stage[data-rot="270"] canvas,
+.ai-preview-card[data-rot="270"] video,.ai-preview-card[data-rot="270"] canvas,.ai-preview-card[data-rot="270"] .ai-joint-labels{transform:translate(-50%,-50%) rotate(270deg)}
+.dual-video-stage[data-rot="180"] video,.dual-video-stage[data-rot="180"] canvas,
+.ai-preview-card[data-rot="180"] video,.ai-preview-card[data-rot="180"] canvas,.ai-preview-card[data-rot="180"] .ai-joint-labels{transform:rotate(180deg)}

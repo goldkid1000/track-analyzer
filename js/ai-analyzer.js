@@ -6666,6 +6666,13 @@ function initAI(){
       });
     });
   }
+
+  var rotateBtn = $('aiRotateBtn');
+  if(rotateBtn && window.TrackCam){
+    var soloStage = function(){ var v = $('aiVideo'); return v && v.closest ? v.closest('.ai-preview-card') : null; };
+    TrackCam.restoreStageRotation(soloStage(), rotateBtn);
+    rotateBtn.addEventListener('click', function(){ TrackCam.rotateStage(soloStage(), rotateBtn); });
+  }
   var flipBtn = $('aiFlipBtn');
   if(flipBtn) flipBtn.addEventListener('click', switchSingleCamera);
   var camToggleBtn = $('aiCamToggleBtn');

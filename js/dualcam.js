@@ -205,7 +205,8 @@ var D = {
   photoSent: false, notified: false,
   /* v4.11.0 QR + measured clock sync + scheduled start */
   syncOffsetMs: null, syncRttMs: null, syncSamples: [], syncTimer: null, recOffsetMs: null, startTimer: null,
-  fpsTimer: null
+  fpsTimer: null,
+  mediaTries: 0, mediaWatch: null, remotePlaying: false
 };
 function dualStatus(msg){ setText('dualStatus', msg); setText('dualJoinStatus', msg); }
 /* Start/stop announcements in two-camera mode: the same exact words as
@@ -317,9 +318,15 @@ function currentMode(){
 }
 function attachStream(video, stream){
   if(!video) return;
+  /* Muted/playsinline BEFORE srcObject: iOS refuses WebRTC autoplay
+   * (black box + play button) when they are set after the stream. */
+  try{
+    video.muted = true; video.defaultMuted = true; video.volume = 0;
+    video.playsInline = true; video.autoplay = true;
+    video.setAttribute('muted', ''); video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', ''); video.setAttribute('autoplay', '');
+  }catch(e){}
   video.srcObject = stream;
-  video.muted = true;
-  video.setAttribute('playsinline', '');
   /* Robust play (same fix as the single camera): retries on
    * loadedmetadata/canplay, so a stream attached while its panel is
    * hidden still becomes visible. */
@@ -482,18 +489,70 @@ function showRemoteCamOff(on){
   var rv = D.role === 'join' ? $('dualJoinRemoteVideo') : $('dualRemoteVideo');
   if(rv) rv.style.visibility = on ? 'hidden' : '';
 }
+/* Truthful waiting status: data-channel hello / sync measured does NOT
+ * mean video arrived. The wait line only clears when the remote video
+ * is really playing frames; until then it says what is happening. */
+function setWaitLine(text, show){
+  var el = $('dualWaitLine'); if(!el) return;
+  if(text) el.textContent = text;
+  showEl(el, show !== false);
+}
+function remoteVideoPlaying(){
+  var v = D.role === 'join' ? $('dualJoinRemoteVideo') : $('dualRemoteVideo');
+  return !!(v && v.srcObject && !v.paused && v.readyState >= 2 && v.videoWidth > 0);
+}
+function watchRemotePlaying(){
+  clearInterval(D.mediaWatch);
+  var ticks = 0;
+  D.mediaWatch = setInterval(function(){
+    ticks++;
+    var v = D.role === 'join' ? $('dualJoinRemoteVideo') : $('dualRemoteVideo');
+    if(v && v.srcObject && v.paused && window.TrackCam) window.TrackCam.playVideo(v);
+    if(remoteVideoPlaying()){
+      clearInterval(D.mediaWatch); D.mediaWatch = null; D.remotePlaying = true;
+      dualStatus('Camera 2 connected ✓ — both cameras are live.');
+      setWaitLine('', false);
+      return;
+    }
+    if(ticks === 16){
+      setWaitLine('Camera 2 is connected but its video has not started — tap the black Camera 2 box. If it stays black, keep Camera 2 awake with the app open, then Disconnect and connect again.');
+      dualStatus('Camera 2 connected — video not playing yet. Tap the black Camera 2 box.');
+    }
+    if(ticks > 120){ clearInterval(D.mediaWatch); D.mediaWatch = null; }
+  }, 500);
+}
+/* Data connected but no media stream: re-place the media call (the
+ * joiner's first call can be lost while cameras start). Max 2 retries. */
+function watchMediaArrival(){
+  setTimeout(function(){
+    if(D.remoteStream || !D.peer || !D.localStream || D.mediaTries >= 2) return;
+    D.mediaTries++;
+    try{
+      var target = D.role === 'host' ? 'track-' + D.code + '-2' : 'track-' + D.code;
+      var call = D.peer.call(target, D.localStream);
+      if(call){ D.call = call; call.on('stream', onRemoteStream); call.on('error', function(){}); setTimeout(tuneAllSenders60, 500); }
+    }catch(e){}
+    watchMediaArrival();
+  }, 6000);
+}
 function onRemoteStream(stream){
   D.remoteStream = stream;
-  D.remoteCamOff = false;
+  D.remoteCamOff = false; D.remotePlaying = false; D.mediaTries = 0;
   showRemoteCamOff(false);
-  attachStream($('dualRemoteVideo'), stream);
-  attachStream($('dualJoinRemoteVideo'), stream);
-  dualStatus('Camera 2 connected ✓ — both cameras are live.');
-  showEl($('dualWaitLine'), false); // the "Waiting for Camera 2…" line is done once Camera 2 is here
+  /* Attach ONLY to this role's visible element: the same stream in two
+   * video elements (one hidden) can leave the visible one paused with
+   * a play button on iOS. */
+  var mine = D.role === 'join' ? $('dualJoinRemoteVideo') : $('dualRemoteVideo');
+  var other = D.role === 'join' ? $('dualRemoteVideo') : $('dualJoinRemoteVideo');
+  if(other && other.srcObject === stream) other.srcObject = null;
+  attachStream(mine, stream);
+  dualStatus('Camera 2 connected — starting its video…');
+  setWaitLine('Camera 2 connected — starting its video…');
   showEl($('dualRecordRow'), true);
   showEl($('dualJoinRecordNote'), true);
   tuneAllSenders60();
-  startDualRig(); startDualGestures(); // remote feed just arrived — its rig starts now (either role)
+  startDualRig(); startDualGestures();
+  watchRemotePlaying();
 }
 function loadPeerJS(){
   return new Promise(function(resolve, reject){
@@ -536,7 +595,14 @@ function setupManualDC(dc){
 }
 function onMessage(msg){
   if(!msg || !msg.type) return;
-  if(msg.type === 'hello'){ if(D.role === 'host') startClockSync(); }
+  if(msg.type === 'hello'){
+    if(D.role === 'host') startClockSync();
+    if(!D.remoteStream){
+      setWaitLine('Camera 2 connected — waiting for its video…');
+      dualStatus('Camera 2 connected — waiting for its video…');
+      watchMediaArrival();
+    }
+  }
   else if(msg.type === 'label'){ /* Side/Front labels are gone — ignored */ }
   else if(msg.type === 'cam-off'){
     D.remoteCamOff = true;
@@ -977,7 +1043,8 @@ function syncDualAspect(video){
   if(video._dualAr === ar) return;
   video._dualAr = ar;
   var stage = video.parentElement;
-  if(stage) stage.style.setProperty('--ar', String(ar));
+  if(stage){ stage.style.setProperty('--ar', String(ar));
+    if(window.TrackCam) TrackCam.setStageRotation(stage, parseInt(stage.getAttribute('data-rot') || '0', 10) || 0); }
   video.style.setProperty('--ar', String(ar));
 }
 /* v4.11.4 fit backstop: loadedmetadata can fire before the rig
@@ -1953,7 +2020,8 @@ function dualTeardown(){
   // Fresh state for the next session: cameras back on, placeholders away.
   D.role = null; D.syncOffsetMs = null; D.syncRttMs = null; D.syncSamples = []; D.recOffsetMs = null;
   clearInterval(D.syncTimer); D.syncTimer = null; clearTimeout(D.startTimer); D.startTimer = null; D.recordPending = false;
-  showEl($('dualWaitLine'), true); // next session waits for Camera 2 again
+  clearInterval(D.mediaWatch); D.mediaWatch = null; D.mediaTries = 0; D.remotePlaying = false;
+  setWaitLine('Waiting for Camera 2…', true); // next session waits for Camera 2 again
   D.camOff = false; D.remoteCamOff = false;
   ['dualCamToggleBtn', 'dualJoinCamToggleBtn'].forEach(function(id){
     var btn = $(id);
@@ -1989,6 +2057,14 @@ function initDual(){
   var discJ = $('dualJoinDisconnect'); if(discJ) discJ.addEventListener('click', function(){ dualTeardown(); dualStatus('Disconnected.'); showEl($('dualHostPanel'), false); showEl($('dualJoinPanel'), false); });
   var calib = $('dualCalibrate'); if(calib) calib.addEventListener('click', function(){ D.calibPending = true; setText('dualCalibState', 'Stand in frame \u2014 lining up\u2026'); startPoseWatchOnce(); });
   var calibJ = $('dualJoinCalibrate'); if(calibJ) calibJ.addEventListener('click', function(){ D.calibPending = true; setText('dualJoinCalibState', 'Stand in frame \u2014 lining up\u2026'); startPoseWatchOnce(); });
+
+  [['dualRotateBtn','dualLocalVideo'],['dualRemoteRotateBtn','dualRemoteVideo'],
+   ['dualJoinRotateBtn','dualJoinLocalVideo'],['dualJoinRemoteRotateBtn','dualJoinRemoteVideo']].forEach(function(pair){
+    var b = $(pair[0]); if(!b || !window.TrackCam) return;
+    var stage = $(pair[1]) && $(pair[1]).parentElement;
+    TrackCam.restoreStageRotation(stage, b);
+    b.addEventListener('click', function(){ TrackCam.rotateStage($(pair[1]) && $(pair[1]).parentElement, b); });
+  });
   var switchBtn = $('dualSwitchBtn'); if(switchBtn) switchBtn.addEventListener('click', switchDualCamera);
   var switchBtnJ = $('dualJoinSwitchBtn'); if(switchBtnJ) switchBtnJ.addEventListener('click', switchDualCamera);
   var camBtn = $('dualCamToggleBtn'); if(camBtn) camBtn.addEventListener('click', function(){ setDualCamera(D.camOff); });
