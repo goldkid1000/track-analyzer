@@ -1,8 +1,9 @@
 {
- "version": "4.11.7",
+ "version": "4.11.8",
  "updated": "2026-12-31",
  "notify": true,
  "notes": [
+  "Recording timer: while a camera is really recording you now see a red REC badge with the number counting up (REC 0:00, 0:01, 0:02…) on the video — Solo, Camera 1 and Camera 2 each show their own. It only appears when that camera's recorder is actually rolling, and it disappears the moment recording stops, so you can see at a glance that it is filming. It is just the recording length, not a race time.",
   "Camera 2 black box fixed: if Camera 2 connects but its video does not show (black box with a play button), the app now sets muted/playsinline the way iPhone/iPad require before the stream starts, attaches the feed only to the visible Camera 2 box, keeps retrying play, and tapping the black box plays it. The waiting line is honest now too: it says Camera 2 connected, waiting for its video, and only clears when Camera 2 is really playing. If the video call is lost while cameras start, it re-calls automatically.",
   "The starter gun now sounds like an actual track starter pistol: a loud sharp crack, the body thump behind it, and the echo bouncing back like outdoors at the track (about 1.6 seconds). It is a real sound clip built into the app, played loud through your phone speaker or AirPods — tap Hear voice + gun sample to check it. Volume up, silent switch off.",
   "Rotate camera button: tap ⟳ Rotate 90° to turn the view sideways or upside down — Solo and both Two-camera feeds each have their own. The video and skeleton rotate together, so the rig stays on the athlete. View only: recording and measurements do not change. Tap again for 180, 270, back to normal.",

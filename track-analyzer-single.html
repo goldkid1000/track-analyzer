@@ -2158,6 +2158,13 @@ body[data-active-view="plan"] .v4-hero{display:flex}
 .dual-video-stage[data-rot="180"] video,.dual-video-stage[data-rot="180"] canvas,
 .ai-preview-card[data-rot="180"] video,.ai-preview-card[data-rot="180"] canvas,.ai-preview-card[data-rot="180"] .ai-joint-labels{transform:rotate(180deg)}
 
+/* REC recording timer (v4.11.8): red dot + REC + elapsed number on the
+ * feed while that camera's recorder is really rolling. Top-right, clear
+ * of the skeleton/angle tags; never blocks taps on the video. */
+.rec-timer{position:absolute;top:8px;right:8px;z-index:7;display:flex;align-items:center;gap:7px;background:var(--black-a65);color:var(--white);font-size:19px;font-weight:800;letter-spacing:.04em;padding:6px 12px;border-radius:999px;pointer-events:none;font-variant-numeric:tabular-nums;line-height:1}
+.rec-timer[hidden]{display:none}
+.rec-dot{width:11px;height:11px;border-radius:50%;background:var(--danger);flex:none}
+
 </style>
 </head>
 <body data-active-view="plan">
@@ -2185,7 +2192,7 @@ body[data-active-view="plan"] .v4-hero{display:flex}
     <div class="app-main">
       <header class="app-topbar">
         <div class="screen-title"><h1 id="screenTitle">Today</h1><p id="screenSubtitle">Your plan for today &mdash; tap a day to open the workout or lift</p></div>
-        <div class="topbar-status" id="topbarVersion">v4.11.7</div>
+        <div class="topbar-status" id="topbarVersion">v4.11.8</div>
       </header>
       <div class="search-sheet" id="searchSheet">
         <div class="search-bar" id="searchBar">
@@ -2370,6 +2377,7 @@ body[data-active-view="plan"] .v4-hero{display:flex}
               <button class="ai-clip-play" id="aiClipPlay" type="button" hidden>▶ Play clip</button>
               <span class="ai-skel-tag">Skeleton lines on you</span>
               <span class="ai-angle-tag" id="aiAngleTag">Camera</span>
+              <div class="rec-timer" id="aiRecTimer" hidden aria-hidden="true"><span class="rec-dot"></span>REC&nbsp;<span class="rec-time">0:00</span></div>
             </div>
             <div class="ai-preview-card" id="aiPreview2Wrap" hidden>
               <video id="aiVideo2" playsinline webkit-playsinline muted autoplay></video>
@@ -2481,14 +2489,14 @@ body[data-active-view="plan"] .v4-hero{display:flex}
               <div class="dual-preview-head"><span>Camera 1</span><span class="dual-head-btns"><button class="ghost-control small" id="dualCalibrate" type="button">Line up frame</button><button class="ghost-control small" id="dualSwitchBtn" type="button">Switch camera</button><button class="ghost-control small" id="dualRotateBtn" type="button" aria-label="Rotate Camera 1 view 90 degrees">⟳ Rotate 90°</button><button class="ghost-control small" id="dualCamToggleBtn" type="button" aria-pressed="true">Camera: on</button></span></div>
               <div class="dual-video-stage"><video id="dualLocalVideo" playsinline webkit-playsinline muted autoplay></video>
               <canvas id="dualLocalSkel" aria-hidden="true"></canvas>
-              <div class="dual-cam-off" id="dualLocalCamOff" hidden>Camera off</div></div>
+              <div class="dual-cam-off" id="dualLocalCamOff" hidden>Camera off</div><div class="rec-timer" id="dualLocalRecTimer" hidden aria-hidden="true"><span class="rec-dot"></span>REC&nbsp;<span class="rec-time">0:00</span></div></div>
               <p class="dual-calib-state" id="dualCalibState"></p>
             </div>
             <div class="dual-preview-card">
               <div class="dual-preview-head"><span>Camera 2</span><span class="dual-head-btns"><button class="ghost-control small" id="dualRemoteRotateBtn" type="button" aria-label="Rotate Camera 2 view 90 degrees">⟳ Rotate 90°</button></span></div>
               <div class="dual-video-stage"><video id="dualRemoteVideo" playsinline webkit-playsinline muted autoplay></video>
               <canvas id="dualRemoteSkel" aria-hidden="true"></canvas>
-              <div class="dual-cam-off" id="dualRemoteCamOff" hidden>Camera 2 off</div></div>
+              <div class="dual-cam-off" id="dualRemoteCamOff" hidden>Camera 2 off</div><div class="rec-timer" id="dualRemoteRecTimer" hidden aria-hidden="true"><span class="rec-dot"></span>REC&nbsp;<span class="rec-time">0:00</span></div></div>
             </div>
           </div>
           <p class="dual-status" id="dualRigStatus" aria-live="polite"></p>
@@ -2533,14 +2541,14 @@ body[data-active-view="plan"] .v4-hero{display:flex}
               <div class="dual-preview-head"><span>Camera 2</span><span class="dual-head-btns"><button class="ghost-control small" id="dualJoinCalibrate" type="button">Line up frame</button><button class="ghost-control small" id="dualJoinSwitchBtn" type="button">Switch camera</button><button class="ghost-control small" id="dualJoinRotateBtn" type="button" aria-label="Rotate Camera 2 view 90 degrees">⟳ Rotate 90°</button><button class="ghost-control small" id="dualJoinCamToggleBtn" type="button" aria-pressed="true">Camera: on</button></span></div>
               <div class="dual-video-stage"><video id="dualJoinLocalVideo" playsinline webkit-playsinline muted autoplay></video>
               <canvas id="dualJoinLocalSkel" aria-hidden="true"></canvas>
-              <div class="dual-cam-off" id="dualJoinLocalCamOff" hidden>Camera off</div></div>
+              <div class="dual-cam-off" id="dualJoinLocalCamOff" hidden>Camera off</div><div class="rec-timer" id="dualJoinLocalRecTimer" hidden aria-hidden="true"><span class="rec-dot"></span>REC&nbsp;<span class="rec-time">0:00</span></div></div>
               <p class="dual-calib-state" id="dualJoinCalibState"></p>
             </div>
             <div class="dual-preview-card">
               <div class="dual-preview-head"><span>Camera 1</span><span class="dual-head-btns"><button class="ghost-control small" id="dualJoinRemoteRotateBtn" type="button" aria-label="Rotate Camera 1 view 90 degrees">⟳ Rotate 90°</button></span></div>
               <div class="dual-video-stage"><video id="dualJoinRemoteVideo" playsinline webkit-playsinline muted autoplay></video>
               <canvas id="dualJoinRemoteSkel" aria-hidden="true"></canvas>
-              <div class="dual-cam-off" id="dualJoinRemoteCamOff" hidden>Camera 1 off</div></div>
+              <div class="dual-cam-off" id="dualJoinRemoteCamOff" hidden>Camera 1 off</div><div class="rec-timer" id="dualJoinRemoteRecTimer" hidden aria-hidden="true"><span class="rec-dot"></span>REC&nbsp;<span class="rec-time">0:00</span></div></div>
             </div>
           </div>
           <p class="dual-status" id="dualJoinRigStatus" aria-live="polite"></p>
@@ -14587,6 +14595,8 @@ v("drawRectangle",function(a,c,b){b=x(b);a.save();var d=a.canvas;a.beginPath();a
  *   track says it gave, never the requested number.
  * - listCameras(): the device's real video inputs via enumerateDevices.
  * - nextCamera(): the next real camera after the current one (cycles).
+ * - recBadgeStart()/recBadgeStop(): the red REC 0:00 badge counting up
+ *   on a feed while its recorder is really rolling (Solo + both cameras).
  * - cameraErrorText(): a specific plain-language error for each failure —
  *   permission off, camera in use by another app, no camera found, or the
  *   page is not on the secure https link.
@@ -14759,6 +14769,49 @@ window.TrackCam = {
     /* A stream can arrive before its first frame; keep nudging briefly. */
     [300, 1000, 2500, 5000].forEach(function(ms){ setTimeout(tryPlay, ms); });
   },
+  /* REC recording timer: badge(s) showing REC 0:00 counting up while a
+   * recorder is really rolling, so the athlete can see filming is live.
+   * Keyed by group ('solo', 'dual-local', 'dual-remote') so each feed
+   * starts/stops on its own recorder's truth. Recording length only —
+   * never a race/rep time. */
+  recElapsedText: function(ms){
+    var total = Math.max(0, Math.floor((ms || 0) / 1000));
+    var h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), sec = total % 60;
+    var ss = (sec < 10 ? '0' : '') + sec;
+    if(h > 0) return h + ':' + (m < 10 ? '0' : '') + m + ':' + ss;
+    return m + ':' + ss;
+  },
+  recBadgeStart: function(group, ids, startedAt){
+    var self = this;
+    this.recBadgeStop(group);
+    var start = (typeof startedAt === 'number' && startedAt > 0) ? startedAt : Date.now();
+    function tick(){
+      var text = self.recElapsedText(Date.now() - start);
+      (ids || []).forEach(function(id){
+        var el = document.getElementById(id);
+        if(!el) return;
+        el.hidden = false;
+        var t = el.querySelector ? el.querySelector('.rec-time') : null;
+        if(t) t.textContent = text;
+        else el.textContent = '\u25cf REC ' + text;
+      });
+    }
+    tick();
+    this._recBadges[group] = { ids: (ids || []).slice(), timer: setInterval(tick, 250) };
+  },
+  recBadgeStop: function(group){
+    var cur = this._recBadges[group];
+    if(cur){ clearInterval(cur.timer); delete this._recBadges[group]; }
+    var ids = cur ? cur.ids : [];
+    ids.forEach(function(id){
+      var el = document.getElementById(id);
+      if(!el) return;
+      el.hidden = true;
+      var t = el.querySelector ? el.querySelector('.rec-time') : null;
+      if(t) t.textContent = '0:00';
+    });
+  },
+  _recBadges: {},
   nextCamera: function(stream){
     var self = this;
     return self.listCameras().then(function(cams){
@@ -18858,6 +18911,17 @@ function onMessage(msg){
       D.recOffsetMs = (msg.at - D.syncOffsetMs) - D.recStartedAt;
       setText('dualRecState', 'Recording both — Camera 2 started ' + Math.abs(Math.round(D.recOffsetMs)) + 'ms ' + (D.recOffsetMs >= 0 ? 'after' : 'before') + ' Camera 1. Stops by itself when you leave both cameras, then analyzes.');
     }
+    /* Remote feed's REC badge: elapsed from the other recorder's real
+     * start, converted into this device's clock when sync is measured;
+     * unsynced, both started on the same message, so local start is the
+     * honest approximation. */
+    if(D.recording && window.TrackCam){
+      var remoteStart = D.recStartedAt;
+      if(typeof msg.at === 'number' && D.syncOffsetMs !== null)
+        remoteStart = (D.role === 'host') ? (msg.at - D.syncOffsetMs) : (msg.at + D.syncOffsetMs);
+      window.TrackCam.recBadgeStart('dual-remote',
+        [D.role === 'join' ? 'dualJoinRemoteRecTimer' : 'dualRemoteRecTimer'], remoteStart);
+    }
   }
   else if(msg.type === 'start'){
     if(D.role === 'join'){
@@ -19051,7 +19115,12 @@ function startRecording(){
   D.recorder.onstop = onLocalStopped;
   D.recorder.start(250);
   D.recording = true; D.recStartedAt = Date.now();
-  if(D.role === 'join') sendMsg({ type: 'rec-started', at: D.recStartedAt });
+  /* REC badge on this device's own feed, from the real recorder start.
+   * Both sides announce rec-started so the other device can show the
+   * remote feed's badge only once that recorder is really rolling. */
+  if(window.TrackCam) window.TrackCam.recBadgeStart('dual-local',
+    [D.role === 'join' ? 'dualJoinLocalRecTimer' : 'dualLocalRecTimer'], D.recStartedAt);
+  sendMsg({ type: 'rec-started', at: D.recStartedAt });
   /* v2.2.0 stop-sync: fresh state for this recording. The host sends a
    * heartbeat while recording; the joiner stops itself if the heartbeat
    * goes quiet (host tab frozen/crashed) or the connection closes. */
@@ -19082,6 +19151,7 @@ function startRecording(){
 function stopRecording(reason, silent){
   if(!D.recording) return;
   D.recording = false;
+  if(window.TrackCam){ window.TrackCam.recBadgeStop('dual-local'); window.TrackCam.recBadgeStop('dual-remote'); }
   if(!silent) announceDual('Recording has ended.');
   clearTimeout(D.stopRetry); D.stopRetry = null;
   clearInterval(D.aliveTimer); D.aliveTimer = null;
@@ -20394,9 +20464,10 @@ window.TrackDual = {
  */
 (function(){
 'use strict';
-var VERSION = '4.11.7';
+var VERSION = '4.11.8';
 window.TRACK_ANALYZER_VERSION = VERSION;
 var FALLBACK_HISTORY = [
+  { version: "4.11.8", date: "2026-12-31", notes: ["Recording timer: while a camera is really recording you now see a red REC badge with the number counting up (REC 0:00, 0:01, 0:02…) on the video — Solo, Camera 1 and Camera 2 each show their own. It only appears when that camera's recorder is actually rolling, and it disappears the moment recording stops, so you can see at a glance that it is filming. It is just the recording length, not a race time.", "Camera 2 black box fixed: if Camera 2 connects but its video does not show (black box with a play button), the app now sets muted/playsinline the way iPhone/iPad require before the stream starts, attaches the feed only to the visible Camera 2 box, keeps retrying play, and tapping the black box plays it. The waiting line is honest now too: it says Camera 2 connected, waiting for its video, and only clears when Camera 2 is really playing. If the video call is lost while cameras start, it re-calls automatically.", "The starter gun now sounds like an actual track starter pistol: a loud sharp crack, the body thump behind it, and the echo bouncing back like outdoors at the track (about 1.6 seconds). It is a real sound clip built into the app, played loud through your phone speaker or AirPods — tap Hear voice + gun sample to check it. Volume up, silent switch off.", "Rotate camera button: tap ⟳ Rotate 90° to turn the view sideways or upside down — Solo and both Two-camera feeds each have their own. The video and skeleton rotate together, so the rig stays on the athlete. View only: recording and measurements do not change. Tap again for 180, 270, back to normal.", "Live skeleton now matches the uploaded clip skeleton and moves smooth: thick white bones with a dark outline, green joints, red joint to fix, and hip/knee angle + lean labels in readable pills, on Solo and both Two-camera feeds. The drawn rig eases toward each new measurement at screen rate (calm when you are still, tight when you sprint) instead of stepping and flickering at camera-check rate. Same measured joints and scores — only the drawing is smoother.", "Both cameras ask for 60 fps now (Solo too): exact 60 first, then ideal 60 on the same camera, then any camera — a camera that cannot do 60 still opens at its real rate. The line under the feeds shows each camera's actual measured fps (Camera 1 and Camera 2), never the requested number: if your device or browser gives 30, it says ~30.", "Camera cards hug their video now: Camera 1 no longer sits over a tall black box and portrait Camera 2 no longer has black sides — each card shrink-wraps its own feed shape, in preview and replay.", "Record and Start are separate voice toggles now, in Solo and Two cameras: Record command ON and say record = filming only, no starter commands. Start command ON and say start = starter commands (records first if needed, then On your marks, Set, gun). Turn on either one or both — a word whose toggle is OFF does nothing.", "Solo camera now works the same as Two cameras: the Starter commands panel is right under the camera-mode picker in both modes. Turn Voice activation ON and say record or start (or tap Starter) — the camera turns on and starts recording by itself first, then 5 seconds to get in your blocks, On your marks, Set, random hold, gun. If the camera cannot record, there is no starter and no gun.", "Solo auto-stop: after the gun, once the skeleton has clearly seen you and then you are gone from the camera for a full 2 seconds, recording stops by itself and the analysis runs. Stepping back in cancels it, walking to the blocks before the gun never cuts the rep, and Stop recording still works any time.", "Solo analysis is now like an uploaded clip: the recorded clip is scanned paused frame by frame (up to 240 frames, every seek must land), then the automatic double-check runs and says too close to call instead of pretending when the passes disagree. Takes longer than the old live-only scan — that is the frame-by-frame work.", "No workout changed. Verified marks stay 116; no stopwatch — use your own. No score without a clear athlete."] },
   { version: "4.11.7", date: "2026-12-31", notes: ["Camera 2 black box fixed: if Camera 2 connects but its video does not show (black box with a play button), the app now sets muted/playsinline the way iPhone/iPad require before the stream starts, attaches the feed only to the visible Camera 2 box, keeps retrying play, and tapping the black box plays it. The waiting line is honest now too: it says Camera 2 connected, waiting for its video, and only clears when Camera 2 is really playing. If the video call is lost while cameras start, it re-calls automatically.", "The starter gun now sounds like an actual track starter pistol: a loud sharp crack, the body thump behind it, and the echo bouncing back like outdoors at the track (about 1.6 seconds). It is a real sound clip built into the app, played loud through your phone speaker or AirPods — tap Hear voice + gun sample to check it. Volume up, silent switch off.", "Rotate camera button: tap \u27f3 Rotate 90\u00b0 to turn the view sideways or upside down \u2014 Solo and both Two-camera feeds each have their own. The video and skeleton rotate together, so the rig stays on the athlete. View only: recording and measurements do not change. Tap again for 180, 270, back to normal.", "Live skeleton now matches the uploaded clip skeleton and moves smooth: thick white bones with a dark outline, green joints, red joint to fix, and hip/knee angle + lean labels in readable pills, on Solo and both Two-camera feeds. The drawn rig eases toward each new measurement at screen rate (calm when you are still, tight when you sprint) instead of stepping and flickering at camera-check rate. Same measured joints and scores — only the drawing is smoother.", "Both cameras ask for 60 fps now (Solo too): exact 60 first, then ideal 60 on the same camera, then any camera — a camera that cannot do 60 still opens at its real rate. The line under the feeds shows each camera's actual measured fps (Camera 1 and Camera 2), never the requested number: if your device or browser gives 30, it says ~30.", "Camera cards hug their video now: Camera 1 no longer sits over a tall black box and portrait Camera 2 no longer has black sides — each card shrink-wraps its own feed shape, in preview and replay.", "Record and Start are separate voice toggles now, in Solo and Two cameras: Record command ON and say record = filming only, no starter commands. Start command ON and say start = starter commands (records first if needed, then On your marks, Set, gun). Turn on either one or both — a word whose toggle is OFF does nothing.", "Solo camera now works the same as Two cameras: the Starter commands panel is right under the camera-mode picker in both modes. Turn Voice activation ON and say record or start (or tap Starter) — the camera turns on and starts recording by itself first, then 5 seconds to get in your blocks, On your marks, Set, random hold, gun. If the camera cannot record, there is no starter and no gun.", "Solo auto-stop: after the gun, once the skeleton has clearly seen you and then you are gone from the camera for a full 2 seconds, recording stops by itself and the analysis runs. Stepping back in cancels it, walking to the blocks before the gun never cuts the rep, and Stop recording still works any time.", "Solo analysis is now like an uploaded clip: the recorded clip is scanned paused frame by frame (up to 240 frames, every seek must land), then the automatic double-check runs and says too close to call instead of pretending when the passes disagree. Takes longer than the old live-only scan — that is the frame-by-frame work.", "No workout changed. Verified marks stay 116; no stopwatch — use your own. No score without a clear athlete."] },
   { version: "4.11.6", date: "2026-12-31", notes: ["Live skeleton now matches the uploaded clip skeleton and moves smooth: thick white bones with a dark outline, green joints, red joint to fix, and hip/knee angle + lean labels in readable pills, on Solo and both Two-camera feeds. The drawn rig eases toward each new measurement at screen rate (calm when you are still, tight when you sprint) instead of stepping and flickering at camera-check rate. Same measured joints and scores — only the drawing is smoother.", "Both cameras ask for 60 fps now (Solo too): exact 60 first, then ideal 60 on the same camera, then any camera — a camera that cannot do 60 still opens at its real rate. The line under the feeds shows each camera's actual measured fps (Camera 1 and Camera 2), never the requested number: if your device or browser gives 30, it says ~30.", "Camera cards hug their video now: Camera 1 no longer sits over a tall black box and portrait Camera 2 no longer has black sides — each card shrink-wraps its own feed shape, in preview and replay.", "Record and Start are separate voice toggles now, in Solo and Two cameras: Record command ON and say record = filming only, no starter commands. Start command ON and say start = starter commands (records first if needed, then On your marks, Set, gun). Turn on either one or both — a word whose toggle is OFF does nothing.", "Solo camera now works the same as Two cameras: the Starter commands panel is right under the camera-mode picker in both modes. Turn Voice activation ON and say record or start (or tap Starter) — the camera turns on and starts recording by itself first, then 5 seconds to get in your blocks, On your marks, Set, random hold, gun. If the camera cannot record, there is no starter and no gun.", "Solo auto-stop: after the gun, once the skeleton has clearly seen you and then you are gone from the camera for a full 2 seconds, recording stops by itself and the analysis runs. Stepping back in cancels it, walking to the blocks before the gun never cuts the rep, and Stop recording still works any time.", "Solo analysis is now like an uploaded clip: the recorded clip is scanned paused frame by frame (up to 240 frames, every seek must land), then the automatic double-check runs and says too close to call instead of pretending when the passes disagree. Takes longer than the old live-only scan — that is the frame-by-frame work.", "No workout changed. Verified marks stay 116; no stopwatch — use your own. No score without a clear athlete."] },
   { version: "4.11.5", date: "2026-12-31", notes: ["Two-camera analysis now works like an uploaded clip: when recording stops, each camera scans its own clip paused frame by frame (up to 240 frames, every seek must land), then automatically double-checks with a second stricter pass offset half a frame-step. The verdict shows both angles with their double-check result; if the passes disagree it says too close to call instead of pretending. Takes longer than the old quick scan — that is the frame-by-frame work.", "Say record OR start: both words now trigger auto-record + starter. Before only record worked, so saying start did nothing. The Starter panel now shows big clear steps: connect Camera 2, voice ON, say record or start, run out of both cameras.", "Auto-stop fixed: leaving both cameras now really stops and analyzes. Before, empty frames were not counted as skeleton checks, so the app thought the skeleton had stalled exactly when you left and the countdown reset forever.", "Skeleton steadier: one missed frame no longer erases the rig, and each camera does fewer heavy passes so both skeletons keep up instead of flickering.", "Camera 1 black bars fixed: each preview card now hugs its own video shape instead of stretching to match the taller Camera 2 card.", "No workout changed. Verified marks stay 116; no stopwatch — use your own. Two views, not 3D. No score without a clear athlete."] },
@@ -33889,9 +33960,13 @@ function startSoloRecording(stream){
     AI.recSession = AI.session;
     rec.start(250);
     AI.recorder = rec;
+    /* REC badge counts from the moment the recorder really rolls. */
+    AI.soloRecStartedAt = Date.now();
+    if(window.TrackCam) window.TrackCam.recBadgeStart('solo', ['aiRecTimer'], AI.soloRecStartedAt);
   }catch(e){ AI.recorder = null; }
 }
 function stopSoloRecording(){
+  if(window.TrackCam) window.TrackCam.recBadgeStop('solo');
   var rec = AI.recorder;
   AI.recorder = null;
   if(!rec) return;
@@ -34011,6 +34086,7 @@ function startAI(reuseStream, opts){
    * The previous recorded clip's URL was released by the clipUrl
    * revoke above, so the video element cannot keep showing it. */
   AI.recorder = null;
+  if(window.TrackCam) window.TrackCam.recBadgeStop('solo');
   if(!(opts && opts.keepRecording)) AI.recChunks = [];
   AI.recSession = null;
   AI.soloAutoStop = { seenPolls: 0, armed: false, exitArmed: false, missingSince: 0, counting: false };
