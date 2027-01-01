@@ -11,6 +11,8 @@
  *   track says it gave, never the requested number.
  * - listCameras(): the device's real video inputs via enumerateDevices.
  * - nextCamera(): the next real camera after the current one (cycles).
+ * - recBadgeStart()/recBadgeStop(): the red REC 0:00 badge counting up
+ *   on a feed while its recorder is really rolling (Solo + both cameras).
  * - cameraErrorText(): a specific plain-language error for each failure —
  *   permission off, camera in use by another app, no camera found, or the
  *   page is not on the secure https link.
@@ -183,6 +185,49 @@ window.TrackCam = {
     /* A stream can arrive before its first frame; keep nudging briefly. */
     [300, 1000, 2500, 5000].forEach(function(ms){ setTimeout(tryPlay, ms); });
   },
+  /* REC recording timer: badge(s) showing REC 0:00 counting up while a
+   * recorder is really rolling, so the athlete can see filming is live.
+   * Keyed by group ('solo', 'dual-local', 'dual-remote') so each feed
+   * starts/stops on its own recorder's truth. Recording length only —
+   * never a race/rep time. */
+  recElapsedText: function(ms){
+    var total = Math.max(0, Math.floor((ms || 0) / 1000));
+    var h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), sec = total % 60;
+    var ss = (sec < 10 ? '0' : '') + sec;
+    if(h > 0) return h + ':' + (m < 10 ? '0' : '') + m + ':' + ss;
+    return m + ':' + ss;
+  },
+  recBadgeStart: function(group, ids, startedAt){
+    var self = this;
+    this.recBadgeStop(group);
+    var start = (typeof startedAt === 'number' && startedAt > 0) ? startedAt : Date.now();
+    function tick(){
+      var text = self.recElapsedText(Date.now() - start);
+      (ids || []).forEach(function(id){
+        var el = document.getElementById(id);
+        if(!el) return;
+        el.hidden = false;
+        var t = el.querySelector ? el.querySelector('.rec-time') : null;
+        if(t) t.textContent = text;
+        else el.textContent = '\u25cf REC ' + text;
+      });
+    }
+    tick();
+    this._recBadges[group] = { ids: (ids || []).slice(), timer: setInterval(tick, 250) };
+  },
+  recBadgeStop: function(group){
+    var cur = this._recBadges[group];
+    if(cur){ clearInterval(cur.timer); delete this._recBadges[group]; }
+    var ids = cur ? cur.ids : [];
+    ids.forEach(function(id){
+      var el = document.getElementById(id);
+      if(!el) return;
+      el.hidden = true;
+      var t = el.querySelector ? el.querySelector('.rec-time') : null;
+      if(t) t.textContent = '0:00';
+    });
+  },
+  _recBadges: {},
   nextCamera: function(stream){
     var self = this;
     return self.listCameras().then(function(cams){

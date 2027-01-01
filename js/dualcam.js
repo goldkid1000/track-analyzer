@@ -634,6 +634,17 @@ function onMessage(msg){
       D.recOffsetMs = (msg.at - D.syncOffsetMs) - D.recStartedAt;
       setText('dualRecState', 'Recording both — Camera 2 started ' + Math.abs(Math.round(D.recOffsetMs)) + 'ms ' + (D.recOffsetMs >= 0 ? 'after' : 'before') + ' Camera 1. Stops by itself when you leave both cameras, then analyzes.');
     }
+    /* Remote feed's REC badge: elapsed from the other recorder's real
+     * start, converted into this device's clock when sync is measured;
+     * unsynced, both started on the same message, so local start is the
+     * honest approximation. */
+    if(D.recording && window.TrackCam){
+      var remoteStart = D.recStartedAt;
+      if(typeof msg.at === 'number' && D.syncOffsetMs !== null)
+        remoteStart = (D.role === 'host') ? (msg.at - D.syncOffsetMs) : (msg.at + D.syncOffsetMs);
+      window.TrackCam.recBadgeStart('dual-remote',
+        [D.role === 'join' ? 'dualJoinRemoteRecTimer' : 'dualRemoteRecTimer'], remoteStart);
+    }
   }
   else if(msg.type === 'start'){
     if(D.role === 'join'){
@@ -827,7 +838,12 @@ function startRecording(){
   D.recorder.onstop = onLocalStopped;
   D.recorder.start(250);
   D.recording = true; D.recStartedAt = Date.now();
-  if(D.role === 'join') sendMsg({ type: 'rec-started', at: D.recStartedAt });
+  /* REC badge on this device's own feed, from the real recorder start.
+   * Both sides announce rec-started so the other device can show the
+   * remote feed's badge only once that recorder is really rolling. */
+  if(window.TrackCam) window.TrackCam.recBadgeStart('dual-local',
+    [D.role === 'join' ? 'dualJoinLocalRecTimer' : 'dualLocalRecTimer'], D.recStartedAt);
+  sendMsg({ type: 'rec-started', at: D.recStartedAt });
   /* v2.2.0 stop-sync: fresh state for this recording. The host sends a
    * heartbeat while recording; the joiner stops itself if the heartbeat
    * goes quiet (host tab frozen/crashed) or the connection closes. */
@@ -858,6 +874,7 @@ function startRecording(){
 function stopRecording(reason, silent){
   if(!D.recording) return;
   D.recording = false;
+  if(window.TrackCam){ window.TrackCam.recBadgeStop('dual-local'); window.TrackCam.recBadgeStop('dual-remote'); }
   if(!silent) announceDual('Recording has ended.');
   clearTimeout(D.stopRetry); D.stopRetry = null;
   clearInterval(D.aliveTimer); D.aliveTimer = null;

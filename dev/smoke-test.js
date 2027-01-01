@@ -4320,8 +4320,8 @@ const W = sandbox;
     (() => { try{
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      const n700 = (html470.match(/\?v=4\.11\.7/g) || []).length;
-      return v.version === '4.11.7' && upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+      const n700 = (html470.match(/\?v=4\.11\.8/g) || []).length;
+      return v.version === '4.11.8' && upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
         n700 === 24 && html470.indexOf('?v=3.84.0') === -1;
     }catch(e){ return false; } })());
 
@@ -4480,8 +4480,8 @@ const W = sandbox;
       const cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
       const v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
-      return cl[0].version === '4.11.7' && cl[0].date === '2026-12-31' && cl[0].notify === true &&
-        cl[1].version === '4.11.6' &&
+      return cl[0].version === '4.11.8' && cl[0].date === '2026-12-31' && cl[0].notify === true &&
+        cl[1].version === '4.11.7' &&
         upd.indexOf('version: "3.84.0"') >= 0 &&
         upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
         v.updated === '2026-12-31' && histNotes3102().length === 3 &&
@@ -4497,7 +4497,7 @@ const W = sandbox;
     (() => { try{
       const idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
       const upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-      return idx.indexOf('?v=3.87.0') === -1 && idx.indexOf('?v=4.11.7') >= 0 &&
+      return idx.indexOf('?v=3.87.0') === -1 && idx.indexOf('?v=4.11.8') >= 0 &&
         upd.indexOf("var VERSION = '3.77.0'") === -1 &&
         upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"');
     }catch(e){ return false; } })());
@@ -8117,9 +8117,9 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       (() => { try{
         var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
         var bs = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
-        return idx.indexOf('<script src="js/warmup.js?v=4.11.7"></script>') >= 0 &&
-          idx.indexOf('js/progress.js?v=4.11.7') < idx.indexOf('js/warmup.js?v=4.11.7') &&
-          idx.indexOf('js/warmup.js?v=4.11.7') < idx.indexOf('js/measure.js?v=4.11.7') &&
+        return idx.indexOf('<script src="js/warmup.js?v=4.11.8"></script>') >= 0 &&
+          idx.indexOf('js/progress.js?v=4.11.8') < idx.indexOf('js/warmup.js?v=4.11.8') &&
+          idx.indexOf('js/warmup.js?v=4.11.8') < idx.indexOf('js/measure.js?v=4.11.8') &&
           bs.indexOf('"progress.js", "warmup.js", "measure.js"') >= 0;
       }catch(e){ return false; } })());
   })();
@@ -8500,10 +8500,10 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        var n370 = (idxHtml.match(/\?v=4\.11\.7/g) || []).length;
-        if(v.version !== '4.11.7' || v.updated !== '2026-12-31') return false;
-        if(cl[0].version !== '4.11.7' || cl[0].date !== '2026-12-31' || cl[1].version !== '4.11.6') return false;
-        if(upd.indexOf("var VERSION = '4.11.7'") === -1) return false;
+        var n370 = (idxHtml.match(/\?v=4\.11\.8/g) || []).length;
+        if(v.version !== '4.11.8' || v.updated !== '2026-12-31') return false;
+        if(cl[0].version !== '4.11.8' || cl[0].date !== '2026-12-31' || cl[1].version !== '4.11.7') return false;
+        if(upd.indexOf("var VERSION = '4.11.8'") === -1) return false;
         if(upd.indexOf('version: "3.77.0"') === -1 ||
            upd.indexOf('version: "3.77.0"') > upd.indexOf('version: "3.75.0"')) return false;
         if(upd.indexOf("var VERSION = '3.77.0'") >= 0) return false;
@@ -8520,7 +8520,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         return single.indexOf('src="js/') === -1 &&
-          single.indexOf("var VERSION = '4.11.7'") >= 0 &&
+          single.indexOf("var VERSION = '4.11.8'") >= 0 &&
           single.indexOf("var VERSION = '3.77.0'") === -1 &&
           (single.match(/-coach-/g) || []).length >= 360 &&
           single.indexOf('Coach Willy — First Year, Lift 1') >= 0 &&
@@ -9604,9 +9604,9 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' &&
-          cl[0].version === '4.11.7' && cl[1].version === '4.11.6' &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' &&
+          cl[0].version === '4.11.8' && cl[1].version === '4.11.7' &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           single.indexOf('src="js/') === -1 &&
           single.indexOf('card-break-w1-1') >= 0 && single.indexOf('card-break-w4-16') >= 0 &&
           single.indexOf('Week 1 — Recover + rebuild base') >= 0 &&
@@ -10085,18 +10085,18 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        if(v.version !== '4.11.7' || v.updated !== '2026-12-31') return false;
-        if(cl[0].version !== '4.11.7' || cl[0].date !== '2026-12-31' || cl[1].version !== '4.11.6') return false;
-        if(upd.indexOf("var VERSION = '4.11.7'") === -1) return false;
+        if(v.version !== '4.11.8' || v.updated !== '2026-12-31') return false;
+        if(cl[0].version !== '4.11.8' || cl[0].date !== '2026-12-31' || cl[1].version !== '4.11.7') return false;
+        if(upd.indexOf("var VERSION = '4.11.8'") === -1) return false;
         if(upd.indexOf('version: "3.77.0"') === -1 ||
            upd.indexOf('version: "3.77.0"') > upd.indexOf('version: "3.75.0"')) return false;
         if(histNotes3102().length !== 3) return false;
         if(histNotes3102()[0].indexOf('Verified marks stay at 116') === -1) return false;
         if(histNotes3102()[1].indexOf('hinge and sit-up knee checks no longer guess the hidden leg') === -1) return false;
-        if((idxHtml.match(/\?v=4\.11\.7/g) || []).length !== 24) return false;
+        if((idxHtml.match(/\?v=4\.11\.8/g) || []).length !== 24) return false;
         if(idxHtml.indexOf('?v=3.84.0') >= 0) return false;
         return single.indexOf('src="js/') === -1 &&
-          single.indexOf("var VERSION = '4.11.7'") >= 0 &&
+          single.indexOf("var VERSION = '4.11.8'") >= 0 &&
           single.indexOf("var VERSION = '3.77.0'") === -1 &&
           single.indexOf('class="coach-year-switcher"') >= 0 &&
           single.indexOf('data-coach-year="1"') >= 0 &&
@@ -10290,18 +10290,18 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
-        if(v.version !== '4.11.7' || v.updated !== '2026-12-31') return false;
-        if(cl[0].version !== '4.11.7' || cl[0].date !== '2026-12-31' || cl[1].version !== '4.11.6') return false;
-        if(upd.indexOf("var VERSION = '4.11.7'") === -1) return false;
+        if(v.version !== '4.11.8' || v.updated !== '2026-12-31') return false;
+        if(cl[0].version !== '4.11.8' || cl[0].date !== '2026-12-31' || cl[1].version !== '4.11.7') return false;
+        if(upd.indexOf("var VERSION = '4.11.8'") === -1) return false;
         if(upd.indexOf('version: "3.77.0"') === -1 ||
            upd.indexOf('version: "3.77.0"') > upd.indexOf('version: "3.75.0"')) return false;
         if(histNotes3102().length !== 3) return false;
         if(histNotes3102()[0].indexOf('Verified marks stay at 116') === -1) return false;
         if(histNotes3102()[1].indexOf('hinge and sit-up knee checks no longer guess the hidden leg') === -1) return false;
-        if((idx.match(/\?v=4\.11\.7/g) || []).length !== 24) return false;
+        if((idx.match(/\?v=4\.11\.8/g) || []).length !== 24) return false;
         if(idx.indexOf('?v=3.84.0') >= 0) return false;
         return single.indexOf('src="js/') === -1 &&
-          single.indexOf("var VERSION = '4.11.7'") >= 0 &&
+          single.indexOf("var VERSION = '4.11.8'") >= 0 &&
           single.indexOf("var VERSION = '3.77.0'") === -1 &&
           single.indexOf('prg-bar-fill') >= 0 &&
           single.indexOf('barPct') >= 0 &&
@@ -10694,15 +10694,15 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '4.11.7' || v.updated !== '2026-12-31') return false;
-        if(cl[0].version !== '4.11.7' || cl[0].date !== '2026-12-31' || cl[1].version !== '4.11.6') return false;
-        if(upd.indexOf("var VERSION = '4.11.7'") === -1) return false;
+        if(v.version !== '4.11.8' || v.updated !== '2026-12-31') return false;
+        if(cl[0].version !== '4.11.8' || cl[0].date !== '2026-12-31' || cl[1].version !== '4.11.7') return false;
+        if(upd.indexOf("var VERSION = '4.11.8'") === -1) return false;
         if(upd.indexOf('version: "3.77.0"') === -1 ||
            upd.indexOf('version: "3.77.0"') > upd.indexOf('version: "3.75.0"')) return false;
         if(histNotes3102().length !== 3) return false;
         if(histNotes3102()[0].indexOf('Verified marks stay at 116') === -1) return false;
         if(histNotes3102()[1].indexOf('hinge and sit-up knee checks no longer guess the hidden leg') === -1) return false;
-        if((idxHtml.match(/\?v=4\.11\.7/g) || []).length !== 24) return false;
+        if((idxHtml.match(/\?v=4\.11\.8/g) || []).length !== 24) return false;
         if(idxHtml.indexOf('?v=3.84.0') >= 0) return false;
         return true;
       })());
@@ -10710,7 +10710,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         if(single.indexOf('src="js/') !== -1) return false;
-        if(single.indexOf("var VERSION = '4.11.7'") === -1) return false;
+        if(single.indexOf("var VERSION = '4.11.8'") === -1) return false;
         if(single.indexOf("var VERSION = '3.77.0'") !== -1) return false;
         for(var i = 0; i < NEW15.length; i++)
           if(single.indexOf('id="' + NEW15[i][0] + '"') === -1) return false;
@@ -11131,15 +11131,15 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '4.11.7' || v.updated !== '2026-12-31') return false;
-        if(cl[0].version !== '4.11.7' || cl[0].date !== '2026-12-31' || cl[1].version !== '4.11.6') return false;
-        if(upd.indexOf("var VERSION = '4.11.7'") === -1) return false;
+        if(v.version !== '4.11.8' || v.updated !== '2026-12-31') return false;
+        if(cl[0].version !== '4.11.8' || cl[0].date !== '2026-12-31' || cl[1].version !== '4.11.7') return false;
+        if(upd.indexOf("var VERSION = '4.11.8'") === -1) return false;
         if(upd.indexOf('version: "3.77.0"') === -1 ||
            upd.indexOf('version: "3.77.0"') > upd.indexOf('version: "3.75.0"')) return false;
         if(histNotes3102().length !== 3) return false;
         if(histNotes3102()[0].indexOf('Verified marks stay at 116') === -1) return false;
         if(histNotes3102()[1].indexOf('hinge and sit-up knee checks no longer guess the hidden leg') === -1) return false;
-        if((idxHtml.match(/\?v=4\.11\.7/g) || []).length !== 24) return false;
+        if((idxHtml.match(/\?v=4\.11\.8/g) || []).length !== 24) return false;
         if(idxHtml.indexOf('?v=3.84.0') >= 0) return false;
         return true;
       })());
@@ -11147,7 +11147,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         if(single.indexOf('src="js/') !== -1) return false;
-        if(single.indexOf("var VERSION = '4.11.7'") === -1) return false;
+        if(single.indexOf("var VERSION = '4.11.8'") === -1) return false;
         if(single.indexOf("var VERSION = '3.77.0'") !== -1) return false;
         for(var i = 0; i < NEW10.length; i++)
           if(single.indexOf('id="' + NEW10[i][0] + '"') === -1) return false;
@@ -11512,15 +11512,15 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '4.11.7' || v.updated !== '2026-12-31') return false;
-        if(cl[0].version !== '4.11.7' || cl[0].date !== '2026-12-31' || cl[1].version !== '4.11.6') return false;
-        if(upd.indexOf("var VERSION = '4.11.7'") === -1) return false;
+        if(v.version !== '4.11.8' || v.updated !== '2026-12-31') return false;
+        if(cl[0].version !== '4.11.8' || cl[0].date !== '2026-12-31' || cl[1].version !== '4.11.7') return false;
+        if(upd.indexOf("var VERSION = '4.11.8'") === -1) return false;
         if(upd.indexOf('version: "3.77.0"') === -1 ||
            upd.indexOf('version: "3.77.0"') > upd.indexOf('version: "3.75.0"')) return false;
         if(histNotes3102().length !== 3) return false;
         if(histNotes3102()[0].indexOf('Verified marks stay at 116') === -1) return false;
         if(histNotes3102()[1].indexOf('hinge and sit-up knee checks no longer guess the hidden leg') === -1) return false;
-        if((idxHtml.match(/\?v=4\.11\.7/g) || []).length !== 24) return false;
+        if((idxHtml.match(/\?v=4\.11\.8/g) || []).length !== 24) return false;
         if(idxHtml.indexOf('?v=3.84.0') >= 0) return false;
         return true;
       })());
@@ -11852,15 +11852,15 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '4.11.7' || v.updated !== '2026-12-31') return false;
-        if(cl[0].version !== '4.11.7' || cl[0].date !== '2026-12-31' || cl[1].version !== '4.11.6') return false;
-        if(upd.indexOf("var VERSION = '4.11.7'") === -1) return false;
+        if(v.version !== '4.11.8' || v.updated !== '2026-12-31') return false;
+        if(cl[0].version !== '4.11.8' || cl[0].date !== '2026-12-31' || cl[1].version !== '4.11.7') return false;
+        if(upd.indexOf("var VERSION = '4.11.8'") === -1) return false;
         if(upd.indexOf('version: "3.77.0"') === -1 ||
            upd.indexOf('version: "3.77.0"') > upd.indexOf('version: "3.75.0"')) return false;
         if(histNotes3102().length !== 3) return false;
         if(histNotes3102()[0].indexOf('Verified marks stay at 116') === -1) return false;
         if(histNotes3102()[1].indexOf('hinge and sit-up knee checks no longer guess the hidden leg') === -1) return false;
-        if((idxHtml.match(/\?v=4\.11\.7/g) || []).length !== 24) return false;
+        if((idxHtml.match(/\?v=4\.11\.8/g) || []).length !== 24) return false;
         if(idxHtml.indexOf('?v=3.84.0') >= 0) return false;
         return true;
       })());
@@ -11868,7 +11868,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         if(single.indexOf('src="js/') !== -1) return false;
-        if(single.indexOf("var VERSION = '4.11.7'") === -1) return false;
+        if(single.indexOf("var VERSION = '4.11.8'") === -1) return false;
         if(single.indexOf("var VERSION = '3.77.0'") !== -1) return false;
         for(var i = 0; i < NEW14.length; i++)
           if(single.indexOf('id="' + NEW14[i][0] + '"') === -1) return false;
@@ -12292,15 +12292,15 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '4.11.7' || v.updated !== '2026-12-31') return false;
-        if(cl[0].version !== '4.11.7' || cl[0].date !== '2026-12-31' || cl[1].version !== '4.11.6') return false;
-        if(upd.indexOf("var VERSION = '4.11.7'") === -1) return false;
+        if(v.version !== '4.11.8' || v.updated !== '2026-12-31') return false;
+        if(cl[0].version !== '4.11.8' || cl[0].date !== '2026-12-31' || cl[1].version !== '4.11.7') return false;
+        if(upd.indexOf("var VERSION = '4.11.8'") === -1) return false;
         if(upd.indexOf('version: "3.77.0"') === -1 ||
            upd.indexOf('version: "3.77.0"') > upd.indexOf('version: "3.75.0"')) return false;
         if(histNotes3102().length !== 3) return false;
         if(histNotes3102()[0].indexOf('Verified marks stay at 116') === -1) return false;
         if(histNotes3102()[1].indexOf('hinge and sit-up knee checks no longer guess the hidden leg') === -1) return false;
-        if((idxHtml.match(/\?v=4\.11\.7/g) || []).length !== 24) return false;
+        if((idxHtml.match(/\?v=4\.11\.8/g) || []).length !== 24) return false;
         if(idxHtml.indexOf('?v=3.84.0') >= 0) return false;
         return true;
       })());
@@ -12308,7 +12308,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         if(single.indexOf('src="js/') !== -1) return false;
-        if(single.indexOf("var VERSION = '4.11.7'") === -1) return false;
+        if(single.indexOf("var VERSION = '4.11.8'") === -1) return false;
         if(single.indexOf("var VERSION = '3.77.0'") !== -1) return false;
         for(var i = 0; i < NEW20.length; i++)
           if(single.indexOf('id="' + NEW20[i][0] + '"') === -1) return false;
@@ -12678,15 +12678,15 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var v = JSON.parse(fs.readFileSync(ROOT + 'version.json', 'utf8'));
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
-        if(v.version !== '4.11.7' || v.updated !== '2026-12-31') return false;
-        if(cl[0].version !== '4.11.7' || cl[0].date !== '2026-12-31' || cl[1].version !== '4.11.6') return false;
-        if(upd.indexOf("var VERSION = '4.11.7'") === -1) return false;
+        if(v.version !== '4.11.8' || v.updated !== '2026-12-31') return false;
+        if(cl[0].version !== '4.11.8' || cl[0].date !== '2026-12-31' || cl[1].version !== '4.11.7') return false;
+        if(upd.indexOf("var VERSION = '4.11.8'") === -1) return false;
         if(upd.indexOf('version: "3.77.0"') === -1 ||
            upd.indexOf('version: "3.77.0"') > upd.indexOf('version: "3.75.0"')) return false;
         if(histNotes3102().length !== 3) return false;
         if(histNotes3102()[0].indexOf('Verified marks stay at 116') === -1) return false;
         if(histNotes3102()[1].indexOf('hinge and sit-up knee checks no longer guess the hidden leg') === -1) return false;
-        if((idxHtml.match(/\?v=4\.11\.7/g) || []).length !== 24) return false;
+        if((idxHtml.match(/\?v=4\.11\.8/g) || []).length !== 24) return false;
         if(idxHtml.indexOf('?v=3.84.0') >= 0) return false;
         return true;
       })());
@@ -12694,7 +12694,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       (function(){
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
         if(single.indexOf('src="js/') !== -1) return false;
-        if(single.indexOf("var VERSION = '4.11.7'") === -1) return false;
+        if(single.indexOf("var VERSION = '4.11.8'") === -1) return false;
         if(single.indexOf("var VERSION = '3.77.0'") !== -1) return false;
         if(single.indexOf('id="coachBreak"') === -1) return false;
         for(var i = 0; i < NEW25.length; i++)
@@ -12963,15 +12963,15 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' &&
-          cl[0].version === '4.11.7' && cl[1].version === '4.11.6' &&
-          upd.indexOf("var VERSION = '4.11.7'") !== -1 &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' &&
+          cl[0].version === '4.11.8' && cl[1].version === '4.11.7' &&
+          upd.indexOf("var VERSION = '4.11.8'") !== -1 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
           histNotes3102()[0].indexOf('Verified marks stay at 116') !== -1 && histNotes3102()[1].indexOf('hinge and sit-up knee checks no longer guess the hidden leg') !== -1 &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.86.0') === -1 &&
           single.indexOf('card-break-winter-21') !== -1 &&
-          single.indexOf("var VERSION = '4.11.7'") !== -1 &&
+          single.indexOf("var VERSION = '4.11.8'") !== -1 &&
           single.indexOf('src="js/') === -1;
       })());
   })();
@@ -13167,14 +13167,14 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var idx = fs.readFileSync(ROOT + 'index.html', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' &&
-          cl[0].version === '4.11.7' && cl[1].version === '4.11.6' &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' &&
+          cl[0].version === '4.11.8' && cl[1].version === '4.11.7' &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
           histNotes3102()[0].indexOf('Verified marks stay at 116') >= 0 &&
-          (idx.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idx.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idx.indexOf('?v=3.85.0') === -1 &&
-          single.indexOf("var VERSION = '4.11.7'") >= 0 &&
+          single.indexOf("var VERSION = '4.11.8'") >= 0 &&
           single.indexOf('blockStartChecks') >= 0 &&
           single.indexOf('src="js/') === -1; })());
   })();
@@ -13295,15 +13295,15 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' &&
-          cl[0].version === '4.11.7' && cl[1].version === '4.11.6' &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' &&
+          cl[0].version === '4.11.8' && cl[1].version === '4.11.7' &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
           histNotes3102()[0].indexOf('Verified marks stay at 116') >= 0 &&
           histNotes3102()[1].indexOf('hinge and sit-up knee checks no longer guess the hidden leg') >= 0 &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.86.0') === -1 &&
-          single.indexOf("var VERSION = '4.11.7'") >= 0 &&
+          single.indexOf("var VERSION = '4.11.8'") >= 0 &&
           single.indexOf('card-sprints-d3-12') >= 0 &&
           single.indexOf('src="js/') === -1; })());
   })();
@@ -13346,13 +13346,13 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' &&
-          cl[0].version === '4.11.7' && cl[1].version === '4.11.6' &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' &&
+          cl[0].version === '4.11.8' && cl[1].version === '4.11.7' &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.86.0') === -1 &&
-          single.indexOf("var VERSION = '4.11.7'") >= 0 &&
+          single.indexOf("var VERSION = '4.11.8'") >= 0 &&
           single.indexOf('workout-guide') >= 0 &&
           single.indexOf('src="js/') === -1; })());
   })();
@@ -13402,13 +13402,13 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' &&
-          cl[0].version === '4.11.7' && cl[1].version === '4.11.6' &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' &&
+          cl[0].version === '4.11.8' && cl[1].version === '4.11.7' &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.86.0') === -1 &&
-          single.indexOf("var VERSION = '4.11.7'") >= 0 &&
+          single.indexOf("var VERSION = '4.11.8'") >= 0 &&
           single.indexOf('card-break-winter-24') >= 0 &&
           single.indexOf('src="js/') === -1; })());
   })();
@@ -13473,9 +13473,9 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && cl[0].version === '4.11.7' && cl[1].version === '4.11.6' &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+        return v.version === '4.11.8' && cl[0].version === '4.11.8' && cl[1].version === '4.11.7' &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.86.0') === -1 &&
           single.indexOf('easy general strength circuit, 2 rounds') >= 0 &&
           single.indexOf('src="js/') === -1; })());
@@ -13552,9 +13552,9 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && cl[0].version === '4.11.7' && cl[1].version === '4.11.6' &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+        return v.version === '4.11.8' && cl[0].version === '4.11.8' && cl[1].version === '4.11.7' &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.86.0') === -1 &&
           single.indexOf('pogos (small fast ankle hops) 2 x 10') >= 0 &&
           single.indexOf('src="js/') === -1; })());
@@ -13609,9 +13609,9 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && cl[0].version === '4.11.7' && cl[1].version === '4.11.6' &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+        return v.version === '4.11.8' && cl[0].version === '4.11.8' && cl[1].version === '4.11.7' &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.86.0') === -1 &&
           single.indexOf('6 x chest pass tosses') >= 0 &&
           single.indexOf('core moves 2 rounds') >= 0 &&
@@ -13663,9 +13663,9 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && cl[0].version === '4.11.7' && cl[1].version === '4.11.6' &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+        return v.version === '4.11.8' && cl[0].version === '4.11.8' && cl[1].version === '4.11.7' &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.86.0') === -1 &&
           single.indexOf('each FEF rep (60m total) about 7.5 to 8.0 seconds') >= 0 &&
           single.indexOf('src="js/') === -1; })());
@@ -13735,11 +13735,11 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var css = fs.readFileSync(ROOT + 'css/app.css', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' &&
-          cl[0].version === '4.11.7' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.6' &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' &&
+          cl[0].version === '4.11.8' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.7' &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.86.0') === -1 &&
           css.indexOf('.easy-steps{') !== -1 &&
           single.indexOf('Do this in order:') >= 0 &&
@@ -13901,13 +13901,13 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var bs = fs.readFileSync(ROOT + 'build-single.py', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' &&
-          cl[0].version === '4.11.7' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.6' &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' &&
+          cl[0].version === '4.11.8' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.7' &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.86.0') === -1 &&
-          idxHtml.indexOf('js/warmup.js?v=4.11.7') < idxHtml.indexOf('js/measure.js?v=4.11.7') &&
+          idxHtml.indexOf('js/warmup.js?v=4.11.8') < idxHtml.indexOf('js/measure.js?v=4.11.8') &&
           bs.indexOf('"warmup.js", "measure.js"') >= 0 &&
           single.indexOf('TrackMeasure') >= 0 &&
           single.indexOf('Measure your marks') >= 0 &&
@@ -13972,11 +13972,11 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' &&
-          cl[0].version === '4.11.7' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.6' &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' &&
+          cl[0].version === '4.11.8' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.7' &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.86.0') === -1 &&
           (single.match(/class="verified-mark"/g) || []).length === 116 &&
           single.indexOf('src="js/') === -1 &&
@@ -14070,10 +14070,10 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && cl[0].version === '4.11.7' && cl[1].version === '4.11.6' &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+        return v.version === '4.11.8' && cl[0].version === '4.11.8' && cl[1].version === '4.11.7' &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.86.0') === -1 &&
           single.indexOf('cameraEstimate') >= 0 &&
           single.indexOf('Camera measure') >= 0 &&
@@ -14293,11 +14293,11 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' &&
-          cl[0].version === '4.11.7' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.6' &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' &&
+          cl[0].version === '4.11.8' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.7' &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.92.0') === -1 &&
           (single.match(/class="verified-mark"/g) || []).length === 116 &&
           single.indexOf('src="js/') === -1 &&
@@ -14385,11 +14385,11 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' &&
-          cl[0].version === '4.11.7' && cl[1].version === '4.11.6' &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' &&
+          cl[0].version === '4.11.8' && cl[1].version === '4.11.7' &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.92.0') === -1 &&
           single.indexOf('coachWickets') >= 0 &&
           single.indexOf('Coach wicket setup') >= 0 &&
@@ -14519,11 +14519,11 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' && v.notify === true &&
-          cl[0].version === '4.11.7' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.6' &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' && v.notify === true &&
+          cl[0].version === '4.11.8' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.7' &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.92.0') === -1 &&
           (single.match(/class="verified-mark"/g) || []).length === 116 &&
           single.indexOf('updateOverlay') !== -1 &&
@@ -14633,16 +14633,16 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' && v.notify === true &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' && v.notify === true &&
           histNotes3102().length === 3 &&
           histNotes3102()[0].indexOf('Verified marks stay at 116') !== -1 &&
           histNotes3102()[1].indexOf('hinge and sit-up knee checks no longer guess the hidden leg') !== -1 &&
           histNotes3102()[2].indexOf('dribble, run-through and wall drive drills') !== -1 &&
-          cl[0].version === '4.11.7' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.6' &&
+          cl[0].version === '4.11.8' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.7' &&
           JSON.stringify(cl[0].notes) === JSON.stringify(v.notes) &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.101.0') === -1 &&
           (single.match(/class="verified-mark"/g) || []).length === 116 &&
           single.indexOf('Campos et al. 2022') !== -1 &&
@@ -14759,16 +14759,16 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' && v.notify === true &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' && v.notify === true &&
           histNotes3102().length === 3 &&
           histNotes3102()[0].indexOf('Verified marks stay at 116') !== -1 &&
           histNotes3102()[1].indexOf('hinge and sit-up knee checks no longer guess the hidden leg') !== -1 &&
           histNotes3102()[2].indexOf('dribble, run-through and wall drive drills') !== -1 &&
-          cl[0].version === '4.11.7' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.6' &&
+          cl[0].version === '4.11.8' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.7' &&
           JSON.stringify(cl[0].notes) === JSON.stringify(v.notes) &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.101.0') === -1 &&
           (single.match(/class="verified-mark"/g) || []).length === 116 &&
           single.indexOf('Campos et al. 2022') !== -1 &&
@@ -14859,16 +14859,16 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' && v.notify === true &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' && v.notify === true &&
           histNotes3102().length === 3 &&
           histNotes3102()[0].indexOf('Verified marks stay at 116') !== -1 &&
           histNotes3102()[1].indexOf('hinge and sit-up knee checks no longer guess the hidden leg') !== -1 &&
           histNotes3102()[2].indexOf('dribble, run-through and wall drive drills') !== -1 &&
-          cl[0].version === '4.11.7' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.6' &&
+          cl[0].version === '4.11.8' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.7' &&
           JSON.stringify(cl[0].notes) === JSON.stringify(v.notes) &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.101.0') === -1 &&
           (single.match(/class="verified-mark"/g) || []).length === 116 &&
           single.indexOf('Bangsbo et al. 2025') !== -1 &&
@@ -14949,16 +14949,16 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' && v.notify === true &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' && v.notify === true &&
           histNotes3102().length === 3 &&
           histNotes3102()[0].indexOf('Verified marks stay at 116') !== -1 &&
           histNotes3102()[1].indexOf('hinge and sit-up knee checks no longer guess the hidden leg') !== -1 &&
           histNotes3102()[2].indexOf('dribble, run-through and wall drive drills') !== -1 &&
-          cl[0].version === '4.11.7' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.6' &&
+          cl[0].version === '4.11.8' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.7' &&
           JSON.stringify(cl[0].notes) === JSON.stringify(v.notes) &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.101.0') === -1 &&
           (single.match(/class="verified-mark"/g) || []).length === 116 &&
           single.indexOf('Running twice in one day itself was not tested') !== -1 &&
@@ -15050,12 +15050,12 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' && v.notify === true &&
-          cl[0].version === '4.11.7' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.6' &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' && v.notify === true &&
+          cl[0].version === '4.11.8' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.7' &&
           JSON.stringify(cl[0].notes) === JSON.stringify(v.notes) &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.101.0') === -1 &&
           (single.match(/class="verified-mark"/g) || []).length === 116 &&
           single.indexOf('foot-recovery check no longer guesses the hidden leg') !== -1 &&
@@ -15143,12 +15143,12 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' && v.notify === true &&
-          cl[0].version === '4.11.7' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.6' &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' && v.notify === true &&
+          cl[0].version === '4.11.8' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.7' &&
           JSON.stringify(cl[0].notes) === JSON.stringify(v.notes) &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.101.0') === -1 &&
           (single.match(/class="verified-mark"/g) || []).length === 116 &&
           single.indexOf('foot-recovery check no longer guesses the hidden leg') !== -1 &&
@@ -15247,12 +15247,12 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' && v.notify === true &&
-          cl[0].version === '4.11.7' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.6' &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' && v.notify === true &&
+          cl[0].version === '4.11.8' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.7' &&
           JSON.stringify(cl[0].notes) === JSON.stringify(v.notes) &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.101.0') === -1 &&
           (single.match(/class="verified-mark"/g) || []).length === 116 &&
           single.indexOf('foot-recovery check no longer guesses the hidden leg') !== -1 &&
@@ -15356,12 +15356,12 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' && v.notify === true &&
-          cl[0].version === '4.11.7' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.6' &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' && v.notify === true &&
+          cl[0].version === '4.11.8' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.7' &&
           JSON.stringify(cl[0].notes) === JSON.stringify(v.notes) &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.101.0') === -1 &&
           (single.match(/class="verified-mark"/g) || []).length === 116 &&
           single.indexOf('hinge and sit-up knee checks no longer guess the hidden leg') !== -1 &&
@@ -15471,12 +15471,12 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         var cl = JSON.parse(fs.readFileSync(ROOT + 'changelog.json', 'utf8'));
         var upd = fs.readFileSync(ROOT + 'js/update.js', 'utf8');
         var single = fs.readFileSync(ROOT + 'track-analyzer-single.html', 'utf8');
-        return v.version === '4.11.7' && v.updated === '2026-12-31' && v.notify === true &&
-          cl[0].version === '4.11.7' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.6' &&
+        return v.version === '4.11.8' && v.updated === '2026-12-31' && v.notify === true &&
+          cl[0].version === '4.11.8' && cl[0].date === '2026-12-31' && cl[1].version === '4.11.7' &&
           JSON.stringify(cl[0].notes) === JSON.stringify(v.notes) &&
-          upd.indexOf("var VERSION = '4.11.7'") >= 0 &&
+          upd.indexOf("var VERSION = '4.11.8'") >= 0 &&
           upd.indexOf('version: "4.6.0"') < upd.indexOf('version: "4.0.2"') &&
-          (idxHtml.match(/\?v=4\.11\.7/g) || []).length === 24 &&
+          (idxHtml.match(/\?v=4\.11\.8/g) || []).length === 24 &&
           idxHtml.indexOf('?v=3.101.0') === -1 &&
           (single.match(/class="verified-mark"/g) || []).length === 116 &&
           single.indexOf('hinge and sit-up knee checks no longer guess the hidden leg') !== -1 &&
@@ -15653,7 +15653,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       return ai.indexOf('function runFrameScan')>=0 && ai.indexOf('seekClip(cv,t)')>=0 &&
         ai.indexOf('Scanning frame ')>=0 && ai.indexOf('athlete found in ')>=0 &&
         ai.indexOf('same frame again as crop-zoom')>=0 && ai.indexOf('!AI.scanFinishing) sendAnalyzerPose')>=0 &&
-        idx.indexOf('id="aiScanProgress"')>=0 && idx.indexOf('?v=4.11.7')>=0 && idx.indexOf('?v=4.7.0')===-1; })());
+        idx.indexOf('id="aiScanProgress"')>=0 && idx.indexOf('?v=4.11.8')>=0 && idx.indexOf('?v=4.7.0')===-1; })());
   t('v4.4.0 joint labels + truthful score: good/needs chips, median of measured only, deep clutter trimmed',
     (function(){ var ai=fs.readFileSync(ROOT+'js/ai-analyzer.js','utf8'), idx=fs.readFileSync(ROOT+'index.html','utf8'), css=fs.readFileSync(ROOT+'css/app.css','utf8');
       return ai.indexOf('✓ Looks good: ')>=0 && ai.indexOf('⚠ Needs work: ')>=0 &&
@@ -15671,7 +15671,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         ai.indexOf('AI.tapPoint')>=0 && ai.indexOf('Athlete picked')>=0 &&
         ai.indexOf('function showDetectedSlider')>=0 && idx.indexOf('id="aiDetectedSlider"')>=0 &&
         idx.indexOf('tap the athlete in the video to pick them')>=0 &&
-        ai.indexOf('humanPoseGate(lm, sampler')>=0 && idx.indexOf('?v=4.11.7')>=0 && idx.indexOf('?v=4.7.0')===-1; })());
+        ai.indexOf('humanPoseGate(lm, sampler')>=0 && idx.indexOf('?v=4.11.8')>=0 && idx.indexOf('?v=4.7.0')===-1; })());
 
 
   t('v4.4.0 follow crop: zoom shifts with athlete velocity, clamps in frame, expand zooms out',
@@ -15699,7 +15699,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         ai.indexOf('athleteH < 0.35')>=0 && ai.indexOf('locked on athlete, zoomed in and following')>=0 &&
         ai.indexOf('humanPoseGate(lm, sampler')>=0 &&
         rig.indexOf('function followRoi')>=0 && rig.indexOf('function expandRoi')>=0 &&
-        idx.indexOf('?v=4.11.7')>=0 && idx.indexOf('?v=4.7.0')===-1; })());
+        idx.indexOf('?v=4.11.8')>=0 && idx.indexOf('?v=4.7.0')===-1; })());
 
 
   // --- v4.5.0 honest measured-zero + joint labels ---
@@ -15739,7 +15739,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         ai.indexOf("scored.metricsMeasured>0 ? scored.score + '%'")>=0 &&
         ai.indexOf('!isFinite(scored.metrics[j])')>=0 &&
         ai.indexOf('if(scored.score>0){ (AI.measuredScores')===-1 &&
-        (idx.match(/\?v=4\.11\.7/g)||[]).length===24 && idx.indexOf('?v=4.7.0')===-1; })());
+        (idx.match(/\?v=4\.11\.8/g)||[]).length===24 && idx.indexOf('?v=4.7.0')===-1; })());
   t('v4.5.0 marks stay 116: checked throws cards unmarked, version roll exact',
     (function(){ var idx=fs.readFileSync(ROOT+'index.html','utf8'),
         v=JSON.parse(fs.readFileSync(ROOT+'version.json','utf8')),
@@ -15753,10 +15753,10 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       return (idx.match(/class="verified-mark"/g)||[]).length===116 &&
         cardUnmarked('card-throws-d3-4') && cardUnmarked('card-throws-d1-4') &&
         cardUnmarked('card-throws-d2-11') && cardUnmarked('card-throws-d1-3') &&
-        v.version === '4.11.7' && v.updated==='2026-12-31' && v.notify===true &&
-        cl[0].version === '4.11.7' && cl[0].date==='2026-12-31' && cl[1].version === '4.11.6' &&
-        upd.indexOf("var VERSION = '4.11.7'")>=0 &&
-        single.indexOf("var VERSION = '4.11.7'")>=0 && single.indexOf('src="js/')===-1; })());
+        v.version === '4.11.8' && v.updated==='2026-12-31' && v.notify===true &&
+        cl[0].version === '4.11.8' && cl[0].date==='2026-12-31' && cl[1].version === '4.11.7' &&
+        upd.indexOf("var VERSION = '4.11.8'")>=0 &&
+        single.indexOf("var VERSION = '4.11.8'")>=0 && single.indexOf('src="js/')===-1; })());
 
   // --- v4.6.0 Compare old vs new (side by side + ghost overlay) ---
   try{ load('js/compare.js'); }catch(e){ console.log('compare load error: ' + (e && e.message)); }
@@ -15815,8 +15815,8 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         idx.indexOf('id="compareOffsetBack"')>=0 && idx.indexOf('normal speed')>=0 &&
         idx.indexOf('by percent of their length')===-1 &&
         idx.indexOf('0.25×')>=0 && idx.indexOf('0.5×')>=0 &&
-        idx.indexOf('js/compare.js?v=4.11.7')>idx.indexOf('js/ai-analyzer.js?v=4.11.7') &&
-        (idx.match(/\?v=4\.11\.7/g)||[]).length===24 && idx.indexOf('?v=4.7.0')===-1 &&
+        idx.indexOf('js/compare.js?v=4.11.8')>idx.indexOf('js/ai-analyzer.js?v=4.11.8') &&
+        (idx.match(/\?v=4\.11\.8/g)||[]).length===24 && idx.indexOf('?v=4.7.0')===-1 &&
         cmp.indexOf('URL.createObjectURL')>=0 && cmp.indexOf('URL.revokeObjectURL')>=0 &&
         cmp.indexOf('followerRate')===-1 && cmp.indexOf('timeAtPercent')===-1 &&
         cmp.indexOf('requestFullscreen')>=0 && cmp.indexOf('compare-fs-fallback')>=0 &&
@@ -15831,11 +15831,11 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         upd=fs.readFileSync(ROOT+'js/update.js','utf8'),
         single=fs.readFileSync(ROOT+'track-analyzer-single.html','utf8');
       return (idx.match(/class="verified-mark"/g)||[]).length===116 &&
-        v.version==='4.11.7' && v.updated==='2026-12-31' && v.notify===true &&
-        cl[0].version==='4.11.7' && cl[0].date==='2026-12-31' && cl[1].version==='4.11.6' &&
+        v.version==='4.11.8' && v.updated==='2026-12-31' && v.notify===true &&
+        cl[0].version==='4.11.8' && cl[0].date==='2026-12-31' && cl[1].version==='4.11.7' &&
         JSON.stringify(v.notes)===JSON.stringify(cl[0].notes) &&
-        upd.indexOf("var VERSION = '4.11.7'")>=0 &&
-        single.indexOf("var VERSION = '4.11.7'")>=0 &&
+        upd.indexOf("var VERSION = '4.11.8'")>=0 &&
+        single.indexOf("var VERSION = '4.11.8'")>=0 &&
         single.indexOf('TrackCompare')>=0 && single.indexOf('src="js/')===-1; })());
 
   // --- v4.6.1 ghost overlay fix: top slot must not hide the old clip ---
@@ -15856,14 +15856,14 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
       return cmp.indexOf('state.time >= timelineEnd()')>=0 &&
         cmp.indexOf('applyRates(); applyTime();')>=0 &&
         cmp.indexOf('toggleFullscreen')>=0 && cmp.indexOf('state.loop')>=0 &&
-        (idx.match(/\?v=4\.11\.7/g)||[]).length===24 && idx.indexOf('?v=4.7.0')===-1 &&
+        (idx.match(/\?v=4\.11\.8/g)||[]).length===24 && idx.indexOf('?v=4.7.0')===-1 &&
         (idx.match(/class="verified-mark"/g)||[]).length===116 &&
-        v.version==='4.11.7' && v.updated==='2026-12-31' && v.notify===true &&
-        cl[0].version==='4.11.7' && cl[0].date==='2026-12-31' && cl[1].version==='4.11.6' &&
+        v.version==='4.11.8' && v.updated==='2026-12-31' && v.notify===true &&
+        cl[0].version==='4.11.8' && cl[0].date==='2026-12-31' && cl[1].version==='4.11.7' &&
         JSON.stringify(v.notes)===JSON.stringify(cl[0].notes) &&
-        upd.indexOf("var VERSION = '4.11.7'")>=0 &&
+        upd.indexOf("var VERSION = '4.11.8'")>=0 &&
         upd.indexOf('version: "4.9.1"')<upd.indexOf('version: "4.7.0"') &&
-        single.indexOf("var VERSION = '4.11.7'")>=0 &&
+        single.indexOf("var VERSION = '4.11.8'")>=0 &&
         single.indexOf('background:transparent')>=0 &&
         single.indexOf('src="js/')===-1; })());
 
@@ -16007,10 +16007,10 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
   // --- v4.9.2 service worker + stale-shell cleanup (no user-data loss) ---
   t('v4.9.2 cache names: only old track-analyzer-shell-* are stale',
     (function(){ var U=W.TrackUpdate;
-      return U.shellCacheName()==='track-analyzer-shell-v4.11.7' &&
+      return U.shellCacheName()==='track-analyzer-shell-v4.11.8' &&
         U.isStaleShellCache('track-analyzer-shell-v4.8.0')===true &&
         U.isStaleShellCache('track-analyzer-shell-v4.9.1')===true &&
-        U.isStaleShellCache('track-analyzer-shell-v4.11.7')===false &&
+        U.isStaleShellCache('track-analyzer-shell-v4.11.8')===false &&
         U.isStaleShellCache('track-analyzer-shell-v4.9.2','4.9.3')===true &&
         U.isStaleShellCache('voidos-shell-v1')===false &&
         U.isStaleShellCache('workbox-precache')===false &&
@@ -16062,11 +16062,11 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         upd=fs.readFileSync(ROOT+'js/update.js','utf8'),
         v=JSON.parse(fs.readFileSync(ROOT+'version.json','utf8')),
         cl=JSON.parse(fs.readFileSync(ROOT+'changelog.json','utf8'));
-      var scripts=(idx.match(/<script src="js\/[a-z-]+\.js\?v=4\.11\.7"><\/script>/g)||[]);
+      var scripts=(idx.match(/<script src="js\/[a-z-]+\.js\?v=4\.11\.8"><\/script>/g)||[]);
       var shellListed=scripts.every(function(tag){
         var name=tag.match(/js\/([a-z-]+)\.js/)[1];
         return sw.indexOf("'js/"+name+".js?v=' + SW_VERSION")>=0; });
-      return sw.indexOf("var SW_VERSION = '4.11.7'")>=0 &&
+      return sw.indexOf("var SW_VERSION = '4.11.8'")>=0 &&
         sw.indexOf("SHELL_CACHE_PREFIX = 'track-analyzer-shell-'")>=0 &&
         sw.indexOf('self.skipWaiting()')>=0 && sw.indexOf('self.clients.claim()')>=0 &&
         sw.indexOf('names.filter(isStaleShellCache)')>=0 &&
@@ -16078,7 +16078,7 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         (sw.match(/'js\//g)||[]).length===23 &&
         upd.indexOf("register('sw.js', { updateViaCache: 'none' })")>=0 &&
         upd.indexOf('clearStaleShellCaches(VERSION)')>=0 &&
-        v.version==='4.11.7' && cl[0].version==='4.11.7' && cl[1].version==='4.11.6' &&
+        v.version==='4.11.8' && cl[0].version==='4.11.8' && cl[1].version==='4.11.7' &&
         (idx.match(/class="verified-mark"/g)||[]).length===116 &&
         idx.indexOf('id="stopwatch"')===-1; })());
 
@@ -16189,14 +16189,14 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         ai.indexOf("typeof fr.score === 'number' && isFinite(fr.score)")>=0 &&
         (idx.match(/class="verified-mark"/g)||[]).length===116 &&
         idx.indexOf('id="stopwatch"')===-1 &&
-        (idx.match(/\?v=4\.11\.7/g)||[]).length===24 && idx.indexOf('?v=4.10.0')===-1 &&
-        v.version==='4.11.7' && v.updated==='2026-12-31' && v.notify===true &&
-        cl[0].version==='4.11.7' && cl[0].date==='2026-12-31' && cl[1].version==='4.11.6' &&
+        (idx.match(/\?v=4\.11\.8/g)||[]).length===24 && idx.indexOf('?v=4.10.0')===-1 &&
+        v.version==='4.11.8' && v.updated==='2026-12-31' && v.notify===true &&
+        cl[0].version==='4.11.8' && cl[0].date==='2026-12-31' && cl[1].version==='4.11.7' &&
         JSON.stringify(v.notes)===JSON.stringify(cl[0].notes) &&
-        upd.indexOf("var VERSION = '4.11.7'")>=0 &&
-        upd.indexOf('version: "4.11.7"')<upd.indexOf('version: "4.11.6"') &&
-        sw.indexOf("var SW_VERSION = '4.11.7'")>=0 &&
-        single.indexOf("var VERSION = '4.11.7'")>=0 && single.indexOf('src="js/')===-1; })());
+        upd.indexOf("var VERSION = '4.11.8'")>=0 &&
+        upd.indexOf('version: "4.11.8"')<upd.indexOf('version: "4.11.7"') &&
+        sw.indexOf("var SW_VERSION = '4.11.8'")>=0 &&
+        single.indexOf("var VERSION = '4.11.8'")>=0 && single.indexOf('src="js/')===-1; })());
 
 
   // --- v4.11.7 QR join + measured clock sync + scheduled start ---
@@ -16244,11 +16244,11 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         b.indexOf('var audioReady = starterUnlockAudio()')>=0 &&
         b.indexOf("document.addEventListener('visibilitychange'")>=0 &&
         b.indexOf('starterGun()')>=0 && b.indexOf('SpeechSynthesisUtterance')>=0 &&
-        (idx.match(/\?v=4\.11\.7/g)||[]).length===24 && idx.indexOf('?v=4.10.0')===-1 &&
-        v.version==='4.11.7' && cl[0].version==='4.11.7' && cl[1].version==='4.11.6' &&
+        (idx.match(/\?v=4\.11\.8/g)||[]).length===24 && idx.indexOf('?v=4.10.0')===-1 &&
+        v.version==='4.11.8' && cl[0].version==='4.11.8' && cl[1].version==='4.11.7' &&
         JSON.stringify(v.notes)===JSON.stringify(cl[0].notes) &&
-        upd.indexOf("var VERSION = '4.11.7'")>=0 && sw.indexOf("var SW_VERSION = '4.11.7'")>=0 &&
-        single.indexOf("var VERSION = '4.11.7'")>=0 && single.indexOf('starterPlan')>=0 && single.indexOf('src="js/')===-1; })());
+        upd.indexOf("var VERSION = '4.11.8'")>=0 && sw.indexOf("var SW_VERSION = '4.11.8'")>=0 &&
+        single.indexOf("var VERSION = '4.11.8'")>=0 && single.indexOf('starterPlan')>=0 && single.indexOf('src="js/')===-1; })());
 
   t('v4.11.7 starter gun: embedded starter-pistol clip, decoded on unlock, echo synth fallback, in single file',
     (function(){ var b=fs.readFileSync(ROOT+'js/blockstarts.js','utf8'),
@@ -16308,15 +16308,15 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         single=fs.readFileSync(ROOT+'track-analyzer-single.html','utf8'),
         v=JSON.parse(fs.readFileSync(ROOT+'version.json','utf8')),
         cl=JSON.parse(fs.readFileSync(ROOT+'changelog.json','utf8'));
-      return idx.indexOf('id="topbarVersion">v4.11.7</div>')>=0 &&
+      return idx.indexOf('id="topbarVersion">v4.11.8</div>')>=0 &&
         idx.indexOf('>v4.0.1</div>')===-1 &&
         upd.indexOf("$('topbarVersion')")>=0 &&
         upd.indexOf("topVerEl.textContent = 'v' + VERSION")>=0 &&
-        (idx.match(/\?v=4\.11\.7/g)||[]).length===24 && idx.indexOf('?v=4.11.6')===-1 &&
-        v.version==='4.11.7' && cl[0].version==='4.11.7' && cl[1].version==='4.11.6' &&
+        (idx.match(/\?v=4\.11\.8/g)||[]).length===24 && idx.indexOf('?v=4.11.7')===-1 &&
+        v.version==='4.11.8' && cl[0].version==='4.11.8' && cl[1].version==='4.11.7' &&
         JSON.stringify(v.notes)===JSON.stringify(cl[0].notes) &&
-        upd.indexOf("var VERSION = '4.11.7'")>=0 && sw.indexOf("var SW_VERSION = '4.11.7'")>=0 &&
-        single.indexOf('id="topbarVersion">v4.11.7</div>')>=0 && single.indexOf('src="js/')===-1; })());
+        upd.indexOf("var VERSION = '4.11.8'")>=0 && sw.indexOf("var SW_VERSION = '4.11.8'")>=0 &&
+        single.indexOf('id="topbarVersion">v4.11.8</div>')>=0 && single.indexOf('src="js/')===-1; })());
 
   // --- v4.11.7 Two cameras visible + starter voice toggle ---
   t('v4.11.3 two cameras: picker visible at top of Analyze, dual panel shows only in dual mode, QR switches mode',
@@ -16352,20 +16352,20 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
         b.indexOf('armStarterVoiceListening(true)')>=0 &&
         b.indexOf('Voice commands turned OFF — mic was blocked')>=0 &&
         single.indexOf('role="switch" aria-checked="false"')>=0; })());
-  t('v4.11.7 version roll exact: 4.11.7 over 4.11.3 everywhere, marks 116, no stopwatch',
+  t('v4.11.8 version roll exact: 4.11.8 over 4.11.7 everywhere, marks 116, no stopwatch',
     (function(){ var idx=fs.readFileSync(ROOT+'index.html','utf8'),
         v=JSON.parse(fs.readFileSync(ROOT+'version.json','utf8')),
         cl=JSON.parse(fs.readFileSync(ROOT+'changelog.json','utf8')),
         upd=fs.readFileSync(ROOT+'js/update.js','utf8'), sw=fs.readFileSync(ROOT+'sw.js','utf8'),
         single=fs.readFileSync(ROOT+'track-analyzer-single.html','utf8');
-      return (idx.match(/\?v=4\.11\.7/g)||[]).length===24 && idx.indexOf('?v=4.11.6')===-1 &&
-        idx.indexOf('id="topbarVersion">v4.11.7</div>')>=0 &&
-        v.version==='4.11.7' && cl[0].version==='4.11.7' && cl[1].version==='4.11.6' &&
+      return (idx.match(/\?v=4\.11\.8/g)||[]).length===24 && idx.indexOf('?v=4.11.7')===-1 &&
+        idx.indexOf('id="topbarVersion">v4.11.8</div>')>=0 &&
+        v.version==='4.11.8' && cl[0].version==='4.11.8' && cl[1].version==='4.11.7' &&
         JSON.stringify(v.notes)===JSON.stringify(cl[0].notes) &&
-        upd.indexOf("var VERSION = '4.11.7'")>=0 &&
-        upd.indexOf('version: "4.11.7"')<upd.indexOf('version: "4.11.6"') &&
-        sw.indexOf("var SW_VERSION = '4.11.7'")>=0 &&
-        single.indexOf("var VERSION = '4.11.7'")>=0 && single.indexOf('src="js/')===-1 &&
+        upd.indexOf("var VERSION = '4.11.8'")>=0 &&
+        upd.indexOf('version: "4.11.8"')<upd.indexOf('version: "4.11.7"') &&
+        sw.indexOf("var SW_VERSION = '4.11.8'")>=0 &&
+        single.indexOf("var VERSION = '4.11.8'")>=0 && single.indexOf('src="js/')===-1 &&
         (idx.match(/class="verified-mark"/g)||[]).length===116 && idx.indexOf('id="stopwatch"')===-1; })());
 
 
@@ -16763,6 +16763,51 @@ t('v3.55.0 layout: reduced-motion guard still intact and the hero, switchers and
   t('cam2 waiting status: hello says waiting for video, wait clears only when playing',
     dualSrc.indexOf('waiting for its video') >= 0 && dualSrc.indexOf('remoteVideoPlaying()') >= 0 &&
     dualSrc.indexOf('watchMediaArrival()') >= 0);
+
+  // --- v4.11.8 REC recording timer number, Solo + both cameras ---
+  t('v4.11.8 REC timer text: 0:00 counting up, minutes and hours honest',
+    (() => { const f=W.TrackCam.recElapsedText;
+      return f(0)==='0:00' && f(999)==='0:00' && f(1000)==='0:01' &&
+        f(9000)==='0:09' && f(65000)==='1:05' && f(600000)==='10:00' &&
+        f(3661000)==='1:01:01' && f(-5000)==='0:00' && f(undefined)==='0:00'; })());
+  t('v4.11.8 REC timer: start shows badge with elapsed number, stop hides and resets',
+    await (async () => {
+      const a=W.document.getElementById('testRecA'), b=W.document.getElementById('testRecB');
+      a.hidden=true; b.hidden=true;
+      W.TrackCam.recBadgeStart('test-rec', ['testRecA','testRecB'], Date.now()-65000);
+      const shown = a.hidden===false && b.hidden===false &&
+        a.textContent.indexOf('REC 1:05')>=0 && b.textContent.indexOf('REC 1:05')>=0;
+      W.TrackCam.recBadgeStop('test-rec');
+      const hiddenNow = a.hidden===true && b.hidden===true;
+      await sleep(300); // interval really cleared: badge stays hidden
+      return shown && hiddenNow && a.hidden===true && b.hidden===true;
+    })());
+  t('v4.11.8 REC timer wiring: badge on Solo + Camera 1 + Camera 2, starts/stops with real recorders',
+    (() => { const idx=fs.readFileSync(ROOT+'index.html','utf8'),
+        css=fs.readFileSync(ROOT+'css/app.css','utf8'),
+        kit=fs.readFileSync(ROOT+'js/camera-kit.js','utf8'),
+        ai=fs.readFileSync(ROOT+'js/ai-analyzer.js','utf8'),
+        dual=fs.readFileSync(ROOT+'js/dualcam.js','utf8'),
+        single=fs.readFileSync(ROOT+'track-analyzer-single.html','utf8'),
+        vj=fs.readFileSync(ROOT+'version.json','utf8');
+      return ['aiRecTimer','dualLocalRecTimer','dualRemoteRecTimer','dualJoinLocalRecTimer','dualJoinRemoteRecTimer']
+          .every(id=>idx.indexOf('id="'+id+'"')>=0) &&
+        (idx.match(/class="rec-timer"/g)||[]).length===5 &&
+        idx.indexOf('REC&nbsp;<span class="rec-time">0:00</span>')>=0 &&
+        css.indexOf('.rec-timer{position:absolute;top:8px;right:8px')>=0 &&
+        css.indexOf('.rec-timer[hidden]{display:none}')>=0 &&
+        css.indexOf('.rec-dot{width:11px')>=0 && css.indexOf('background:var(--danger)')>=0 &&
+        kit.indexOf('recBadgeStart: function(group, ids, startedAt)')>=0 &&
+        kit.indexOf('recBadgeStop: function(group)')>=0 &&
+        ai.indexOf("recBadgeStart('solo', ['aiRecTimer'], AI.soloRecStartedAt)")>=0 &&
+        ai.indexOf("recBadgeStop('solo')")>=0 &&
+        dual.indexOf("recBadgeStart('dual-local'")>=0 &&
+        dual.indexOf("recBadgeStart('dual-remote'")>=0 &&
+        dual.indexOf("recBadgeStop('dual-local')")>=0 &&
+        dual.indexOf("recBadgeStop('dual-remote')")>=0 &&
+        dual.indexOf("sendMsg({ type: 'rec-started', at: D.recStartedAt });")>=0 &&
+        single.indexOf('aiRecTimer')>=0 && single.indexOf('recElapsedText')>=0 &&
+        vj.indexOf('Recording timer')>=0; })());
   console.log('\n' + (results.length - failures) + '/' + results.length + ' PASS');
   process.exit(failures ? 1 : 0);
 })().catch(e => { console.error('HARNESS ERROR', e && e.stack || e); process.exit(2); });

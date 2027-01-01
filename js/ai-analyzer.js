@@ -6055,9 +6055,13 @@ function startSoloRecording(stream){
     AI.recSession = AI.session;
     rec.start(250);
     AI.recorder = rec;
+    /* REC badge counts from the moment the recorder really rolls. */
+    AI.soloRecStartedAt = Date.now();
+    if(window.TrackCam) window.TrackCam.recBadgeStart('solo', ['aiRecTimer'], AI.soloRecStartedAt);
   }catch(e){ AI.recorder = null; }
 }
 function stopSoloRecording(){
+  if(window.TrackCam) window.TrackCam.recBadgeStop('solo');
   var rec = AI.recorder;
   AI.recorder = null;
   if(!rec) return;
@@ -6177,6 +6181,7 @@ function startAI(reuseStream, opts){
    * The previous recorded clip's URL was released by the clipUrl
    * revoke above, so the video element cannot keep showing it. */
   AI.recorder = null;
+  if(window.TrackCam) window.TrackCam.recBadgeStop('solo');
   if(!(opts && opts.keepRecording)) AI.recChunks = [];
   AI.recSession = null;
   AI.soloAutoStop = { seenPolls: 0, armed: false, exitArmed: false, missingSince: 0, counting: false };

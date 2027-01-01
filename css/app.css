@@ -2140,3 +2140,10 @@ body[data-active-view="plan"] .v4-hero{display:flex}
 .ai-preview-card[data-rot="270"] video,.ai-preview-card[data-rot="270"] canvas,.ai-preview-card[data-rot="270"] .ai-joint-labels{transform:translate(-50%,-50%) rotate(270deg)}
 .dual-video-stage[data-rot="180"] video,.dual-video-stage[data-rot="180"] canvas,
 .ai-preview-card[data-rot="180"] video,.ai-preview-card[data-rot="180"] canvas,.ai-preview-card[data-rot="180"] .ai-joint-labels{transform:rotate(180deg)}
+
+/* REC recording timer (v4.11.8): red dot + REC + elapsed number on the
+ * feed while that camera's recorder is really rolling. Top-right, clear
+ * of the skeleton/angle tags; never blocks taps on the video. */
+.rec-timer{position:absolute;top:8px;right:8px;z-index:7;display:flex;align-items:center;gap:7px;background:var(--black-a65);color:var(--white);font-size:19px;font-weight:800;letter-spacing:.04em;padding:6px 12px;border-radius:999px;pointer-events:none;font-variant-numeric:tabular-nums;line-height:1}
+.rec-timer[hidden]{display:none}
+.rec-dot{width:11px;height:11px;border-radius:50%;background:var(--danger);flex:none}
