@@ -708,6 +708,7 @@ function setRigFpsMode(m){
 }
 function getRigFpsMode(){ return rigFpsMode; }
 var inferTimes = [];
+var lastInferAt = 0; /* v4.11.5: last COMPLETED inference, pose or empty */
 /* v3.0.0: pure fps snapshot against an explicit clock — the logic the
  * honesty tests exercise. infer counts only timestamps inside the last
  * second; draw is the EMA while frames are actually landing, else 0. */
@@ -1707,7 +1708,15 @@ function runInference(rig){
     return sendPose(offscreen).then(function(first){
       var firstLm = first && first.lm;
       var firstGate = gateOf(first);
-      if(firstLm && firstGate.ok && !poseWeak(firstLm) && !needsRoiCrop(firstLm, ih)) return first;
+      /* v4.11.5: a gate-ok first pose is accepted as-is. The old code
+       * re-ran 640px + crop whenever the pose was "weak" (athlete
+       * close/cropped — exactly block starts), tripling inference
+       * time per feed and starving both skeletons. Crop only for a
+       * genuinely small athlete. */
+      if(firstLm && firstGate.ok){
+        if(needsRoiCrop(firstLm, ih) && poseStrength(firstLm).height < 0.35) return cropPass(firstLm, first);
+        return first;
+      }
       var in2=inferInputSize(vw, vh, 640), iw2=in2.w, ih2=in2.h;
       if(offscreen.width!==iw2) offscreen.width=iw2;
       if(offscreen.height!==ih2) offscreen.height=ih2;
@@ -1734,11 +1743,20 @@ function runInference(rig){
     trackingStep(rig.trackState, finalGate);
     if(poseLm && !(finalGate && finalGate.ok)) poseLm = null;
     if(poseLm){
+      rig.missStreak = 0;
       poseLm = emaSmoothLandmarks(rig.emaLm, poseLm, 0.5);
       rig.emaLm = poseLm;
       poseGotResult = true;
     }
     if(!poseLm){
+      /* v4.11.5: hold the last pose through brief misses instead of
+       * erasing the skeleton on ONE empty inference (the flicker in
+       * the Dec 31 video). Freshness for auto-stop still expires via
+       * lastTargetT, so holding the drawing never fakes presence. */
+      rig.missStreak = (rig.missStreak || 0) + 1;
+      if(rig.hasTarget && rig.missStreak <= 2 && Date.now() - rig.lastTargetT < 900){
+        return null;
+      }
       rig.emaLm = null;
       snapshotPrev(rig); clearPoseStore(rig.poseTarget);
       clearPoseStore(rig.poseDisplay);
@@ -1752,7 +1770,8 @@ function runInference(rig){
       rig.paintGen++; ensureDrawLoop();
       return null;
     }
-    if(rig.wantsHands === false) return { poseLm: poseLm, handsOut: null };
+    rig.inferCount = (rig.inferCount || 0) + 1;
+    if(rig.wantsHands === false || rig.inferCount % 2 === 0) return { poseLm: poseLm, handsOut: null };
     return ensureHands().then(function(){
       /* Hands on a bigger frame (640px) — see HANDS_INPUT_WIDTH. */
       if(!handsOffscreen){
@@ -1796,9 +1815,6 @@ function runInference(rig){
       rig.hasTarget = poseAny || handAny;
       if(rig.hasTarget){ rig.everLocked = true; rig.lastTargetT = Date.now(); rig.targetT = rig.lastTargetT; }
       rig.paintGen++; ensureDrawLoop();
-      /* v2.2.0: inference rate for the fps readout. */
-      inferTimes.push(Date.now());
-      while(inferTimes.length && Date.now() - inferTimes[0] > 1000) inferTimes.shift();
       var faceSeen = rig.poseTarget.has[0] === 1;
       var frontal = isFrontalPose(out.poseLm);
       /* v2.1.7 gesture smoothing: a new finger count must appear in 2
@@ -1835,6 +1851,13 @@ function runInference(rig){
       if(!anyFreshTarget()) notifyAll('poseFail');
     }
   }).then(function(){
+    /* v4.11.5: count EVERY completed inference, including empty
+     * frames. Before, only pose-found frames counted, so fps.infer
+     * hit 0 exactly when the athlete left — auto-stop read that as
+     * "model stalled" and its countdown reset forever. */
+    lastInferAt = Date.now();
+    inferTimes.push(lastInferAt);
+    while(inferTimes.length && lastInferAt - inferTimes[0] > 1000) inferTimes.shift();
     /* v3.68.0: time this inference and let the cadence follow the
      * device — fast phones measure more often, slow ones back off. */
     if(quality.adaptive) noteInferDuration(Date.now() - inferStartedAt);
@@ -1988,6 +2011,7 @@ window.TrackRig = {
    * now computed against the wall clock at read time: stale inference
    * timestamps never count, and the draw rate reads 0 once no frame
    * has been drawn for half a second. */
+  getLastInferAt: function(){ return lastInferAt; },
   getFps: function(){
     var now = Date.now();
     while(inferTimes.length && now - inferTimes[0] > 1000) inferTimes.shift();

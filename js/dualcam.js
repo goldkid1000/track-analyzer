@@ -857,7 +857,15 @@ function autoStopStep(st, seenEither, inferAlive, now, recStartedAt){
     return '';
   }
   if(!st.armed) return '';
-  if(!inferAlive){ st.missingSince = 0; st.counting = false; return ''; }
+  /* v4.11.5: a stalled model must never freeze the countdown. Before,
+   * inferAlive went false the moment the athlete left (empty frames
+   * were not counted as inferences), missingSince reset every tick,
+   * and recording never stopped. Now: keep counting; if inference
+   * stays dead 4s into the countdown, stop + analyze anyway — the
+   * clip is saved either way, a stuck recording helps nobody. */
+  if(!inferAlive && st.missingSince && now - st.missingSince >= 4000 &&
+     now - recStartedAt >= AUTO_STOP_MIN_REC_MS) return 'stop';
+  if(!inferAlive && !st.missingSince){ st.missingSince = now; st.counting = true; return 'counting'; }
   if(!st.missingSince){ st.missingSince = now; st.counting = true; return 'counting'; }
   st.counting = true;
   if(now - st.missingSince >= AUTO_STOP_MISSING_MS && now - recStartedAt >= AUTO_STOP_MIN_REC_MS) return 'stop';
@@ -868,7 +876,11 @@ function autoStopTick(){
   var seen = athleteSeenIn(window.TrackRig.getPoseLandmarks('dual-cam1')) ||
              athleteSeenIn(window.TrackRig.getPoseLandmarks('dual-cam2'));
   var inferAlive = false;
-  try{ var fps = window.TrackRig.getFps(); inferAlive = !!(fps && fps.infer > 0); }catch(e){}
+  try{
+    var fps = window.TrackRig.getFps();
+    var lastInfer = window.TrackRig.getLastInferAt ? window.TrackRig.getLastInferAt() : 0;
+    inferAlive = !!((fps && fps.infer > 0) || (lastInfer && Date.now() - lastInfer < 3000));
+  }catch(e){}
   var wasCounting = D.autoStop.counting;
   var verdict = autoStopStep(D.autoStop, seen, inferAlive, Date.now(), D.recStartedAt);
   if(verdict === 'stop'){
@@ -1417,28 +1429,50 @@ function dualMoments(mode, samples, analysis){
   out.sort(function(a, b){ return a.t - b.t; });
   return out;
 }
-function runLocalAnalysis(){
-  resetDualFacing(); // v3.11.0: facing memory is per clip, never carried over
-  if(!D.localBlob || !window.Pose){ D.localAnalysis = { label: D.localLabel, score: null, metrics: [0, 0, 0], issue: 'unavailable', headline: 'Check unavailable on this clip', fix: DUAL_FIX.unavailable, frames: 0, activity: 'none', moments: [] }; finishLocalAnalysis(); return; }
-  var url = URL.createObjectURL(D.localBlob);
-  var v = document.createElement('video');
-  v.src = url; v.muted = true; v.setAttribute('playsinline', '');
-  /* v2.6.0: iOS Safari often refuses to decode a video that was never added
-   * to the DOM, so v.play() rejects and the clip scores "unavailable".
-   * Attach it hidden; finish() removes it. */
-  v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
-  v.setAttribute('aria-hidden', 'true');
-  try{ document.body.appendChild(v); }catch(e){}
-  var feats = [], samples = [], timer = null, done = false;
-  var pose;
-  try{
-    pose = new Pose({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f; } });
-    pose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
-    /* v4.0.2: hysteresis gate + EMA + confidence counts. No gate
-     * pass = frame set aside; low measured yield = no score. */
-    var track = { locked:false, misses:0, lastOkT:0 }, ema = null;
-    var conf = { sampled:0, measured:0, jointsSeen:0 };
-    D._localConf = conf;
+/* v4.11.5 deep two-camera analysis, same quality path as an uploaded
+ * clip: paused frame-by-frame seek scan (30fps, cap 240 frames, seek
+ * must land) instead of playing at speed and sampling every 150ms,
+ * then an automatic second pass offset half a step with stricter
+ * pose confidence. Both cameras run this on their own clip; the
+ * verdict carries the double-check result. Disagreement is said
+ * plainly — never averaged away. */
+function dualScanPlan(dur){
+  if(!isFinite(dur) || dur <= 0) return null;
+  var total = Math.max(1, Math.min(240, Math.round(dur * 30)));
+  return { total: total, step: dur / total };
+}
+function dualCheckVerdict(a, b){
+  var as = (a && a.score !== null && a.score !== undefined) ? a.score : null;
+  var bs = (b && b.score !== null && b.score !== undefined) ? b.score : null;
+  if(as === null && bs === null) return { status:'agree-none', text:'Double-checked frame by frame — both passes couldn\u2019t score this angle. Retake with full body in frame.' };
+  if(as === null || bs === null) return { status:'disagree', text:'Double-check disagrees — one pass couldn\u2019t score this angle, so don\u2019t trust a single fix from it. Retake side-on, full body in frame.' };
+  if(Math.abs(as - bs) <= 5 && a.issue === b.issue)
+    return { status:'agree', text:'Double-checked frame by frame \u2713 — second stricter pass agrees: ' + as + '% vs ' + bs + '%, same clearest fix.' };
+  if(Math.abs(as - bs) <= 5)
+    return { status:'close', text:'Double-checked frame by frame — scores agree (' + as + '% vs ' + bs + '%), clearest fix differs between passes, so treat the fix as a maybe.' };
+  return { status:'disagree', text:'Double-check disagrees (' + as + '% vs ' + bs + '%) — too close to call from this angle. Retake side-on, full body in frame.' };
+}
+function dualSeek(v, t){
+  return new Promise(function(res){
+    var done = false;
+    function fin(ok){ if(done) return; done = true; v.removeEventListener('seeked', on); clearTimeout(tm); res(ok); }
+    function on(){ fin(Math.abs((v.currentTime || 0) - t) < 0.04 && !v.seeking); }
+    var tm = setTimeout(function(){ fin(false); }, 2500);
+    v.addEventListener('seeked', on);
+    try{ v.currentTime = t; }catch(e){ fin(false); }
+  });
+}
+function dualScanPass(v, dur, pass){
+  return new Promise(function(resolve){
+    var plan = dualScanPlan(dur);
+    var feats = [], samples = [], conf = { sampled:0, measured:0, jointsSeen:0, seekFails:0 };
+    var pose, waiter = null;
+    try{
+      pose = new Pose({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f; } });
+      pose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true,
+        minDetectionConfidence: pass === 2 ? 0.7 : 0.6, minTrackingConfidence: pass === 2 ? 0.7 : 0.6 });
+    }catch(e){ resolve({ feats:feats, samples:samples, conf:conf }); return; }
+    var track = { locked:false, misses:0, lastOkT:0 };
     pose.onResults(function(res){
       conf.sampled++;
       var lm = res && res.poseLandmarks;
@@ -1448,43 +1482,84 @@ function runLocalAnalysis(){
       if(gate && typeof gate.jointsSeen === 'number') conf.jointsSeen = Math.max(conf.jointsSeen, gate.jointsSeen);
       if(window.TrackRig && window.TrackRig.trackingStep)
         window.TrackRig.trackingStep(track, gate && gate.ok ? gate : null);
-      if(!gate || !gate.ok){ if(!track.locked) ema = null; return; }
-      ema = lm; /* EMA is display-only (rig); measurement stays raw */
-      var f = extractDualFeatures(lm);
-      samples.push({ t: v.currentTime || 0, f: f });
-      if(f){ feats.push(f); conf.measured++; }
+      if(gate && gate.ok){
+        var f = extractDualFeatures(lm);
+        samples.push({ t: v.currentTime || 0, f: f });
+        if(f){ feats.push(f); conf.measured++; }
+      }
+      if(waiter){ var w = waiter; waiter = null; w(); }
     });
-  }catch(e){ try{ if(v.parentNode) v.parentNode.removeChild(v); }catch(_){} URL.revokeObjectURL(url); D.localAnalysis = { label: D.localLabel, score: null, metrics: [0, 0, 0], issue: 'unavailable', headline: 'Analyzer didn\u2019t start for this clip', fix: DUAL_FIX.unavailable, frames: 0, activity: 'none', moments: [] }; finishLocalAnalysis(); return; }
-  function finish(){
-    if(done) return; done = true;
-    clearInterval(timer);
-    try{ v.pause(); }catch(e){}
-    try{ if(v.parentNode) v.parentNode.removeChild(v); }catch(e){}
-    URL.revokeObjectURL(url);
-    D.localAnalysis = summarizeDual(currentMode(), feats);
-    var conf2 = D._localConf || { sampled:0, measured:feats.length, jointsSeen:0 };
-    var pctMeas = conf2.sampled ? Math.round(100 * conf2.measured / conf2.sampled) : 0;
-    D.localAnalysis.confidence = 'Confidence: measured ' + conf2.measured + ' of ' + conf2.sampled +
-      ' frames (' + pctMeas + '%) · joints seen up to ' + conf2.jointsSeen + '/33.';
-    if(conf2.sampled >= 20 && conf2.measured / conf2.sampled < 0.25 && D.localAnalysis.score !== null){
-      D.localAnalysis.score = null;
-      D.localAnalysis.headline = 'Low confidence — too few frames measured clearly to score this clip';
+    var i = 0, offset = pass === 2 ? plan.step / 2 : 0;
+    function next(){
+      if(i >= plan.total){ resolve({ feats:feats, samples:samples, conf:conf }); return; }
+      var t = Math.min(dur - 0.01, offset + i * plan.step); i++;
+      setText('dualRecState', 'Analyzing ' + D.localLabel + ' frame by frame — pass ' + pass + ' of 2, frame ' + i + ' of ' + plan.total + '\u2026');
+      dualSeek(v, t).then(function(ok){
+        if(!ok){ conf.seekFails++; next(); return; }
+        var sent = new Promise(function(r){ waiter = r; setTimeout(function(){ if(waiter === r) waiter = null; r(); }, 3000); });
+        pose.send({ image: v }).catch(function(){ if(waiter){ var w = waiter; waiter = null; w(); } });
+        sent.then(next);
+      });
     }
-    /* v2.2.0: replay moments (worst/best frames) ride on the analysis,
-     * so the host can render marker buttons that seek the replay. */
-    D.localAnalysis.moments = dualMoments(D.localAnalysis.activity || currentMode(), samples, D.localAnalysis);
-    if(D.doubleChecking){
-      D.doubleChecking = false;
-      renderDoubleCheck(D.checkA, D.localAnalysis);
-    }
+    next();
+  });
+}
+function summarizeScan(scan){
+  var a = summarizeDual(currentMode(), scan.feats);
+  var c = scan.conf, pct = c.sampled ? Math.round(100 * c.measured / c.sampled) : 0;
+  a.confidence = 'Confidence: measured ' + c.measured + ' of ' + c.sampled + ' frames (' + pct + '%) \u00b7 joints seen up to ' + c.jointsSeen + '/33.';
+  if(c.sampled >= 20 && c.measured / c.sampled < 0.25 && a.score !== null){
+    a.score = null;
+    a.headline = 'Low confidence — too few frames measured clearly to score this clip';
+  }
+  a.moments = dualMoments(a.activity || currentMode(), scan.samples, a);
+  return a;
+}
+function runLocalAnalysis(){
+  resetDualFacing();
+  if(!D.localBlob || !window.Pose){ D.localAnalysis = { label: D.localLabel, score: null, metrics: [0, 0, 0], issue: 'unavailable', headline: 'Check unavailable on this clip', fix: DUAL_FIX.unavailable, frames: 0, activity: 'none', moments: [] }; finishLocalAnalysis(); return; }
+  var url = URL.createObjectURL(D.localBlob);
+  var v = document.createElement('video');
+  v.src = url; v.muted = true; v.setAttribute('playsinline', '');
+  v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+  v.setAttribute('aria-hidden', 'true');
+  try{ document.body.appendChild(v); }catch(e){}
+  var done = false;
+  function cleanup(){ try{ v.pause(); }catch(e){} try{ if(v.parentNode) v.parentNode.removeChild(v); }catch(e){} URL.revokeObjectURL(url); }
+  function finish(a){
+    if(done) return; done = true; cleanup();
+    D.localAnalysis = a;
+    if(D.doubleChecking){ D.doubleChecking = false; renderDoubleCheck(D.checkA, D.localAnalysis); }
     finishLocalAnalysis();
   }
-  v.addEventListener('play', function(){
-    timer = setInterval(function(){ if(v.readyState >= 2 && !v.paused) pose.send({ image: v }).catch(function(){}); }, 150);
+  function unavailable(){ finish({ label: D.localLabel, score: null, metrics: [0, 0, 0], issue: 'unavailable', headline: 'Analyzer didn\u2019t start for this clip', fix: DUAL_FIX.unavailable, frames: 0, activity: 'none', moments: [] }); }
+  function begin(){
+    var dur = v.duration;
+    if(!isFinite(dur) || dur <= 0){ unavailable(); return; }
+    v.pause();
+    dualScanPass(v, dur, 1).then(function(scan1){
+      var a = summarizeScan(scan1);
+      return dualScanPass(v, dur, 2).then(function(scan2){
+        var b = summarizeScan(scan2);
+        var check = dualCheckVerdict(a, b);
+        a.check = check.text; a.checkStatus = check.status;
+        if(check.status === 'disagree' && a.score !== null)
+          a.headline = 'Too close to call — ' + a.headline;
+        finish(a);
+      });
+    }).catch(unavailable);
+  }
+  /* MediaRecorder WebM often reports Infinity duration until seeked
+   * to the end once; do that, then scan for real. */
+  v.addEventListener('loadedmetadata', function(){
+    if(isFinite(v.duration) && v.duration > 0){ begin(); return; }
+    var onDur = function(){ v.removeEventListener('durationchange', onDur); try{ v.currentTime = 0; }catch(e){} begin(); };
+    v.addEventListener('durationchange', onDur);
+    try{ v.currentTime = 1e7; }catch(e){ begin(); }
+    setTimeout(function(){ if(!done && isFinite(v.duration)) begin(); }, 3000);
   });
-  v.addEventListener('ended', finish);
-  v.play().catch(function(){ finish(); });
-  setTimeout(finish, 30000); // safety: never hang the verdict
+  v.addEventListener('error', unavailable);
+  setTimeout(function(){ if(!done) unavailable(); }, 180000);
 }
 function finishLocalAnalysis(){
   if(D.role === 'join'){
@@ -1543,6 +1618,7 @@ function renderVerdict(list, note){
       return '<div class="dual-card"><h4>' + s.label + ' camera \u00b7 ' + dualScoreText(s) + '</h4>' +
         '<p>' + s.headline + '</p>' +
         (s.confidence ? '<p>' + s.confidence + '</p>' : '') +
+        (s.check ? '<p>' + s.check + '</p>' : '') +
         '<p class="dual-card-fix"><strong>One fix:</strong> ' + s.fix.cue + ' — ' + s.fix.drill + '</p></div>';
     }).join('');
   }
@@ -1891,7 +1967,7 @@ window.TrackDual = {
   setCamera: setDualCamera, switchCamera: switchDualCamera,
   startSkeleton: startDualRig, stopSkeleton: stopDualRig,
   _test: { gestureTick: dualGestureTick, setRigStatus: setDualRigStatus, setGestureStatus: setDualGestureStatus, setRole: function(r){ D.role = r; },
-    summarizeDual: summarizeDual, extractDualFeatures: extractDualFeatures, resetDualFacing: resetDualFacing, dualSampleScore: dualSampleScore, dualMoments: dualMoments, dualScoreText: dualScoreText, joinUrl: joinUrl, parseJoinCode: parseJoinCode, syncSample: syncSample, syncEstimate: syncEstimate, syncStatusText: syncStatusText, dSustainedPeak: dSustainedPeak, dSustainedMin: dSustainedMin, dSustainedRange: dSustainedRange, autoStopStep: autoStopStep, athleteSeenIn: athleteSeenIn },
+    summarizeDual: summarizeDual, extractDualFeatures: extractDualFeatures, resetDualFacing: resetDualFacing, dualSampleScore: dualSampleScore, dualMoments: dualMoments, dualScoreText: dualScoreText, joinUrl: joinUrl, parseJoinCode: parseJoinCode, syncSample: syncSample, syncEstimate: syncEstimate, syncStatusText: syncStatusText, dSustainedPeak: dSustainedPeak, dSustainedMin: dSustainedMin, dSustainedRange: dSustainedRange, autoStopStep: autoStopStep, athleteSeenIn: athleteSeenIn, dualScanPlan: dualScanPlan, dualCheckVerdict: dualCheckVerdict },
   isCamOff: function(){ return D.camOff; }
 };
 })();

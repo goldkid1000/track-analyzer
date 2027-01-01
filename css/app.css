@@ -499,9 +499,11 @@ body[data-active-view="nutrition"] .view-nutrition{display:block}
   border-radius:16px;padding:14px 10px;margin:10px 0;
 }
 .dual-wait{color:var(--muted);font-size:13px;margin:0 0 14px}
-.dual-previews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.dual-previews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px;align-items:start} /* v4.11.5: cards hug their own video — grid stretch made Camera 1 a strip over black */
 .dual-preview-card{position:relative;background:var(--black);border:1px solid var(--hairline);border-radius:14px;overflow:hidden}
-.dual-video-stage{position:relative;background:var(--black);width:min(100%,calc(72vh * var(--ar,1.3333)));aspect-ratio:var(--ar,4/3);margin:0 auto;overflow:hidden}
+.dual-video-stage{position:relative;background:var(--black);width:min(100%,calc(56vh * var(--ar,1.3333)));aspect-ratio:var(--ar,4/3);margin:0 auto;overflow:hidden}
+.dual-steps{margin:0 0 12px;padding-left:22px;line-height:1.7;font-size:15px}
+.dual-say{display:block;text-align:center;font-family:"Barlow Condensed",sans-serif;font-size:clamp(26px,5vw,38px);font-weight:800;letter-spacing:.04em;color:var(--volt);background:var(--surface-raised);border:1px solid var(--hairline);border-radius:14px;padding:12px;margin:0 0 12px}
 .dual-preview-card canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .dual-preview-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:var(--surface-raised);font-size:13px;font-weight:700;flex-wrap:wrap}
 .dual-head-btns{display:flex;gap:6px;flex-wrap:wrap}
@@ -529,7 +531,7 @@ body[data-active-view="nutrition"] .view-nutrition{display:block}
   width:100%;background:var(--surface-raised);color:var(--ink);border:1px solid var(--hairline);
   border-radius:10px;padding:10px;font:inherit;font-size:12px;word-break:break-all;resize:vertical;
 }
-.dual-replay-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0}
+.dual-replay-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0;align-items:start}
 .dual-replay-slot{position:relative;background:var(--black);border:1px solid var(--hairline);border-radius:14px;overflow:hidden}
 .dual-replay-slot video{display:block;width:min(100%,calc(60vh * var(--ar,1.3333)));aspect-ratio:var(--ar,4/3);margin:0 auto;background:var(--black);object-fit:contain}
 .dual-replay-tag{position:absolute;top:10px;left:10px;background:var(--black-a65);padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800}
