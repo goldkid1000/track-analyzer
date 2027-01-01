@@ -661,7 +661,7 @@ function onMessage(msg){
   else if(msg.type === 'stopped'){ if(D.role === 'host'){ D.stopAcked = true; clearTimeout(D.stopRetry); D.stopRetry = null; } }
   else if(msg.type === 'rec-alive'){ if(D.role === 'join') D.lastAlive = Date.now(); }
   else if(msg.type === 'analysis'){ D.remoteAnalysis = msg.summary; maybeRenderVerdict(); }
-  else if(msg.type === 'clip-meta'){ D.clipExpected = msg.chunks || 0; D.clipGot = 0; D.clipParts = {}; setText('dualTransfer', 'Receiving Camera 2 clip\u2026 0%'); }
+  else if(msg.type === 'clip-meta'){ D.clipMime = msg.mime || 'video/mp4'; D.clipExpected = msg.chunks || 0; D.clipGot = 0; D.clipParts = {}; setText('dualTransfer', 'Receiving Camera 2 clip\u2026 0%'); }
   else if(msg.type === 'clip-chunk'){ D.clipParts[msg.index] = msg.data; D.clipGot++; if(D.clipExpected) setText('dualTransfer', 'Receiving Camera 2 clip\u2026 ' + Math.round(D.clipGot / D.clipExpected * 100) + '%'); }
   else if(msg.type === 'clip-done'){ assembleRemoteClip(); }
   else if(msg.type === 'bye'){ dualStatus('Camera 2 left.'); }
@@ -743,13 +743,112 @@ function waitIce(pc){
   });
 }
 function makePC(){
-  var pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  /* Offline/manual pairing: NO iceServers at all — host candidates only,
+   * so no STUN/internet is touched. The two devices still need a radio
+   * link (iPhone Personal Hotspot with no internet, or same Wi-Fi);
+   * WebRTC in a web app cannot use Bluetooth on iPhone/iPad. */
+  var pc = new RTCPeerConnection({ iceServers: [] });
   pc.ontrack = function(e){ if(e.streams && e.streams[0]) onRemoteStream(e.streams[0]); };
   return pc;
 }
+
+/* Offline codes: TA1. = gzip+base64url (fits a QR), TA0. = plain base64
+ * (older codes / no CompressionStream). Legacy bare base64 still parses. */
+function b64urlFromBytes(bytes){
+  var bin = ''; for(var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function bytesFromB64url(t){
+  var b = t.replace(/-/g, '+').replace(/_/g, '/'); while(b.length % 4) b += '=';
+  var bin = atob(b), out = new Uint8Array(bin.length);
+  for(var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function packDesc(desc){
+  var json = JSON.stringify(desc);
+  if(typeof CompressionStream !== 'undefined'){
+    var cs = new CompressionStream('gzip');
+    var stream = new Blob([json]).stream().pipeThrough(cs);
+    return new Response(stream).arrayBuffer().then(function(buf){
+      return 'TA1.' + b64urlFromBytes(new Uint8Array(buf));
+    }).catch(function(){ return 'TA0.' + btoa(json); });
+  }
+  return Promise.resolve('TA0.' + btoa(json));
+}
+function unpackDesc(text){
+  var t = (text || '').trim();
+  if(t.indexOf('TA1.') === 0){
+    if(typeof DecompressionStream === 'undefined') return Promise.reject(new Error('gzip unsupported'));
+    var ds = new DecompressionStream('gzip');
+    var stream = new Blob([bytesFromB64url(t.slice(4))]).stream().pipeThrough(ds);
+    return new Response(stream).text().then(function(json){ return JSON.parse(json); });
+  }
+  if(t.indexOf('TA0.') === 0) t = t.slice(4);
+  return Promise.resolve(JSON.parse(atob(t)));
+}
+/* Draw a code as a QR (level L = most capacity). If the QR library has
+ * not loaded (offline first visit) or the code is too long, say so
+ * plainly — the paste code below always works. */
+function renderCodeQr(boxId, code, who){
+  var box = $(boxId); if(!box) return;
+  box.innerHTML = '';
+  function fallback(msg){ box.innerHTML = '<p class="dual-note">' + msg + '</p>'; }
+  function draw(){
+    try{
+      var level = (window.QRCode && window.QRCode.CorrectLevel) ? window.QRCode.CorrectLevel.L : undefined;
+      new window.QRCode(box, { text: code, width: 260, height: 260, correctLevel: level });
+    }catch(e){ fallback('QR too dense for this code — copy/paste the code below to ' + who + ' instead.'); }
+  }
+  if(window.QRCode){ draw(); return; }
+  var urls = ['https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
+              'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js'];
+  var tried = 0;
+  (function next(){
+    if(tried >= urls.length){ fallback('QR maker not loaded yet (needs one online visit) — copy/paste the code below to ' + who + '.'); return; }
+    var sc = document.createElement('script');
+    sc.src = urls[tried++]; sc.async = true;
+    sc.onload = draw; sc.onerror = next;
+    document.head.appendChild(sc);
+  })();
+}
+/* Scan a QR with this device's camera where the browser supports it
+ * (BarcodeDetector). iPhone/iPad Safari may not — then paste the code. */
+function scanCodeQr(textareaId, videoId){
+  var ta = $(textareaId);
+  if(typeof window === 'undefined' || !('BarcodeDetector' in window)){
+    dualStatus('This browser cannot scan QR codes in the app — paste the code instead (or open the app once online so everything is cached).');
+    return;
+  }
+  var detector;
+  try{ detector = new window.BarcodeDetector({ formats: ['qr_code'] }); }
+  catch(e){ dualStatus('QR scanning is not available here — paste the code instead.'); return; }
+  var video = $(videoId);
+  var tempStream = null;
+  function cleanup(){ if(tempStream){ tempStream.getTracks().forEach(function(t){ t.stop(); }); tempStream = null; if(video) video.srcObject = D.localStream || null; } }
+  function loop(deadline){
+    if(Date.now() > deadline){ cleanup(); dualStatus('No QR seen — point the camera at the other screen, or paste the code.'); return; }
+    detector.detect(video).then(function(codes){
+      if(codes && codes.length && codes[0].rawValue){
+        if(ta) ta.value = codes[0].rawValue.trim();
+        cleanup();
+        dualStatus('QR scanned — code filled in. Tap the connect/create button.');
+        return;
+      }
+      setTimeout(function(){ loop(deadline); }, 250);
+    }).catch(function(){ setTimeout(function(){ loop(deadline); }, 250); });
+  }
+  dualStatus('Scanning… point this camera at the QR on the other screen.');
+  if(video && video.srcObject){ loop(Date.now() + 20000); return; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ dualStatus('No camera access for scanning — paste the code instead.'); return; }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function(stream){
+    tempStream = stream;
+    if(video){ attachStream(video, stream); }
+    loop(Date.now() + 20000);
+  }).catch(function(){ dualStatus('Camera blocked for scanning — paste the code instead.'); });
+}
 function manualHostStart(){
   D.role = 'host'; D.mode = 'manual'; D.localLabel = 'Camera 1';
-  dualStatus('Connecting by hand: starting camera\u2026');
+  dualStatus('Offline connect: starting camera\u2026');
   startLocalCamera().then(function(){
     startDualRig(); startDualGestures(); // own Camera 1 rig starts now
     D.pc = makePC();
@@ -757,26 +856,27 @@ function manualHostStart(){
     var dc = D.pc.createDataChannel('control');
     setupManualDC(dc);
     return D.pc.createOffer().then(function(o){ return D.pc.setLocalDescription(o); }).then(function(){ return waitIce(D.pc); }).then(function(){
-      var ta = $('dualOfferOut'); if(ta) ta.value = btoa(JSON.stringify(D.pc.localDescription));
-      dualStatus('Copy the offer code and paste it on Camera 2.');
+      return packDesc(D.pc.localDescription);
+    }).then(function(code){
+      var ta = $('dualOfferOut'); if(ta) ta.value = code;
+      renderCodeQr('dualOfferQr', code, 'Camera 2');
+      dualStatus('Offline offer ready: Camera 2 scans this QR (or paste the code there), then bring its answer back here.');
     });
-  }).catch(function(err){ dualStatus('Connect by hand failed: ' + dualCamErrorText(err)); });
+  }).catch(function(err){ dualStatus('Offline connect failed: ' + dualCamErrorText(err)); });
 }
 function manualHostAccept(){
   var ta = $('dualAnswerIn');
-  try{
-    var ans = JSON.parse(atob((ta.value || '').trim()));
-    D.pc.setRemoteDescription(ans).then(function(){ dualStatus('Connected by hand \u2014 waiting for Camera 2\u2019s video\u2026'); });
-  }catch(e){ dualStatus('That answer code did not parse — copy it exactly.'); }
+  unpackDesc(ta && ta.value).then(function(ans){
+    return D.pc.setRemoteDescription(ans);
+  }).then(function(){ dualStatus('Offline connect accepted \u2014 waiting for Camera 2\u2019s video\u2026'); })
+  .catch(function(){ dualStatus('That answer code did not parse — scan or copy it exactly.'); });
 }
 function manualJoinAccept(){
   D.role = 'join'; D.mode = 'manual'; D.localLabel = 'Camera 2';
   var ta = $('dualJoinOfferIn');
-  var offer;
-  try{ offer = JSON.parse(atob((ta.value || '').trim())); }
-  catch(e){ dualStatus('That offer code did not parse — copy it exactly.'); return; }
-  dualStatus('Connecting by hand: starting camera\u2026');
-  startLocalCamera().then(function(){
+  dualStatus('Offline connect: reading offer, starting camera\u2026');
+  unpackDesc(ta && ta.value).then(function(offer){
+  return startLocalCamera().then(function(){
     startDualRig(); startDualGestures(); // this device IS Camera 2 — its rig runs on its own feed
     D.pc = makePC();
     D.localStream.getTracks().forEach(function(t){ D.pc.addTrack(t, D.localStream); }); tuneSender60(D.pc);
@@ -784,11 +884,14 @@ function manualJoinAccept(){
     return D.pc.setRemoteDescription(offer).then(function(){ return D.pc.createAnswer(); })
       .then(function(a){ return D.pc.setLocalDescription(a); })
       .then(function(){ return waitIce(D.pc); })
-      .then(function(){
-        var out = $('dualJoinAnswerOut'); if(out) out.value = btoa(JSON.stringify(D.pc.localDescription));
-        dualStatus('Copy the answer code back to Camera 1.');
+      .then(function(){ return packDesc(D.pc.localDescription); })
+      .then(function(code){
+        var out = $('dualJoinAnswerOut'); if(out) out.value = code;
+        renderCodeQr('dualAnswerQr', code, 'Camera 1');
+        dualStatus('Offline answer ready: Camera 1 scans this QR (or paste the code there) and taps Connect.');
       });
-  }).catch(function(err){ dualStatus('Connect by hand failed: ' + dualCamErrorText(err)); });
+  });
+  }).catch(function(err){ dualStatus('Offline connect failed: ' + dualCamErrorText(err) + ' — check the offer code was scanned/copied exactly.'); });
 }
 
 /* ---------- Recording: synced start, auto-stop, transfer ---------- */
@@ -825,7 +928,7 @@ function startRecording(){
   D.recordPending = false;
   if(D.recording || !D.localStream) return;
   var mime = pickMime();
-  D.chunks = []; D.localBlob = null; D.localAnalysis = null; D.remoteAnalysis = null;
+  D.chunks = []; D.localBlob = null; D.localAnalysis = null; D.remoteAnalysis = null; D.frameShotsByLabel = {}; D.lastVerdictList = []; var bd = $('dualBreakdown'); if(bd) bd.innerHTML = '';
   /* v4.0.2: new recording clears the old verdict — no stale % on
    * screen while the new clip scans. */
   setText('dualVerdict', 'Scanning — recording, no score yet.');
@@ -864,7 +967,7 @@ function startRecording(){
   }
   D.autoStop = { seenPolls: 0, armed: false, missingSince: 0, counting: false };
   startPoseWatch();
-  announceDual('Recording has started.');
+  if(window.TrackVoiceCue) window.TrackVoiceCue('Recording'); else announceDual('Recording has started.');
   setText('dualRecState', D.role === 'host'
     ? 'Recording… stops by itself when you leave both cameras, then analyzes. Or tap Stop video / hold 2 fingers.'
     : 'Recording… Camera 1 stops both when you leave both cameras, then it analyzes.');
@@ -875,7 +978,7 @@ function stopRecording(reason, silent){
   if(!D.recording) return;
   D.recording = false;
   if(window.TrackCam){ window.TrackCam.recBadgeStop('dual-local'); window.TrackCam.recBadgeStop('dual-remote'); }
-  if(!silent) announceDual('Recording has ended.');
+  /* 'Analyzing' cue fires in onLocalStopped when the scan begins. */
   clearTimeout(D.stopRetry); D.stopRetry = null;
   clearInterval(D.aliveTimer); D.aliveTimer = null;
   clearInterval(D.aliveWatchTimer); D.aliveWatchTimer = null;
@@ -902,6 +1005,7 @@ function stopRecording(reason, silent){
   }
 }
 function onLocalStopped(){
+  if(window.TrackVoiceCue) window.TrackVoiceCue('Analyzing');
   D.localBlob = new Blob(D.chunks, { type: (D.recorder && D.recorder.mimeType) || 'video/mp4' });
   setText('dualRecState', 'Clip saved \u2014 checking this camera\u2026');
   runLocalAnalysis();
@@ -1293,7 +1397,7 @@ function sendClip(blob){
 function assembleRemoteClip(){
   var b64 = '';
   for(var i = 0; i < D.clipExpected; i++){ if(D.clipParts[i] === undefined){ setText('dualTransfer', 'Camera 2 clip transfer didn\u2019t finish \u2014 replaying this camera only.'); maybeShowReplay(); return; } b64 += D.clipParts[i]; }
-  D.remoteBlob = base64ToBlob(b64, 'video/mp4');
+  D.remoteBlob = base64ToBlob(b64, D.clipMime || 'video/mp4');
   setText('dualTransfer', 'Camera 2 clip received ✓');
   maybeShowReplay();
 }
@@ -1419,7 +1523,7 @@ function summarizeDual(mode, feats){
   /* v2.2.0: a clip with no clear full-body shape is NOT 0% — 0% says
    * "terrible form". score: null renders as "Couldn't score" with
    * the no-shape fix (step back, full body in frame). */
-  if(!feats.length) return { label: D.localLabel, score: null, metrics: [0, 0, 0], issue: 'noShape', headline: 'No clear full-body shape in this clip', fix: DUAL_FIX.noShape, frames: 0, activity: 'none' };
+  if(!feats.length) return { label: D.localLabel, score: null, metrics: [null, null, null], metricNames: dualMetricNames(mode, false), issue: 'noShape', headline: 'No clear full-body shape in this clip', fix: DUAL_FIX.noShape, frames: 0, activity: 'none' };
   var lean = dMedian(feats.map(function(f){ return f.lean; }));
   var elbowVals = feats.map(function(f){ return f.elbow; }).filter(function(v){ return v !== null && v !== undefined; });
   var elbow = elbowVals.length ? dMedian(elbowVals) : null;
@@ -1490,7 +1594,7 @@ function summarizeDual(mode, feats){
   var issue = issues[worst];
   var scoredMetrics = metrics.filter(function(v){ return v !== null && v !== undefined; });
   var score = scoredMetrics.length ? Math.round(scoredMetrics.reduce(function(s, v){ return s + v; }, 0) / scoredMetrics.length) : null;
-  return { label: D.localLabel, score: score, metrics: metrics, issue: issue, headline: DUAL_FIX[issue].fix, fix: DUAL_FIX[issue], frames: feats.length, activity: isArmSwing ? 'arm-swing' : mode };
+  return { label: D.localLabel, score: score, metrics: metrics, metricNames: dualMetricNames(mode, isArmSwing), issue: issue, headline: DUAL_FIX[issue].fix, fix: DUAL_FIX[issue], frames: feats.length, activity: isArmSwing ? 'arm-swing' : mode };
 }
 /* v2.2.0: per-sample score for replay markers (worst/best moments).
  * Only per-sample fields are used — the window metrics (armExc, peak
@@ -1532,12 +1636,179 @@ function dualMoments(mode, samples, analysis){
   var best = heldBest || bestMax;
   var out = [];
   var fixText = analysis && analysis.fix ? analysis.fix.cue : '';
-  if(worst && worst.score < best.score) out.push({ t: worst.t, kind: 'fix', label: 'Needs work',
-    detail: 'Elbow ~' + Math.round(worst.f.elbow) + '° · lean ~' + Math.round(worst.f.lean) + '°' + (fixText ? ' — ' + fixText : '') });
-  out.push({ t: best.t, kind: 'good', label: 'Looks good here',
-    detail: 'Elbow ~' + Math.round(best.f.elbow) + '° · lean ~' + Math.round(best.f.lean) + '°' });
+  if(worst && worst.score < best.score) out.push({ t: worst.t, kind: 'fix', label: 'Needs work', score: Math.round(worst.score),
+    detail: (typeof worst.f.elbow === 'number' ? 'Elbow ~' + Math.round(worst.f.elbow) + '° · ' : '') + 'lean ~' + Math.round(worst.f.lean) + '°' + (fixText ? ' — ' + fixText : '') });
+  out.push({ t: best.t, kind: 'good', label: 'Looks good here', score: Math.round(best.score),
+    detail: (typeof best.f.elbow === 'number' ? 'Elbow ~' + Math.round(best.f.elbow) + '° · ' : '') + 'lean ~' + Math.round(best.f.lean) + '°' });
   out.sort(function(a, b){ return a.t - b.t; });
   return out;
+}
+
+/* v4.11.9 visible scan, like the uploaded-clip example the user
+ * sent: after recording stops you WATCH the clip scan frame by
+ * frame — skeleton + labels on the athlete and a progress bar —
+ * instead of a near-invisible video and one text line. Then the
+ * verdict carries the measured breakdown, moments, and best/worst
+ * frame pictures, with the split replay below. */
+function dualMetricNames(mode, isArmSwing){
+  if(isArmSwing) return ['Elbow shape', 'Hands straight', 'Back drive'];
+  if(mode === 'block') return ['Projection', 'Arm split', 'Rear-leg push'];
+  return ['Sprint posture', 'Front side', 'Arm rhythm'];
+}
+function escDual(t){
+  return String(t === null || t === undefined ? '' : t)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+function dualScanProgress(pass, i, total, t, dur, found){
+  var stage = $('dualScanStage'); if(stage) showEl(stage, true);
+  setText('dualScanTag', D.localLabel);
+  setText('dualScanTitle', 'Analyzing ' + D.localLabel + ' — frame by frame');
+  var bar = $('dualScanBar');
+  if(bar) bar.style.width = Math.round(100 * (((pass - 1) * total + i) / Math.max(1, total * 2))) + '%';
+  setText('dualScanLabel', 'Scanning frame ' + i + ' of ' + total + ' · pass ' + pass +
+    ' of 2' + (pass === 2 ? ' (double-check, stricter)' : '') + ' · ' +
+    t.toFixed(1) + 's / ' + dur.toFixed(1) + 's · athlete found in ' + found + ' frames');
+}
+function dualPill(ctx, x, y, text, bg){
+  ctx.font = '800 26px system-ui, sans-serif';
+  var w = ctx.measureText(text).width + 28, h = 40;
+  x = Math.max(8, Math.min(ctx.canvas.width - w - 8, x - w / 2));
+  y = Math.max(8, Math.min(ctx.canvas.height - h - 8, y - h));
+  ctx.fillStyle = bg;
+  if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(x, y, w, h, 20); ctx.fill(); }
+  else ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x + w / 2, y + h / 2 + 1);
+}
+function drawDualScanFrame(v, lm, f){
+  var cv = $('dualScanCanvas'); if(!cv || !v || !v.videoWidth) return;
+  var ctx = cv.getContext('2d'); if(!ctx) return;
+  var W = cv.width, H = cv.height;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  var r = splitContainRect(v.videoWidth, v.videoHeight, 0, 0, W, H);
+  try{ ctx.drawImage(v, r.x, r.y, r.w, r.h); }catch(e){ return; }
+  if(!lm || !f){
+    dualPill(ctx, W / 2, 64, 'Searching for athlete…', 'rgba(20,24,32,.85)');
+    return;
+  }
+  function px(i){ var pt = lm[i]; return pt ? { x: r.x + pt.x * r.w, y: r.y + pt.y * r.h,
+    seen: pt.visibility === undefined || pt.visibility > 0.35 } : null; }
+  var bones = (window.TrackRig && window.TrackRig.POSE_BONES) || [];
+  ctx.lineCap = 'round';
+  bones.forEach(function(b){
+    var a = px(b[0]), c = px(b[1]);
+    if(!a || !c || !a.seen || !c.seen) return;
+    ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+  });
+  for(var i = 0; i < 33; i++){
+    var pt = px(i); if(!pt || !pt.seen) continue;
+    ctx.fillStyle = '#22c55e'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  var sh = px(11), hip = px(23);
+  var sc = Math.round(dualSampleScore(currentMode(), f));
+  if(sh) dualPill(ctx, sh.x, sh.y - 26,
+    (sc >= 70 ? 'Looks good · ' : 'Needs work · ') + sc + '%',
+    sc >= 70 ? 'rgba(22,163,74,.92)' : 'rgba(220,38,38,.92)');
+  if(hip) dualPill(ctx, hip.x, hip.y + 58, 'Lean ' + Math.round(f.lean) + '°', 'rgba(20,24,32,.85)');
+  if(typeof f.elbow === 'number'){
+    var el = px(13) && px(13).seen ? px(13) : px(14);
+    if(el) dualPill(ctx, el.x, el.y - 18, 'Elbow ' + Math.round(f.elbow) + '°', 'rgba(20,24,32,.85)');
+  }
+}
+/* Best/worst frame pictures from a recorded clip at the measured
+ * moment times — same idea as the uploaded clip's Best frames /
+ * Worst frame. Kept on this device only (never sent over the data
+ * channel); the other camera's pictures are captured here once its
+ * clip has transferred. */
+function captureDualFrameShots(blob, analysis, label){
+  if(!blob || !analysis || !analysis.moments || !analysis.moments.length) return;
+  D.frameShotsByLabel = D.frameShotsByLabel || {};
+  if(D.frameShotsByLabel[label] && D.frameShotsByLabel[label].blob === blob) return;
+  var shots = { blob: blob };
+  D.frameShotsByLabel[label] = shots;
+  var url = URL.createObjectURL(blob);
+  var v = document.createElement('video');
+  v.src = url; v.muted = true; v.setAttribute('playsinline', '');
+  v.style.cssText = 'position:fixed;left:0;bottom:0;width:320px;height:180px;opacity:0.01;pointer-events:none;';
+  try{ document.body.appendChild(v); }catch(e){}
+  var queue = analysis.moments.slice();
+  function cleanup(){ try{ v.pause(); }catch(e){} if(v.parentNode) v.parentNode.removeChild(v); URL.revokeObjectURL(url); }
+  function nextShot(){
+    var m = queue.shift();
+    if(!m){ cleanup(); renderDualBreakdown(D.lastVerdictList || []); return; }
+    dualSeek(v, Math.max(0, m.t)).then(function(ok){
+      if(ok && v.videoWidth){
+        try{
+          var c = document.createElement('canvas');
+          var cw = Math.min(640, v.videoWidth);
+          c.width = cw; c.height = Math.max(1, Math.round(cw * v.videoHeight / v.videoWidth));
+          c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+          shots[m.kind === 'fix' ? 'worst' : 'best'] =
+            { url: c.toDataURL('image/jpeg', 0.82), t: m.t, score: m.score, detail: m.detail };
+        }catch(e){}
+      }
+      nextShot();
+    });
+  }
+  var begun = false;
+  function begin(){ if(begun) return; begun = true; v.pause(); nextShot(); }
+  v.addEventListener('loadedmetadata', function(){
+    if(isFinite(v.duration) && v.duration > 0){ begin(); return; }
+    v.addEventListener('durationchange', function(){ try{ v.currentTime = 0; }catch(e){} begin(); });
+    try{ v.currentTime = 1e7; }catch(e){ begin(); }
+    setTimeout(begin, 3000);
+  });
+  v.addEventListener('error', cleanup);
+}
+function renderDualBreakdown(list){
+  var wrap = $('dualBreakdown'); if(!wrap) return;
+  if(!list || !list.length){ wrap.innerHTML = ''; return; }
+  wrap.innerHTML = list.map(function(s){
+    var names = s.metricNames || dualMetricNames(s.activity === 'block' ? 'block' : 'sprint', s.activity === 'arm-swing');
+    var rows = (s.metrics || []).map(function(m, i){
+      if(m === null || m === undefined)
+        return '<div class="dual-metric-row"><span>' + escDual(names[i] || 'Check') +
+          '</span><span>not measured — joints not seen clearly</span><span>—</span></div>';
+      var v = Math.max(0, Math.min(100, Math.round(m)));
+      return '<div class="dual-metric-row"><span>' + escDual(names[i] || 'Check') +
+        '</span><span class="dual-metric-track"><i class="' + (v >= 70 ? '' : 'needs') +
+        '" style="width:' + v + '%"></i></span><strong>' + v + '%</strong></div>';
+    }).join('');
+    var moments = (s.moments || []).map(function(m){
+      return '<button class="ghost-control small" data-dual-jump="' + m.t.toFixed(2) +
+        '" type="button">' + (m.kind === 'fix' ? '🔴 Worst' : '🟢 Best') + ' · ' +
+        fmtDualTime(m.t) + (typeof m.score === 'number' ? ' · ' + m.score + '%' : '') +
+        ' — jump split replay</button>';
+    }).join('');
+    var shots = (D.frameShotsByLabel || {})[s.label] || {};
+    var figs = '';
+    if(shots.best || shots.worst){
+      figs = '<div class="dual-frame-figs">' +
+        (shots.best ? '<figure><img src="' + shots.best.url + '" alt="Best frame, ' + escDual(s.label) +
+          '"><figcaption>🟢 Best frame · ' + fmtDualTime(shots.best.t) +
+          (typeof shots.best.score === 'number' ? ' · ' + shots.best.score + '%' : '') +
+          (shots.best.detail ? ' · ' + escDual(shots.best.detail) : '') + '</figcaption></figure>' : '') +
+        (shots.worst ? '<figure><img src="' + shots.worst.url + '" alt="Worst frame, ' + escDual(s.label) +
+          '"><figcaption>🔴 Worst frame · ' + fmtDualTime(shots.worst.t) +
+          (typeof shots.worst.score === 'number' ? ' · ' + shots.worst.score + '%' : '') +
+          (shots.worst.detail ? ' · ' + escDual(shots.worst.detail) : '') + '</figcaption></figure>' : '') +
+        '</div>';
+    }
+    return '<div class="dual-breakdown"><h4>' + escDual(s.label) + ' breakdown — measured this clip only</h4>' +
+      rows +
+      (moments ? '<div class="dual-moment-row">' + moments + '</div>' : '') + figs + '</div>';
+  }).join('');
+  wrap.querySelectorAll('[data-dual-jump]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var sec = $('dualReplay'); if(sec) sec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      seekBoth(parseFloat(btn.dataset.dualJump));
+    });
+  });
 }
 /* v4.11.5 deep two-camera analysis, same quality path as an uploaded
  * clip: paused frame-by-frame seek scan (30fps, cap 240 frames, seek
@@ -1563,52 +1834,132 @@ function dualCheckVerdict(a, b){
   return { status:'disagree', text:'Double-check disagrees (' + as + '% vs ' + bs + '%) — too close to call from this angle. Retake side-on, full body in frame.' };
 }
 function dualSeek(v, t){
+  /* v4.11.9: same landed-check + one retry as the uploaded-clip
+   * seekClip. Before, the first seeked event resolved false even
+   * when the seek was still landing, skipping real frames. */
   return new Promise(function(res){
-    var done = false;
-    function fin(ok){ if(done) return; done = true; v.removeEventListener('seeked', on); clearTimeout(tm); res(ok); }
-    function on(){ fin(Math.abs((v.currentTime || 0) - t) < 0.04 && !v.seeking); }
-    var tm = setTimeout(function(){ fin(false); }, 2500);
+    var done = false, timer = null, retried = false;
+    function fin(ok){ if(done) return; done = true; v.removeEventListener('seeked', on); if(timer) clearTimeout(timer); res(!!ok); }
+    function landed(){ return Math.abs((v.currentTime || 0) - t) < 0.04 && !v.seeking; }
+    function on(){ if(landed()) fin(true); }
     v.addEventListener('seeked', on);
-    try{ v.currentTime = t; }catch(e){ fin(false); }
+    try{ v.currentTime = t; }catch(e){ fin(false); return; }
+    if(landed()){ fin(true); return; }
+    timer = setTimeout(function(){
+      if(landed()){ fin(true); return; }
+      if(!retried){ retried = true; try{ v.currentTime = t; }catch(e){}
+        timer = setTimeout(function(){ fin(landed()); }, 1200); return; }
+      fin(false);
+    }, 1200);
   });
+}
+function dualTileRois(){
+  /* Same six overlapping 60% tiles the uploaded-clip scan searches
+   * when nobody is found full-frame (small/distant athlete). */
+  var out = [];
+  [0, 0.2, 0.4].forEach(function(fx){ [0, 0.4].forEach(function(fy){
+    out.push({ x:fx, y:fy, w:0.6, h:0.6 }); }); });
+  return out;
 }
 function dualScanPass(v, dur, pass){
   return new Promise(function(resolve){
     var plan = dualScanPlan(dur);
     var feats = [], samples = [], conf = { sampled:0, measured:0, jointsSeen:0, seekFails:0 };
-    var pose, waiter = null;
+    resetDualFacing(); /* each pass decides facing from its own frames */
+    var pose, queue = [];
     try{
       pose = new Pose({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + f; } });
       pose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: true, smoothSegmentation: true,
         minDetectionConfidence: pass === 2 ? 0.7 : 0.6, minTrackingConfidence: pass === 2 ? 0.7 : 0.6 });
     }catch(e){ resolve({ feats:feats, samples:samples, conf:conf }); return; }
     var track = { locked:false, misses:0, lastOkT:0 };
+    var found = 0, lostStreak = 0;
     pose.onResults(function(res){
-      conf.sampled++;
-      var lm = res && res.poseLandmarks;
+      var entry = queue.shift();
+      if(!entry) return; /* late result for a timed-out send: consume, never mislabel */
+      var lm = res && res.poseLandmarks, mask = res && res.segmentationMask;
+      if(entry.roi && lm && window.TrackRig && window.TrackRig.remapCropLandmarks){
+        lm = window.TrackRig.remapCropLandmarks(lm, entry.roi);
+        mask = null;
+      }
+      var sampler = null;
+      if(window.TrackRig && window.TrackRig.maskSampler)
+        sampler = entry.roi && window.TrackRig.cropMaskSampler
+          ? window.TrackRig.cropMaskSampler(res && res.segmentationMask, entry.roi)
+          : window.TrackRig.maskSampler(mask);
       var gate = (lm && window.TrackRig && window.TrackRig.humanPoseGate)
-        ? window.TrackRig.humanPoseGate(lm, window.TrackRig.maskSampler ? window.TrackRig.maskSampler(res.segmentationMask) : null, { stay: track.locked })
+        ? window.TrackRig.humanPoseGate(lm, sampler, { stay: track.locked })
         : (lm ? { ok:true, jointsSeen:33 } : null);
       if(gate && typeof gate.jointsSeen === 'number') conf.jointsSeen = Math.max(conf.jointsSeen, gate.jointsSeen);
       if(window.TrackRig && window.TrackRig.trackingStep)
         window.TrackRig.trackingStep(track, gate && gate.ok ? gate : null);
-      if(gate && gate.ok){
-        var f = extractDualFeatures(lm);
-        samples.push({ t: v.currentTime || 0, f: f });
-        if(f){ feats.push(f); conf.measured++; }
-      }
-      if(waiter){ var w = waiter; waiter = null; w(); }
+      var f = (gate && gate.ok) ? extractDualFeatures(lm) : null;
+      entry.resolve(f ? { f:f, lm:lm } : null);
     });
+    function sendPose(image, roi){
+      return new Promise(function(r){
+        var entry = { roi: roi || null, resolve: r, settled: false };
+        queue.push(entry);
+        setTimeout(function(){
+          if(entry.settled) return; entry.settled = true;
+          /* Keep the entry queued so its late result is consumed by
+           * the FIFO above instead of answering the next frame. */
+          r(null);
+        }, 3000);
+        var orig = entry.resolve;
+        entry.resolve = function(val){ if(entry.settled) return; entry.settled = true; orig(val); };
+        try{
+          var pr = pose.send({ image: image });
+          if(pr && pr.catch) pr.catch(function(){ entry.resolve(null); });
+        }catch(e){ entry.resolve(null); }
+      });
+    }
+    var tileCanvas = null;
+    function sendTile(roi){
+      if(!v.videoWidth || !v.videoHeight || typeof document === 'undefined') return Promise.resolve(null);
+      try{
+        if(!tileCanvas) tileCanvas = document.createElement('canvas');
+        var cw = 640;
+        var ch = Math.max(160, Math.min(960, Math.round(cw * (roi.h * v.videoHeight) / Math.max(1, roi.w * v.videoWidth))));
+        if(tileCanvas.width !== cw) tileCanvas.width = cw;
+        if(tileCanvas.height !== ch) tileCanvas.height = ch;
+        var ctx = tileCanvas.getContext('2d');
+        if(!ctx) return Promise.resolve(null);
+        ctx.drawImage(v, roi.x * v.videoWidth, roi.y * v.videoHeight,
+          roi.w * v.videoWidth, roi.h * v.videoHeight, 0, 0, cw, ch);
+        return sendPose(tileCanvas, roi);
+      }catch(e){ return Promise.resolve(null); }
+    }
     var i = 0, offset = pass === 2 ? plan.step / 2 : 0;
     function next(){
       if(i >= plan.total){ resolve({ feats:feats, samples:samples, conf:conf }); return; }
       var t = Math.min(dur - 0.01, offset + i * plan.step); i++;
+      conf.sampled++;
       setText('dualRecState', 'Analyzing ' + D.localLabel + ' frame by frame — pass ' + pass + ' of 2, frame ' + i + ' of ' + plan.total + '\u2026');
+      dualScanProgress(pass, i, plan.total, t, dur, found);
       dualSeek(v, t).then(function(ok){
-        if(!ok){ conf.seekFails++; next(); return; }
-        var sent = new Promise(function(r){ waiter = r; setTimeout(function(){ if(waiter === r) waiter = null; r(); }, 3000); });
-        pose.send({ image: v }).catch(function(){ if(waiter){ var w = waiter; waiter = null; w(); } });
-        sent.then(next);
+        if(!ok){ conf.seekFails++; lostStreak++; next(); return; }
+        drawDualScanFrame(v, null, null);
+        sendPose(v, null).then(function(hit){
+          if(hit) return hit;
+          /* v4.11.9 tile search, same rule as uploaded clips: search
+           * when nobody found yet, or lock lost for several frames. */
+          if(found > 0 && lostStreak < 4) return null;
+          var tiles = dualTileRois(), chain = Promise.resolve(null);
+          tiles.forEach(function(tile){
+            chain = chain.then(function(prev){ return prev || sendTile(tile); });
+          });
+          return chain;
+        }).then(function(hit){
+          if(hit){
+            found++; lostStreak = 0;
+            drawDualScanFrame(v, hit.lm, hit.f);
+            dualScanProgress(pass, i, plan.total, t, dur, found);
+            feats.push(hit.f); conf.measured++;
+            samples.push({ t: t, f: hit.f });
+          } else lostStreak++;
+          next();
+        });
       });
     }
     next();
@@ -1631,7 +1982,7 @@ function runLocalAnalysis(){
   var url = URL.createObjectURL(D.localBlob);
   var v = document.createElement('video');
   v.src = url; v.muted = true; v.setAttribute('playsinline', '');
-  v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+  v.style.cssText = 'position:fixed;left:0;bottom:0;width:320px;height:180px;opacity:0.01;pointer-events:none;'; /* v4.11.9: real size in viewport — a 1px hidden video may not decode frames on iOS */
   v.setAttribute('aria-hidden', 'true');
   try{ document.body.appendChild(v); }catch(e){}
   var done = false;
@@ -1639,11 +1990,16 @@ function runLocalAnalysis(){
   function finish(a){
     if(done) return; done = true; cleanup();
     D.localAnalysis = a;
+    captureDualFrameShots(D.localBlob, a, a.label);
     if(D.doubleChecking){ D.doubleChecking = false; renderDoubleCheck(D.checkA, D.localAnalysis); }
     finishLocalAnalysis();
   }
   function unavailable(){ finish({ label: D.localLabel, score: null, metrics: [0, 0, 0], issue: 'unavailable', headline: 'Analyzer didn\u2019t start for this clip', fix: DUAL_FIX.unavailable, frames: 0, activity: 'none', moments: [] }); }
+  var begun = false;
   function begin(){
+    if(begun || done) return; begun = true; /* metadata+timeout must not double-scan */
+    var stage = $('dualScanStage');
+    if(stage){ showEl(stage, true); try{ stage.scrollIntoView({ behavior: 'smooth', block: 'center' }); }catch(e){} }
     var dur = v.duration;
     if(!isFinite(dur) || dur <= 0){ unavailable(); return; }
     v.pause();
@@ -1718,10 +2074,23 @@ function renderDoubleCheck(a, b){
   showEl(el, true);
 }
 function maybeRenderVerdict(){
-  if(D.localAnalysis && D.remoteAnalysis) renderVerdict([D.localAnalysis, D.remoteAnalysis], null);
-  else if(D.localAnalysis && !D.remoteAnalysis) setText('dualVerdict', 'This camera scored ' + dualScoreText(D.localAnalysis) + '. Waiting on Camera 2\u2026');
+  if(D.localAnalysis && D.remoteAnalysis){ clearTimeout(D.verdictWaitTimer); renderVerdict([D.localAnalysis, D.remoteAnalysis], null); }
+  else if(D.localAnalysis && !D.remoteAnalysis){
+    setText('dualVerdict', 'This camera scored ' + dualScoreText(D.localAnalysis) + '. Waiting on Camera 2\u2026');
+    /* v4.11.9: never sit on Waiting forever — show this camera's
+     * full verdict after 20s; Camera 2 upgrades it when it lands. */
+    clearTimeout(D.verdictWaitTimer);
+    D.verdictWaitTimer = setTimeout(function(){
+      if(D.localAnalysis && !D.remoteAnalysis)
+        renderVerdict([D.localAnalysis], 'Camera 1 only so far — Camera 2 has not reported yet. Its result will replace this when it arrives.');
+    }, 20000);
+  }
 }
 function renderVerdict(list, note){
+  D.lastVerdictList = list;
+  var stage = $('dualScanStage'); if(stage) showEl(stage, false);
+  if(D.remoteBlob && D.remoteAnalysis)
+    captureDualFrameShots(D.remoteBlob, D.remoteAnalysis, D.remoteAnalysis.label);
   var wrap = $('dualVerdictCards');
   if(wrap){
     wrap.innerHTML = list.map(function(s){
@@ -1763,6 +2132,8 @@ function renderVerdict(list, note){
       combined.innerHTML = note + '<span class="dual-disclaimer">Two camera views, not 3D.</span>';
     }
   }
+  renderDualBreakdown(list);
+  if(window.TrackVoiceCue) window.TrackVoiceCue('Done');
   var dc = $('dualDoubleCheckBtn');
   if(dc) showEl(dc, D.role !== 'join' && !!(D.localAnalysis && D.localBlob));
   showEl($('dualVerdictBox'), true);
@@ -1782,14 +2153,68 @@ function showOwnReplay(){
 function revokeBlobSrc(v){
   try{ if(v && v.src && v.src.indexOf('blob:') === 0) URL.revokeObjectURL(v.src); }catch(e){}
 }
+/* Combined split-screen replay: both angles drawn into ONE canvas
+ * frame (Camera 1 left, Camera 2 right), driven by the same synced
+ * play/scrub/step/speed controls. The two <video> elements are hidden
+ * sources only — the athlete sees one frame, not two separate cards. */
+function splitContainRect(vw, vh, x, y, w, h){
+  if(!vw || !vh || !w || !h) return {x:x, y:y, w:w, h:h};
+  var s = Math.min(w / vw, h / vh), dw = vw * s, dh = vh * s;
+  return {x:x + (w - dw) / 2, y:y + (h - dh) / 2, w:dw, h:dh};
+}
+function drawSplitFrame(){
+  var cv = $('dualSplitCanvas'); if(!cv) return;
+  var ctx = cv.getContext('2d'); if(!ctx) return;
+  var W = cv.width, H = cv.height, hasB = !!D.splitHasB;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  var halves = hasB ? [[$('dualReplayA'), 0, 'Camera 1'], [$('dualReplayB'), W / 2, 'Camera 2']]
+                    : [[$('dualReplayA'), 0, 'Camera 1']];
+  halves.forEach(function(part){
+    var v = part[0], x = part[1], w = hasB ? W / 2 : W;
+    if(v && v.readyState >= 2 && v.videoWidth){
+      var r = splitContainRect(v.videoWidth, v.videoHeight, x, 0, w, H);
+      try{ ctx.drawImage(v, r.x, r.y, r.w, r.h); }catch(e){}
+    } else {
+      ctx.fillStyle = '#9aa4b2'; ctx.font = '700 34px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.fillText(part[2] + ' loading\u2026', x + w / 2, H / 2);
+    }
+  });
+  if(hasB){ ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(W / 2 - 1, 0, 2, H); }
+}
+function startSplitLoop(){
+  stopSplitLoop();
+  var tick = function(){
+    var sec = $('dualReplay');
+    if(!sec || sec.hidden){ D.splitRaf = null; return; }
+    drawSplitFrame();
+    D.splitRaf = requestAnimationFrame(tick);
+  };
+  D.splitRaf = requestAnimationFrame(tick);
+}
+function stopSplitLoop(){
+  if(D.splitRaf){ cancelAnimationFrame(D.splitRaf); D.splitRaf = null; }
+}
 function showReplay(blobA, blobB){
   var sec = $('dualReplay'); showEl(sec, true);
   var va = $('dualReplayA'), vb = $('dualReplayB');
   watchDualAspect(va); watchDualAspect(vb);
   revokeBlobSrc(va); revokeBlobSrc(vb);
   if(va){ va.src = URL.createObjectURL(blobA); va.muted = true; va.setAttribute('playsinline', ''); }
-  if(vb && blobB){ vb.src = URL.createObjectURL(blobB); vb.muted = true; vb.setAttribute('playsinline', ''); showEl(vb.closest('.dual-replay-slot'), true); }
-  else if(vb){ vb.src = ''; showEl(vb.closest('.dual-replay-slot'), false); }
+  D.splitHasB = !!blobB;
+  showEl($('dualSplitTagB'), !!blobB);
+  if(vb && blobB){ vb.src = URL.createObjectURL(blobB); vb.muted = true; vb.setAttribute('playsinline', ''); }
+  else if(vb){ vb.src = ''; }
+  [va, vb].forEach(function(v){ if(v){ v.onloadeddata = drawSplitFrame; v.onseeked = drawSplitFrame; } });
+  startSplitLoop(); drawSplitFrame();
+  var splitFrame = $('dualSplitFrame');
+  if(splitFrame) splitFrame.onclick = function(e){
+    if(e.target && e.target.id === 'dualSplitFsBtn') return;
+    var pb = $('dualPlayBtn'); if(pb) pb.click();
+  };
+  var fsBtn = $('dualSplitFsBtn');
+  if(fsBtn) fsBtn.onclick = function(){
+    try{ if(splitFrame && splitFrame.requestFullscreen) splitFrame.requestFullscreen(); }catch(e){}
+  };
   var scrub = $('dualScrub');
   /* v4.11.0: measured start offset lines the same moment up.
    * B started recOffsetMs after A => same moment is earlier in B. */
@@ -1824,7 +2249,12 @@ function showReplay(blobA, blobB){
   }
   /* v2.6.0: on* property (not addEventListener) so re-recordings can't
    * stack duplicate timeupdate handlers on the same elements. */
-  if(va) va.ontimeupdate = (vb && blobB) ? function(){ syncFrom(va, vb); autoSlowTick(); } : function(){ autoSlowTick(); };
+  if(va) va.ontimeupdate = function(){
+    if(vb && blobB) syncFrom(va, vb);
+    autoSlowTick();
+    if(scrub && va.duration && document.activeElement !== scrub)
+      scrub.value = Math.round(1000 * clamp(va.currentTime / va.duration, 0, 1));
+  };
   if(vb) vb.ontimeupdate = (blobB) ? function(){ syncFrom(vb, va); } : null;
   if(scrub){
     scrub.value = 0;
@@ -1860,7 +2290,7 @@ function showReplay(blobA, blobB){
     if(vb && blobB){ vb.pause(); vb.currentTime = clamp((va ? va.currentTime : vb.currentTime) - offSec, 0, vb.duration || 0); }
     var pb = $('dualPlayBtn'); if(pb) pb.textContent = '▶ Play both';
   }
-  setText('dualRecState', 'Replay ready \u2014 one slider moves both clips.');
+  setText('dualRecState', 'Replay ready \u2014 both angles in one split frame, one slider moves both clips.');
 }
 /* v2.2.0 replay helpers: slow-mo, AI moments, AI Photo send, fps. */
 function fmtDualTime(secs){
@@ -2025,6 +2455,7 @@ function dualTeardown(){
   D.peer = null; D.conn = null; D.call = null; D.pendingCall = null; D.pc = null; D.dc = null;
   D.remoteStream = null; D.remoteBlob = null; D.remoteAnalysis = null;
   D.localBlob = null; D.localAnalysis = null;
+  stopSplitLoop(); D.splitHasB = false;
   /* v2.6.0: release replay resources on disconnect. */
   var _ra = $('dualReplayA'), _rb = $('dualReplayB');
   revokeBlobSrc(_ra); revokeBlobSrc(_rb);
@@ -2090,6 +2521,8 @@ function initDual(){
   var manualHostGo = $('dualManualHostGo'); if(manualHostGo) manualHostGo.addEventListener('click', manualHostAccept);
   var manualJoinBtn = $('dualManualJoinBtn'); if(manualJoinBtn) manualJoinBtn.addEventListener('click', function(){ showEl($('dualManualJoin'), true); });
   var manualJoinGo = $('dualManualJoinGo'); if(manualJoinGo) manualJoinGo.addEventListener('click', manualJoinAccept);
+  var scanAns = $('dualScanAnswerBtn'); if(scanAns) scanAns.addEventListener('click', function(){ scanCodeQr('dualAnswerIn', 'dualLocalVideo'); });
+  var scanOff = $('dualScanOfferBtn'); if(scanOff) scanOff.addEventListener('click', function(){ scanCodeQr('dualJoinOfferIn', 'dualJoinLocalVideo'); });
   var copyOffer = $('dualCopyOffer'); if(copyOffer) copyOffer.addEventListener('click', function(){ var ta = $('dualOfferOut'); if(ta){ ta.select(); document.execCommand('copy'); } });
   var copyAns = $('dualJoinCopyAnswer'); if(copyAns) copyAns.addEventListener('click', function(){ var ta = $('dualJoinAnswerOut'); if(ta){ ta.select(); document.execCommand('copy'); } });
   /* v4.11.0 QR deep link: ?join=CODE opens Two cameras prefilled. */

@@ -588,7 +588,7 @@ function setScanNotifyWanted(on){
 function notifyScanDone(){
   /* Voice: same rule as "Recording has started/ended" — it speaks even
    * with Voice coaching off, because a finished scan is a system event. */
-  announce('Analysis complete.');
+  if(window.TrackVoiceCue) window.TrackVoiceCue('Done'); else announce('Analysis complete.');
   if(scanNotifyWanted() && typeof Notification !== 'undefined' && Notification.permission === 'granted'){
     try{
       new Notification('Track Analyzer', { body: 'Analysis complete — see your AI Photo report and your new fix in Guide.' });
@@ -1063,7 +1063,11 @@ function showDetectedSlider(cv){
 function runFrameScan(cv){
   if(AI.frameScan) return;
   var dur=cv.duration;
-  if(!isFinite(dur)||dur<=0){ setText('aiSeeing','Could not read this clip on this device — try MP4 (H.264). No score was made.'); AI.frameScan=false; stopAI(); return; }
+  if(!isFinite(dur)||dur<=0){
+    /* v4.11.9: a recorded clip that will not read must not throw the
+     * rep away — fall back to the live measurements from recording. */
+    if(restoreLiveFallback()){ AI.frameScan=false; setText('aiSeeing','Recorded clip could not be re-read — showing the live analysis instead.'); stopAndAnalyze(); return; }
+    setText('aiSeeing','Could not read this clip on this device — try MP4 (H.264). No score was made.'); AI.frameScan=false; stopAI(); return; }
   AI.frameScan=true; AI.scanFound=0; AI.lostStreak=0; AI.detectedFrames=[];
   var runId=(AI.scanRunId=(AI.scanRunId||0)+1); /* v4.7.0 stale-scan guard */
   var total=Math.max(1,Math.min(240,Math.round(dur*30)));
@@ -1078,7 +1082,13 @@ function runFrameScan(cv){
       scanProgress(total,total,dur,dur,AI.scanFound);
       showDetectedSlider(cv);
       renderMeasuredBreakdown();
-      var finish=function(){ if(runId===AI.scanRunId) stopAndAnalyze(); };
+      var finish=function(){ if(runId!==AI.scanRunId) return;
+        /* v4.11.9: scan found nobody but the live recording measured
+         * real frames — use those instead of a dead no-score. */
+        if(AI.scanFound===0 && restoreLiveFallback())
+          setText('aiSeeing','Frame scan found no clear athlete — showing the live analysis instead.');
+        else AI.liveFallback=null;
+        stopAndAnalyze(); };
       if(AI.labelBest && AI.labelBest.lm){
         seekClip(cv,AI.labelBest.t).then(function(ok){
           if(runId!==AI.scanRunId) return;
@@ -5503,15 +5513,32 @@ function runDeepAnalysis(){
     step();
   });
 }
+/* v4.11.9: live measurements snapshot taken before a recorded clip
+ * is handed to the uploaded-clip scan (which clears them). Restored
+ * only if that scan cannot read the clip or finds nobody. */
+function restoreLiveFallback(){
+  var fb=AI.liveFallback;
+  if(!fb || !fb.deep || !fb.deep.frames1 || !fb.deep.frames1.length) return false;
+  AI.liveFallback=null;
+  AI.deep=fb.deep; AI.session=fb.session; AI.quality=fb.quality;
+  AI.lastSession=fb.session;
+  /* Live frame times are wall-clock: leave clip mode so markers and
+   * moments line up from the session start, keep clip for replay. */
+  AI.clipMode=false; AI.replayClip=true;
+  return true;
+}
 function stopAndAnalyze(){
   if(!AI.running && AI.mode !== 'coaching') return;
-  announce(AI.clipMode ? 'Clip analysis finished.' : 'Recording has ended.');
+  if(AI.clipMode) announce('Clip analysis finished.');
   AI.lastSession = AI.session;
   /* v4.11.6 solo starter recording: hand the recorded clip to the
    * uploaded-clip frame-by-frame scan instead of scoring only the
    * live 150ms samples. No recorder (unsupported browser) falls
    * through to the live analysis below, plainly. */
-  var soloFrame = !!(AI.soloFrameAnalyze && !AI.clipMode && AI.recorder);
+  /* v4.11.9: EVERY solo recording analyzes like an uploaded clip —
+   * plain Record button and hand sign too, not only starter/voice.
+   * Before, those scored only the live 150ms samples. */
+  var soloFrame = !!(!AI.clipMode && AI.recorder);
   AI.soloFrameAnalyze = false;
   AI.soloAutoStopEnabled = false;
   if(soloFrame){
@@ -5524,18 +5551,20 @@ function stopAndAnalyze(){
     AI.pendingSoloFrameScan = true;
     AI.keepClip = true;
     stopAI();
+    if(window.TrackVoiceCue) window.TrackVoiceCue('Analyzing');
     setText('aiSeeing', 'Recording stopped — analyzing frame by frame, then double-checking…');
     return;
   }
   /* v2.2.0: keep an uploaded clip playable after analysis (replay +
    * AI moments). v3.31.0: a live recording is kept the same way —
    * the solo recorder (startSoloRecording) has a clip to keep now. */
-  AI.keepClip = AI.clipMode || !!AI.recorder;
+  AI.keepClip = AI.clipMode || !!AI.recorder || !!AI.replayClip;
   var deepSession=AI.sessionId||0;
   stopAI();
   finishLiveAnalysis(deepSession);
 }
 function finishLiveAnalysis(deepSession){
+  if(window.TrackVoiceCue) window.TrackVoiceCue('Analyzing');
   runDeepAnalysis().then(function(){
     if(deepSession!==(AI.sessionId||0)-1 && AI.running) return; /* newer clip owns screen */
     /* v3.50.0: no clear rep this session — the Guide video panel
@@ -6058,6 +6087,7 @@ function startSoloRecording(stream){
     /* REC badge counts from the moment the recorder really rolls. */
     AI.soloRecStartedAt = Date.now();
     if(window.TrackCam) window.TrackCam.recBadgeStart('solo', ['aiRecTimer'], AI.soloRecStartedAt);
+    if(window.TrackVoiceCue) window.TrackVoiceCue('Recording');
   }catch(e){ AI.recorder = null; }
 }
 function stopSoloRecording(){
@@ -6073,13 +6103,25 @@ function attachRecordedClip(mime){
     if(AI.pendingSoloFrameScan){ AI.pendingSoloFrameScan = false; finishLiveAnalysis(AI.sessionId || 0); }
     return;
   }
-  if(AI.lastSession && AI.lastSession !== AI.recSession) return;
+  if(AI.lastSession && AI.lastSession !== AI.recSession){
+    if(AI.pendingSoloFrameScan){ AI.pendingSoloFrameScan = false; finishLiveAnalysis(AI.sessionId || 0); }
+    return;
+  }
   var blob = null;
-  try{ blob = new Blob(AI.recChunks, { type: mime || 'video/webm' }); }catch(e){ return; }
+  try{ blob = new Blob(AI.recChunks, { type: mime || 'video/webm' }); }catch(e){
+    if(AI.pendingSoloFrameScan){ AI.pendingSoloFrameScan = false; finishLiveAnalysis(AI.sessionId || 0); }
+    return;
+  }
   AI.recordedMime = mime || 'video/webm'; /* v3.50.0: the block-starts save path rebuilds this blob */
   var url = null;
-  try{ url = URL.createObjectURL(blob); }catch(e){ return; }
-  if(!url) return;
+  try{ url = URL.createObjectURL(blob); }catch(e){
+    if(AI.pendingSoloFrameScan){ AI.pendingSoloFrameScan = false; finishLiveAnalysis(AI.sessionId || 0); }
+    return;
+  }
+  if(!url){
+    if(AI.pendingSoloFrameScan){ AI.pendingSoloFrameScan = false; finishLiveAnalysis(AI.sessionId || 0); }
+    return;
+  }
   AI.recordedUrl = url;
   AI.recordedAttached = true;
   /* v4.11.6 solo starter: analyze the recorded clip exactly like an
@@ -6089,8 +6131,10 @@ function attachRecordedClip(mime){
   if(AI.pendingSoloFrameScan){
     AI.pendingSoloFrameScan = false;
     AI.clipUrl = url;
+    /* Snapshot live measurements before the clip scan clears them. */
+    AI.liveFallback = { deep: AI.deep, session: AI.recSession || AI.session, quality: AI.quality };
     setText('aiSeeing', 'Analyzing your recorded clip frame by frame…');
-    startAI(false, { clipUrl: url, announce: false, keepRecording: true });
+    startAI(false, { clipUrl: url, announce: false, keepRecording: true, recorded: true });
     return;
   }
   AI.lastSession = AI.recSession;
@@ -6130,7 +6174,7 @@ function setupReplayRig(){
   AI.replayRigBound = true;
   v.addEventListener('play', function(){
     if(AI.running) return;
-    if(!(AI.clipMode || AI.replayClip)) return;
+    if(!(AI.clipMode || AI.replayClip || AI.recordedClipScan)) return;
     AI.subject = null; AI.subjectGoneAt = null; AI.prevDispLm = null;
     AI.trackState = { locked:false, misses:0, lastOkT:0 }; AI.emaLm = null; AI.roi = null; AI.poseTransforms = [];
     if(AI.replayRigTimer) clearInterval(AI.replayRigTimer);
@@ -6157,6 +6201,8 @@ function startAI(reuseStream, opts){
   if(AI.clipUrl && AI.clipUrl !== (opts && opts.clipUrl)){ try{ URL.revokeObjectURL(AI.clipUrl); }catch(e){} AI.clipUrl = null; }
   AI.keepClip = false;
   AI.clipMode = !!(opts && opts.clipUrl);
+  AI.recordedClipScan = !!(opts && opts.recorded);
+  if(AI.clipMode && !AI.recordedClipScan) AI.liveFallback = null; /* upload: no live fallback */
   if(!AI.clipMode){ var pc = $('aiVideo') && $('aiVideo').closest ? $('aiVideo').closest('.ai-preview-card') : null; if(pc) pc.style.aspectRatio = ''; }
   AI.clipUrl = (opts && opts.clipUrl) || null;
   /* v4.0.2: new clip/recording clears ALL old results before scan. */
@@ -6226,7 +6272,7 @@ function startAI(reuseStream, opts){
   function begin(){
     AI.running = true;
     if(!window.Pose){ setText('aiSeeing', 'Analyzer didn’t start — reload and try again.'); return; }
-    if(opts.announce && !AI.clipMode) announce('Recording has started.');
+    if(opts.announce && !AI.clipMode){ if(window.TrackVoiceCue) window.TrackVoiceCue('Recording'); else announce('Recording has started.'); }
     /* v2.9.0: guard the constructor like startWatching does — a
      * half-loaded pose library used to throw here and leave a dead
      * "Starting camera…" with no explanation. */
@@ -6261,7 +6307,9 @@ function startAI(reuseStream, opts){
         };
         cv.onplaying = function(){ AI.clipPlaying = true; hidePlayBtn(); };
         cv.onended = function(){ if(AI.running && !AI.frameScan) stopAndAnalyze(); };
-        cv.onerror = function(){ if(AI.running){ setText('aiSeeing','Could not play this clip format here — try MP4 (H.264). No score was made.'); stopAI(); } };
+        cv.onerror = function(){ if(AI.running){
+          if(restoreLiveFallback()){ setText('aiSeeing','Recorded clip could not be re-read — showing the live analysis instead.'); stopAndAnalyze(); return; }
+          setText('aiSeeing','Could not play this clip format here — try MP4 (H.264). No score was made.'); stopAI(); } };
         cv.onloadedmetadata = function(){
           /* v3.2.0: the preview card takes the CLIP's own shape. The
            * fixed 4/3 card letterboxed a 16:9 clip into a giant black
@@ -6288,7 +6336,7 @@ function startAI(reuseStream, opts){
         // check at the end.
       }
       showEl($('aiPreview2Wrap'), false);
-      setText('aiAngleTag', 'Uploaded clip');
+      setText('aiAngleTag', AI.recordedClipScan ? 'Recorded clip' : 'Uploaded clip');
     } else if(useDual && dual.remoteStream){
       /* v2.9.0: same constructor guard — if Camera 2's pose fails to
        * start, Camera 1 keeps analyzing instead of dying silently. */
@@ -6616,7 +6664,7 @@ function initAI(){
     var v = $('aiVideo');
     /* v3.31.0: slow review works on a recorded clip too, not just
      * uploads. */
-    if(!v || !(AI.clipMode || AI.replayClip)){ setText('aiSeeing', 'Upload a clip or record one to use slow review.'); return; }
+    if(!v || !(AI.clipMode || AI.replayClip || AI.recordedClipScan)){ setText('aiSeeing', 'Upload a clip or record one to use slow review.'); return; }
     /* v2.2.0: cycle 1× → 0.5× → 0.25× → 1×. The old toggle only did
      * 0.35×, which was too fast to see the exact moment a fault lands.
      * v2.9.0: 0.1× added (the two-camera replay already had it) for
