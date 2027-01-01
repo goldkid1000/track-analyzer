@@ -194,6 +194,8 @@ var D = {
   stopRetry: null, stopTries: 0, stopAcked: false,
   aliveTimer: null, aliveWatchTimer: null, lastAlive: 0,
   photoSent: false, notified: false,
+  /* v4.11.0 QR + measured clock sync + scheduled start */
+  syncOffsetMs: null, syncRttMs: null, syncSamples: [], syncTimer: null, recOffsetMs: null, startTimer: null,
   fpsTimer: null
 };
 function dualStatus(msg){ setText('dualStatus', msg); setText('dualJoinStatus', msg); }
@@ -214,6 +216,87 @@ function makeCode(){
   var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', out = '';
   for(var i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
   return out;
+}
+/* v4.11.0: QR join link + clock-sync math (pure, tested).
+ * offset = joiner clock minus host clock (ms). */
+function joinUrl(code, href){
+  var base = String(href || '').split('#')[0].split('?')[0];
+  return base + '?join=' + encodeURIComponent(String(code || '').toUpperCase());
+}
+function parseJoinCode(search){
+  var m = /[?&]join=([A-Za-z0-9]{4,8})/.exec(String(search || ''));
+  return m ? m[1].toUpperCase() : null;
+}
+function syncSample(t0, t1, t2, t3){
+  var rtt = (t3 - t0) - (t2 - t1);
+  var offset = ((t1 - t0) + (t2 - t3)) / 2;
+  return { rtt: rtt, offset: offset };
+}
+function medianOf(vals){
+  if(!vals.length) return null;
+  var a = vals.slice().sort(function(x, y){ return x - y; });
+  var mid = Math.floor(a.length / 2);
+  return a.length % 2 ? a[mid] : (a[mid - 1] + a[mid]) / 2;
+}
+function syncEstimate(samples){
+  var good = (samples || []).filter(function(s){ return s && isFinite(s.rtt) && isFinite(s.offset) && s.rtt >= 0; });
+  if(!good.length) return null;
+  return { offsetMs: medianOf(good.map(function(s){ return s.offset; })),
+           rttMs: medianOf(good.map(function(s){ return s.rtt; })), n: good.length };
+}
+function syncStatusText(est){
+  if(!est) return 'Sync: not measured yet — recording starts on message, replay may be off a little.';
+  return 'Sync measured: clocks lined up, about \u00b1' + Math.max(1, Math.round(est.rttMs / 2)) +
+    'ms (round trip ' + Math.round(est.rttMs) + 'ms, ' + est.n + ' checks). Both cameras start on the same scheduled moment.';
+}
+function setSyncStatus(){
+  var est = (D.syncOffsetMs === null) ? null : { offsetMs: D.syncOffsetMs, rttMs: D.syncRttMs || 0, n: D.syncSamples.length };
+  setText('dualSyncStatus', syncStatusText(est));
+  setText('dualJoinSyncStatus', syncStatusText(est));
+}
+/* Host measures the clock gap: 10 ping/pong over the data channel. */
+function startClockSync(){
+  if(D.role !== 'host') return;
+  D.syncSamples = []; D.syncOffsetMs = null; D.syncRttMs = null;
+  var sent = 0;
+  clearInterval(D.syncTimer);
+  D.syncTimer = setInterval(function(){
+    if(sent >= 10){ clearInterval(D.syncTimer); D.syncTimer = null; return; }
+    sent++;
+    sendMsg({ type: 'sync-ping', id: sent, t0: Date.now() });
+  }, 100);
+}
+function onSyncPong(msg){
+  var s = syncSample(msg.t0, msg.t1, msg.t2, Date.now());
+  D.syncSamples.push(s);
+  var est = syncEstimate(D.syncSamples);
+  if(est){ D.syncOffsetMs = est.offsetMs; D.syncRttMs = est.rttMs; }
+  setSyncStatus();
+  if(D.syncSamples.length >= 10 && est) sendMsg({ type: 'sync-result', offsetMs: est.offsetMs, rttMs: est.rttMs, n: est.n });
+}
+/* QR of the join link (lazy CDN like PeerJS; link text fallback). */
+function renderJoinQr(code){
+  var box = $('dualQr'); if(!box) return;
+  var url = joinUrl(code, (typeof location !== 'undefined' && location.href) || 'https://goldkid1000.github.io/track-analyzer/');
+  box.innerHTML = '';
+  function fallback(){ box.innerHTML = '<p class="dual-note">Join link: ' + url + '</p>'; }
+  function draw(){
+    try{
+      if(window.QRCode){ new window.QRCode(box, { text: url, width: 180, height: 180 }); }
+      else fallback();
+    }catch(e){ fallback(); }
+  }
+  if(window.QRCode){ draw(); return; }
+  var urls = ['https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
+              'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js'];
+  var tried = 0;
+  (function next(){
+    if(tried >= urls.length){ fallback(); return; }
+    var sc = document.createElement('script');
+    sc.src = urls[tried++]; sc.async = true;
+    sc.onload = draw; sc.onerror = next;
+    document.head.appendChild(sc);
+  })();
 }
 function currentMode(){
   // Follows the single Block Starts toggle (via TrackClassic). Off =
@@ -418,7 +501,7 @@ function setupManualDC(dc){
 }
 function onMessage(msg){
   if(!msg || !msg.type) return;
-  if(msg.type === 'hello'){ /* labels are static Camera 1 / Camera 2 now — nothing to update */ }
+  if(msg.type === 'hello'){ if(D.role === 'host') startClockSync(); }
   else if(msg.type === 'label'){ /* Side/Front labels are gone — ignored */ }
   else if(msg.type === 'cam-off'){
     D.remoteCamOff = true;
@@ -442,7 +525,26 @@ function onMessage(msg){
    * it was already stopped), so the host knows the stop landed and
    * stops retrying. 'rec-alive' is the host's recording heartbeat —
    * the joiner's watchdog stops its own recorder if it goes quiet. */
-  else if(msg.type === 'start'){ if(D.role === 'join') startRecording(); }
+  else if(msg.type === 'sync-ping'){ sendMsg({ type: 'sync-pong', id: msg.id, t0: msg.t0, t1: Date.now(), t2: Date.now() }); }
+  else if(msg.type === 'sync-pong'){ if(D.role === 'host') onSyncPong(msg); }
+  else if(msg.type === 'sync-result'){ D.syncOffsetMs = msg.offsetMs; D.syncRttMs = msg.rttMs; D.syncSamples = new Array(msg.n || 10); setSyncStatus(); }
+  else if(msg.type === 'rec-started'){
+    if(D.role === 'host' && D.syncOffsetMs !== null && D.recStartedAt){
+      D.recOffsetMs = (msg.at - D.syncOffsetMs) - D.recStartedAt;
+      setText('dualRecState', 'Recording both — Camera 2 started ' + Math.abs(Math.round(D.recOffsetMs)) + 'ms ' + (D.recOffsetMs >= 0 ? 'after' : 'before') + ' Camera 1. Replay lines that up.');
+    }
+  }
+  else if(msg.type === 'start'){
+    if(D.role === 'join'){
+      if(typeof msg.startAtHost === 'number' && typeof msg.offsetMs === 'number'){
+        D.syncOffsetMs = msg.offsetMs;
+        var delay = Math.max(0, (msg.startAtHost + msg.offsetMs) - Date.now());
+        setText('dualJoinSyncStatus', 'Starting both cameras together in ' + (delay / 1000).toFixed(1) + 's\u2026');
+        clearTimeout(D.startTimer);
+        D.startTimer = setTimeout(function(){ startRecording(); }, delay);
+      } else startRecording();
+    }
+  }
   else if(msg.type === 'stop'){ if(D.role === 'join'){ stopRecording('the other camera stopped'); sendMsg({ type: 'stopped' }); } }
   else if(msg.type === 'stopped'){ if(D.role === 'host'){ D.stopAcked = true; clearTimeout(D.stopRetry); D.stopRetry = null; } }
   else if(msg.type === 'rec-alive'){ if(D.role === 'join') D.lastAlive = Date.now(); }
@@ -458,7 +560,7 @@ function hostStart(){
   D.role = 'host'; D.mode = 'peerjs'; D.localLabel = 'Camera 1';
   showEl($('dualHostPanel'), true); showEl($('dualJoinPanel'), false);
   D.code = makeCode();
-  setText('dualCode', D.code);
+  setText('dualCode', D.code); renderJoinQr(D.code);
   dualStatus('Starting your camera…');
   startLocalCamera().then(function(){
     // Own Camera 1 rig starts now (while waiting for Camera 2); the
@@ -478,7 +580,7 @@ function hostStart(){
       else D.pendingCall = call;
     });
     D.peer.on('error', function(err){
-      if(err && err.type === 'unavailable-id'){ D.code = makeCode(); setText('dualCode', D.code); dualStatus('That code was taken — new code ' + D.code + '. Share it instead.'); }
+      if(err && err.type === 'unavailable-id'){ D.code = makeCode(); setText('dualCode', D.code); renderJoinQr(D.code); dualStatus('That code was taken — new code ' + D.code + '. Share it instead.'); }
       else dualStatus('Couldn\u2019t reach the connection helper \u2014 use Connect by hand below.');
     });
   }).catch(function(err){
@@ -592,8 +694,18 @@ function hostRecord(){
   /* v2.2.0: NO clip-length cap. Recording runs until the host taps
    * Stop video, holds 2 fingers, turns a camera off, or disconnects.
    * The old 10s cap cut reps short and the duration picker is gone. */
-  sendMsg({ type: 'start' });
-  startRecording();
+  D.recOffsetMs = null;
+  if(D.syncOffsetMs !== null){
+    var startAtHost = Date.now() + 2000;
+    sendMsg({ type: 'start', startAtHost: startAtHost, offsetMs: D.syncOffsetMs });
+    setText('dualRecState', 'Starting both cameras together in 2.0s\u2026');
+    var rb0 = $('dualRecordBtn'); if(rb0) rb0.disabled = true;
+    clearTimeout(D.startTimer);
+    D.startTimer = setTimeout(function(){ startRecording(); }, 2000);
+  } else {
+    sendMsg({ type: 'start' });
+    startRecording();
+  }
 }
 function startRecording(){
   if(D.recording || !D.localStream) return;
@@ -611,6 +723,7 @@ function startRecording(){
   D.recorder.onstop = onLocalStopped;
   D.recorder.start(250);
   D.recording = true; D.recStartedAt = Date.now();
+  if(D.role === 'join') sendMsg({ type: 'rec-started', at: D.recStartedAt });
   /* v2.2.0 stop-sync: fresh state for this recording. The host sends a
    * heartbeat while recording; the joiner stops itself if the heartbeat
    * goes quiet (host tab frozen/crashed) or the connection closes. */
@@ -1379,10 +1492,13 @@ function showReplay(blobA, blobB){
   if(vb && blobB){ vb.src = URL.createObjectURL(blobB); vb.muted = true; vb.setAttribute('playsinline', ''); showEl(vb.closest('.dual-replay-slot'), true); }
   else if(vb){ vb.src = ''; showEl(vb.closest('.dual-replay-slot'), false); }
   var scrub = $('dualScrub');
+  /* v4.11.0: measured start offset lines the same moment up.
+   * B started recOffsetMs after A => same moment is earlier in B. */
+  var offSec = (typeof D.recOffsetMs === 'number' && isFinite(D.recOffsetMs)) ? D.recOffsetMs / 1000 : 0;
   function syncFrom(a, b){
     if(!a.duration || !b.duration) return;
-    var frac = a.currentTime / a.duration;
-    var target = frac * b.duration;
+    var target = (a === va) ? clamp(a.currentTime - offSec, 0, b.duration)
+                            : clamp(a.currentTime + offSec, 0, b.duration);
     if(Math.abs(b.currentTime - target) > 0.12) b.currentTime = target;
   }
   /* v3.0.0: replay auto-slow at the worst-scoring moment (from the
@@ -1416,7 +1532,7 @@ function showReplay(blobA, blobB){
     scrub.oninput = function(){
       var frac = parseInt(scrub.value, 10) / 1000;
       if(va && va.duration) va.currentTime = frac * va.duration;
-      if(vb && vb.duration && blobB) vb.currentTime = frac * vb.duration;
+      if(vb && vb.duration && blobB) vb.currentTime = clamp(frac * (va ? va.duration : vb.duration) - offSec, 0, vb.duration);
     };
   }
   var playBtn = $('dualPlayBtn');
@@ -1442,7 +1558,7 @@ function showReplay(blobA, blobB){
   maybeAutoSendPhoto();
   function stepBoth(dt){
     if(va){ va.pause(); va.currentTime = clamp(va.currentTime + dt, 0, va.duration || 0); }
-    if(vb && blobB){ vb.pause(); vb.currentTime = clamp(vb.currentTime + dt, 0, vb.duration || 0); }
+    if(vb && blobB){ vb.pause(); vb.currentTime = clamp((va ? va.currentTime : vb.currentTime) - offSec, 0, vb.duration || 0); }
     var pb = $('dualPlayBtn'); if(pb) pb.textContent = '▶ Play both';
   }
   setText('dualRecState', 'Replay ready \u2014 one slider moves both clips.');
@@ -1455,7 +1571,7 @@ function fmtDualTime(secs){
 function seekBoth(t){
   var va = $('dualReplayA'), vb = $('dualReplayB');
   if(va){ va.pause(); try{ va.currentTime = t; }catch(e){} }
-  if(vb && vb.src){ vb.pause(); try{ vb.currentTime = t; }catch(e){} }
+  if(vb && vb.src){ vb.pause(); try{ vb.currentTime = clamp(t - ((typeof D.recOffsetMs === 'number') ? D.recOffsetMs / 1000 : 0), 0, vb.duration || t); }catch(e){} }
   var pb = $('dualPlayBtn'); if(pb) pb.textContent = '▶ Play both';
 }
 function renderDualMarkers(){
@@ -1568,7 +1684,8 @@ function dualTeardown(){
   stopDualRig();
   stopDualGestures();
   // Fresh state for the next session: cameras back on, placeholders away.
-  D.role = null;
+  D.role = null; D.syncOffsetMs = null; D.syncRttMs = null; D.syncSamples = []; D.recOffsetMs = null;
+  clearInterval(D.syncTimer); D.syncTimer = null; clearTimeout(D.startTimer); D.startTimer = null;
   showEl($('dualWaitLine'), true); // next session waits for Camera 2 again
   D.camOff = false; D.remoteCamOff = false;
   ['dualCamToggleBtn', 'dualJoinCamToggleBtn'].forEach(function(id){
@@ -1615,6 +1732,18 @@ function initDual(){
   var manualJoinGo = $('dualManualJoinGo'); if(manualJoinGo) manualJoinGo.addEventListener('click', manualJoinAccept);
   var copyOffer = $('dualCopyOffer'); if(copyOffer) copyOffer.addEventListener('click', function(){ var ta = $('dualOfferOut'); if(ta){ ta.select(); document.execCommand('copy'); } });
   var copyAns = $('dualJoinCopyAnswer'); if(copyAns) copyAns.addEventListener('click', function(){ var ta = $('dualJoinAnswerOut'); if(ta){ ta.select(); document.execCommand('copy'); } });
+  /* v4.11.0 QR deep link: ?join=CODE opens Two cameras prefilled. */
+  try{
+    var joinCodeParam = parseJoinCode(typeof location !== 'undefined' ? location.search : '');
+    if(joinCodeParam){
+      var nav = document.querySelector('.tab-item[data-view="ai"], .nav-item[data-view="ai"]');
+      if(nav && nav.click) nav.click();
+      showEl($('dualHostPanel'), false); showEl($('dualJoinPanel'), true);
+      var inp = $('dualJoinCode'); if(inp) inp.value = joinCodeParam;
+      dualStatus('Code ' + joinCodeParam + ' filled in from the QR — tap Join to connect as Camera 2.');
+      showDual();
+    }
+  }catch(e){}
 }
 function startPoseWatchOnce(){
   // One-shot calibration watch without recording.
@@ -1638,7 +1767,7 @@ window.TrackDual = {
   setCamera: setDualCamera, switchCamera: switchDualCamera,
   startSkeleton: startDualRig, stopSkeleton: stopDualRig,
   _test: { gestureTick: dualGestureTick, setRigStatus: setDualRigStatus, setGestureStatus: setDualGestureStatus, setRole: function(r){ D.role = r; },
-    summarizeDual: summarizeDual, extractDualFeatures: extractDualFeatures, resetDualFacing: resetDualFacing, dualSampleScore: dualSampleScore, dualMoments: dualMoments, dualScoreText: dualScoreText, dSustainedPeak: dSustainedPeak, dSustainedMin: dSustainedMin, dSustainedRange: dSustainedRange },
+    summarizeDual: summarizeDual, extractDualFeatures: extractDualFeatures, resetDualFacing: resetDualFacing, dualSampleScore: dualSampleScore, dualMoments: dualMoments, dualScoreText: dualScoreText, joinUrl: joinUrl, parseJoinCode: parseJoinCode, syncSample: syncSample, syncEstimate: syncEstimate, syncStatusText: syncStatusText, dSustainedPeak: dSustainedPeak, dSustainedMin: dSustainedMin, dSustainedRange: dSustainedRange },
   isCamOff: function(){ return D.camOff; }
 };
 })();

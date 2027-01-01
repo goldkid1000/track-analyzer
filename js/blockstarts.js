@@ -221,6 +221,155 @@ function pickForCompare(a, b){
   return { before: first, after: second };
 }
 
+/* ---------- Starter commands (v4.11.0) ----------
+ * Practice starter timing: 5s to get in the blocks -> "On your
+ * marks" -> 1-2s settle AFTER that command ends -> "Set" -> random
+ * 1.5-2.5s hold AFTER that command ends -> gun. The status reports
+ * the measured Set hold, not just the planned random number. Voice
+ * = speechSynthesis on this device; gun = synthesized WebAudio
+ * crack + thump (no audio file, nothing downloads). This does not
+ * measure reaction time. Sample = voice + gun only, labelled so. */
+function starterPlan(r1, r2){
+  var a = (typeof r1 === 'number' && isFinite(r1)) ? Math.min(1, Math.max(0, r1)) : Math.random();
+  var b = (typeof r2 === 'number' && isFinite(r2)) ? Math.min(1, Math.max(0, r2)) : Math.random();
+  return { readyMs: 5000, settleMs: Math.round(1000 + a * 1000), holdMs: Math.round(1500 + b * 1000) };
+}
+var starterTimers = [], starterCtx = null, starterRunning = false, starterRunId = 0;
+function starterStatus(t){ var el = $('starterStatus'); if(el) el.textContent = t; }
+function starterNow(){
+  return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+}
+function starterLater(ms, fn, runId){
+  var id = setTimeout(function(){
+    starterTimers = starterTimers.filter(function(x){ return x !== id; });
+    if(runId === starterRunId && starterRunning) fn();
+  }, ms);
+  starterTimers.push(id);
+  return id;
+}
+function starterSpeak(text, runId, done){
+  var finished = false;
+  function finish(){
+    if(finished) return;
+    finished = true;
+    if(runId === starterRunId && starterRunning && done) done();
+  }
+  try{
+    if(typeof window !== 'undefined' && window.speechSynthesis &&
+       typeof SpeechSynthesisUtterance !== 'undefined'){
+      var u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.92; u.volume = 1;
+      u.onend = finish;
+      u.onerror = finish;
+      window.speechSynthesis.speak(u);
+      /* Some browsers never fire onend. The fallback is deliberately
+       * longer than these short commands, so the settle/hold clock
+       * does not start while the command is still being spoken. */
+      starterLater(text === 'Set' ? 900 : 1700, finish, runId);
+      return true;
+    }
+  }catch(e){}
+  starterLater(text === 'Set' ? 450 : 900, finish, runId);
+  return false;
+}
+function starterAudio(){
+  try{
+    var AC = (typeof window !== 'undefined') && (window.AudioContext || window.webkitAudioContext);
+    if(!AC) return null;
+    if(!starterCtx) starterCtx = new AC();
+    if(starterCtx.resume) starterCtx.resume();
+    return starterCtx;
+  }catch(e){ return null; }
+}
+function starterGun(){
+  try{
+    var ctx = starterAudio();
+    if(!ctx) return false;
+    var t = ctx.currentTime;
+    var dur = 0.28, buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    var data = buf.getChannelData(0);
+    for(var i = 0; i < data.length; i++){
+      var decay = Math.exp(-i / (ctx.sampleRate * 0.035));
+      data[i] = (Math.random() * 2 - 1) * decay;
+    }
+    var src = ctx.createBufferSource(); src.buffer = buf;
+    var g = ctx.createGain(); g.gain.setValueAtTime(1, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(g); g.connect(ctx.destination); src.start(t);
+    var osc = ctx.createOscillator(), og = ctx.createGain();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(120, t);
+    osc.frequency.exponentialRampToValueAtTime(45, t + 0.18);
+    og.gain.setValueAtTime(0.7, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    osc.connect(og); og.connect(ctx.destination); osc.start(t); osc.stop(t + 0.22);
+    return true;
+  }catch(e){ return false; }
+}
+function starterDone(text){
+  starterRunning = false;
+  var go = $('starterGoBtn'); if(go) go.disabled = false;
+  var sample = $('starterSampleBtn'); if(sample) sample.disabled = false;
+  var stop = $('starterStopBtn'); if(stop) stop.hidden = true;
+  if(text) starterStatus(text);
+}
+function stopStarter(reason){
+  if(!starterRunning) return;
+  starterRunId++;
+  starterTimers.forEach(function(id){ clearTimeout(id); });
+  starterTimers = [];
+  try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){}
+  starterDone(reason || 'Starter stopped. No gun.');
+}
+function runStarter(sampleOnly){
+  if(starterRunning) return;
+  starterRunning = true;
+  var runId = ++starterRunId;
+  var go = $('starterGoBtn'); if(go) go.disabled = true;
+  var sample = $('starterSampleBtn'); if(sample) sample.disabled = true;
+  var stop = $('starterStopBtn'); if(stop) stop.hidden = false;
+  /* Unlock WebAudio inside the tap, not at gun time: iOS can leave a
+   * context created later suspended, which would silence/delay it. */
+  var audioReady = !!starterAudio();
+  try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){}
+  if(sampleOnly){
+    starterStatus('Sample: voice, then gun.');
+    starterSpeak('Set', runId, function(){
+      starterLater(350, function(){
+        var fired = starterGun();
+        starterDone(fired ? 'Sample done — that is the voice and gun.'
+          : 'Sample voice done — gun sound is not available in this browser.');
+      }, runId);
+    });
+    return;
+  }
+  var blockBtn = $('blockStartsToggle');
+  if(blockBtn && blockBtn.getAttribute('aria-pressed') !== 'true') blockBtn.click();
+  var plan = starterPlan();
+  starterStatus('Get in your blocks — “On your marks” in 5 seconds.' +
+    (audioReady ? '' : ' Gun sound is not available in this browser.'));
+  starterSpeak('Get ready', runId, function(){});
+  starterLater(plan.readyMs, function(){
+    starterStatus('On your marks…');
+    starterSpeak('On your marks', runId, function(){
+      starterStatus('Settle…');
+      starterLater(plan.settleMs, function(){
+        starterStatus('Set… hold still.');
+        starterSpeak('Set', runId, function(){
+          var setEndedAt = starterNow();
+          starterLater(plan.holdMs, function(){
+            var fired = starterGun();
+            var measuredHold = Math.max(0, starterNow() - setEndedAt);
+            if(typeof navigator !== 'undefined' && navigator.vibrate){
+              try{ navigator.vibrate(120); }catch(e){}
+            }
+            starterDone((fired ? 'GO! ' : 'GO! Gun sound unavailable. ') +
+              'Measured Set hold: ' + (measuredHold / 1000).toFixed(2) +
+              's (random 1.50–2.50s). Reaction time was not measured.');
+          }, runId);
+        });
+      }, runId);
+    });
+  }, runId);
+}
+
 /* ---------- UI ---------- */
 var items = []; /* last rendered list, newest first */
 var objUrls = {}; /* id -> blob URL, revoked on re-render */
@@ -364,6 +513,17 @@ function downloadRec(rec){
   msg('Downloading — from the download, share it to your camera roll to keep it.');
 }
 function init(){
+  var starterGo = $('starterGoBtn');
+  if(starterGo && starterGo.addEventListener) starterGo.addEventListener('click', function(){ runStarter(false); });
+  var starterSample = $('starterSampleBtn');
+  if(starterSample && starterSample.addEventListener) starterSample.addEventListener('click', function(){ runStarter(true); });
+  var starterStop = $('starterStopBtn');
+  if(starterStop && starterStop.addEventListener) starterStop.addEventListener('click', function(){ stopStarter(); });
+  if(document.addEventListener) document.addEventListener('visibilitychange', function(){
+    if(document.hidden && starterRunning){
+      stopStarter('Starter stopped because the app was hidden. No late gun.');
+    }
+  });
   var saveBtn = $('bsSaveBtn');
   if(saveBtn && saveBtn.addEventListener) saveBtn.addEventListener('click', function(){ saveRecorded(); });
   /* v3.68.0: frame-stepping buttons — step the saved clip one
@@ -431,7 +591,7 @@ window.TrackBlockStarts = {
     getItems: function(){ return items; }, getCompareIds: function(){ return compareIds; },
     setCompareIds: function(ids){ compareIds = ids || []; },
     /* v3.68.0 */ frameSeekSecs: frameSeekSecs, frameReadout: frameReadout,
-    getFrameStep: function(){ return frameStep; }, setFrameStep: function(s){ frameStep = s || { rec: null, idx: 0 }; } }
+    starterPlan: starterPlan, getFrameStep: function(){ return frameStep; }, setFrameStep: function(s){ frameStep = s || { rec: null, idx: 0 }; } }
 };
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

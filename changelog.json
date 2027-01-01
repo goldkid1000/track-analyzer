@@ -1,5 +1,16 @@
 [
  {
+  "version": "4.11.0",
+  "date": "2026-12-31",
+  "notes": [
+   "Two cameras pair by QR now: Camera 1 shows a QR code, Camera 2 (iPad or phone) scans it and lands in the app with the code filled in \u2014 tap Join. Typing the code still works.",
+   "Both cameras now measure their clock gap (10 checks, shown honestly as sync plus-or-minus milliseconds) and start recording on the same scheduled moment. Replay lines up the measured start difference instead of assuming zero.",
+   "Starter commands for block starts: tap Starter and get 5 seconds to get in your blocks, then On your marks, 1 to 2 seconds to settle after the command, Set, a random 1.5 to 2.5 second hold after the command, then a gun sound \u2014 with voice. The measured Set hold shows after the gun; reaction time is not measured. Hear voice + gun sample button included.",
+   "No workout changed. Verified marks stay 116; no stopwatch \u2014 use your own. Two views, not 3D. No score without a clear athlete."
+  ],
+  "notify": true
+ },
+ {
   "version": "4.10.0",
   "date": "2026-12-31",
   "notes": [
@@ -14,7 +25,7 @@
   "date": "2026-12-30",
   "notes": [
    "Updates land properly now: the app clears its own old files when a new version arrives, instead of the phone or PC holding onto the old copy and still showing the old version number.",
-   "Your workouts, plan progress, settings and clips are not touched — only old app files are cleared. If an update is ready while you are using the app, it asks you to reload instead of reloading on its own.",
+   "Your workouts, plan progress, settings and clips are not touched \u2014 only old app files are cleared. If an update is ready while you are using the app, it asks you to reload instead of reloading on its own.",
    "Smoother everywhere: the skeleton stops redrawing when nothing changed, offscreen work pauses, scrolling skips offscreen workout cards, tab switches no longer jump or wait, and Compare no longer glitches when you scrub or switch apps. Same skeleton sync, same scores.",
    "Includes the v4.9.1 update-check fix and the v4.9.0 analyzer rig sync fix. No score without a clear athlete. Verified marks stay 116; no stopwatch."
   ],
