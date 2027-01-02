@@ -1,8 +1,9 @@
 {
- "version": "4.18.0",
+ "version": "4.19.0",
  "updated": "2027-01-01",
  "notify": true,
  "notes": [
+  "Replay skeleton now follows the scanned frames by video time. AI Photo now makes pictures from your highest and lowest measured frames, even when few were measured. Not yet tested on a phone or iPad.",
   "My library now also lists your My block starts videos, so everything is in one place. Nothing was moved or deleted. Not yet tested on a phone or iPad.",
   "Live camera now looks in closer for a small athlete. Rep counts match. No metric percentages when coverage is too low to score. AI Photo says why when it keeps no picture. Not yet tested on a phone or iPad.",
   "“Skeleton lines on you” now shows only when a skeleton is really drawn. The clip scan also zooms in closer to look for a small or crouched athlete. Not yet tested on a phone or iPad.",
