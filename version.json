@@ -1,8 +1,9 @@
 {
- "version": "4.19.0",
+ "version": "4.20.0",
  "updated": "2027-01-01",
  "notify": true,
  "notes": [
+  "Fixed: the athlete crouched in the blocks was found but thrown away as too small. Videos no longer switch to slow motion by themselves. Not yet tested on a phone or iPad.",
   "Replay skeleton now follows the scanned frames by video time. AI Photo now makes pictures from your highest and lowest measured frames, even when few were measured. Not yet tested on a phone or iPad.",
   "My library now also lists your My block starts videos, so everything is in one place. Nothing was moved or deleted. Not yet tested on a phone or iPad.",
   "Live camera now looks in closer for a small athlete. Rep counts match. No metric percentages when coverage is too low to score. AI Photo says why when it keeps no picture. Not yet tested on a phone or iPad.",
