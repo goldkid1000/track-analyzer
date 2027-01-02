@@ -1,8 +1,13 @@
 {
- "version": "4.11.10",
- "updated": "2026-12-31",
+ "version": "4.13.0",
+ "updated": "2027-01-01",
  "notify": true,
  "notes": [
+  "New “My library” under AI Photo: recordings save there automatically, and AI Photo pictures with their markings and scores are kept. Download or delete any time. Not yet tested on a phone or iPad.",
+  "Your screen now stays awake while a camera is recording, where the browser supports it. Not yet tested on a phone or iPad.",
+  "Plan steps fixed: the easy-run days now say “Do steps 5 and 6”. No workout changed in this update.",
+  "Sat Jan 2 is OFF and the tempo moves to Sun Jan 3.",
+  "No workout changed. Verified marks stay 116; no stopwatch — use your own.",
   "Recorded clips (Solo and Two cameras) now work out their real length before the frame-by-frame scan and the combined replay. Not yet tested on a phone or iPad.",
   "Two cameras after recording now works like your uploaded-clip example: you watch the scan happen — the clip frame by frame with the skeleton and labels (Looks good / Needs work, lean, elbow) on the athlete and a progress bar (frame, pass 1 of 2 then the stricter double-check pass, athlete found count). When it finishes, each camera gets a measured breakdown with bars, Best/Worst moments you can tap to jump the split replay, and Best frame / Worst frame pictures — then the one split frame with both angles together below.",
   "Offline two-camera connect (no Wi-Fi, no internet): in Two cameras, tap “No Wi-Fi / no internet? Connect offline (QR)” on both devices. The cameras still need a radio link between them — turn ON Personal Hotspot on the iPhone (Settings → Personal Hotspot, works with no internet) and join the iPad to it, or put both on the same Wi-Fi. Camera 1 shows an offer QR, Camera 2 scans it (or paste the code), Camera 2 shows an answer QR, Camera 1 scans/pastes it and taps Connect. No internet server is used at all in this mode. With no link at all they cannot connect — a web app on iPhone/iPad cannot use Bluetooth for this. QR scanning inside the app depends on the browser; paste always works.",
