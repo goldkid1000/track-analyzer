@@ -571,6 +571,7 @@ function renderLatestAiPhoto(){
     framesHtml += '<h4>Worst frame</h4>' + frameMarksFigureHtml('worst', wf,
       worstCaption(wf), rep, false);
   }
+  if(!framesHtml) framesHtml = '<p class="ai-note">No AI Photo kept from this one. A picture needs two frames in a row scoring 70% or more (looks good) or 55% or less (needs work).</p>';
   body.innerHTML = repsHtml + faultsHtml + framesHtml;
   card.hidden = false;
   drawAllFrameMarks();
@@ -979,7 +980,7 @@ function renderMeasuredBreakdown(){
       (b.athletePct!==null?'athlete about '+b.athletePct+'% of frame height':'')+'.</p>';
   if(film.length) h+='<p class="ai-note"><strong>Film better next time:</strong> '+escHtml(film.join('; '))+'.</p>';
   if(b.checks.length){ h+='<ul class="ai-measured-checks">';
-    b.checks.forEach(function(c){ h+='<li><span>'+escHtml(c.label)+'</span><strong>'+c.median+'%</strong><small>'+c.measured+'/'+c.ofFrames+' frames</small></li>'; });
+    b.checks.forEach(function(c){ h+='<li><span>'+escHtml(c.label)+'</span><strong>'+(b.score===null?'—':c.median+'%')+'</strong><small>'+c.measured+'/'+c.ofFrames+' frames</small></li>'; });
     h+='</ul>'; }
   h+=b.faults.length?'<p class="ai-note">Faults: '+b.faults.map(function(f){return escHtml(f.fault)+' '+f.count+'/'+b.frames+' ('+f.pct+'%)';}).join(' · ')+'</p>'
     :'<p class="ai-note">Faults: none tripped in measured frames.</p>';
@@ -1007,6 +1008,8 @@ function tileRois(){
   var out=[];
   [0,0.2,0.4].forEach(function(fx){ [0,0.4].forEach(function(fy){
     out.push({x:fx,y:fy,w:0.6,h:0.6}); }); });
+  /* Closer tiles across the middle band, for a small or crouched athlete. */
+  [0,0.3,0.6].forEach(function(fx){ out.push({x:fx,y:0.3,w:0.4,h:0.4}); });
   return out;
 }
 function tapRoi(){
@@ -2832,6 +2835,8 @@ function fullPoseDict(lm){
 function drawLiveSkeleton(rawLm){
   var canvas = $('aiSkelOverlay');
   if(!canvas) return;
+  var tag = $('aiSkelTag');
+  if(tag) tag.hidden = !rawLm; /* claim lines only when a pose is drawn */
   if(window.TrackRig){
     window.TrackRig.setTarget(canvas, rawLm ? fullPoseDict(rawLm) : null,
       AI.gesture.lastHands || null, skelFaultJoints(AI.lastTripped || ''));
@@ -3630,11 +3635,15 @@ function handlePoseAResult(res, coaching){
    * empty frames too — that is how leaving the camera is seen. */
   if(coaching && AI.running && !AI.clipMode && AI.soloAutoStopEnabled)
     soloAutoStopTick(!!gated);
+  if(!AI.clipMode) AI.liveMisses = gated ? 0 : (AI.liveMisses || 0) + 1;
   entry.resolve(gated);
   return gated;
 }
 function sendAnalyzerPose(v, forceRoi){
   if(!AI.poseA || !v || v.readyState < 2) return Promise.resolve(null);
+  /* Live, nobody locked: every other check looks in a closer tile. */
+  if(!forceRoi && !AI.clipMode && !v.paused && !AI.roi && v.id === 'aiVideo' && AI.liveMisses >= 6 && AI.liveMisses % 2)
+    forceRoi = tileRois()[((AI.liveMisses - 7) / 2) % tileRois().length];
   /* v4.9.2 perf: cap in-flight pose sends at 2 (one running, one
    * queued). The 120-150ms timers kept sending while inference ran
    * slower than that on a phone, so MediaPipe's internal queue —
@@ -5424,8 +5433,10 @@ function renderDeepReport(report){
         '<canvas id="deepSkelFault' + i + '" width="320" height="240"></canvas>';
     });
   }
-  html += '<p class="ai-note">Skeleton lines on you. Red = joint to fix, green = joint that looked good.</p>';
-  html += '<p id="aiSkelDetail" class="ai-note">Tap a red joint to see its fix.</p>';
+  if(report.faultList.length){
+    html += '<p class="ai-note">Skeleton lines on you. Red = joint to fix, green = joint that looked good.</p>';
+    html += '<p id="aiSkelDetail" class="ai-note">Tap a red joint to see its fix.</p>';
+  }
   if(report.videos.length){
     html += '<h5>Videos to watch</h5><ul>' + report.videos.map(function(v){
       return '<li><a href="' + escHtml(v.video) + '" target="_blank" rel="noopener">' + escHtml(v.title) + '</a><br>' +
@@ -5872,6 +5883,7 @@ function renderSessionSummary(s){
       (typeof AI.drill.clips === 'number' ? AI.drill.clips : '') + '" placeholder="0"></label>';
   }
   var body = $('aiSummaryBody');
+  setText('aiRepCount', String(totalReps(s))); /* same number as the summary */
   if(body) body.innerHTML =
     '<p>Time: ' + Math.floor(secs / 60) + 'm ' + (secs % 60) + 's · Total reps: ' + totalReps(s) + '</p>' +
     /* v3.68.0: Form Score + retest line at the top of the results
