@@ -1019,7 +1019,35 @@ function tapRoi(){
   return {x:Math.max(0,Math.min(1-w,AI.tapPoint.x-w/2)),
           y:Math.max(0,Math.min(1-h,AI.tapPoint.y-h/2)),w:w,h:h};
 }
+/* Zoom the view onto the athlete while scanning. Video, lines and labels move
+ * together; only the display changes, never the measured frames. */
+function zoomFor(lm){
+  var x0 = 1, y0 = 1, x1 = 0, y1 = 0, n = 0;
+  (lm || []).forEach(function(p){
+    if(!p || p.visibility < 0.5 || p.v < 0.5) return;
+    n++; x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
+  });
+  if(n < 8) return null;
+  var s = Math.max(1, Math.min(3, 0.6 / (y1 - y0), 0.75 / (x1 - x0))), max = (s - 1) / 2;
+  function shift(c){ return Math.max(-max, Math.min(max, s * (0.5 - c))) * 100; }
+  return { s: s, x: shift((x0 + x1) / 2), y: shift((y0 + y1) / 2) };
+}
+function scanZoom(z){
+  ['aiVideo','aiSkelOverlay','aiJointLabels'].forEach(function(id){
+    var el = $(id); if(!el || !el.style) return;
+    el.style.transition = z ? 'scale .25s, translate .25s' : '';
+    el.style.scale = z ? String(z.s) : '';
+    el.style.translate = z ? z.x + '% ' + z.y + '%' : '';
+    if(el.parentNode && el.parentNode.style) el.parentNode.style.overflow = z ? 'hidden' : '';
+  });
+  if(z && !AI.zoomTimer) AI.zoomTimer = setInterval(function(){
+    if(!AI.frameScan){ clearInterval(AI.zoomTimer); AI.zoomTimer = null; scanZoom(null); }
+  }, 300);
+}
 function scanProgress(done,total,t,dur,found){
+  var last = (AI.detectedFrames || [])[(AI.detectedFrames || []).length - 1];
+  var z = done < total && last && zoomFor(last.lm);
+  if(z) scanZoom(z); else if(done >= total) scanZoom(null);
   var wrap=$('aiScanProgress'); if(wrap) showEl(wrap,true);
   var bar=$('aiScanBar'); if(bar) bar.style.width=(total?Math.round(100*done/total):0)+'%';
   var lockNote = AI.subject ? (AI.roi ? ' · locked on athlete, zoomed in and following' : ' · locked on athlete') : ' · searching for athlete';
