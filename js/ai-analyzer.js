@@ -606,6 +606,7 @@ function paintNotifyToggle(){
   btn.textContent = on ? 'Scan notifications: on' : 'Notify me when scans finish';
 }
 function notifyAnalysisDone(){
+  setTimeout(makeScanPhotos, 600);
   renderLatestFix();
   renderLatestAiPhoto();
   renderRunway();
@@ -1072,7 +1073,7 @@ function runFrameScan(cv){
      * rep away — fall back to the live measurements from recording. */
     if(restoreLiveFallback()){ AI.frameScan=false; setText('aiSeeing','Recorded clip could not be re-read — showing the live analysis instead.'); stopAndAnalyze(); return; }
     setText('aiSeeing','Could not read this clip on this device — try MP4 (H.264). No score was made.'); AI.frameScan=false; stopAI(); return; }
-  AI.frameScan=true; AI.scanFound=0; AI.lostStreak=0; AI.detectedFrames=[];
+  AI.frameScan=true; AI.scanFound=0; AI.lostStreak=0; AI.detectedFrames=[]; AI.detectedClip=cv.src;
   var runId=(AI.scanRunId=(AI.scanRunId||0)+1); /* v4.7.0 stale-scan guard */
   var total=Math.max(1,Math.min(240,Math.round(dur*30)));
   AI.scanTotal=total;
@@ -6183,6 +6184,64 @@ function attachRecordedClip(mime){
  * sits on a still frame. Pose's own callback already draws via
  * drawLiveSkeleton and gates scoring on AI.running, so replay never
  * scores — it only shows. */
+/* Stored pose at time t: blends the two scan frames around t; null across a gap. */
+function poseAt(frames, t){
+  var a = null, b = null;
+  for(var i = 0; i < frames.length; i++){
+    var f = frames[i];
+    if(!f.lm) continue;
+    if(f.t <= t && (!a || f.t > a.t)) a = f;
+    if(f.t >= t && (!b || f.t < b.t)) b = f;
+  }
+  if(a && b && b.t - a.t <= 0.2){
+    var k = b.t === a.t ? 0 : (t - a.t) / (b.t - a.t), out = [];
+    for(var j = 0; j < 33; j++){
+      var p = a.lm[j], q = b.lm[j];
+      if(p && q) out[j] = { x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k, visibility: Math.min(p.visibility === undefined ? 1 : p.visibility, q.visibility === undefined ? 1 : q.visibility) };
+    }
+    return out;
+  }
+  var n = a && t - a.t <= 0.05 ? a : (b && b.t - t <= 0.05 ? b : null);
+  return n ? n.lm : null;
+}
+/* AI Photo from the scan itself: highest and lowest measured frames, each with its own pose. */
+function makeScanPhotos(){
+  var cv = $('aiVideo'), card = $('latestAiResults'), b = measuredBreakdown();
+  if(!cv || !card || !b || AI.frameScan || AI.detectedClip !== cv.src) return;
+  var box = $('aiScanPhotos');
+  if(!box){ box = document.createElement('div'); box.id = 'aiScanPhotos'; card.appendChild(box); }
+  box.innerHTML = '';
+  var picks = [['Highest', b.best]], photos = [], chain = Promise.resolve();
+  if(b.worst.t !== b.best.t) picks.push(['Lowest', b.worst]);
+  var bones = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
+  picks.forEach(function(pick){
+    chain = chain.then(function(){
+      var t = pick[1].t;
+      if(t === null) return;
+      return seekClip(cv, t).then(function(ok){
+        var lm = ok && poseAt(AI.detectedFrames || [], t);
+        if(!lm || !cv.videoWidth) return;
+        var c = document.createElement('canvas'); c.width = cv.videoWidth; c.height = cv.videoHeight;
+        var g = c.getContext('2d'); g.drawImage(cv, 0, 0, c.width, c.height);
+        function seen(i){ return lm[i] && !(lm[i].visibility < 0.5); }
+        g.lineWidth = Math.max(2, c.width / 250); g.strokeStyle = '#fff';
+        bones.forEach(function(e){
+          if(!seen(e[0]) || !seen(e[1])) return;
+          g.beginPath(); g.moveTo(lm[e[0]].x * c.width, lm[e[0]].y * c.height); g.lineTo(lm[e[1]].x * c.width, lm[e[1]].y * c.height); g.stroke();
+        });
+        var rec = (AI.measuredFrames || []).filter(function(r){ return r.t !== null && Math.abs(r.t - t) < 0.05; })[0];
+        var caption = pick[0] + ' of ' + b.frames + ' measured frames · ' + t.toFixed(1) + 's · ' + pick[1].score + '%' +
+          (rec && rec.tripped ? ' · needs work: ' + [].concat(rec.tripped).join(', ') : ' · no rule tripped') +
+          (b.score === null ? ' · too few frames for a clip score' : '');
+        var fig = document.createElement('figure'), img = document.createElement('img'), cap = document.createElement('figcaption');
+        img.src = c.toDataURL('image/jpeg', 0.85); img.alt = caption; img.style.width = '100%'; cap.textContent = caption;
+        fig.appendChild(img); fig.appendChild(cap); box.appendChild(fig);
+        photos.push({ url: img.src, caption: caption }); card.hidden = false;
+      });
+    });
+  });
+  return chain.then(function(){ if(photos.length && window.TrackLibrary) window.TrackLibrary.addPhotos(photos); });
+}
 function setupReplayRig(){
   var v = $('aiVideo');
   if(!v || AI.replayRigBound) return;
@@ -6193,6 +6252,13 @@ function setupReplayRig(){
     AI.subject = null; AI.subjectGoneAt = null; AI.prevDispLm = null;
     AI.trackState = { locked:false, misses:0, lastOkT:0 }; AI.emaLm = null; AI.roi = null; AI.poseTransforms = [];
     if(AI.replayRigTimer) clearInterval(AI.replayRigTimer);
+    /* Scanned clip: draw the pose stored for this video time, so it cannot trail. */
+    if(AI.detectedClip === v.src && (AI.detectedFrames || []).length){
+      AI.replayRigTimer = setInterval(function(){
+        if(!v.paused && !v.ended) drawLiveSkeleton(poseAt(AI.detectedFrames, v.currentTime));
+      }, 16);
+      return;
+    }
     AI.replayRigTimer = setInterval(function(){
       if(!AI.poseA || v.paused || v.ended) return;
       if(typeof document !== 'undefined' && document.hidden) return;

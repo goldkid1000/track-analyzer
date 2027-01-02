@@ -390,6 +390,7 @@ if(typeof document !== 'undefined' && document.addEventListener) document.addEve
       if(!auto() || !blob || !blob.size) return Promise.resolve();
       return put({ id: 'c' + Date.now() + Math.random(), at: Date.now(), title: title, blob: blob });
     },
+    addPhotos: function(photos){ return put({ id: 'p' + Date.now(), at: Date.now(), title: 'AI Photo from scan', photos: photos }); },
     photosSoon: function(){ setTimeout(savePhotos, 800); },
     list: all
   };
