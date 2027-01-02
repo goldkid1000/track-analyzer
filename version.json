@@ -1,8 +1,9 @@
 {
- "version": "4.20.0",
+ "version": "4.21.0",
  "updated": "2027-01-01",
  "notify": true,
  "notes": [
+  "The view now zooms in on the athlete by itself while a clip is scanned, then zooms back out. Not yet tested on a phone or iPad.",
   "Fixed: the athlete crouched in the blocks was found but thrown away as too small. Videos no longer switch to slow motion by themselves. Not yet tested on a phone or iPad.",
   "Replay skeleton now follows the scanned frames by video time. AI Photo now makes pictures from your highest and lowest measured frames, even when few were measured. Not yet tested on a phone or iPad.",
   "My library now also lists your My block starts videos, so everything is in one place. Nothing was moved or deleted. Not yet tested on a phone or iPad.",
