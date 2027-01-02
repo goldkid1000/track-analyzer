@@ -1,8 +1,10 @@
 {
- "version": "4.13.0",
+ "version": "4.15.0",
  "updated": "2027-01-01",
  "notify": true,
  "notes": [
+  "Fixed the Progress calculators: the sets and reps answer now shows under its own box instead of overwriting the plate calculator. Removed unused and duplicated code.",
+  "With Start command on, auto-stop now waits for the gun, so walking out after “record” no longer cuts the clip. Skeleton drawing tuned to shake less when still and lag less when moving. Not yet tested on a phone or iPad.",
   "New “My library” under AI Photo: recordings save there automatically, and AI Photo pictures with their markings and scores are kept. Download or delete any time. Not yet tested on a phone or iPad.",
   "Your screen now stays awake while a camera is recording, where the browser supports it. Not yet tested on a phone or iPad.",
   "Plan steps fixed: the easy-run days now say “Do steps 5 and 6”. No workout changed in this update.",
