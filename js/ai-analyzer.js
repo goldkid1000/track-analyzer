@@ -933,19 +933,25 @@ function measuredBreakdown(){
 }
 function measuredReportText(){
   var b=measuredBreakdown(); if(!b) return 'Track Analyzer: no clear athlete measured — no score.';
+  /* v4.23.0: when coverage is too low for a truthful clip score, hide
+   * every score percentage here too (checks, frame range, best/worst,
+   * fault share) — counts and times still show. The on-screen checks
+   * already hid theirs; the copied report had been missed. */
+  var low=b.score===null;
   var lines=['Track Analyzer measured report (this clip only, rule-based — not a learned model)',
-    'Score: '+(b.score===null?'— (not enough measured coverage)':b.score+'% (middle of '+b.frames+' measured frames)'),
-    'Athlete found: '+b.scanFound+' of '+b.scanTotal+' scanned frames'+(b.coverage===null?'':' ('+b.coverage+'%)'),
-    'Frame scores: low '+b.low+'% · high '+b.high+'% · middle-half spread '+b.spread+' points'];
+    'Score: '+(low?'— (not enough measured coverage)':b.score+'% (middle of '+b.frames+' measured frames)'),
+    'Athlete found: '+b.scanFound+' of '+b.scanTotal+' scanned frames'+(b.coverage===null?'':' ('+b.coverage+'%)')];
+  if(low) lines.push('Percentages hidden: coverage was too low for a truthful score. Film again with your whole body in frame.');
+  else lines.push('Frame scores: low '+b.low+'% · high '+b.high+'% · middle-half spread '+b.spread+' points');
   if(b.jointsMedian!==null) lines.push('Joints seen (middle frame): '+b.jointsMedian+'/33');
   if(b.athletePct!==null) lines.push('Athlete height in frame (middle): about '+b.athletePct+'% of frame height');
   lines.push('Checks (weakest first, middle value · frames measured):');
-  b.checks.forEach(function(c){lines.push('- '+c.label+': '+c.median+'% · '+c.measured+'/'+c.ofFrames+' frames');});
+  b.checks.forEach(function(c){lines.push('- '+c.label+': '+(low?'—':c.median+'%')+' · '+c.measured+'/'+c.ofFrames+' frames');});
   if(b.faults.length){ lines.push('Faults seen:');
-    b.faults.forEach(function(f){lines.push('- '+f.fault+': '+f.count+'/'+b.frames+' measured frames ('+f.pct+'%)');}); }
+    b.faults.forEach(function(f){lines.push('- '+f.fault+': '+f.count+'/'+b.frames+' measured frames'+(low?'':' ('+f.pct+'%)'));}); }
   else lines.push('Faults seen: none tripped in measured frames.');
-  if(b.best.t!==null) lines.push('Best measured frame: '+b.best.t.toFixed(1)+'s · '+b.best.score+'%');
-  if(b.worst.t!==null) lines.push('Worst measured frame: '+b.worst.t.toFixed(1)+'s · '+b.worst.score+'%');
+  if(b.best.t!==null) lines.push('Best measured frame: '+b.best.t.toFixed(1)+'s'+(low?'':' · '+b.best.score+'%'));
+  if(b.worst.t!==null) lines.push('Worst measured frame: '+b.worst.t.toFixed(1)+'s'+(low?'':' · '+b.worst.score+'%'));
   return lines.join('\n');
 }
 function jumpToMeasuredFrame(which){
@@ -960,7 +966,7 @@ function jumpToMeasuredFrame(which){
     if(bestI>=0&&bestD<0.25&&frames[bestI].lm){ drawLiveSkeleton(frames[bestI].lm);
       renderJointLabels(frames[bestI].labels||[]);
       var s=$('aiDetectedSlider'); if(s&&!s.hidden)s.value=bestI; }
-    setText('aiSeeing',(which==='worst'?'Worst':'Best')+' measured frame · '+target.t.toFixed(1)+'s · '+target.score+'%');
+    setText('aiSeeing',(which==='worst'?'Worst':'Best')+' measured frame · '+target.t.toFixed(1)+'s'+(b.score===null?'':' · '+target.score+'%'));
   });
 }
 function renderMeasuredBreakdown(){
@@ -974,7 +980,7 @@ function renderMeasuredBreakdown(){
   var h='<h4>Measured breakdown — this clip only</h4>';
   h+='<p class="ai-note">Score '+(b.score===null?'— (coverage too low for a truthful score)':'<strong>'+b.score+'%</strong>')+
     ' · '+b.frames+' measured frames · athlete found '+b.scanFound+'/'+b.scanTotal+' scanned'+
-    (b.coverage===null?'':' ('+b.coverage+'%)')+' · frame scores '+b.low+'–'+b.high+'%, middle-half spread '+b.spread+' points.</p>';
+    (b.coverage===null?'':' ('+b.coverage+'%)')+(b.score===null?'. Percentages hidden: coverage was too low for a truthful score.':' · frame scores '+b.low+'–'+b.high+'%, middle-half spread '+b.spread+' points.')+'</p>';
   if(b.jointsMedian!==null||b.athletePct!==null)
     h+='<p class="ai-note">Camera check: '+(b.jointsMedian!==null?'joints seen '+b.jointsMedian+'/33':'')+
       (b.jointsMedian!==null&&b.athletePct!==null?' · ':'')+
@@ -983,10 +989,10 @@ function renderMeasuredBreakdown(){
   if(b.checks.length){ h+='<ul class="ai-measured-checks">';
     b.checks.forEach(function(c){ h+='<li><span>'+escHtml(c.label)+'</span><strong>'+(b.score===null?'—':c.median+'%')+'</strong><small>'+c.measured+'/'+c.ofFrames+' frames</small></li>'; });
     h+='</ul>'; }
-  h+=b.faults.length?'<p class="ai-note">Faults: '+b.faults.map(function(f){return escHtml(f.fault)+' '+f.count+'/'+b.frames+' ('+f.pct+'%)';}).join(' · ')+'</p>'
+  h+=b.faults.length?'<p class="ai-note">Faults: '+b.faults.map(function(f){return escHtml(f.fault)+' '+f.count+'/'+b.frames+(b.score===null?'':' ('+f.pct+'%)');}).join(' · ')+'</p>'
     :'<p class="ai-note">Faults: none tripped in measured frames.</p>';
-  h+='<div class="ai-measured-actions"><button type="button" class="ghost-control" id="aiJumpBest">Best frame'+(b.best.t===null?'':' '+b.best.t.toFixed(1)+'s · '+b.best.score+'%')+'</button>'+
-     '<button type="button" class="ghost-control" id="aiJumpWorst">Worst frame'+(b.worst.t===null?'':' '+b.worst.t.toFixed(1)+'s · '+b.worst.score+'%')+'</button>'+
+  h+='<div class="ai-measured-actions"><button type="button" class="ghost-control" id="aiJumpBest">Best frame'+(b.best.t===null?'':' '+b.best.t.toFixed(1)+'s'+(b.score===null?'':' · '+b.best.score+'%'))+'</button>'+
+     '<button type="button" class="ghost-control" id="aiJumpWorst">Worst frame'+(b.worst.t===null?'':' '+b.worst.t.toFixed(1)+'s'+(b.score===null?'':' · '+b.worst.score+'%'))+'</button>'+
      '<button type="button" class="ghost-control" id="aiCopyReport">Copy measured report</button></div>'+
      '<p class="ai-note" id="aiCopyReportStatus" aria-live="polite"></p>';
   box.innerHTML=h; box.hidden=false;
