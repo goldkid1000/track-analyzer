@@ -492,7 +492,7 @@ function updateCalculator(){
  * called from render() so it updates the moment a set is logged,
  * with no reload. */
 function updateSetsReps(){
-  var outEl = $('prgCalcOut');
+  var outEl = $('prgLiftOut');
   if(!outEl) return;
   var sel = $('prgCalcLift');
   var wEl = $('prgCalcWeight'), bEl = $('prgCalcBest');

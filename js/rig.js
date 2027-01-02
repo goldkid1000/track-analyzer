@@ -551,10 +551,6 @@ function boneColor(a, b){
   var s = boneSide(a, b);
   return s === 'L' ? COLOR_LEFT : (s === 'R' ? COLOR_RIGHT : COLOR_TORSO);
 }
-function jointColor(idx){
-  var s = sideOf(idx);
-  return s === 'L' ? COLOR_LEFT : (s === 'R' ? COLOR_RIGHT : COLOR_JOINT_OK);
-}
 /* v3.51.0: angle at joint b between a-b and c-b, in whole degrees,
  * from screen-space points (already mapped, so the angle is true on
  * screen, not stretched by the video's shape). Null when a limb has
@@ -964,8 +960,8 @@ function smoothDisplayStore(display, goal, dtMs, count){
       var dist = Math.hypot(dx, dy);
       if(dist > 0.35){ display.x[i] = goal.x[i]; display.y[i] = goal.y[i]; }
       else if(dist > 0.00001){
-        var tau = dist >= 0.08 ? 16 : (dist <= 0.01 ? 60 :
-          60 - (dist - 0.01) / 0.07 * 44);
+        var tau = dist >= 0.08 ? 12 : (dist <= 0.01 ? 80 :
+          80 - (dist - 0.01) / 0.07 * 68);
         var k = 1 - Math.exp(-dt / tau);
         display.x[i] += dx * k;
         display.y[i] += dy * k;

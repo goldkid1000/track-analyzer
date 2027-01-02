@@ -837,13 +837,13 @@ function runRecordOnly(){
   if(gate === 'solo'){
     var st = starterSoloState();
     if(st && st.clipMode){ done('Still analyzing frame by frame — say “record” again when your results show.'); return; }
-    if(st && st.recording){ done('Already recording. ' + (starterStartVoiceOn ? 'Say “start” for starter commands, or run out of the camera to stop + analyze.' : 'Run out of the camera to stop + analyze, or tap Stop recording.')); return; }
+    if(st && st.recording){ done('Already recording. ' + (starterStartVoiceOn ? 'Say “start” for starter commands. Auto-stop waits for the gun.' : 'Run out of the camera to stop + analyze, or tap Stop recording.')); return; }
     var started = false;
     try{ started = !!(window.TrackAI && window.TrackAI.startSoloForStarter && window.TrackAI.startSoloForStarter()); }catch(e){}
     /* Record-only: leaving the camera stops + analyzes (no gun to wait for). */
-    try{ if(window.TrackAI && window.TrackAI.armSoloExitAutoStop) window.TrackAI.armSoloExitAutoStop(); }catch(e){}
-    done(started ? 'Recording — filming only, no starter commands. ' + (starterStartVoiceOn ? 'Say “start” when you want the starter, or run out of the camera to stop + analyze.' : 'Run out of the camera to stop + analyze, or tap Stop recording.')
-      : 'Camera is opening — recording starts by itself. Run out of the camera to stop + analyze.');
+    if(!starterStartVoiceOn){ try{ if(window.TrackAI && window.TrackAI.armSoloExitAutoStop) window.TrackAI.armSoloExitAutoStop(); }catch(e){} }
+    done(started ? 'Recording — filming only, no starter commands. ' + (starterStartVoiceOn ? 'Say “start” when you want the starter. Auto-stop waits for the gun.' : 'Run out of the camera to stop + analyze, or tap Stop recording.')
+      : 'Camera is opening — recording starts by itself. ' + (starterStartVoiceOn ? 'Say “start” for the gun; auto-stop waits for it.' : 'Run out of the camera to stop + analyze.'));
     return;
   }
   if(gate === 'connect-first'){ done('Connect Camera 2 first — then say “record” and both cameras film together.'); return; }

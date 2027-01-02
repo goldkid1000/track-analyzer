@@ -54,7 +54,6 @@ function angle(a, b, c){
   return Math.acos(Math.max(-1, Math.min(1, dot / den))) * 180 / Math.PI;
 }
 function avg(a, b){ return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, visibility: Math.min(a.visibility || 1, b.visibility || 1) }; }
-function closeness(v, target, tolerance){ return clamp(100 - Math.abs(v - target) / tolerance * 100, 0, 100); }
 function visible(lm, ids){ return ids.every(function(i){ return lm[i] && (lm[i].visibility === undefined || lm[i].visibility > MARK_VIS_MIN); }); }
 function bandScore(v, min, max, falloff){
   if(v >= min && v <= max) return 100;
