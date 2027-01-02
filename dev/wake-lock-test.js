@@ -1,0 +1,10 @@
+const assert=require('assert'),fs=require('fs');
+let asked=0,released=0,n=0;
+const window={},navigator={wakeLock:{request:async()=>{asked++;return{released:false,release:async function(){this.released=true;released++;}}}}};
+new Function('window','navigator','document',fs.readFileSync(__dirname+'/../js/camera-kit.js','utf8'))(window,navigator,{addEventListener(){},getElementById(){return null}});
+const c=window.TrackCam,ok=(x)=>{assert(x);n++;};
+(async()=>{c.recBadgeStart('a',[],0);await 0;await 0;ok(asked===1);
+c.recBadgeStart('b',[],0);ok(asked===1);
+c.recBadgeStop('a');ok(released===0);
+c.recBadgeStop('b');ok(released===1);
+console.log('wake-lock '+n+'/4 PASS');})();

@@ -574,6 +574,7 @@ function renderLatestAiPhoto(){
   body.innerHTML = repsHtml + faultsHtml + framesHtml;
   card.hidden = false;
   drawAllFrameMarks();
+  if(window.TrackLibrary) window.TrackLibrary.photosSoon();
 }
 /* v2.2.0 scan-done notifications: voice + optional device notification.
  * The toggle (aiNotifyToggle) asks for permission on tap — the browser
@@ -6125,6 +6126,7 @@ function attachRecordedClip(mime){
   }
   AI.recordedUrl = url;
   AI.recordedAttached = true;
+  if(window.TrackLibrary) window.TrackLibrary.saveClip(blob, 'Solo recording');
   /* v4.11.6 solo starter: analyze the recorded clip exactly like an
    * uploaded clip — paused frame-by-frame scan, then the automatic
    * double-check in stopAndAnalyze. keepRecording preserves the chunks

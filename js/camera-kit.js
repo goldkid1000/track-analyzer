@@ -197,6 +197,20 @@ window.TrackCam = {
     if(h > 0) return h + ':' + (m < 10 ? '0' : '') + m + ':' + ss;
     return m + ':' + ss;
   },
+  /* Screen wake lock while any REC badge is up; the OS drops it when the
+   * page hides, so visibilitychange asks again. */
+  _wake: null,
+  _wakeSync: function(){
+    var self = this, want = Object.keys(self._recBadges).length > 0;
+    if(!want){ if(self._wake){ self._wake.release().catch(function(){}); self._wake = null; } return; }
+    if(self._wake && !self._wake.released) return;
+    if(typeof navigator === 'undefined' || !navigator.wakeLock) return;
+    navigator.wakeLock.request('screen').then(function(lock){
+      if(!Object.keys(self._recBadges).length || (self._wake && !self._wake.released)) lock.release().catch(function(){});
+      else self._wake = lock;
+    }).catch(function(){});
+  },
+
   recBadgeStart: function(group, ids, startedAt){
     var self = this;
     this.recBadgeStop(group);
@@ -214,10 +228,12 @@ window.TrackCam = {
     }
     tick();
     this._recBadges[group] = { ids: (ids || []).slice(), timer: setInterval(tick, 250) };
+    this._wakeSync();
   },
   recBadgeStop: function(group){
     var cur = this._recBadges[group];
     if(cur){ clearInterval(cur.timer); delete this._recBadges[group]; }
+    this._wakeSync();
     var ids = cur ? cur.ids : [];
     ids.forEach(function(id){
       var el = document.getElementById(id);
@@ -268,3 +284,92 @@ window.TrackCam.clipDuration = function(v, expected){
     try{ v.currentTime = 1e7; }catch(e){}
   });
 };
+
+if(typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', function(){ if(!document.hidden && window.TrackCam) window.TrackCam._wakeSync(); });
+
+/* Recording library: clips and AI Photo coaching pictures, kept in this
+ * browser's IndexedDB. Nothing is uploaded and nothing is auto-deleted. */
+(function(){
+  if(typeof window === 'undefined' || typeof indexedDB === 'undefined') return;
+  function run(mode, fn){
+    return new Promise(function(ok, no){
+      var o = indexedDB.open('track-analyzer-library', 1);
+      o.onupgradeneeded = function(){ o.result.createObjectStore('items', { keyPath: 'id' }); };
+      o.onerror = function(){ no(o.error); };
+      o.onsuccess = function(){
+        var tx = o.result.transaction('items', mode), req = fn(tx.objectStore('items'));
+        tx.oncomplete = function(){ o.result.close(); ok(req.result); };
+        tx.onabort = tx.onerror = function(){ o.result.close(); no(tx.error); };
+      };
+    });
+  }
+  var shown = [], note = '';
+  function el(tag, text, parent){
+    var e = document.createElement(tag); if(text) e.textContent = text;
+    if(parent) parent.appendChild(e); return e;
+  }
+  function put(item){
+    return run('readwrite', function(s){ return s.put(item); })
+      .then(function(){ note = ''; }, function(){ note = 'Could not save to the library (storage full or blocked). Use “Save this video” now.'; })
+      .then(render);
+  }
+  function auto(){ try{ return localStorage.getItem('trackAnalyzer.autoSave') !== '0'; }catch(e){ return true; } }
+  function render(){
+    var at = typeof document !== 'undefined' && document.getElementById('latestAiResults');
+    if(!at) return Promise.resolve();
+    var box = document.getElementById('trackLibrary');
+    if(!box){ box = document.createElement('details'); box.id = 'trackLibrary'; box.className = 'panel'; at.parentNode.insertBefore(box, at.nextSibling); }
+    return run('readonly', function(s){ return s.getAll(); }).then(function(items){
+      shown.forEach(function(u){ URL.revokeObjectURL(u); }); shown = [];
+      box.textContent = '';
+      el('summary', 'My library (' + items.length + ')', box);
+      if(note) el('p', note, box);
+      var lab = el('label', '', box), chk = el('input', '', lab); chk.type = 'checkbox'; chk.checked = auto();
+      lab.appendChild(document.createTextNode(' Auto-save my recordings here'));
+      chk.onchange = function(){ try{ localStorage.setItem('trackAnalyzer.autoSave', chk.checked ? '1' : '0'); }catch(e){} };
+      items.sort(function(a, b){ return b.at - a.at; }).forEach(function(it){
+        var d = el('div', '', box); el('h4', it.title + ' · ' + new Date(it.at).toLocaleString(), d);
+        if(it.blob){
+          var url = URL.createObjectURL(it.blob); shown.push(url);
+          var v = el('video', '', d); v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.src = url; v.style.width = '100%';
+          var a = el('a', 'Download video', d); a.href = url; a.download = 'track-' + it.at + (/mp4/.test(it.blob.type) ? '.mp4' : '.webm');
+        }
+        (it.photos || []).forEach(function(p){
+          var i = el('img', '', d); i.src = p.url; i.alt = p.caption; i.style.width = '100%'; el('p', p.caption, d);
+        });
+        var del = el('button', 'Delete', d); del.type = 'button'; del.className = 'ghost-control small';
+        del.onclick = function(){
+          if(del.textContent === 'Delete'){ del.textContent = 'Tap again to delete'; return; }
+          run('readwrite', function(s){ return s.delete(it.id); }).then(render);
+        };
+      });
+    }).catch(function(){});
+  }
+  /* Photos are flattened from what the AI Photo card shows: frame + skeleton marks. */
+  function savePhotos(){
+    var photos = [];
+    Array.prototype.forEach.call(document.querySelectorAll('#latestAiResultsBody figure.ai-frame-annot'), function(f){
+      var img = f.querySelector('img'), marks = f.querySelector('canvas');
+      if(!img || !img.naturalWidth) return;
+      var c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      var g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      if(marks && marks.width) g.drawImage(marks, 0, 0, c.width, c.height);
+      var words = Array.prototype.map.call(f.querySelectorAll('figcaption, p:not(.ai-frame-legend):not(.ai-frame-detail)'), function(n){ return n.textContent; });
+      photos.push({ url: c.toDataURL('image/jpeg', 0.85), caption: words.join(' · '), src: img.src });
+    });
+    if(!photos.length) return;
+    var key = photos.map(function(p){ var s = p.src; delete p.src; return s.length + s.slice(-24); }).join('|');
+    run('readonly', function(s){ return s.get('p' + key); }).then(function(old){
+      if(!old) put({ id: 'p' + key, at: Date.now(), title: 'AI Photo coaching', photos: photos });
+    }).catch(function(){});
+  }
+  window.TrackLibrary = {
+    saveClip: function(blob, title){
+      if(!auto() || !blob || !blob.size) return Promise.resolve();
+      return put({ id: 'c' + Date.now() + Math.random(), at: Date.now(), title: title, blob: blob });
+    },
+    photosSoon: function(){ setTimeout(savePhotos, 800); },
+    list: function(){ return run('readonly', function(s){ return s.getAll(); }); }
+  };
+  if(typeof document !== 'undefined' && document.addEventListener) document.addEventListener('DOMContentLoaded', render);
+})();

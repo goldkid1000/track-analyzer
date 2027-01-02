@@ -1008,6 +1008,7 @@ function onLocalStopped(){
   D.recSecs = D.recStartedAt ? (Date.now() - D.recStartedAt) / 1000 : 0;
   if(window.TrackVoiceCue) window.TrackVoiceCue('Analyzing');
   D.localBlob = new Blob(D.chunks, { type: (D.recorder && D.recorder.mimeType) || 'video/mp4' });
+  if(window.TrackLibrary) window.TrackLibrary.saveClip(D.localBlob, 'Two cameras (this device)');
   setText('dualRecState', 'Clip saved \u2014 checking this camera\u2026');
   runLocalAnalysis();
   if(D.role === 'join'){
