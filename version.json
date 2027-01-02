@@ -1,8 +1,9 @@
 {
- "version": "4.21.0",
+ "version": "4.22.0",
  "updated": "2027-01-01",
  "notify": true,
  "notes": [
+  "Scan zoom now happens only when you are small in the picture. A close crouch is no longer rejected, labels wrap instead of being cut off, and the replay skeleton clears when there is no stored pose. Not yet tested on a phone or iPad.",
   "The view now zooms in on the athlete by itself while a clip is scanned, then zooms back out. Not yet tested on a phone or iPad.",
   "Fixed: the athlete crouched in the blocks was found but thrown away as too small. Videos no longer switch to slow motion by themselves. Not yet tested on a phone or iPad.",
   "Replay skeleton now follows the scanned frames by video time. AI Photo now makes pictures from your highest and lowest measured frames, even when few were measured. Not yet tested on a phone or iPad.",
