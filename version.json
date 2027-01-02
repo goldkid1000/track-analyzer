@@ -1,8 +1,10 @@
 {
- "version": "4.15.0",
+ "version": "4.17.0",
  "updated": "2027-01-01",
  "notify": true,
  "notes": [
+  "Live camera now looks in closer for a small athlete. Rep counts match. No metric percentages when coverage is too low to score. AI Photo says why when it keeps no picture. Not yet tested on a phone or iPad.",
+  "“Skeleton lines on you” now shows only when a skeleton is really drawn. The clip scan also zooms in closer to look for a small or crouched athlete. Not yet tested on a phone or iPad.",
   "Fixed the Progress calculators: the sets and reps answer now shows under its own box instead of overwriting the plate calculator. Removed unused and duplicated code.",
   "With Start command on, auto-stop now waits for the gun, so walking out after “record” no longer cuts the clip. Skeleton drawing tuned to shake less when still and lag less when moving. Not yet tested on a phone or iPad.",
   "New “My library” under AI Photo: recordings save there automatically, and AI Photo pictures with their markings and scores are kept. Download or delete any time. Not yet tested on a phone or iPad.",
