@@ -5841,7 +5841,7 @@ function setupReplayAutoSlow(){
     var t = v.currentTime || 0;
     var inFast = segs.some(function(s){ return t >= s.startSec - 0.15 && t <= s.endSec + 0.35; });
     var atWorst = worstT !== null && t >= worstT - 0.4 && t <= worstT + 0.8;
-    if(!v.paused && v.playbackRate === 1 && (inFast || atWorst)){
+    if(AI.autoSlowOn && !v.paused && v.playbackRate === 1 && (inFast || atWorst)){
       v.playbackRate = 0.25; AI.replayAutoSlowed = true;
       showAutoSlowNote(inFast
         ? 'Slowed down — this part moved too fast to track at full speed.'
@@ -6466,7 +6466,7 @@ function startAI(reuseStream, opts){
        * samples of the same motion before it is scored; the speed
        * restores itself when the motion settles. */
       if(AI.clipMode && v1 && !v1.paused){
-        if(typeof AI.lastDisp === 'number' && AI.lastDisp > FAST_DISP && v1.playbackRate === 1){
+        if(AI.autoSlowOn && typeof AI.lastDisp === 'number' && AI.lastDisp > FAST_DISP && v1.playbackRate === 1){
           v1.playbackRate = 0.25; AI.autoSlowed = true;
           showAutoSlowNote('Slowed down — this part moved too fast to track at full speed, so the clip is playing at quarter speed while the AI measures it.');
         } else if(AI.autoSlowed && (typeof AI.lastDisp !== 'number' || AI.lastDisp <= FAST_DISP)){

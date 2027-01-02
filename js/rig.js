@@ -310,9 +310,11 @@ function humanPoseGate(lm, maskSample, opts){
     maskStrong = n0 >= 4 && in0/n0 >= 0.75 &&
       hipIn0 !== null && hipIn0 !== undefined && isFinite(hipIn0) && hipIn0 > 0.35;
   }
-  if(bh < 0.15 || bh > 1.10 || bw < 0.03 || bw > (maskStrong ? 1.05 : 0.90)) return fail('not-person-sized');
+  /* A crouch in the blocks is short but wide; a far bystander is short and narrow. */
+  var crouched = bh >= 0.08 && bw >= 0.15 && visible >= 20;
+  if((bh < 0.15 && !crouched) || bh > 1.10 || bw < 0.03 || bw > (maskStrong ? 1.05 : 0.90)) return fail('not-person-sized');
   if(torso < 0.05 || torso > (maskStrong ? 0.65 : 0.55)) return fail('torso-size');
-  if(torso/bh < 0.10 || torso/bh > (maskStrong ? 0.85 : 0.70)) return fail('torso-proportion');
+  if(torso/bh < 0.10 || torso/bh > (maskStrong || crouched && bh < 0.15 ? 1.2 : 0.70)) return fail('torso-proportion');
   if(dist(11,12) > 1.35*torso || dist(23,24) > 1.10*torso) return fail('torso-width');
   function chain(a,b,c2){ return Math.min(vis(a),vis(b),vis(c2)); }
   var legL=chain(23,25,27), legR=chain(24,26,28);
