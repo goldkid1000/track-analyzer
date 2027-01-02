@@ -304,6 +304,27 @@ if(typeof document !== 'undefined' && document.addEventListener) document.addEve
     });
   }
   var shown = [], note = '';
+  /* “My block starts” videos, shown here read-only: same store as blockstarts.js, nothing moved or deleted. */
+  function blockStarts(){
+    return new Promise(function(ok){
+      var o = indexedDB.open('track-analyzer', 1);
+      o.onupgradeneeded = function(){ o.result.createObjectStore('blockstarts', { keyPath: 'id' }); };
+      o.onerror = function(){ ok([]); };
+      o.onsuccess = function(){
+        try{
+          var req = o.result.transaction('blockstarts').objectStore('blockstarts').getAll();
+          req.onsuccess = function(){ o.result.close(); ok(req.result.map(function(r){
+            return { id: r.id, blob: r.blob, at: Date.parse(r.date + 'T12:00:00') || 0, title: 'Block start: ' + (r.label || r.date), readOnly: true };
+          })); };
+          req.onerror = function(){ o.result.close(); ok([]); };
+        }catch(e){ o.result.close(); ok([]); }
+      };
+    });
+  }
+  function all(){
+    return Promise.all([run('readonly', function(s){ return s.getAll(); }), blockStarts()])
+      .then(function(r){ return r[0].concat(r[1]); });
+  }
   function el(tag, text, parent){
     var e = document.createElement(tag); if(text) e.textContent = text;
     if(parent) parent.appendChild(e); return e;
@@ -319,7 +340,7 @@ if(typeof document !== 'undefined' && document.addEventListener) document.addEve
     if(!at) return Promise.resolve();
     var box = document.getElementById('trackLibrary');
     if(!box){ box = document.createElement('details'); box.id = 'trackLibrary'; box.className = 'panel'; at.parentNode.insertBefore(box, at.nextSibling); }
-    return run('readonly', function(s){ return s.getAll(); }).then(function(items){
+    return all().then(function(items){
       shown.forEach(function(u){ URL.revokeObjectURL(u); }); shown = [];
       box.textContent = '';
       el('summary', 'My library (' + items.length + ')', box);
@@ -337,6 +358,7 @@ if(typeof document !== 'undefined' && document.addEventListener) document.addEve
         (it.photos || []).forEach(function(p){
           var i = el('img', '', d); i.src = p.url; i.alt = p.caption; i.style.width = '100%'; el('p', p.caption, d);
         });
+        if(it.readOnly){ el('p', 'Saved in My block starts. Delete it there.', d); return; }
         var del = el('button', 'Delete', d); del.type = 'button'; del.className = 'ghost-control small';
         del.onclick = function(){
           if(del.textContent === 'Delete'){ del.textContent = 'Tap again to delete'; return; }
@@ -369,7 +391,7 @@ if(typeof document !== 'undefined' && document.addEventListener) document.addEve
       return put({ id: 'c' + Date.now() + Math.random(), at: Date.now(), title: title, blob: blob });
     },
     photosSoon: function(){ setTimeout(savePhotos, 800); },
-    list: function(){ return run('readonly', function(s){ return s.getAll(); }); }
+    list: all
   };
   if(typeof document !== 'undefined' && document.addEventListener) document.addEventListener('DOMContentLoaded', render);
 })();
