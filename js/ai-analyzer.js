@@ -1028,18 +1028,19 @@ function zoomFor(lm){
     n++; x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
   });
   if(n < 8) return null;
-  var s = Math.max(1, Math.min(3, 0.6 / (y1 - y0), 0.75 / (x1 - x0))), max = (s - 1) / 2;
+  if(y1 - y0 >= 0.3 || x1 - x0 >= 0.4) return null; /* big enough to see: no zoom */
+  var s = Math.max(1, Math.min(2, 0.6 / (y1 - y0), 0.75 / (x1 - x0))), max = (s - 1) / 2;
   function shift(c){ return Math.max(-max, Math.min(max, s * (0.5 - c))) * 100; }
   return { s: s, x: shift((x0 + x1) / 2), y: shift((y0 + y1) / 2) };
 }
 function scanZoom(z){
-  ['aiVideo','aiSkelOverlay','aiJointLabels'].forEach(function(id){
-    var el = $(id); if(!el || !el.style) return;
-    el.style.transition = z ? 'scale .25s, translate .25s' : '';
-    el.style.scale = z ? String(z.s) : '';
-    el.style.translate = z ? z.x + '% ' + z.y + '%' : '';
-    if(el.parentNode && el.parentNode.style) el.parentNode.style.overflow = z ? 'hidden' : '';
-  });
+  var v = $('aiVideo'); if(!v || !v.style) return;
+  var card = v.parentNode;
+  if(card && card.getAttribute && +card.getAttribute('data-rot')) z = null; /* rotation owns the transform */
+  /* Only the picture is scaled; lines and labels hide while zoomed so they can never sit off the body. */
+  v.style.transform = z ? 'translate(' + z.x + '%,' + z.y + '%) scale(' + z.s + ')' : '';
+  ['aiSkelOverlay','aiJointLabels'].forEach(function(id){ var el = $(id); if(el && el.style) el.style.visibility = z ? 'hidden' : ''; });
+  if(card && card.style) card.style.overflow = z ? 'hidden' : '';
   if(z && !AI.zoomTimer) AI.zoomTimer = setInterval(function(){
     if(!AI.frameScan){ clearInterval(AI.zoomTimer); AI.zoomTimer = null; scanZoom(null); }
   }, 300);
@@ -1047,7 +1048,7 @@ function scanZoom(z){
 function scanProgress(done,total,t,dur,found){
   var last = (AI.detectedFrames || [])[(AI.detectedFrames || []).length - 1];
   var z = done < total && last && zoomFor(last.lm);
-  if(z) scanZoom(z); else if(done >= total) scanZoom(null);
+  scanZoom(z || null);
   var wrap=$('aiScanProgress'); if(wrap) showEl(wrap,true);
   var bar=$('aiScanBar'); if(bar) bar.style.width=(total?Math.round(100*done/total):0)+'%';
   var lockNote = AI.subject ? (AI.roi ? ' · locked on athlete, zoomed in and following' : ' · locked on athlete') : ' · searching for athlete';
@@ -2864,6 +2865,12 @@ function fullPoseDict(lm){
 function drawLiveSkeleton(rawLm){
   var canvas = $('aiSkelOverlay');
   if(!canvas) return;
+  /* Scanned clip playing, by any path: use the pose stored for this video time, never a late one. */
+  var pv = $('aiVideo');
+  if(pv && AI.detectedClip && AI.detectedClip === pv.src && !pv.paused && !AI.frameScan && (AI.detectedFrames || []).length){
+    rawLm = poseAt(AI.detectedFrames, pv.currentTime);
+    if(!rawLm){ clearLiveSkeleton(); renderJointLabels([]); }
+  }
   var tag = $('aiSkelTag');
   if(tag) tag.hidden = !rawLm; /* claim lines only when a pose is drawn */
   if(window.TrackRig){

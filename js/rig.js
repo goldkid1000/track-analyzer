@@ -311,15 +311,16 @@ function humanPoseGate(lm, maskSample, opts){
       hipIn0 !== null && hipIn0 !== undefined && isFinite(hipIn0) && hipIn0 > 0.35;
   }
   /* A crouch in the blocks is short but wide; a far bystander is short and narrow. */
-  var crouched = bh >= 0.08 && bw >= 0.15 && visible >= 20;
+  var crouched = bh >= 0.08 && bw >= 0.15 && bw > bh && visible >= 20;
   if((bh < 0.15 && !crouched) || bh > 1.10 || bw < 0.03 || bw > (maskStrong ? 1.05 : 0.90)) return fail('not-person-sized');
   if(torso < 0.05 || torso > (maskStrong ? 0.65 : 0.55)) return fail('torso-size');
-  if(torso/bh < 0.10 || torso/bh > (maskStrong || crouched && bh < 0.15 ? 1.2 : 0.70)) return fail('torso-proportion');
+  if(torso/bh < 0.10 || torso/bh > (maskStrong || crouched ? 1.2 : 0.70)) return fail('torso-proportion');
   if(dist(11,12) > 1.35*torso || dist(23,24) > 1.10*torso) return fail('torso-width');
   function chain(a,b,c2){ return Math.min(vis(a),vis(b),vis(c2)); }
   var legL=chain(23,25,27), legR=chain(24,26,28);
   var armL=chain(11,13,15), armR=chain(12,14,16);
-  if(Math.max(legL,legR) <= 0.50) return fail('no-leg-chain');
+  /* In the blocks the feet hide the ankles: a crouch may pass on hip + knee. */
+  if(Math.max(legL,legR) <= 0.50 && !(crouched && Math.max(Math.min(vis(23),vis(25)), Math.min(vis(24),vis(26))) > 0.50)) return fail('no-leg-chain');
   if(Math.max(armL,armR) <= 0.45) return fail('no-arm-chain');
   var segs=[[23,25],[25,27],[24,26],[26,28],[11,13],[13,15],[12,14],[14,16]];
   var checked=0, plausible=0;

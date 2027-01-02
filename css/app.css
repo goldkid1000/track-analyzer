@@ -688,7 +688,7 @@ body[data-active-view="nutrition"] .view-nutrition{display:block}
  * second card left a duplicate-looking empty black panel on PC. */
 .ai-previews:has(#aiPreview2Wrap:not([hidden])){grid-template-columns:1fr 1fr}
 .ai-joint-labels{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
-.ai-joint-chip{position:absolute;transform:translate(-50%,-130%);white-space:nowrap}
+.ai-joint-chip{position:absolute;transform:translate(-50%,-130%);width:max-content;max-width:60%;text-align:center}
 .ai-preview-card{position:relative;background:var(--black);border-radius:14px;overflow:hidden;aspect-ratio:var(--ard,4/3)}
 /* v2.7.1: tap-to-play overlay for uploaded clips. iOS often rejects
  * programmatic play() after the file picker, freezing the clip on frame
@@ -2011,7 +2011,7 @@ body[data-active-view="plan"] .v4-hero{display:flex}
 .ai-scan-track i{display:block;height:100%;width:0;background:var(--good);border-radius:8px;transition:width .2s}
 #aiScanLabel{font-weight:700;margin:6px 0 0}
 .ai-joint-labels{position:absolute;inset:0;pointer-events:none;z-index:3}
-.ai-joint-chip{position:absolute;transform:translate(-50%,-130%);white-space:nowrap;font-size:.72rem;font-weight:800;padding:3px 8px;border-radius:999px;color:var(--bg);background:var(--good);box-shadow:var(--shadow)}
+.ai-joint-chip{position:absolute;transform:translate(-50%,-130%);width:max-content;max-width:60%;text-align:center;font-size:.72rem;font-weight:800;padding:3px 8px;border-radius:999px;color:var(--bg);background:var(--good);box-shadow:var(--shadow)}
 .ai-joint-chip.needs{background:var(--danger);color:var(--ink)}
 .ai-joint-chip::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:12px;background:inherit;transform:translateX(-50%)}
 
